@@ -68,6 +68,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.2.0" date="2026-10-23">
+      <description>
+        <p>Keep every word. Three ways to lose or mangle your text are fixed, and Presence notices when another program changes your file.</p>
+        <ul>
+          <li>If another program changes the open file, Presence loads the new version, or, when you have unsaved changes, says so and offers to reload. Saving asks before it replaces changes made elsewhere.</li>
+          <li>New window offers four starting points: Blank, Talk, Lecture and Workshop. Each one shows the slide syntax by using it.</li>
+          <li>Opening a new window no longer asks about the current one. Answering Discard used to mark its unsaved changes as saved, so closing it later lost them without asking.</li>
+          <li>Changing the theme or aspect ratio no longer damages a presentation that starts with a blank line, uses Windows line endings or quotes its values.</li>
+          <li>Exporting or presenting while a build is running now waits for the build that includes your latest changes.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.2" date="2026-10-09">
       <description>
         <p>The About window and presence-cli --version show the version you are running, instead of 1.0.0.</p>
