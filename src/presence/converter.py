@@ -124,6 +124,10 @@ class Converter(GObject.Object):
         self._last_text:    str | None       = None
         self._last_base:    Path | None      = None
         self._last_output:  Path | None      = None
+        # The text the build running now was started from.  A build asked
+        # for while another runs waits its turn, so this is not always the
+        # text that was last handed to convert().
+        self.building_text: str | None       = None
         self._slide_info:   list             = []
         self._warnings:     list             = []
         self._thumbnails:   list             = []
@@ -170,6 +174,7 @@ class Converter(GObject.Object):
                 self._pending = True
                 return
             self._converting = True
+            self.building_text = text
 
         self.emit("conversion-started")
         threading.Thread(

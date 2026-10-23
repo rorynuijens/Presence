@@ -113,7 +113,7 @@ def controller(text: str = "") -> tuple:
     # tests are about what the controller decides, not about zipfile.
     doc.packed = 0
     doc.pres_saves = []
-    doc.pack_pres = lambda: setattr(doc, "packed", doc.packed + 1)
+    doc.pack_pres = lambda **_: setattr(doc, "packed", doc.packed + 1)
 
     def _setup(pres_path, on_done=None):
         doc.pres_saves.append(pres_path)

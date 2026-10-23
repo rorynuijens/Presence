@@ -4,7 +4,6 @@ window.py — Main application window.
 from __future__ import annotations
 
 import logging
-import re
 import threading
 from pathlib import Path
 
@@ -37,51 +36,10 @@ from .session    import recovery_path_for, recovery_dir, prune_recovery_files
 from .slides.themes import ASPECT_RATIOS
 from .slides.splitter import split_slides
 from .slides.script import document_timing
-from .slides.frontmatter import parse_frontmatter, raw_frontmatter
+from .slides.frontmatter import (parse_frontmatter, raw_frontmatter,
+                                 set_frontmatter_value)
 from .slides.thumbnails_render import rasterizer_available
-
-
-# Default content shown in every new untitled document (#24).
-# Uses the most important Presence syntax markers so new users discover them
-# organically without needing to read documentation.
-_STARTER_TEMPLATE = """\
----
-title: My Presentation
-author: Your Name
----
-
-# Title slide
-
-Your subtitle here
-
----
-
-## Slide 2
-
-- First bullet point
-- Second bullet point
-- Third bullet point
-
----
-
-## Slide 3
-
-Left column content
-
-|||
-
-Right column content
-
----
-
-## Slide 4
-
-Notes go below the ^^^ separator.
-
-^^^
-
-These are **speaker notes** — only visible in presenter mode.
-""".lstrip()
+from .slides.starters import STARTERS, DEFAULT as DEFAULT_STARTER, starter
 
 
 class _BusyIndicator:
@@ -251,6 +209,10 @@ class MainWindow(Adw.ApplicationWindow):
         self.connect("notify::default-height", self._on_size_changed)
         self.connect("notify::maximized",      self._on_size_changed)
         self.connect("close-request",          self._on_close_request)
+        # Not every folder can be watched, so coming back to the window from
+        # another program is also a moment to look at the file.
+        self.connect("notify::is-active",
+                     lambda win, _p: win.is_active() and self.documents.check_disk())
         self.connect("destroy",                self._on_destroy)
 
         self.builds.update_chip()
@@ -287,6 +249,13 @@ class MainWindow(Adw.ApplicationWindow):
         self.banner.set_revealed(False)
         self.banner.connect("button-clicked", lambda *_: self.banner.set_revealed(False))
         root.add_top_bar(self.banner)
+
+        # Says when another program has changed the open file.  Its words and
+        # its button belong to the document controller, which watches the file.
+        disk_banner = Adw.Banner(title="")
+        disk_banner.set_revealed(False)
+        root.add_top_bar(disk_banner)
+        self.documents.attach_disk_banner(disk_banner)
 
         self.sidebar     = Sidebar()
         self.editor      = Editor()
@@ -541,7 +510,12 @@ class MainWindow(Adw.ApplicationWindow):
         menu = Gio.Menu()
 
         s0 = Gio.Menu()
-        s0.append("New window",  "win.new")
+        # A new window starts from one of the starter decks.  Ctrl+N opens
+        # the default one without asking.
+        new_menu = Gio.Menu()
+        for st in STARTERS:
+            new_menu.append(st.label, f"win.new-from::{st.key}")
+        s0.append_submenu("New window", new_menu)
         s0.append("Open…",       "win.open")
         s0.append("Save",        "win.save")
         s0.append("Save as…",    "win.save-as")
@@ -671,6 +645,11 @@ class MainWindow(Adw.ApplicationWindow):
         self.get_application().set_accels_for_action(
             "app.preferences", ["<primary>comma"]
         )
+
+        # The File › New window submenu names a starter deck by its key.
+        new_from = Gio.SimpleAction.new("new-from", GLib.VariantType.new("s"))
+        new_from.connect("activate", self._on_new_from)
+        self.add_action(new_from)
 
         # Focus mode carries state so the menu can draw it checked, which
         # the plain actions above cannot do.
@@ -1104,20 +1083,11 @@ class MainWindow(Adw.ApplicationWindow):
 
         Documents without the key are left alone; there the app setting
         already applies, and adding keys nobody asked for would be worse.
+        Only the value changes; every other character stays where it was.
         """
-        text = self.editor.get_text()
-        block = raw_frontmatter(text)
-        if not block:
+        new_text = set_frontmatter_value(self.editor.get_text(), key, value)
+        if new_text is None:
             return
-
-        pattern = re.compile(rf"^([ \t]*{re.escape(key)}[ \t]*:[ \t]*)(.*)$",
-                             re.MULTILINE)
-        m = pattern.search(block)
-        if m is None or m.group(2).strip() == value:
-            return
-
-        new_block = block[:m.start()] + m.group(1) + value + block[m.end():]
-        new_text = new_block + text[len(block):]
 
         self.editor.set_text_as_user_action(new_text)
         self.mark_modified()
@@ -1134,14 +1104,23 @@ class MainWindow(Adw.ApplicationWindow):
     # ── Menu action handlers ──────────────────────────────────────────────────
 
     def _on_new(self, *_) -> None:
-        def _open_new():
-            win = self.new_window()
-            # Populate the new window with the starter template (#24)
-            win.editor.set_text(_STARTER_TEMPLATE)
-            win.documents.modified = False   # template is not a user edit
-            # After present(), so the strip has an allocation to scale into.
-            win.clock.document_replaced(_STARTER_TEMPLATE)
-        self.documents.check_unsaved(_open_new)
+        self._open_starter(DEFAULT_STARTER.key)
+
+    def _on_new_from(self, _action, param: GLib.Variant) -> None:
+        self._open_starter(param.get_string())
+
+    def _open_starter(self, key: str) -> None:
+        """
+        Open a new window holding the starter deck called *key*.
+
+        Nothing is asked about this window's document first.  It stays open,
+        just as it is, so there is nothing to save or lose.
+        """
+        text = starter(key).text
+        win = self.new_window()
+        win.editor.set_text(text)
+        # After present(), so the strip has an allocation to scale into.
+        win.clock.document_replaced(text)
 
     def show_open_dialog(self) -> None:
         """

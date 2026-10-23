@@ -99,6 +99,9 @@ class BuildCoordinator:
         # the deck is saved; there is no scratch Markdown, because the
         # converter is handed the buffer.
         self.temp_pdf: Path | None = None
+        # The text of the newest build this window asked for.  Only when that
+        # build lands is the deck as new as the request that is waiting on it.
+        self.requested_text: str | None = None
         # What runs once the build now being asked for lands.
         self._after_build = None
 
@@ -134,7 +137,8 @@ class BuildCoordinator:
             # and the deck's pictures still live next to the Markdown.
             base_dir    = docs.file_path.parent
 
-        win.converter.convert(win.editor.get_text(), base_dir, output_path)
+        self.requested_text = win.editor.get_text()
+        win.converter.convert(self.requested_text, base_dir, output_path)
 
     def _scratch_pdf(self) -> Path:
         """The PDF path for a deck that has never been saved."""
@@ -257,23 +261,39 @@ class BuildCoordinator:
 
     # ── Converter signals ─────────────────────────────────────────────────────
 
-    def on_started(self, _converter) -> None:
+    def on_started(self, converter) -> None:
         win = self._win
         self.converting = True
-        # The document as it stands is what this build will contain; on
-        # success it becomes the baseline the chip compares against.
-        self.building_text = win.editor.get_text()
+        # What this build contains; on success it becomes the baseline the
+        # chip compares against.  Asked of the converter, not the editor: a
+        # build that waited behind another starts from the text it was
+        # asked for, and the writer may have typed on since.
+        self.building_text = converter.building_text
         win.present_button.set_sensitive(False)
         win.banner.set_revealed(False)
         self.update_chip()
         # Show per-thumbnail spinners so users know thumbnails are updating (#71)
         win.sidebar.set_converting(True)
 
+    def _newer_build_queued(self) -> bool:
+        """
+        True when the build that just ended is not the newest one asked for.
+
+        Asking for a build while one runs does not stop the running one; the
+        converter queues the new request and starts it as soon as the first
+        ends.  Whatever is waiting for the deck has to wait for that one.
+        """
+        return (self.requested_text is not None
+                and self.requested_text != self.building_text)
+
     def on_complete(self, converter, n_slides: int, duration: float,
                     pdf_path: str, html_uri: str) -> None:
         win = self._win
         self.converting = False
         self.built_text = self.building_text
+        # Export or Present asked during this build wants the next one.  It
+        # and its busy buttons stay held until that build lands.
+        holding = self._newer_build_queued()
         self.update_chip()
         win.present_button.set_sensitive(True)
         win.documents.output_path = Path(pdf_path)
@@ -285,7 +305,7 @@ class BuildCoordinator:
         self.html_uri   = html_uri
 
         # Anything that was waiting for a current build can run now.
-        if self._after_build is not None:
+        if self._after_build is not None and not holding:
             pending, self._after_build = self._after_build, None
             pending()
 
@@ -333,7 +353,8 @@ class BuildCoordinator:
 
         # Last, so that whatever this build re-enabled above cannot leave a
         # button that is still working looking ready.
-        self._settle_waits()
+        if not holding:
+            self._settle_waits()
 
     def on_failed(self, _converter, message: str) -> None:
         from .window import _friendly_error
@@ -344,14 +365,18 @@ class BuildCoordinator:
         # disk, so the chip correctly keeps saying a rebuild is needed.
         self.update_chip()
         win.present_button.set_sensitive(True)
-        # Whatever was queued cannot run against a failed build.
-        self._after_build = None
+        # Whatever was waiting cannot run against a failed build.  If a newer
+        # build is already queued, it waits for that one instead.
+        holding = self._newer_build_queued()
+        if not holding:
+            self._after_build = None
         # Stop thumbnail spinners on failure too (#71)
         win.sidebar.set_converting(False)
         # Show a user-friendly message rather than a raw exception string (#87)
         win.banner.set_title(_friendly_error(message))
         win.banner.set_revealed(True)
-        self._settle_waits()
+        if not holding:
+            self._settle_waits()
 
     # ── Fold lines ────────────────────────────────────────────────────────────
 

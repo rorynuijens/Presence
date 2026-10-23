@@ -144,13 +144,60 @@ def _normalise(meta: dict) -> dict:
     return meta
 
 
+def frontmatter_span(text: str) -> tuple[int, int] | None:
+    """
+    Where the frontmatter block sits in *text*, as (start, end) offsets.
+
+    The span runs from the opening ``---`` to the end of the closing one.
+    Anything before it (blank lines, say) and after it is left out, so a
+    rewrite can splice a new block in and keep every other byte as it was.
+    Returns None when there is no block, using the same rules as
+    :func:`parse_frontmatter`.
+    """
+    if _find_frontmatter_block(text) is None:
+        return None
+    start = len(text) - len(text.lstrip())
+    end = text.find("\n---", start + 3) + len("\n---")
+    return start, end
+
+
 def raw_frontmatter(text: str) -> str:
     """
     Return the raw frontmatter block (including delimiters) from *text*,
     or an empty string if no frontmatter is present.
     """
-    block = _find_frontmatter_block(text)
-    if block is None:
+    span = frontmatter_span(text)
+    if span is None:
         return ""
-    yaml_block, _ = block
-    return ("---" + yaml_block + "\n---").rstrip()
+    return text[span[0]:span[1]]
+
+
+def set_frontmatter_value(text: str, key: str, value: str) -> str | None:
+    """
+    *text* with the frontmatter's *key* set to *value*, or None for no change.
+
+    Only a key the block already has is changed; a document that does not
+    pin it is left alone.  Only the value's own characters are replaced:
+    the indent, the spacing, quotes around the value, trailing spaces and
+    a Windows line ending all stay exactly as the writer had them.
+    """
+    span = frontmatter_span(text)
+    if span is None:
+        return None
+    start, end = span
+    block = text[start:end]
+
+    pattern = re.compile(
+        rf"^([ \t]*{re.escape(key)}[ \t]*:[ \t]*)([^\r\n]*?)([ \t]*\r?)$",
+        re.MULTILINE,
+    )
+    m = pattern.search(block)
+    if m is None:
+        return None
+    old = m.group(2)
+    quote = old[0] if len(old) >= 2 and old[0] == old[-1] and old[0] in "'\"" else ""
+    if old.strip(quote) == value:
+        return None
+
+    new_block = block[:m.start(2)] + quote + value + quote + block[m.end(2):]
+    return text[:start] + new_block + text[end:]

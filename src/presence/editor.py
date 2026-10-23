@@ -551,6 +551,11 @@ class Editor(Gtk.Box):
         cursor = self._buffer.get_iter_at_mark(self._buffer.get_insert())
         return cursor.get_offset()
 
+    def place_cursor_at_offset(self, offset: int) -> None:
+        """Put the cursor *offset* characters in, or at the end if shorter."""
+        offset = max(0, min(offset, self._buffer.get_char_count()))
+        self._buffer.place_cursor(self._buffer.get_iter_at_offset(offset))
+
     def set_text(self, text: str) -> None:
         # Signals stay blocked: a document being replaced is not an edit.
         # What must follow instead is SettleClock.document_replaced(), which

@@ -117,6 +117,17 @@ class DocumentController:
         # The first build after an open, deferred by one idle cycle.
         self._initial_convert_source: int | None = None
 
+        # ── Changes made elsewhere ───────────────────────────────────────────
+        # What the file looked like on disk when this window last read or
+        # wrote it, as (modified time, size).  A different answer later means
+        # another program — git, another editor — has changed it.
+        self._disk_stamp:   tuple[int, int] | None = None
+        self._monitor:      Gio.FileMonitor | None = None
+        self._watched:      Path | None            = None
+        self._disk_source:  int | None             = None
+        # The banner that says so, handed over by the window that packs it.
+        self._disk_banner = None
+
     # ── Where the document is ─────────────────────────────────────────────────
 
     @property
@@ -136,10 +147,154 @@ class DocumentController:
         return self.file_path.parent if self.file_path else None
 
     def shut_down(self) -> None:
-        """Release what outlives a closed window: the deferred first build."""
+        """Release what outlives a closed window: timers and the file watch."""
         if self._initial_convert_source is not None:
             GLib.source_remove(self._initial_convert_source)
             self._initial_convert_source = None
+        if self._disk_source is not None:
+            GLib.source_remove(self._disk_source)
+            self._disk_source = None
+        self._unwatch()
+
+    # ── Changes made elsewhere ────────────────────────────────────────────────
+    #
+    # A deck written in Markdown is often edited outside Presence too: in a
+    # git checkout, or in another editor.  This watches the file and notices
+    # when it changes.  If the writer has no unsaved changes here, the new
+    # version is simply loaded (and Ctrl+Z brings the old one back).  If they
+    # do, a banner says so and offers Reload; and Save asks before writing
+    # over the other program's changes.
+
+    def attach_disk_banner(self, banner) -> None:
+        """Take the banner that reports outside changes, and its one button."""
+        self._disk_banner = banner
+        banner.connect("button-clicked", self._on_disk_banner_button)
+
+    @staticmethod
+    def _stamp_of(path: Path | None) -> tuple[int, int] | None:
+        """(modified time, size) for *path*, or None if it is not there."""
+        if path is None:
+            return None
+        try:
+            st = path.stat()
+        except OSError:
+            return None
+        return st.st_mtime_ns, st.st_size
+
+    def changed_on_disk(self) -> bool:
+        """True when the file is not what this window last read or wrote."""
+        if self._disk_stamp is None:
+            return False
+        return self._stamp_of(self.display_path) != self._disk_stamp
+
+    def _remember_disk(self) -> None:
+        """Note the file as it is now, and watch it from here on."""
+        path = self.display_path
+        self._disk_stamp = self._stamp_of(path)
+        self._set_disk_banner(None)
+        if path != self._watched:
+            self._watch(path)
+
+    def _watch(self, path: Path | None) -> None:
+        self._unwatch()
+        self._watched = path
+        if path is None:
+            return
+        try:
+            self._monitor = Gio.File.new_for_path(str(path)).monitor_file(
+                Gio.FileMonitorFlags.WATCH_MOVES, None)
+        except GLib.Error as e:
+            # Some folders cannot be watched (a portal path, say).  Save
+            # still checks the file before writing, and so does coming back
+            # to the window, so nothing is lost but the early warning.
+            log.info("Not watching %s: %s", path, e)
+            return
+        self._monitor.connect("changed", self._on_monitor_changed)
+
+    def _unwatch(self) -> None:
+        if self._monitor is not None:
+            self._monitor.cancel()
+            self._monitor = None
+        self._watched = None
+
+    def _on_monitor_changed(self, *_) -> None:
+        # One save in another program is often several events in a row
+        # (write, then rename, then attribute change).  Wait for them to
+        # stop before looking.
+        if self._disk_source is not None:
+            GLib.source_remove(self._disk_source)
+        self._disk_source = GLib.timeout_add(300, self._on_disk_settled)
+
+    def _on_disk_settled(self) -> bool:
+        self._disk_source = None
+        self.check_disk()
+        return GLib.SOURCE_REMOVE
+
+    def check_disk(self, *_) -> None:
+        """
+        Look at the file on disk, and act if another program changed it.
+
+        Called when the file watch fires and whenever the window comes back
+        into focus, because not every folder can be watched.
+        """
+        if not self.changed_on_disk():
+            return
+        name = self.display_name
+        if self._stamp_of(self.display_path) is None:
+            self._set_disk_banner(
+                f"“{name}” was deleted or moved by another program", "Save")
+        elif self.modified:
+            self._set_disk_banner(
+                f"“{name}” was changed by another program", "Reload")
+        else:
+            # Nothing here would be lost, so just show the newer version.
+            self.reload_from_disk()
+            self._win.show_toast(f"“{name}” was changed by another program")
+
+    def _set_disk_banner(self, title: str | None, button: str = "") -> None:
+        banner = self._disk_banner
+        if banner is None:
+            return
+        if title is None:
+            banner.set_revealed(False)
+            return
+        banner.set_title(title)
+        banner.set_button_label(button)
+        banner.set_revealed(True)
+
+    def _on_disk_banner_button(self, banner) -> None:
+        if self._stamp_of(self.display_path) is None:
+            self.save()                 # put the file back where it was
+        else:
+            self.reload_from_disk()
+
+    def reload_from_disk(self) -> None:
+        """
+        Replace the editor's text with the file on disk.
+
+        For a Markdown file this is one undoable step, so Ctrl+Z gets the
+        writer's own version back if Reload was the wrong choice.
+        """
+        win = self._win
+        if self.pres_path is not None:
+            self.open_pres_file(self.pres_path)
+            return
+        path = self.file_path
+        if path is None:
+            return
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as e:
+            win.show_error(f"Could not reload: {e}")
+            return
+        cursor = win.editor.get_cursor_offset()
+        win.editor.set_text_as_user_action(text)
+        win.editor.place_cursor_at_offset(cursor)
+        win.clock.document_replaced(text)
+        self.modified = False
+        win.set_document_title(path.name)
+        self._remember_disk()
+        win.builds.trigger()
 
     # ── Unsaved changes ───────────────────────────────────────────────────────
 
@@ -174,7 +329,10 @@ class DocumentController:
                 # still an unanswered dialog.  on_save() waits for the write.
                 self.save(on_done=on_save)
             elif response == "discard":
-                self.modified = False
+                # The flag stays as it is.  Whatever on_discard does next —
+                # close the window, load another file — settles it.  If that
+                # never happens (a file chooser is cancelled), the words are
+                # still here and still unsaved, and closing must ask again.
                 on_discard()
 
         dialog.connect("response", _on_response)
@@ -269,6 +427,7 @@ class DocumentController:
         # this document and starts its first render, at slide 1.
         win.clock.document_replaced(text, slide=0)
         self.modified = False
+        self._remember_disk()
         display = self.pres_path or path        # known: file_path is *path*
         win.set_document_title(display.name)
         save_last_file(display)
@@ -450,21 +609,27 @@ class DocumentController:
 
         return self.write_document(on_done=_saved)
 
-    def write_document(self, on_done=None) -> bool:
+    def write_document(self, on_done=None, overwrite: bool = False) -> bool:
         """
         Write the document to disk.  Never builds.
 
         *on_done* runs after the write lands — see :meth:`save` for why it
-        cannot simply be the next statement at the call site.
+        cannot simply be the next statement at the call site.  If another
+        program has changed the file since it was opened, the writer is
+        asked first, unless *overwrite* says they already were.
         """
         win  = self._win
         path = self.file_path
         if path is None:
             return self.save_as_dialog(on_done=on_done)
+        if not overwrite and self.changed_on_disk() \
+                and self._stamp_of(self.display_path) is not None:
+            self._ask_overwrite(on_done)
+            return True
         try:
             path.write_text(win.editor.get_text(), encoding="utf-8")
             if self.pres_path:
-                self.pack_pres()
+                self.pack_pres(overwrite=True)
             self.modified = False
             display = self.pres_path or path
             win.set_document_title(display.name)
@@ -475,12 +640,36 @@ class DocumentController:
             # safety net any more — it is a duplicate waiting to be offered
             # back as if it were lost.
             delete_untitled_recovery(self._untitled_token)
+            self._remember_disk()
         except OSError as e:
             win.show_error(f"Could not save: {e}")
             return False
         if on_done is not None:
             on_done()
         return True
+
+    def _ask_overwrite(self, on_done) -> None:
+        """Ask before a save writes over changes another program made."""
+        dialog = Adw.AlertDialog(
+            heading=f"Replace the changes to “{self.display_name}”?",
+            body=("Another program changed this file after you opened it. "
+                  "Saving will replace its changes with yours."),
+        )
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("reload", "Reload")
+        dialog.add_response("save",   "Save anyway")
+        dialog.set_response_appearance("save", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("cancel")
+        dialog.set_close_response("cancel")
+
+        def _on_response(_dlg, response):
+            if response == "save":
+                self.write_document(on_done=on_done, overwrite=True)
+            elif response == "reload":
+                self.reload_from_disk()
+
+        dialog.connect("response", _on_response)
+        dialog.present(self._win)
 
     def save_as_dialog(self, on_done=None) -> bool:
         win = self._win
@@ -596,9 +785,18 @@ class DocumentController:
         self.pres_path = pres_path
         self.load_into_editor(md_path)
 
-    def pack_pres(self) -> None:
-        """Re-pack the temp dir into the .pres ZIP bundle atomically."""
+    def pack_pres(self, overwrite: bool = False) -> None:
+        """
+        Re-pack the temp dir into the .pres ZIP bundle atomically.
+
+        A build re-packs the bundle to carry its new PDF.  If another program
+        has changed the bundle since, that is left alone: only a save, which
+        has already asked, may write over it (*overwrite*).
+        """
         if not self.pres_path or not self.file_path:
+            return
+        if not overwrite and self.changed_on_disk() \
+                and self._stamp_of(self.pres_path) is not None:
             return
         tmp = self.pres_path.with_suffix(".pres~")
         try:
@@ -614,6 +812,9 @@ class DocumentController:
                         if asset.is_file():
                             zf.write(asset, f"assets/{asset.name}")
             tmp.replace(self.pres_path)
+            # A build re-packs the bundle too; that is this window's own
+            # write, not another program's.
+            self._disk_stamp = self._stamp_of(self.pres_path)
         except OSError as e:
             log.warning("Could not write .pres bundle: %s", e)
             try:
