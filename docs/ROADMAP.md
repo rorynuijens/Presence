@@ -1,0 +1,225 @@
+# Presence 1.x roadmap
+
+Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
+three fixes. The fixes came from reading all of `src/presence` with four
+questions in mind: security, dead code, efficiency and legibility.
+
+**Status, 17 December 2026:** v1.1, v1.2 and v1.3 have shipped (plus two point
+releases). The train is about six weeks behind its original dates. The
+decision is **not to replan**: the dates below are the original ones, and the
+releases catch up rather than move.
+
+Fix numbers are permanent. Dropped fixes keep their number so that references
+like "fix 29" stay correct. Five fixes were dropped on 17 December because the
+refactor plan (`docs/REFACTOR-PLAN.md`, PR #1, not merged yet) replaces the code
+they touch. Doing them first would mean doing the work twice.
+
+Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-release-train.md).
+
+---
+
+## Shipped
+
+| Version | Name | Shipped | What |
+|---|---|---|---|
+| 1.1.0 | Safe to open | 23 Sep 2026 | A deck may only read its own folder and installed themes (`slides/sources.py`); the Flatpak runs nothing on the host; build HTML moved to the cache; tagged PDFs with alt text; Export PDF asks about reveal steps. Fixes #1–#3. |
+| 1.1.1 | — | 9 Oct 2026 | Signed Flatpak repository on GitHub Pages, so GNOME Software updates Presence. |
+| 1.1.2 | — | 9 Oct 2026 | The real version in About and `--version` (fix #30, pulled forward). |
+| 1.2.0 | Keep every word | 23 Oct 2026 | Notices edits made by other programs; File › New starters; fixes #4–#6. |
+| 1.3.0 | Bundles that travel | 17 Dec 2026 | A `.pres` carries its theme; paste pictures; fixes #7–#9. |
+
+---
+
+## v1.4 — Presenter, part one
+
+*Originally due Fri 20 Nov 2026.* The presenter view gets reliable controls
+during a live talk, and reading pages back stops growing quadratically.
+
+**Features**
+- **Slide overview.** G in the presenter opens a grid of every slide. Click or
+  Enter jumps to it; the audience keeps the current slide until one is picked.
+- **Clock controls.** Pause and resume (P), the time of day, and time spent on
+  the current slide next to the pace readout.
+
+**Fixes**
+- **#10** The audience screen ignores the keyboard and clickers (no key handler
+  on `SlideshowWindow`), and the timer drifts because it counts callbacks
+  instead of reading a monotonic clock.
+- **#11** Reading pages back is quadratic (`pagination.py`), and every
+  rasterize reparses the whole PDF with Poppler. Keep one Poppler document
+  per presenter session.
+- **#12** Code nothing calls: `build_preview()`, `slide_w`/`slide_h`, the
+  strip's 120-word fallback, the "Missing files" menu, and unused parameters.
+- **#12a** *(added 17 Dec)* Ctrl+Q closes every window without asking about
+  unsaved changes. `app.quit` calls `Application.quit()` directly, so
+  `close-request` never fires. Close the windows one at a time instead, and
+  stop if the writer cancels.
+
+## v1.5 — Rehearse
+
+*Originally due Fri 4 Dec 2026.*
+
+**Features**
+- **Rehearsal timings.** A Rehearse mode records how long each slide really
+  takes. The strip and the pace readout show measured times next to the
+  words-per-minute estimate.
+- **One-screen mode.** With one monitor, the audience view opens as a window
+  beside the presenter instead of fullscreen on top of it.
+
+**Fixes**
+- **#13** The error banner hides the real error behind "check your Markdown".
+- **#14** Dialogs reach into `MainWindow`'s private fields. Add a
+  `PresentationPrefs` dataclass with one owner and extend
+  `test_host_protocols.py` to cover the dialogs.
+- ~~**#15** Folds are wrong when slide text also appears in the frontmatter.~~
+  Dropped: refactor Phase 2 (`parse_deck()` owns slide offsets).
+
+## v1.6 — Instant typing
+
+*Originally due Fri 18 Dec 2026.*
+
+**Features**
+- **Spell checking** with libspelling, skipping code, image tags and
+  frontmatter, in the language from the frontmatter's `lang`.
+- **Move slides from the keyboard.** Alt+↑ / Alt+↓, and a strip context menu
+  with Move up, Move down, Duplicate and Delete. A move must touch only the
+  moved slide's text: take its span from the model if Phase 2 has landed,
+  otherwise from `compute_slide_start_lines()`, never by re-joining
+  `split_slides()`.
+
+**Fixes**
+- **#16** Every keystroke rescans the whole document four times. Re-tag only
+  the changed lines; move full scans to `SettleClock`'s settle point.
+- ~~**#17** The editor's slide bands disagree with the deck.~~ Dropped:
+  refactor Phase 2 (one definition of a slide).
+- ~~**#18** Dragging one slide rewrites every slide.~~ Dropped: refactor
+  Phase 2 (slide offsets from the model).
+
+## v1.7 — For theme authors
+
+*Originally due Thu 31 Dec 2026. A lighter release over the holidays.*
+
+**Features**
+- **Slide variants.** `<!-- class: quote -->` stamps `data-class` on a slide;
+  `<!-- background: #0a3d62 -->` sets a checked colour. Documented in
+  `THEME-CONTRACT.md`.
+- **Footer and numbering.** A `footer:` frontmatter key, and
+  `<!-- number: off -->` for one slide.
+
+**Fixes**
+- **#19** Editing a theme deletes its `assets/` and sometimes its fonts, and
+  saves into a second folder. Copy the existing folder and write over it.
+- **#20** Theme previews and colours go stale after an edit (caches keyed on
+  the wrong things).
+- **#21** Three copies of the colour helpers disagree; move them into one
+  `colours.py` that parses what the CSS allowlist accepts.
+
+## v1.8 — Richer slides
+
+*Originally due Fri 15 Jan 2027.*
+
+**Features**
+- **Agenda slide.** `<!-- agenda -->` fills a slide with the section titles,
+  updated on every build.
+- **Maths.** `$…$` and `$$…$$` rendered offline to SVG with matplotlib
+  mathtext (optional dependency; falls back to inline code).
+
+**Fixes**
+- **#22** The progress bar disappears on themes with named or `rgb()` accents
+  (`teal33` is not a colour).
+- **#23** The logo controls fight the document, and the size slider does
+  nothing. Let the frontmatter win, as theme and ratio already do.
+- **#24** The "self-contained" HTML export isn't: inline images and fonts as
+  data URIs through the source policy's fetcher.
+
+## v1.9 — Leaner
+
+*Originally due Fri 29 Jan 2027.*
+
+**Features**
+- **Transitions.** An optional crossfade between stops in the audience window,
+  off when the system asks for reduced motion.
+- **Export the script.** Speaker notes as Markdown or plain text, with slide
+  titles as headings.
+
+**Fixes**
+- **#25** The render path repeats fixed costs (directory creation, Pygments
+  plugin scans, regex compiles, per-picture `stat()`). Cache each one.
+- ~~**#26** Code-fence scanning is quadratic.~~ Dropped: refactor Phase 6
+  (markdown-it plugins replace the regex splitters).
+- ~~**#27** Image-treatment code that can never run.~~ Dropped: refactor
+  Phase 6 (deletes `parse_image_layout()` and the token path).
+
+## v1.10 — Hand-off
+
+*Originally due Fri 12 Feb 2027.*
+
+**Features**
+- **Translatable interface.** See [Translation](#translation) below.
+- **Welcome page.** Launching with no file shows recent decks with New and
+  Open, instead of opening straight into a file chooser.
+
+**Fixes**
+- **#28** Unreachable fallbacks for libadwaita older than 1.4, an uncalled
+  `configure_logging()`, 21 unused imports. Add a CI check for unused imports.
+- **#29** The final comment sweep: rewrite every comment still in the old
+  history-telling style to the plain-language standard, and correct
+  `CLAUDE.md`. If refactor Phase 8 is going ahead, history goes to
+  `docs/decisions/`.
+- ~~**#30** Version and licence stated in three places.~~ Shipped early in
+  v1.1.2.
+
+---
+
+## Translation
+
+Translation is scheduled in **one release, v1.10**. Nothing before it adds
+translation infrastructure, and there is no locale beyond the scaffold.
+
+| Milestone | Release | What it includes |
+|---|---|---|
+| Strings marked for translation | v1.10 | `gettext` throughout the GTK frontend: every user-visible string wrapped. |
+| Build support | v1.10 | meson `i18n` module, `po/POTFILES`, a generated `.pot` template. |
+| Scaffold locale | v1.10 | One locale, to prove the pipeline end to end. |
+
+Why: GNOME Circle expects a translatable app, and it opens Presence to
+contributors.
+
+Things to keep in mind when this starts:
+- **The CLI and `slides/`** have no GTK, and the build warnings in
+  `slides/diagnostics.py` reach both the CLI's stderr and the window's banner.
+  Decide whether those sentences are translated and, if so, where `gettext` is
+  set up for the CLI.
+- **Refactor Phase 5a** (Blueprint) would move static UI strings into `.blp`
+  files. If it lands first, those strings are marked `_("…")` in Blueprint and
+  `POTFILES` lists the `.blp` files too.
+- **Sentence case** is the house style for titles and labels (see `CLAUDE.md`);
+  translators need the same rule written down.
+
+---
+
+## Found, not scheduled
+
+- `presence-cli --help` says frontmatter overrides `--theme`, but an explicit
+  non-default theme wins (`slides/convert.py`).
+- `--install-theme` prints the wrong location when installing from a zip
+  (`slides/cli.py`).
+- `list_untitled_recoveries()` calls `stat()` again while sorting and can raise
+  if a draft disappears in between (`session.py`).
+- The theme editor's font and zip file dialogs don't keep the strong reference
+  the rest of the app keeps (`theme_editor.py`).
+- A strip row accepts a drop of any integer, including one dragged from another
+  window's strip (`sidebar.py`).
+- `Converter._run` catches `BaseException`, so a `KeyboardInterrupt` reaches
+  the banner as a failed build (`converter.py`).
+- CI: `actions/checkout`, `upload-artifact` and `download-artifact` v4 run on
+  the deprecated Node.js 20 (GitHub currently forces them onto Node 24).
+- `.gitignore` ignores every `*.sh`, so a new script under `build-aux/` is
+  silently left out of a commit unless added with `git add -f`.
+
+## Relation to the refactor plan
+
+`docs/REFACTOR-PLAN.md` (PR #1, open) is a separate, phased plan. The
+suggested order, from the review on that PR: Phase 1 (golden-output tests)
+before v1.4, Phase 1b (app ID rename) next, then the train continues and
+Phase 2 starts after v1.6. Nothing here is decided until that PR is merged.
