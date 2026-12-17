@@ -68,6 +68,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.3.0" date="2026-12-17">
+      <description>
+        <p>Bundles that travel. A .pres file keeps everything your deck uses, brings its theme with it, and cannot be used to fill up your disk.</p>
+        <ul>
+          <li>Saving a .pres file copies the deck’s theme into it. Opened on another computer, the deck looks the same, and Presence offers to install the theme.</li>
+          <li>Paste a screenshot with Ctrl+V. Presence saves it next to your presentation and inserts the picture, ready for you to describe.</li>
+          <li>Saving a .pres file no longer drops files outside the top of its assets folder, such as a logo, a stylesheet or pictures in subfolders.</li>
+          <li>Presence refuses .pres files and theme packages that would unpack to something enormous, and installing a theme can no longer overwrite a different one. Replacing a theme with the same name asks first.</li>
+          <li>A presentation that begins with a slide separator no longer loses its first slide, and a stray word between separators at the top no longer stops the build.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-10-23">
       <description>
         <p>Keep every word. Three ways to lose or mangle your text are fixed, and Presence notices when another program changes your file.</p>
