@@ -1,0 +1,98 @@
+# Run the test suite on GitHub.
+#
+# Two jobs, because the suite has to hold in two different places:
+#
+# * "Full suite" runs every test, the widget tests included, in a Fedora
+#   container under a headless mutter.  Nothing ever presents a window (see
+#   CLAUDE.md), so a compositor with a virtual monitor is all GTK needs.
+#   The golden tests (tests/test_golden.py) are part of it: they are what
+#   stops a refactor changing what Presence produces.
+#
+# * "CLI without GTK" runs the CLI's tests where PyGObject is not installed
+#   at all.  presence-cli must never import GTK, and the only way to know
+#   that it does not is to run it somewhere that would fail if it did.
+
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    name: Full suite
+    runs-on: ubuntu-latest
+    container:
+      image: registry.fedoraproject.org/fedora:45
+      # GdkPixbuf decodes through glycin, which runs every image loader in
+      # a bubblewrap sandbox, and bubblewrap cannot create its namespaces in
+      # an unprivileged container: every Gdk.Texture made from a PNG comes
+      # back empty.  The Flatpak job runs privileged for the same reason.
+      options: --privileged
+    steps:
+      - name: Install system libraries
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git python3 python3-pip python3-gobject python3-cairo \
+            gtk4 libadwaita gtksourceview5 poppler-glib pango \
+            mutter dbus-daemon mesa-dri-drivers mesa-libEGL \
+            dejavu-sans-fonts
+
+      - uses: actions/checkout@v4
+
+      - name: Install Presence
+        run: |
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/pip install -c constraints.txt -e ".[dev]"
+          .venv/bin/pip install "weasyprint==68.1"
+
+      - name: Run the tests under a headless compositor
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          dbus-run-session -- bash -euo pipefail -c '
+            mutter --headless --wayland --wayland-display=presence-test \
+                   --virtual-monitor 1600x1000 > mutter.log 2>&1 &
+            for _ in $(seq 100); do
+              [ -S "$XDG_RUNTIME_DIR/presence-test" ] && break
+              sleep 0.1
+            done
+            [ -S "$XDG_RUNTIME_DIR/presence-test" ] || { cat mutter.log; exit 1; }
+            WAYLAND_DISPLAY=presence-test GDK_BACKEND=wayland \
+              .venv/bin/python -m pytest -ra
+          '
+
+      - name: Keep the golden failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: /tmp/pytest-of-*/pytest-*/test_pages_look_the_same*/
+          if-no-files-found: ignore
+
+  cli:
+    name: CLI without GTK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"   # what the Flatpak runtime ships
+
+      - name: Install Pango, which WeasyPrint needs
+        run: sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0
+
+      - name: Install Presence without PyGObject
+        run: |
+          python -m pip install -e . "weasyprint==68.1" pytest
+          ! python -c "import gi"
+
+      - name: Run the CLI and golden tests
+        run: python -m pytest -ra tests/test_cli.py tests/test_golden.py

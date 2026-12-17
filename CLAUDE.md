@@ -117,6 +117,13 @@ WAYLAND_DISPLAY=presence-test GDK_BACKEND=wayland .venv/bin/python -m pytest
 # or: gtk4-broadwayd :5 &   then   GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 .venv/bin/python -m pytest
 ```
 
+**In a container** — CI, or a cloud session — two things differ from a
+desktop. GdkPixbuf decodes PNGs through glycin, which runs each loader in a
+bubblewrap sandbox; bubblewrap cannot create namespaces in an unprivileged
+container, so every texture made from a PNG comes back empty and the
+presenter tests fail. Run the container privileged, as CI does. And as root a
+read-only folder is still writable, so the one test that needs one skips.
+
 **Widget tests work.** They did not for a long time, because `conftest.py`
 pinned `GDK_BACKEND=offscreen` — a backend GTK 4 removed. `Gtk.init_check()`
 still returned True and the first widget constructed then segfaulted, which
