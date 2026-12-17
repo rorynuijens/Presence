@@ -219,8 +219,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ── What application.py reads ─────────────────────────────────────────────
     #
-    # application.py is mode 444 and asks a window whether it is holding a
-    # document before reusing it.  Read-only, because the document controller
+    # application.py asks a window whether it is holding a document before
+    # reusing it.  Read-only, because the document controller
     # is the one that moves either of them.
 
     @property
@@ -718,8 +718,8 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ── File operations ───────────────────────────────────────────────────────
 
-    # Public, and named what application.py calls them.  That file is mode
-    # 444, so these two names are fixed; everything else the window used to
+    # Public, and named what application.py calls them, so these two names
+    # are fixed; everything else the window used to
     # forward to a controller is now bound straight to the controller.
 
     def open_file(self, path: Path) -> None:
@@ -742,7 +742,7 @@ class MainWindow(Adw.ApplicationWindow):
     # because it looks a recovery file up by the path of the document it
     # belongs to and a draft has none — so the autosave timer wrote a file
     # every thirty seconds, toasted "Autosaved", and nothing ever read it
-    # back.  That file is mode 444, so the missing half lives here.
+    # back.  The missing half lives here.
 
     def _sweep_recovery_once(self) -> None:
         """Drop abandoned recovery files, once per launch."""

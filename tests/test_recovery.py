@@ -19,10 +19,9 @@ written that nothing would ever read back:
    under the older scheme, or belonging to a document since renamed or
    deleted, stayed on disk for good.
 
-``application.py`` is mode 444 and owns the one door recovery came through,
-so the missing halves live in ``DocumentController`` and ``MainWindow``.
-``tests/test_session.py`` is mode 444 too, which is why the session-level
-checks are here rather than beside their neighbours.
+``application.py`` owns the one door recovery came through, and the missing
+halves live in ``DocumentController`` and ``MainWindow``.  The session-level
+checks are here too, rather than in ``tests/test_session.py``.
 """
 
 import os

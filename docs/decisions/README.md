@@ -5,7 +5,7 @@ decided, and what follows from it. A note records why something is the way it
 is, so a later change can argue with the reason instead of rediscovering it.
 
 - Numbers are permanent. `0000` (app ID) and `0001` (rendering engine) are
-  reserved by the refactor plan in PR #1.
+  reserved by `docs/REFACTOR-PLAN.md`.
 - A decision that is reversed is not deleted. Add a new note, and mark the old
   one **Superseded by NNNN**.
 - Keep each note short. Detail about the code belongs in `CLAUDE.md` or
@@ -25,5 +25,6 @@ is, so a later change can argue with the reason instead of rediscovering it.
 | 0011 | [Timing comes from the script](0011-timing-from-the-script.md) | 2026-07-31 |
 | 0012 | [Header bar: no Save or Undo buttons; no table editor](0012-not-built.md) | 2026-07-31 |
 | 0013 | [The 1.x release train](0013-release-train.md) | 2026-09-23 |
-| 0014 | [Protected files](0014-protected-files.md) | 2026-07-31 |
+| 0014 | [Protected files](0014-protected-files.md) (superseded by 0016) | 2026-07-31 |
 | 0015 | [How work is done](0015-working-agreement.md) | 2026-07-31 |
+| 0016 | [Golden output instead of locked files](0016-golden-output.md) | 2026-12-17 |

@@ -470,7 +470,7 @@ class DocumentController:
     # launched with no file.  A document that was never named was offered
     # back by nothing at all: recovery_path_for() keys on a path and a draft
     # has none, so the toast said "Autosaved" over a file no code would read.
-    # Both gaps are closed here, because application.py is mode 444.
+    # Both gaps are closed here rather than in application.py.
 
     def _check_recovery_after_open(self, path: Path) -> bool:
         """Offer an autosave of the document that just opened, if it is newer."""
