@@ -16,6 +16,8 @@ filesystem, so neither needs a widget — which is just as well, since GTK 4
 widgets segfault under this suite's conftest.
 """
 
+import os
+
 import pytest
 
 from pathlib import Path
@@ -409,6 +411,11 @@ def test_a_click_re_reports_the_picture_already_showing():
 # one file, where mkdir("assets") is EPERM. Every picture then fails, and the
 # writer is sent to inspect the folder that was fine.
 
+# Root writes through a read-only mode, so there the folder cannot be made
+# unwritable at all — which is the usual case in a CI container or a cloud
+# session, not a reason the code is wrong.
+@pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0,
+                    reason="root can write to a read-only folder")
 def test_a_read_only_document_folder_is_named_as_the_problem(tmp_path):
     doc_dir = tmp_path / "readonly"
     doc_dir.mkdir()
