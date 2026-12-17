@@ -25,6 +25,15 @@ import os
 import pytest
 
 
+def pytest_addoption(parser):
+    # Never the default: a snapshot that changes needs a reason in the PR,
+    # and rewriting them all on every run would leave nothing to compare to.
+    parser.addoption(
+        "--update-golden", action="store_true", default=False,
+        help="Rewrite tests/golden/expected/ from the current output "
+             "instead of comparing against it.")
+
+
 def _display_available() -> bool:
     """True when GDK has something to build widgets against."""
     # The backend GTK 4 dropped.  Honoured rather than overridden, so that
