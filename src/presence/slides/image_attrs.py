@@ -12,8 +12,8 @@ Three things about the shape of that syntax are load-bearing.
 
 **It is not the alt text.** Layout used to be a token string inside the
 description — ``![a red barn|background|opacity70](barn.jpg)`` — and
-``splitter.parse_image_layout()`` still parses exactly that, because
-``splitter.py`` is mode ``444``. Nothing here reads its answer and nothing
+``splitter.parse_image_layout()`` still parses exactly that. Nothing here
+reads its answer and nothing
 downstream does either, so an old document goes on laying itself out
 automatically and its alt text goes on being read aloud as a description.
 The two syntaxes do not meet.
@@ -255,7 +255,7 @@ def extract_images_with_attrs(slide_md: str) -> "tuple[str, list[dict]]":
     always has a position in it, even when nobody chose one, so reading it
     would treat every picture as if the writer had placed it.
     """
-    from .splitter import extract_images   # local: keeps the 444 file's import cheap
+    from .splitter import extract_images   # local: keeps the import cheap
 
     stripped, overrides = take_image_attrs(slide_md)
     cleaned, images = extract_images(stripped)

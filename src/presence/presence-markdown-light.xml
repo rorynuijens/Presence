@@ -6,7 +6,7 @@
 
   Neither scheme defines "selection" or "cursor": leaving them out lets the
   widget's own CSS paint them, which is how the user's accent colour reaches
-  the editor.  The frozen presence-markdown.xml — mode 444, and still behind
+  the editor.  The frozen presence-markdown.xml — still installed, and behind
   this one in editor.py's fallback chain — pins both to the pre-GNOME-47
   blue, which is why this file exists rather than an edit to that one.
 -->

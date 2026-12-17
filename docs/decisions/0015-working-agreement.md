@@ -14,6 +14,7 @@
 - **A redirection from the maintainer is the decision.** Implement it fully,
   and say plainly which earlier work it makes obsolete.
 - **Report mistakes plainly, once.**
-- **Ask before** editing a protected file (0014), dropping a dependency,
+- **Changing a golden snapshot needs a reason in the PR** (0016).
+- **Ask before** dropping a dependency,
   deleting a user-facing feature, or changing the file format or the Markdown
   syntax.

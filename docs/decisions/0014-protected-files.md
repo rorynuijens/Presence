@@ -1,7 +1,7 @@
 # 0014 — Protected files
 
-**Date:** 2026-07-31. **Status:** in force. The refactor plan's Phase 1 (PR #1)
-proposes replacing it with golden-output tests.
+**Date:** 2026-07-31. **Status:** Superseded by 0016 (2026-12-17). Kept for
+the history: the guard that replaced it is a test, and travels with the repo.
 
 **Context.** A set of files was made read-only (mode `444`) on the maintainer's
 machine, deliberately. **Git does not store that mode**, so in a fresh clone,

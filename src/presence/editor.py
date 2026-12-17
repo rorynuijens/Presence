@@ -50,7 +50,7 @@ log = logging.getLogger(__name__)
 # white sheet with no preference anywhere to change it.
 #
 # The chains end in GtkSourceView's own Adwaita pair, which every install has.
-# `presence-markdown` is the frozen (mode 444) original: it is still installed,
+# `presence-markdown` is the frozen original: it is still installed,
 # still light, and still pins the selection colour to the pre-GNOME-47 blue, so
 # it sits behind the file that replaced it rather than in front of it.
 _SCHEMES_LIGHT = ("presence-markdown-light", "presence-markdown",

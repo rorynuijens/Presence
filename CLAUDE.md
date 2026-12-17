@@ -25,13 +25,14 @@ questions — do not propose work that reverses them.
    exactly `AUTO_IMAGE_LAYOUT`, which is why decks written before any of
    this render identically.
 
-Note that `splitter.py::parse_image_layout()` is mode `444` and still parses
+Note that `splitter.py::parse_image_layout()` still parses
 the *retired alt-text tokens* — a different syntax from the block above.
 Nothing reads its answer, here or downstream, so documents written against
 the old syntax keep opening, keep reading their alt text as a description,
 and lay themselves out automatically. The two syntaxes do not meet;
 `test_layout_render.py` proves the old one is inert by asserting a tokened
-slide renders byte-identically to an untokened one.
+slide renders byte-identically to an untokened one, and the golden decks
+`12-retired-tokens` and `13-untokened-twin` hold the whole build to the same.
 
 ## Setting up a checkout
 
@@ -65,11 +66,9 @@ Pin WeasyPrint. pip otherwise picks the newest release, and
 `THEME-CONTRACT.md` and the image-treatment code record what 68.1 does and
 does not support.
 
-**3. Protected files.** Some files are deliberately locked (mode `444` on the
-maintainer's machine). Git does not keep that mode, so in a fresh clone they
-look writable. Treat them as locked anyway: see
-`docs/decisions/0014-protected-files.md` for the list, and ask before editing
-one.
+**3. Golden output.** `tests/golden/` defines current output; changing a
+snapshot needs an explicit reason in the PR. See "Golden output" under
+Running tests.
 
 ## Running the app
 
@@ -95,9 +94,6 @@ metadata. Both used to say a hard-coded `1.0.0` through two releases.
 `test_version.py` holds `meson.build` and the newest metainfo `<release>` to
 the same number and fails if a source file writes a version of its own — so a
 release bumps three files: `pyproject.toml`, `meson.build`, the metainfo.
-`application.py` and `cli.py` are writable now (`application.py` was unlocked
-for this); where this file explains a design by either being mode `444`, the
-design stands but the constraint is gone.
 
 ## Running tests
 
@@ -158,8 +154,39 @@ that has grown a reach. They shrank when the state moved to its owner —
 `FakeWindow` in `test_build_coordinator.py` went from fourteen attributes to
 six, and what it dropped is now set on the coordinator itself.
 
-Three test files are mode `444` (`test_slides.py`, `test_css.py`,
-`test_session.py`), so new tests go in new files.
+**Golden output.** `tests/golden/` defines current output; changing a
+snapshot needs an explicit reason in the PR. `tests/golden/decks/` holds
+fifteen decks that between them use every layout and every piece of slide
+syntax, and `test_golden.py` builds each one the way `presence-cli` does and
+compares four things against `tests/golden/expected/`: the HTML and the
+stylesheet, exactly; the page every slide and reveal step landed on, the
+folds, the overflowed slides and the warnings, exactly; and every page of the
+PDF as a 320-pixel picture, within a tolerance, because a different Cairo or
+FreeType can move a pixel without anything a reader would see changing.
+
+The build runs in a subprocess (`tests/golden/render.py`) that points
+fontconfig at the Liberation fonts in `tests/golden/fonts/` and nothing else,
+and the theme folders at an empty directory, so the snapshots are the same on
+any machine whatever it has installed. Paths are written as `<DECK>` and
+`<SRC>`, and a picture baked into a data URI is named after its pixels, not
+its PNG bytes. When a change means to alter the output:
+
+```bash
+.venv/bin/python -m pytest tests/test_golden.py --update-golden
+```
+
+and say in the PR which snapshots moved and why. The option is never the
+default. A deck added to `decks/` fails `test_every_deck_has_a_snapshot` until
+it has one.
+
+**CI runs it.** `.github/workflows/tests.yml` runs the whole suite in a Fedora
+45 container under `mutter --headless` on every push and PR, beside the
+Flatpak build, and runs the CLI and golden tests again in a Python with no
+PyGObject at all. `presence-cli` must never import GTK, and until that job
+existed it did: `presence/__init__.py` imported the window, and
+`theme_loader.py` imported GLib to find the user's data folder. The package
+now loads `Application` only when asked, and the theme loader follows
+`$XDG_DATA_HOME` by hand where GLib is not installed.
 
 
 ## Code Style
@@ -184,7 +211,7 @@ The codebase lives entirely under `src/presence/` and splits into two layers:
 **`src/presence/slides/`** — pure library, no GTK dependency. Pipeline:
 
 1. `frontmatter.py` — strips and parses YAML frontmatter from the top of the document.
-2. `splitter.py` — splits Markdown into per-slide strings on `---` separators; also handles `|||` (two-column split), `^^^` (speaker notes), and title-slide detection. All operations work on raw strings only. `parse_image_layout()` still parses the retired alt-text tokens — the file is mode `444` — but nothing downstream reads its answer; see the scope rules.
+2. `splitter.py` — splits Markdown into per-slide strings on `---` separators; also handles `|||` (two-column split), `^^^` (speaker notes), and title-slide detection. All operations work on raw strings only. `parse_image_layout()` still parses the retired alt-text tokens, but nothing downstream reads its answer; see the scope rules.
 3. `reveal.py` — reads a slide's *steps* off it: the ``+++`` markers, or every top-level list item under `reveal: lists`. Returns the Markdown to render — markers blanked, never deleted, so every line number after one is still the line the fold names — together with the line each step begins at. It also marks a rendered fragment (`mark_hidden`, `expand`), which it can do without knowing any HTML because it works off the `data-src-line` stamps the renderer already writes. Imports the splitter's `_fence_aware_split` rather than restating what a code fence is.
 4. `renderer.py` — converts Markdown fragments to HTML using `markdown-it-py` with optional Pygments syntax highlighting. **The two post-render passes match a block's attributes rather than assuming it has none.** They did not, and every build stamps `data-src-line` on every block — so `<pre><code data-src-line="7" class="language-python">` matched neither the highlighter's pattern nor the callout's, and a real build shipped unhighlighted code and a blockquote reading `[!tip]` out loud. Only the preview, which passes no line offsets, ever saw either feature work. Both now carry the stamp onto the element they produce, because that is what a fold names and what a reveal step hides.
 5. `css.py` — builds the full CSS string from a `Theme` object via `build_css(theme, width, height, logo_b64)`. Colour values from theme files are validated against an allowlist to prevent CSS injection.
@@ -211,7 +238,7 @@ The codebase lives entirely under `src/presence/` and splits into two layers:
 
   **Pasting a picture.** `paste-clipboard` (Ctrl+V and the context menu's Paste alike) is intercepted only when the clipboard offers a texture and no text — an office app that offers both most likely meant the text. `paste_picture()` names it `pasted-<date>-<time>.png` and sends it through `_copy_into_assets()`, so it follows the drag-and-drop naming; an unsaved draft holds it in `session.pasted_dir()` and the first save's `adopt_outside_pictures()` brings it in. The tag goes in as `![](…)` with the cursor inside the brackets: alt text is a description, and Presence cannot write one. `prune_recovery_files()` sweeps `pasted_dir()` with the drafts that point at it.
 
-  **The editor follows the system style.** Two colour schemes ship — `presence-markdown-light.xml` and `presence-markdown-dark.xml` — and `_apply_style()` picks between them off `Adw.StyleManager.get_dark()`, re-picking on every `notify::dark`. There used to be one, `presence-markdown.xml`, pinned to a white background, so a writer in GNOME's dark style got dark chrome around a white sheet with no preference anywhere to change it. That file is mode `444`, so it was left frozen and installed, sitting behind the new pair in the fallback chain (which ends at GtkSourceView's own `Adwaita`/`Adwaita-dark`). Neither new scheme defines `selection` or `cursor`: leaving them out is how the user's accent reaches the editor, where the old scheme pinned GTK 3's `#4a90d9`. The tags the *buffer* colours rather than the scheme — separators, the three image-tag layers, focus mode's wash — are re-set from `_TAG_COLOURS` on every re-pick, because a scheme cannot reach a `GtkTextTag`. `Editor` holds a handler on the style manager, which outlives every window, and drops it on `notify::root` so a closed window's editor is not kept alive by it. `test_editor_style.py` pins all of this. Registration matters too: `_register_style_schemes()` appends the package directory to the manager's search path, because meson installs the schemes somewhere already searched and a pip install does not — there the editor silently fell back to plain Adwaita.
+  **The editor follows the system style.** Two colour schemes ship — `presence-markdown-light.xml` and `presence-markdown-dark.xml` — and `_apply_style()` picks between them off `Adw.StyleManager.get_dark()`, re-picking on every `notify::dark`. There used to be one, `presence-markdown.xml`, pinned to a white background, so a writer in GNOME's dark style got dark chrome around a white sheet with no preference anywhere to change it. It was left as it was and still installed, sitting behind the new pair in the fallback chain (which ends at GtkSourceView's own `Adwaita`/`Adwaita-dark`). Neither new scheme defines `selection` or `cursor`: leaving them out is how the user's accent reaches the editor, where the old scheme pinned GTK 3's `#4a90d9`. The tags the *buffer* colours rather than the scheme — separators, the three image-tag layers, focus mode's wash — are re-set from `_TAG_COLOURS` on every re-pick, because a scheme cannot reach a `GtkTextTag`. `Editor` holds a handler on the style manager, which outlives every window, and drops it on `notify::root` so a closed window's editor is not kept alive by it. `test_editor_style.py` pins all of this. Registration matters too: `_register_style_schemes()` appends the package directory to the manager's search path, because meson installs the schemes somewhere already searched and a pip install does not — there the editor silently fell back to plain Adwaita.
 - `converter.py` — `Converter(GObject.Object)`, the render pipeline. One engine, three speeds: `build_preview()` is Markdown → HTML for one slide, synchronous and sub-millisecond, with no layout — the cheapest way to ask what a slide's markup is. `render_slide_async()` is the live path: one slide → HTML → WeasyPrint → PDF → PNG plus its fold line, on a worker thread. `convert()` is the whole deck → HTML → PDF → thumbnails, emitting `conversion-started / conversion-complete / conversion-failed`; it also handles watch-mode polling. **All three take the document as text** — `convert(text, base_dir, output_path)`. It used to take a path and read it, which forced every build to put the buffer on disk first; watch mode, where the file genuinely is the document, is the only caller that reads one now. All three share the cached theme/CSS resolution in `_render_context()`.
 - `sidebar.py` — thumbnail strip. Two sources feed it and they are kept apart on purpose: everything the document alone can answer — title, number, script indicator, per-slide timing — is read out of the text by `read_slides()` on every pause in typing, so it is never a build behind; only the picture and the overflow badge need a build. Pictures are matched to slides by content, never by index (`carry_over()`), and a row whose own slide has changed since the build is marked out of date rather than showing a stale picture silently. How big it draws them is the writer's, set by a slider in the strip's own toolbar between `THUMBNAIL_MIN` and `THUMBNAIL_MAX` and persisted as `thumbnail_size` in the window state.
 - `presenter.py` — presenter view (current slide + notes + timer). `SlideshowWindow` — the audience screen — shows pages of the built PDF as textures, pre-rendered on a thread when it opens. Navigation is a texture swap and blanking is `set_blank()`; there is no browser and no JavaScript anywhere in the app's own output.
@@ -258,8 +285,8 @@ for as long as the document has no name, and dropped the moment it gets one.
 
 `Application._check_recovery` is the only place that ever *offered* a recovery
 file back, and it asks about exactly one document: `load_last_file()`, and only
-when the app is launched with no file of its own. `application.py` is mode
-`444`, so the two halves it cannot reach live elsewhere. `MainWindow`'s
+when the app is launched with no file of its own. The two halves it does not
+cover live elsewhere. `MainWindow`'s
 `Startup recovery` section offers an abandoned draft once per launch — from
 `show_open_dialog()` when that is the launch path, so a dialog is never stacked
 on top of a file chooser, and otherwise from an idle in `__init__` that runs
@@ -279,8 +306,8 @@ unsaved. And the directory is swept once per launch
 unlinked the name the *current* hashing scheme produces, so drafts written
 under the SHA-1 scheme #66 replaced, drafts belonging to a document since
 renamed or deleted, and every unsaved draft ever written accumulated
-permanently. `test_recovery.py` pins all of it; `tests/test_session.py` is mode
-`444`, which is why the session-level checks live there too.
+permanently. `test_recovery.py` pins all of it, the session-level checks
+included.
 
 **Slide bands.** Separator lines are the document's real structure, so the editor draws a rule at each one naming the slide it opens (`_draw_slide_bands`), and the `presence-separator` tag opens the vertical space that rule floats in. The `---` stays visible and editable — hiding it would mean invisible text the cursor can fall into. This replaced the gutter number badges, which said the same thing twice.
 
@@ -354,17 +381,17 @@ Folds are still read per slide rather than per page, off each slide's own first 
 
 **An uninstalled theme is a typo, not a refusal.** Both engines fall back — to the app's default, then to whatever is installed — and say which palette they used. They used to disagree completely: `converter._render_context()` silently took `next(iter(all_themes.values()))`, which is alphabetical, so a deck pinning `theme: clasic` came back in Academic with nothing said, while `slides/convert.py` raised and produced no deck at all. Same document, same typo, two answers.
 
-**The keys GNOME reserves.** Ctrl+P is Print, and the nearest thing this app has to Print is Export PDF — which writes exactly the file Print-to-file would — so that is what it runs; Ctrl+Shift+E still works because it is what this app taught. Present moved to F5, which is what every other deck tool starts a slideshow with. The shortcuts reference is on Ctrl+? (F1 stays bound only because Presence ships no help manual for it to open), and Settings on Ctrl+comma — bound from `window._setup_actions()` rather than from `application.py`, which is mode `444`. `shortcuts.py` lists a row's alternates space-separated, which is GTK's own accelerator syntax; `test_shortcuts.py` asserts every bound key appears there and `test_header_controls.py` asserts each key reaches the right action, because a reference will happily document a wrong binding.
+**The keys GNOME reserves.** Ctrl+P is Print, and the nearest thing this app has to Print is Export PDF — which writes exactly the file Print-to-file would — so that is what it runs; Ctrl+Shift+E still works because it is what this app taught. Present moved to F5, which is what every other deck tool starts a slideshow with. The shortcuts reference is on Ctrl+? (F1 stays bound only because Presence ships no help manual for it to open), and Settings on Ctrl+comma — bound from `window._setup_actions()` rather than from `application.py`. `shortcuts.py` lists a row's alternates space-separated, which is GTK's own accelerator syntax; `test_shortcuts.py` asserts every bound key appears there and `test_header_controls.py` asserts each key reaches the right action, because a reference will happily document a wrong binding.
 
 **One owner per fact.** The three controllers used to keep their state on `MainWindow` and reach in for it — 47 distinct `win._private` names between them, `BuildCoordinator` alone touching 29, all through an untyped `def __init__(self, window)`. That was not a separation; it was the same god object with the code moved to other files, and it is why `_slide_w`/`_slide_h` could be written on every build and read by nothing for as long as they were. Each fact now lives with the class that changes it, and the window *asks* (`self.documents.file_path`, `self.builds.html_uri`). What the controllers get back is a small public surface — `editor`, `sidebar`, `converter`, `banner`, `present_button`, `export_busy`, `documents`, `builds`, `exports`, `clock`, `auto_convert`, `speaking_rate`, plus `show_toast`, `show_error`, `set_document_title`, `hold_file_dialog`, `sync_panel_to_document`, `update_word_count`, `mark_modified`, `live_render_width`, `refresh_recent_actions`, `refresh_themes`, `new_window` — and nothing private. `grep -ho "win\._[a-z_]*"` across the four controllers must come back empty; `test_window_wiring.py` checks the other direction, that every `self.documents.X` and `self.builds.X` in `window.py` resolves on the class behind it.
 
-The two exceptions are deliberate. `MainWindow._file_path` and `._modified` survive as **read-only properties** forwarding to the document controller, because `application.py` is mode `444` and reads both when deciding whether to reuse a window. Read-only is the point: a write raises rather than silently shadowing the owner's copy, which is exactly how the stale `win._modified = False` in File > New was caught.
+The two exceptions are deliberate. `MainWindow._file_path` and `._modified` survive as **read-only properties** forwarding to the document controller, because `application.py` reads both when deciding whether to reuse a window. Read-only is the point: a write raises rather than silently shadowing the owner's copy, which is exactly how the stale `win._modified = False` in File > New was caught.
 
 The header chip is the window's widget — the window builds and packs it — but everything it *says* comes from the coordinator, so its parts are handed over once with `attach_chip()`.
 
 **The seam is written down.** Each controller declares a Protocol for the window it takes — `BuildHost` (7 names), `DocumentHost` (13), `ExportHost` (7), `ClockHost` (9) — at the top of its own module, so what it needs is next to what needs it. `tests/test_host_protocols.py` checks both directions: everything a Host promises, `MainWindow` provides; everything a controller reaches for, its Host declares. The second direction is the one that stops the seam growing back, one perfectly reasonable attribute at a time.
 
-**Nothing forwards.** The window used to carry nineteen one-line methods that existed only so it could hand a call to a controller — `_trigger_convert`, `_update_build_chip`, `_with_current_build`, `_on_export*`, `_save`, `_autosave` and the rest — and twelve of them had no caller outside `window.py` at all. Actions, accelerators, the header chip's click, the Export popover's rows, the converter's three signals and the autosave timer are all bound straight to the controller method now. Nine one-liners remain and each has a reason: `open_file` and `restore_autosave` are called by `application.py`, which is mode `444`; `_file_path` and `_modified` are the read-only properties that same file reads; `_on_destroy` is a GTK signal handler; and `_on_save`, `_on_save_as`, `_on_open` and `_on_open_pdf_clicked` **absorb arguments** — a `Gio.SimpleAction` calls its handler with `(action, parameter)`, and `save(on_done=None)` bound directly would take the action as its continuation and call it once the file landed. Where the controller's own method already ends in `(self, *_)` — `trigger()`, `export_pdf()` — the action is bound to it and there is no window method at all.
+**Nothing forwards.** The window used to carry nineteen one-line methods that existed only so it could hand a call to a controller — `_trigger_convert`, `_update_build_chip`, `_with_current_build`, `_on_export*`, `_save`, `_autosave` and the rest — and twelve of them had no caller outside `window.py` at all. Actions, accelerators, the header chip's click, the Export popover's rows, the converter's three signals and the autosave timer are all bound straight to the controller method now. Nine one-liners remain and each has a reason: `open_file` and `restore_autosave` are called by `application.py`; `_file_path` and `_modified` are the read-only properties that same file reads; `_on_destroy` is a GTK signal handler; and `_on_save`, `_on_save_as`, `_on_open` and `_on_open_pdf_clicked` **absorb arguments** — a `Gio.SimpleAction` calls its handler with `(action, parameter)`, and `save(on_done=None)` bound directly would take the action as its continuation and call it once the file landed. Where the controller's own method already ends in `(self, *_)` — `trigger()`, `export_pdf()` — the action is bound to it and there is no window method at all.
 
 **Not a type checker, and here is why.** `MainWindow` inherits from `Adw.ApplicationWindow` and PyGObject ships no stubs, so mypy sees the base as `Any` and `MainWindow` satisfies *every* Protocol vacuously — a bogus member added to `BuildHost` produces no error at `BuildCoordinator(self)`. The Protocols are the statement of the contract; the test is its enforcement, and it is mutation-checked in both directions. (A one-off mypy run over the seam was still worth it: it found five places where `display_path` — `Path | None` — was passed where a `Path` was required, all now narrowed at the point the path is known.)
 
