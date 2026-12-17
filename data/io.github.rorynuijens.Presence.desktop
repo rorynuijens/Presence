@@ -3,7 +3,7 @@ Name=Presence
 GenericName=Presentation Editor
 Comment=Convert Markdown to PDF slideshows
 Exec=presence %f
-Icon=io.gitlab.gtk4_apps1.Presence
+Icon=io.github.rorynuijens.Presence
 Terminal=false
 Type=Application
 Categories=Office;Presentation;
@@ -11,3 +11,5 @@ MimeType=text/markdown;text/x-markdown;application/x-presence;
 Keywords=markdown;presentation;slides;PDF;
 StartupNotify=true
 StartupWMClass=presence
+# The app's ID until 1.4.0: an install under it is the same app.
+X-Flatpak-RenamedFrom=io.gitlab.gtk4_apps1.Presence.desktop;

@@ -28,7 +28,7 @@ def test_meson_agrees():
 
 
 def test_newest_metainfo_release_agrees():
-    tree = ET.parse(ROOT / "data" / "io.gitlab.gtk4_apps1.Presence.metainfo.xml")
+    tree = ET.parse(ROOT / "data" / "io.github.rorynuijens.Presence.metainfo.xml")
     newest = tree.find("releases/release")
     assert newest.get("version") == _pyproject_version()
 

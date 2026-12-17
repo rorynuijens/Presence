@@ -45,8 +45,8 @@ jobs:
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: Presence.flatpak
-          manifest-path: io.gitlab.gtk4_apps1.Presence.json
-          cache-key: flatpak-builder-${{ hashFiles('io.gitlab.gtk4_apps1.Presence.json') }}
+          manifest-path: io.github.rorynuijens.Presence.json
+          cache-key: flatpak-builder-${{ hashFiles('io.github.rorynuijens.Presence.json') }}
           upload-artifact: false
 
       - uses: actions/upload-artifact@v4

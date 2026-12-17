@@ -13,7 +13,7 @@ import pathlib
 import pytest
 
 ROOT     = pathlib.Path(__file__).resolve().parent.parent
-MANIFEST = ROOT / "io.gitlab.gtk4_apps1.Presence.json"
+MANIFEST = ROOT / "io.github.rorynuijens.Presence.json"
 SOURCE   = ROOT / "src" / "presence"
 
 

@@ -1,5 +1,5 @@
 {
-    "app-id": "io.gitlab.gtk4_apps1.Presence",
+    "app-id": "io.github.rorynuijens.Presence",
     "runtime": "org.gnome.Platform",
     "runtime-version": "50",
     "sdk": "org.gnome.Sdk",
@@ -220,11 +220,11 @@
                 "install -Dm644 src/presence/presence-markdown.xml /app/share/gtksourceview-5/styles/presence-markdown.xml",
                 "install -Dm644 src/presence/presence-markdown-light.xml /app/share/gtksourceview-5/styles/presence-markdown-light.xml",
                 "install -Dm644 src/presence/presence-markdown-dark.xml /app/share/gtksourceview-5/styles/presence-markdown-dark.xml",
-                "install -Dm644 io.gitlab.gtk4_apps1.Presence.svg /app/share/icons/hicolor/scalable/apps/io.gitlab.gtk4_apps1.Presence.svg",
+                "install -Dm644 io.github.rorynuijens.Presence.svg /app/share/icons/hicolor/scalable/apps/io.github.rorynuijens.Presence.svg",
                 "install -Dm644 application-x-presence.svg /app/share/icons/hicolor/scalable/mimetypes/application-x-presence.svg",
-                "install -Dm644 io.gitlab.gtk4_apps1.Presence.desktop /app/share/applications/io.gitlab.gtk4_apps1.Presence.desktop",
-                "install -Dm644 data/io.gitlab.gtk4_apps1.Presence.metainfo.xml /app/share/metainfo/io.gitlab.gtk4_apps1.Presence.metainfo.xml",
-                "install -Dm644 data/io.gitlab.gtk4_apps1.Presence.mime.xml /app/share/mime/packages/io.gitlab.gtk4_apps1.Presence.mime.xml",
+                "install -Dm644 data/io.github.rorynuijens.Presence.desktop /app/share/applications/io.github.rorynuijens.Presence.desktop",
+                "install -Dm644 data/io.github.rorynuijens.Presence.metainfo.xml /app/share/metainfo/io.github.rorynuijens.Presence.metainfo.xml",
+                "install -Dm644 data/io.github.rorynuijens.Presence.mime.xml /app/share/mime/packages/io.github.rorynuijens.Presence.mime.xml",
                 "fc-cache -f /app/share/fonts"
             ],
             "sources": [
