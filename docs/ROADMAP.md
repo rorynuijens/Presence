@@ -55,6 +55,14 @@ during a live talk, and reading pages back stops growing quadratically.
   `close-request` never fires. Close the windows one at a time instead, and
   stop if the writer cancels.
 
+**Ships the app ID change** (refactor Phase 1b, decision 0000). The 1.4.0
+metainfo release note must say: "Application ID changed to
+io.github.rorynuijens.Presence; existing installs migrate automatically."
+The `<release>` entry cannot go in before the version is bumped, because
+`tests/test_version.py` holds the newest one to `pyproject.toml`. Before
+tagging, check that the Pages repository serves both refs:
+`flatpak remote-ls --all presence` should list the new ID and the old one.
+
 ## v1.5 — Rehearse
 
 *Originally due Fri 4 Dec 2026.*
@@ -219,7 +227,8 @@ Things to keep in mind when this starts:
 
 ## Relation to the refactor plan
 
-`docs/REFACTOR-PLAN.md` (PR #1, open) is a separate, phased plan. The
-suggested order, from the review on that PR: Phase 1 (golden-output tests)
-before v1.4, Phase 1b (app ID rename) next, then the train continues and
-Phase 2 starts after v1.6. Nothing here is decided until that PR is merged.
+`docs/REFACTOR-PLAN.md` is a separate, phased plan. The order, from the
+review on PR #1: Phase 1 (golden-output tests) before v1.4, Phase 1b (app ID
+rename) next, then the train continues and Phase 2 starts after v1.6.
+Phases 1 and 1b were done on 17 Dec 2026 (PRs #3 and #4), so v1.4 is the
+release that ships the new ID.

@@ -80,7 +80,7 @@ Running tests.
 
 The Flatpak is built by CI on every push and PR (`.github/workflows/flatpak.yml`).
 Locally, with `flatpak-builder` and the GNOME 50 SDK installed:
-`flatpak-builder --force-clean --user --disable-rofiles-fuse _build io.gitlab.gtk4_apps1.Presence.json`.
+`flatpak-builder --force-clean --user --disable-rofiles-fuse _build io.github.rorynuijens.Presence.json`.
 
 The output argument is optional and defaults to the input with a `.pdf`
 suffix. It used to be optional and *undefaulted*, so the documented command
@@ -241,6 +241,7 @@ The codebase lives entirely under `src/presence/` and splits into two layers:
 **`src/presence/`** (GTK 4 / Libadwaita frontend):
 
 - `application.py` / `window.py` — app lifecycle and main window.
+- `app_id.py` — **the application ID, written once**: `io.github.rorynuijens.Presence`, and `RESOURCE_BASE` for GResource paths. No GTK import. The files that cannot import it — manifest, desktop file, metainfo, `meson.build`, `publish-repo.sh` — are held to it by `test_app_id.py`, which also fails if the ID used until 1.4.0 appears anywhere but the three migration lines (decision 0000).
 - `editor.py` — GtkSourceView-based Markdown editor. The toolbar carries slide-structure inserts only; formatting lives in its overflow menu and the text context menu, both driven by the `editor.*` action group. The image button opens a file chooser directly — there is nothing to configure on the way in. Alt text highlights as one description. Both the chooser and drag-and-drop go through `_copy_into_assets()`, which copies the picture next to the document under a name `splitter._IMAGE_RE` can carry: that pattern ends an image source at whitespace or a closing paren, so `_asset_name()` turns "My Holiday Photo.png" into `My-Holiday-Photo.png` and "shot(1).png" into `shot-1.png`. Without it those tags parse as no image, or as a truncated path. A different picture of the same name gets a numeric suffix rather than replacing what an existing tag points at.
 
   **Pasting a picture.** `paste-clipboard` (Ctrl+V and the context menu's Paste alike) is intercepted only when the clipboard offers a texture and no text — an office app that offers both most likely meant the text. `paste_picture()` names it `pasted-<date>-<time>.png` and sends it through `_copy_into_assets()`, so it follows the drag-and-drop naming; an unsaved draft holds it in `session.pasted_dir()` and the first save's `adopt_outside_pictures()` brings it in. The tag goes in as `![](…)` with the cursor inside the brackets: alt text is a description, and Presence cannot write one. `prune_recovery_files()` sweeps `pasted_dir()` with the drafts that point at it.

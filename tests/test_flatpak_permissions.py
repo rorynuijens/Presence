@@ -16,7 +16,7 @@ import pathlib
 import pytest
 
 MANIFEST = (pathlib.Path(__file__).resolve().parent.parent
-            / "io.gitlab.gtk4_apps1.Presence.json")
+            / "io.github.rorynuijens.Presence.json")
 
 
 @pytest.fixture(scope="module")

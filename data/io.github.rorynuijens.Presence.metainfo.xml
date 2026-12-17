@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.gitlab.gtk4_apps1.Presence</id>
+  <id>io.github.rorynuijens.Presence</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
 
@@ -34,29 +34,37 @@
 
   <screenshots>
     <screenshot type="default">
-      <image height="1080" width="1920">https://gitlab.com/gtk4-apps1/Presence/-/raw/main/Screenshots/Editor.png</image>
+      <image height="1080" width="1920">https://raw.githubusercontent.com/rorynuijens/Presence/main/screenshots/Editor.png</image>
       <caption>Main editing window</caption>
     </screenshot>
     <screenshot type="extra">
-      <image height="1080" width="1920">https://gitlab.com/gtk4-apps1/Presence/-/raw/main/Screenshots/Add_image.png</image>
+      <image height="1080" width="1920">https://raw.githubusercontent.com/rorynuijens/Presence/main/screenshots/Add_image.png</image>
       <caption>Adding an image</caption>
     </screenshot>
     <screenshot type="extra">
-      <image height="1080" width="1920">https://gitlab.com/gtk4-apps1/Presence/-/raw/main/Screenshots/Presentation.png</image>
+      <image height="1080" width="1920">https://raw.githubusercontent.com/rorynuijens/Presence/main/screenshots/Presentation.png</image>
       <caption>Presentation view</caption>
     </screenshot>
     <screenshot type="extra">
-      <image height="1080" width="1920">https://gitlab.com/gtk4-apps1/Presence/-/raw/main/Screenshots/Presenter_view.png</image>
+      <image height="1080" width="1920">https://raw.githubusercontent.com/rorynuijens/Presence/main/screenshots/Presenter_view.png</image>
       <caption>Presenter view</caption>
     </screenshot>
   </screenshots>
 
-  <launchable type="desktop-id">io.gitlab.gtk4_apps1.Presence.desktop</launchable>
+  <launchable type="desktop-id">io.github.rorynuijens.Presence.desktop</launchable>
 
-  <url type="homepage">https://gitlab.com/gtk4-apps1/Presence</url>
-  <url type="bugtracker">https://gitlab.com/gtk4-apps1/Presence/-/work_items</url>
+  <!-- The ID until 1.4.0. GNOME Software treats the two as one app. -->
+  <replaces>
+    <id>io.gitlab.gtk4_apps1.Presence</id>
+  </replaces>
+  <provides>
+    <id>io.gitlab.gtk4_apps1.Presence.desktop</id>
+  </provides>
 
-  <developer id="io.gitlab.gtk4_apps1">
+  <url type="homepage">https://github.com/rorynuijens/Presence</url>
+  <url type="bugtracker">https://github.com/rorynuijens/Presence/issues</url>
+
+  <developer id="io.github.rorynuijens">
     <name>Rory</name>
   </developer>
 

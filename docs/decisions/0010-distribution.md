@@ -19,5 +19,6 @@ update from it without trouble.
   so create it right after pushing the tag.
 - A release bumps the version in `pyproject.toml`, `meson.build` and the
   metainfo; `tests/test_version.py` checks they agree.
-- Flathub is deferred. The blocker is the app ID `io.gitlab.gtk4_apps1.Presence`,
-  which claims a GitLab namespace; the refactor plan's Phase 1b renames it.
+- Flathub is deferred. The blocker was the app ID `io.gitlab.gtk4_apps1.Presence`,
+  which claimed a GitLab namespace. Since 1.4.0 it is
+  `io.github.rorynuijens.Presence`, the form Flathub requires (0000).

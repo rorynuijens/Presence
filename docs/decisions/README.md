@@ -4,8 +4,8 @@ One short note per decision that shapes Presence: the context, what was
 decided, and what follows from it. A note records why something is the way it
 is, so a later change can argue with the reason instead of rediscovering it.
 
-- Numbers are permanent. `0000` (app ID) and `0001` (rendering engine) are
-  reserved by `docs/REFACTOR-PLAN.md`.
+- Numbers are permanent. `0001` (rendering engine) is reserved by
+  `docs/REFACTOR-PLAN.md`.
 - A decision that is reversed is not deleted. Add a new note, and mark the old
   one **Superseded by NNNN**.
 - Keep each note short. Detail about the code belongs in `CLAUDE.md` or
@@ -13,6 +13,7 @@ is, so a later change can argue with the reason instead of rediscovering it.
 
 | # | Decision | Date |
 |---|---|---|
+| 0000 | [The application ID](0000-app-id.md) | 2026-11-29 |
 | 0002 | [No AI features](0002-no-ai-features.md) | 2026-08-26 |
 | 0003 | [Image layout is automatic by default, overridable per picture](0003-image-layout.md) | 2026-09-02 |
 | 0004 | [Stay on WeasyPrint; themes own the arrangement](0004-weasyprint-not-webkit.md) | 2026-09-01 |
