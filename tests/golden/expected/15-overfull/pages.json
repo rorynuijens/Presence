@@ -1,0 +1,24 @@
+{
+  "steps": [
+    [
+      0
+    ],
+    [
+      1
+    ],
+    [
+      2
+    ]
+  ],
+  "folds": [
+    null,
+    null,
+    null
+  ],
+  "fragmented": [
+    1
+  ],
+  "warnings": [
+    "Slide 2 has more text than fits \u2014 the rest is clipped."
+  ]
+}
