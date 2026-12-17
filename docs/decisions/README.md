@@ -1,0 +1,29 @@
+# Decisions
+
+One short note per decision that shapes Presence: the context, what was
+decided, and what follows from it. A note records why something is the way it
+is, so a later change can argue with the reason instead of rediscovering it.
+
+- Numbers are permanent. `0000` (app ID) and `0001` (rendering engine) are
+  reserved by the refactor plan in PR #1.
+- A decision that is reversed is not deleted. Add a new note, and mark the old
+  one **Superseded by NNNN**.
+- Keep each note short. Detail about the code belongs in `CLAUDE.md` or
+  `THEME-CONTRACT.md`; a note says what was chosen and why.
+
+| # | Decision | Date |
+|---|---|---|
+| 0002 | [No AI features](0002-no-ai-features.md) | 2026-08-26 |
+| 0003 | [Image layout is automatic by default, overridable per picture](0003-image-layout.md) | 2026-09-02 |
+| 0004 | [Stay on WeasyPrint; themes own the arrangement](0004-weasyprint-not-webkit.md) | 2026-09-01 |
+| 0005 | [A picture's colour is baked into its pixels](0005-image-colour-baked.md) | 2026-09-02 |
+| 0006 | [A PDF page is not a slide](0006-pdf-page-is-not-a-slide.md) | 2026-09-01 |
+| 0007 | [What a build says out loud](0007-build-warnings.md) | 2026-09-01 |
+| 0008 | [The window–controller seam is enforced by tests, not a type checker](0008-window-controller-seam.md) | 2026-09-01 |
+| 0009 | [Flatpak file access: four folders, not home](0009-flatpak-file-access.md) | 2026-09-02 |
+| 0010 | [Distribution: a tag-only Flatpak repository](0010-distribution.md) | 2026-10-07 |
+| 0011 | [Timing comes from the script](0011-timing-from-the-script.md) | 2026-07-31 |
+| 0012 | [Header bar: no Save or Undo buttons; no table editor](0012-not-built.md) | 2026-07-31 |
+| 0013 | [The 1.x release train](0013-release-train.md) | 2026-09-23 |
+| 0014 | [Protected files](0014-protected-files.md) | 2026-07-31 |
+| 0015 | [How work is done](0015-working-agreement.md) | 2026-07-31 |

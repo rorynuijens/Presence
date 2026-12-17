@@ -33,13 +33,55 @@ and lay themselves out automatically. The two syntaxes do not meet;
 `test_layout_render.py` proves the old one is inert by asserting a tokened
 slide renders byte-identically to an untokened one.
 
+## Setting up a checkout
+
+These steps work on a fresh clone, including a cloud environment. The plan and
+the reasons behind the design are in `docs/`: `docs/ROADMAP.md` is the release
+schedule, and `docs/decisions/` holds one short note per decision.
+
+**1. System libraries.** PyGObject and the GTK stack come from the system,
+not from pip.
+
+```bash
+# Fedora
+sudo dnf install python3-gobject python3-cairo gtk4 libadwaita gtksourceview5 poppler-glib pango
+# Debian / Ubuntu
+sudo apt install python3-venv python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 \
+                 gir1.2-gtksource-5 gir1.2-poppler-0.18 libpango-1.0-0 libpangoft2-1.0-0
+```
+
+The CLI and the whole `slides/` library need only Pango (for WeasyPrint);
+everything else is for the window.
+
+**2. A virtual environment that can see the system's PyGObject.**
+
+```bash
+python3 -m venv --system-site-packages .venv
+.venv/bin/pip install -c constraints.txt -e ".[dev]"
+.venv/bin/pip install "weasyprint==68.1"   # the version the Flatpak ships
+```
+
+Pin WeasyPrint. pip otherwise picks the newest release, and
+`THEME-CONTRACT.md` and the image-treatment code record what 68.1 does and
+does not support.
+
+**3. Protected files.** Some files are deliberately locked (mode `444` on the
+maintainer's machine). Git does not keep that mode, so in a fresh clone they
+look writable. Treat them as locked anyway: see
+`docs/decisions/0014-protected-files.md` for the list, and ask before editing
+one.
+
 ## Running the app
 
 ```bash
-python3 -m presence          # from the repo root (requires GTK4)
-presence-cli input.md        # headless CLI, no GTK required — writes input.pdf
-presence-cli input.md out.pdf
+.venv/bin/python -m presence              # the window (needs GTK 4 and a display)
+.venv/bin/presence-cli input.md           # headless CLI, no GTK — writes input.pdf
+.venv/bin/presence-cli input.md out.pdf
 ```
+
+The Flatpak is built by CI on every push and PR (`.github/workflows/flatpak.yml`).
+Locally, with `flatpak-builder` and the GNOME 50 SDK installed:
+`flatpak-builder --force-clean --user --disable-rofiles-fuse _build io.gitlab.gtk4_apps1.Presence.json`.
 
 The output argument is optional and defaults to the input with a `.pdf`
 suffix. It used to be optional and *undefaulted*, so the documented command
@@ -60,9 +102,23 @@ design stands but the constraint is gone.
 ## Running tests
 
 ```bash
-pytest                                      # all tests (runs tests/)
-pytest tests/test_slides.py                 # single file
-pytest tests/test_slides.py::test_split_basic  # single test
+.venv/bin/python -m pytest                                   # all tests (runs tests/)
+.venv/bin/python -m pytest tests/test_slides.py              # single file
+.venv/bin/python -m pytest tests/test_slides.py::test_split_basic  # single test
+```
+
+Use `python -m pytest`, not the bare `pytest` script. Several test files
+import helpers with `from tests.… import`, which needs the repo root on
+`sys.path`, and only `python -m` puts it there.
+
+**Without a display** the suite still runs: every widget test skips through
+the `gtk` fixture (about 245 of them) and the rest pass. To run the widget
+tests too, start a headless compositor and point the tests at it:
+
+```bash
+mutter --headless --wayland --wayland-display=presence-test --virtual-monitor 1600x1000 &
+WAYLAND_DISPLAY=presence-test GDK_BACKEND=wayland .venv/bin/python -m pytest
+# or: gtk4-broadwayd :5 &   then   GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 .venv/bin/python -m pytest
 ```
 
 **Widget tests work.** They did not for a long time, because `conftest.py`
@@ -104,12 +160,6 @@ six, and what it dropped is now set on the coordinator itself.
 
 Three test files are mode `444` (`test_slides.py`, `test_css.py`,
 `test_session.py`), so new tests go in new files.
-
-## Installing
-
-```bash
-pip install -e ".[dev]"      # editable install with dev dependencies
-```
 
 
 ## Code Style

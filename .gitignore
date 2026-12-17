@@ -9,3 +9,6 @@ build/
 # Presence-specific
 *.autosave
 *.sh
+
+# Claude Code: per-machine settings never belong in the repo
+.claude/settings.local.json
