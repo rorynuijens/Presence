@@ -17,6 +17,7 @@ Built-in themes are defined in themes.py.
 import dataclasses
 import json
 import logging
+import os
 import re
 import shutil
 import tempfile
@@ -26,8 +27,6 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-from gi.repository import GLib
-
 from .themes import BUILTIN_THEMES, Theme
 from .archive import (THEME_MAX_BYTES, THEME_MAX_ENTRIES, check_archive,
                       has_root_files, top_level_names)
@@ -35,9 +34,27 @@ from .archive import (THEME_MAX_BYTES, THEME_MAX_ENTRIES, check_archive,
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 
+def _user_data_dir() -> Path:
+    """
+    GLib's user data folder, or the same rule followed by hand without it.
+
+    ``presence-cli`` and this library have to run where PyGObject is not
+    installed, and this was the one unconditional ``gi`` import in
+    ``slides/``.  Where GLib is there it is still asked, so the window and
+    the Flatpak (whose ``XDG_DATA_HOME`` is ``~/.var/app/<id>/data``) get
+    exactly the folder they always did.
+    """
+    try:
+        from gi.repository import GLib
+    except ImportError:
+        env = os.environ.get("XDG_DATA_HOME")
+        return Path(env) if env else Path.home() / ".local" / "share"
+    return Path(GLib.get_user_data_dir())
+
+
 def user_themes_dir() -> Path:
     """Return $XDG_DATA_HOME/presence/themes/, creating it if needed."""
-    d = Path(GLib.get_user_data_dir()) / "presence" / "themes"
+    d = _user_data_dir() / "presence" / "themes"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -51,7 +68,7 @@ def _flatpak_host_themes_dir() -> Path | None:
     GLib never points there.  This helper returns that directory when it exists
     so that themes installed by the non-Flatpak version are also discovered.
     """
-    app_data = Path(GLib.get_user_data_dir())
+    app_data = _user_data_dir()
     if ".var/app/" not in str(app_data):
         return None
     host_themes = Path.home() / ".local" / "share" / "presence" / "themes"
