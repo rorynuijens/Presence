@@ -42,6 +42,11 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib
 
 from .app_utils import make_file_filter, make_filter_store
+from .slides import bundle
+from .slides.archive import (ArchiveRefused, PRES_MAX_BYTES,
+                             PRES_MAX_ENTRIES, safe_extract)
+from .slides.theme_loader import (deck_theme, install_theme,
+                                  load_all_themes, ThemeExistsError)
 from .session import (save_last_file, load_last_file, save_recent_file,
                       delete_recovery_file, recovery_path_for, recovery_dir,
                       untitled_recovery_path, list_untitled_recoveries,
@@ -75,8 +80,11 @@ class DocumentHost(Protocol):
     clock:          SettleClock
     auto_convert:   bool
 
-    def show_toast(self, message: str, timeout: int = ...) -> None: ...
+    def show_toast(self, message: str, timeout: int = ...,
+                   button: str | None = ..., on_button=...) -> None: ...
     def show_error(self, message: str) -> None: ...
+    # A theme installed from a bundle has to appear in the theme list.
+    def refresh_themes(self) -> None: ...
     def set_document_title(self, name: str) -> None: ...
     def hold_file_dialog(self, dialog: Gtk.FileDialog | None) -> None: ...
     def refresh_recent_actions(self) -> None: ...
@@ -277,7 +285,7 @@ class DocumentController:
         """
         win = self._win
         if self.pres_path is not None:
-            self.open_pres_file(self.pres_path)
+            self.open_pres_file(self.pres_path, offer_theme=False)
             return
         path = self.file_path
         if path is None:
@@ -627,8 +635,15 @@ class DocumentController:
             self._ask_overwrite(on_done)
             return True
         try:
-            path.write_text(win.editor.get_text(), encoding="utf-8")
+            text = win.editor.get_text()
+            path.write_text(text, encoding="utf-8")
             if self.pres_path:
+                # A save refreshes the bundle's copy of its theme; a build's
+                # re-pack does not need to, since the theme has not moved.
+                try:
+                    bundle.carry_theme(path.parent, text)
+                except OSError as e:
+                    log.warning("Could not copy the theme into the bundle: %s", e)
                 self.pack_pres(overwrite=True)
             self.modified = False
             display = self.pres_path or path
@@ -715,22 +730,19 @@ class DocumentController:
 
     def _save_as_markdown(self, path: Path, on_done=None) -> None:
         """
-        Save a bundle out as a plain .md, taking its assets with it.
+        Save a bundle out as a plain .md, taking its files with it.
 
-        A .pres keeps its images in a temp directory beside the Markdown; a
-        loose .md has nowhere to point at once that directory is gone, so the
-        assets are copied out before the bundle is let go.
+        A .pres keeps its pictures in a temporary folder beside the
+        Markdown.  That folder goes away when the bundle is let go, so
+        everything the deck points at is copied next to the new .md first:
+        assets/, the logo, its stylesheet, its own theme.
         """
         win = self._win
         was_draft = self.file_path is None
         if self.pres_path and self.file_path:
-            old_assets = self.file_path.parent / "assets"
-            if old_assets.is_dir():
-                try:
-                    shutil.copytree(old_assets, path.parent / "assets",
-                                    dirs_exist_ok=True)
-                except OSError as e:
-                    log.warning("Could not copy assets: %s", e)
+            for problem in bundle.copy_deck_files(
+                    win.editor.get_text(), self.file_path.parent, path.parent):
+                log.warning("%s", problem)
 
         old_pres_temp = self.pres_temp_dir
         self.pres_path     = None
@@ -757,8 +769,16 @@ class DocumentController:
 
     # ── .pres bundles ─────────────────────────────────────────────────────────
 
-    def open_pres_file(self, pres_path: Path) -> None:
-        """Extract a .pres ZIP bundle to a temp dir and load slides.md from it."""
+    def open_pres_file(self, pres_path: Path, offer_theme: bool = True) -> None:
+        """
+        Unpack a .pres bundle into a temporary folder and open its slides.md.
+
+        The bundle is checked first (see slides/archive.py), so a file that
+        would unpack to something enormous is refused rather than allowed to
+        fill the disk.  If the deck brought a theme that is not installed
+        here, the writer is offered the chance to install it
+        (*offer_theme*); until then the deck uses its own copy.
+        """
         win = self._win
         self.cleanup_pres_temp()
         try:
@@ -772,8 +792,9 @@ class DocumentController:
         self.pres_temp_dir = tmp_dir
         try:
             with zipfile.ZipFile(pres_path, "r") as zf:
-                zf.extractall(tmp_dir)
-        except (zipfile.BadZipFile, OSError) as e:
+                safe_extract(zf, tmp_dir, max_bytes=PRES_MAX_BYTES,
+                             max_entries=PRES_MAX_ENTRIES)
+        except (zipfile.BadZipFile, ArchiveRefused, OSError) as e:
             win.show_error(f"Could not open '{pres_path.name}': {e}")
             self.cleanup_pres_temp()
             return
@@ -784,10 +805,47 @@ class DocumentController:
             return
         self.pres_path = pres_path
         self.load_into_editor(md_path)
+        if offer_theme:
+            self._offer_carried_theme(tmp_dir)
+
+    def _offer_carried_theme(self, folder: Path) -> None:
+        """
+        Offer to install the theme a bundle brought, if it is not installed.
+
+        Nothing has to happen for the deck to look right: it renders in its
+        own copy either way (see theme_loader.with_deck_theme).  Installing
+        only makes the theme available to other decks, so this is a toast
+        with a button rather than a question the writer must answer.
+        """
+        carried = deck_theme(folder)
+        if carried is None or carried.slug in load_all_themes():
+            return
+        self._win.show_toast(
+            f"This deck uses its own theme, “{carried.name}”", timeout=10,
+            button="Install",
+            on_button=lambda: self._install_carried_theme(folder))
+
+    def _install_carried_theme(self, folder: Path) -> None:
+        win = self._win
+        try:
+            theme = install_theme(folder / bundle.DECK_THEME_DIR)
+        except ThemeExistsError as e:
+            win.show_toast(str(e))
+            return
+        except (ValueError, OSError) as e:
+            win.show_error(f"Could not install the theme: {e}")
+            return
+        win.refresh_themes()
+        win.show_toast(f"Theme “{theme.name}” installed")
 
     def pack_pres(self, overwrite: bool = False) -> None:
         """
-        Re-pack the temp dir into the .pres ZIP bundle atomically.
+        Re-pack the working folder into the .pres file.
+
+        Every file in the folder goes back in (see slides/bundle.pack), so a
+        logo at the top, pictures in subfolders of assets/ and the deck's
+        own theme all survive a save.  The zip is written beside the bundle
+        and then moved over it, so a failed write never leaves half a file.
 
         A build re-packs the bundle to carry its new PDF.  If another program
         has changed the bundle since, that is left alone: only a save, which
@@ -800,17 +858,7 @@ class DocumentController:
             return
         tmp = self.pres_path.with_suffix(".pres~")
         try:
-            with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                zf.write(self.file_path, "slides.md")
-                for name in ("slides.pdf", "slides.html"):
-                    p = self.file_path.parent / name
-                    if p.exists():
-                        zf.write(p, name)
-                assets_dir = self.file_path.parent / "assets"
-                if assets_dir.is_dir():
-                    for asset in sorted(assets_dir.iterdir()):
-                        if asset.is_file():
-                            zf.write(asset, f"assets/{asset.name}")
+            bundle.pack(tmp, self.file_path.parent, self.file_path)
             tmp.replace(self.pres_path)
             # A build re-packs the bundle too; that is this window's own
             # write, not another program's.
@@ -834,7 +882,13 @@ class DocumentController:
         self.pres_temp_dir = None
 
     def setup_pres_save(self, pres_path: Path, on_done=None) -> None:
-        """Switch to .pres bundle mode, creating a temp dir for the working copy."""
+        """
+        Start saving the document as a .pres bundle at *pres_path*.
+
+        Makes a new working folder and fills it with what the deck uses:
+        everything from the old bundle, or, from a loose .md, assets/ and
+        each file the deck points at.
+        """
         win = self._win
         old_file_path = self.file_path
         old_pres_temp = self.pres_temp_dir
@@ -845,13 +899,18 @@ class DocumentController:
         except OSError as e:
             win.show_error(f"Could not create temp directory: {e}")
             return
-        if old_file_path:
-            old_assets = old_file_path.parent / "assets"
-            if old_assets.is_dir():
-                try:
-                    shutil.copytree(old_assets, tmp_dir / "assets")
-                except OSError as e:
-                    log.warning("Could not copy assets to bundle: %s", e)
+        if old_file_path and old_pres_temp:
+            # Bundle to bundle: the old working folder is the deck's, all of it.
+            try:
+                shutil.copytree(old_pres_temp, tmp_dir, dirs_exist_ok=True,
+                                ignore=shutil.ignore_patterns(bundle.SLIDES_NAME))
+            except OSError as e:
+                log.warning("Could not copy the bundle's files: %s", e)
+        elif old_file_path:
+            # A loose .md: take what it points at, wherever in its folder.
+            for problem in bundle.copy_deck_files(
+                    win.editor.get_text(), old_file_path.parent, tmp_dir):
+                log.warning("%s", problem)
         self.pres_temp_dir = tmp_dir
         self.pres_path     = pres_path
         md_path = tmp_dir / "slides.md"

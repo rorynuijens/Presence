@@ -1335,11 +1335,26 @@ class MainWindow(Adw.ApplicationWindow):
         self.banner.set_title(message)
         self.banner.set_revealed(True)
 
-    def show_toast(self, message: str, timeout: int = 4) -> None:
-        """Show a transient one-shot error as a toast (auto-dismisses)."""
+    def show_toast(self, message: str, timeout: int = 4,
+                   button: str | None = None, on_button=None) -> None:
+        """
+        Show a short message that goes away by itself.
+
+        With *button*, the toast also offers that one action, and
+        *on_button* runs if the writer clicks it.
+        """
         toast = Adw.Toast(title=message)
         toast.set_timeout(timeout)
+        if button and on_button is not None:
+            toast.set_button_label(button)
+            toast.connect("button-clicked", lambda *_: on_button())
         self._toast_overlay.add_toast(toast)
+
+    def refresh_themes(self) -> None:
+        """Re-read the installed themes into the inspector's theme list."""
+        self._theme_panel.refresh_themes()
+        self._panel_shown_theme = ""
+        self.sync_panel_to_document(self.editor.get_text())
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

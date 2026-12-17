@@ -73,28 +73,43 @@ def _find_frontmatter_block(text: str) -> tuple[str, str] | None:
     return rest[:end], rest[end + 4:].lstrip("\n")
 
 
-def parse_frontmatter(text: str) -> tuple[dict, str]:
+def _load_block(text: str) -> tuple[dict, str] | None:
     """
-    If *text* starts with a YAML frontmatter block (--- … ---), parse it and
-    return (meta_dict, remaining_markdown).
+    The frontmatter at the top of *text*, as (meta, remaining), or None.
 
-    Supported keys: title, author, date, theme, ratio, logo, custom_css.
-
-    Returns ({}, text) when no frontmatter is found or PyYAML is missing.
+    A block only counts as frontmatter when YAML reads it as a set of
+    ``key: value`` pairs.  A deck can open with ``---`` for other reasons,
+    such as a slide that starts with a heading, and that slide has to stay
+    a slide.  So a block that YAML reads as a word, a list, a number, only
+    a comment, or cannot read at all, is left in the text untouched.
     """
     if not _YAML_AVAILABLE:
-        return {}, text
-
+        return None
     block = _find_frontmatter_block(text)
     if block is None:
-        return {}, text
-
+        return None
     yaml_block, remaining = block
     try:
-        meta = yaml.safe_load(yaml_block.strip()) or {}
+        meta = yaml.safe_load(yaml_block.strip())
     except yaml.YAMLError:
-        meta = {}
+        return None
+    if not isinstance(meta, dict):
+        return None
+    return meta, remaining
 
+
+def parse_frontmatter(text: str) -> tuple[dict, str]:
+    """
+    Split *text* into its frontmatter and the Markdown after it.
+
+    Returns (meta_dict, remaining_markdown).  When the top of *text* is not
+    frontmatter (see :func:`_load_block`), or PyYAML is missing, the answer
+    is ({}, text): no settings, and every word still in the deck.
+    """
+    loaded = _load_block(text)
+    if loaded is None:
+        return {}, text
+    meta, remaining = loaded
     return _normalise(meta), remaining
 
 
@@ -154,7 +169,7 @@ def frontmatter_span(text: str) -> tuple[int, int] | None:
     Returns None when there is no block, using the same rules as
     :func:`parse_frontmatter`.
     """
-    if _find_frontmatter_block(text) is None:
+    if _load_block(text) is None:
         return None
     start = len(text) - len(text.lstrip())
     end = text.find("\n---", start + 3) + len("\n---")

@@ -447,6 +447,10 @@ class Editor(Gtk.Box):
         # "leave" signal not connected — no visual feedback needed on drag leave
         self._view.add_controller(self._drop_target)
 
+        # Ctrl+V, and Paste in the context menu, both arrive here.  A picture
+        # on the clipboard is saved into assets/; anything else pastes as text.
+        self._view.connect("paste-clipboard", self._on_paste_clipboard)
+
         # Clicking a picture opens its settings.  On "released" rather than
         # "pressed", because by then GTK has moved the insertion mark to
         # where the click landed and the handler can simply read the cursor's
@@ -1507,6 +1511,95 @@ class Editor(Gtk.Box):
             self._buffer.handler_unblock_by_func(self._on_buffer_changed)
 
         self.emit("changed", self.get_text())
+
+    # ── Pasting a picture ─────────────────────────────────────────────────────
+
+    @staticmethod
+    def _clipboard_has_picture(clipboard: Gdk.Clipboard) -> bool:
+        """
+        True when the clipboard holds a picture and no text.
+
+        A screenshot tool puts only a picture there.  An office program
+        that copies a chart often offers the same thing as text too, and
+        then the writer most likely wants the text, so text wins.
+        """
+        formats = clipboard.get_formats()
+        if formats.contain_gtype(GObject.TYPE_STRING):
+            return False
+        return formats.contain_gtype(Gdk.Texture)
+
+    def _on_paste_clipboard(self, view) -> None:
+        clipboard = view.get_clipboard()
+        if not self._clipboard_has_picture(clipboard):
+            return                      # ordinary text paste
+        GObject.signal_stop_emission_by_name(view, "paste-clipboard")
+        clipboard.read_texture_async(None, self._on_pasted_texture)
+
+    def _on_pasted_texture(self, clipboard, result) -> None:
+        try:
+            texture = clipboard.read_texture_finish(result)
+        except GLib.Error as exc:
+            log.warning("Could not read the pasted picture: %s", exc)
+            texture = None
+        if texture is None:
+            self.emit("notify-user", "The clipboard's picture could not be read.")
+            return
+        self.paste_picture(texture.save_to_png_bytes().get_data())
+
+    def paste_picture(self, png: bytes) -> "str | None":
+        """
+        Save a pasted picture and insert a tag for it at the cursor.
+
+        The picture is named after the moment it was pasted.  A saved deck
+        gets it in assets/, through the same copy that drag and drop uses,
+        so it follows the same naming rules.  An unsaved draft has no
+        folder yet, so the picture waits in Presence's own data folder
+        (see session.pasted_dir()), and the first
+        save copies it into assets/ like any other outside picture.
+
+        The tag's description is left empty with the cursor inside it,
+        ready for the writer to say what the picture shows.  Returns the
+        path written into the tag, or None if the picture could not be
+        saved.
+        """
+        from datetime import datetime
+        from .session import pasted_dir
+        stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
+        cache = pasted_dir()
+        held = cache / f"pasted-{stamp}.png"
+        try:
+            cache.mkdir(parents=True, exist_ok=True)
+            counter = 2
+            while held.exists():
+                held = cache / f"pasted-{stamp}-{counter}.png"
+                counter += 1
+            held.write_bytes(png)
+        except OSError as exc:
+            log.warning("Could not keep the pasted picture: %s", exc)
+            self.emit("notify-user", "The pasted picture could not be saved.")
+            return None
+
+        if self._base_path:
+            rel = self._copy_into_assets(held)
+            held.unlink(missing_ok=True)
+            if rel is None:
+                self.emit("notify-user", self._cannot_write_beside_document())
+                return None
+        elif self._UNSAFE_IN_SRC.search(str(held)):
+            held.unlink(missing_ok=True)
+            self.emit("notify-user",
+                      "Save the presentation first, then paste the picture "
+                      "again. Presence will put it next to the presentation.")
+            return None
+        else:
+            rel = str(held)
+
+        self._replace_selection(f"![]({rel})")
+        # Back up to just inside the empty brackets.
+        cursor = self._buffer.get_iter_at_mark(self._buffer.get_insert())
+        cursor.backward_chars(len(f"]({rel})"))
+        self._buffer.place_cursor(cursor)
+        return rel
 
     # ── Drag and drop ─────────────────────────────────────────────────────────
 

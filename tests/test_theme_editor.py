@@ -47,8 +47,12 @@ def no_theme_dir(monkeypatch):
     """
     installed = []
     themes = {}
+    # What each install was told about replacing; read back as
+    # presence.theme_editor.install_theme.replaced.
+    replaced = []
 
-    def fake_install(source_dir, themes_dir=None):
+    def fake_install(source_dir, themes_dir=None, replace=False):
+        replaced.append(replace)
         data = json.loads((source_dir / "theme.json").read_text())
         theme = Theme(**{k: v for k, v in data.items()
                          if k in {f.name for f in dataclasses.fields(Theme)}
@@ -56,6 +60,7 @@ def no_theme_dir(monkeypatch):
         installed.append((source_dir, theme))
         return theme
 
+    fake_install.replaced = replaced
     monkeypatch.setattr("presence.theme_editor.install_theme", fake_install)
     monkeypatch.setattr("presence.theme_editor.load_all_themes", lambda: themes)
     return installed, themes
@@ -603,6 +608,10 @@ def test_installing_writes_the_theme_and_tells_the_caller(editor, no_theme_dir):
     assert source_dir.name == "installable"      # the slug names the directory
     assert theme.name == "Installable"
     assert [t.name for t in seen] == ["Installable"]
+    # Save has already checked the name against the installed themes, so
+    # what it installs over can only be the theme being edited.
+    import presence.theme_editor as te
+    assert te.install_theme.replaced == [True]
 
 
 def test_a_refused_slug_stops_the_install(editor, no_theme_dir, errors):

@@ -19,6 +19,7 @@ import json
 import logging
 import re
 import shutil
+import tempfile
 import threading
 import zipfile
 from pathlib import Path
@@ -28,6 +29,8 @@ log = logging.getLogger(__name__)
 from gi.repository import GLib
 
 from .themes import BUILTIN_THEMES, Theme
+from .archive import (THEME_MAX_BYTES, THEME_MAX_ENTRIES, check_archive,
+                      has_root_files, top_level_names)
 
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
@@ -183,6 +186,58 @@ def load_all_themes(extra_dir: Path | None = None) -> dict[str, Theme]:
     return {slug: dataclasses.replace(t) for slug, t in result.items()}
 
 
+# A deck can carry its own theme, in a folder of this name beside its
+# Markdown.  A .pres bundle gets one when it is saved (see bundle.py).
+DECK_THEME_DIR = "theme"
+
+
+def deck_theme(base_dir: Path | None) -> Theme | None:
+    """The theme a deck carries in its own ``theme/`` folder, if it has one."""
+    if base_dir is None:
+        return None
+    folder = base_dir / DECK_THEME_DIR
+    if not (folder / "theme.json").is_file():
+        return None
+    try:
+        return load_theme_from_dir(folder)
+    except Exception as exc:
+        log.warning("Theme loader: skipping the deck's own theme: %s", exc)
+        return None
+
+
+def with_deck_theme(themes: dict[str, Theme],
+                    base_dir: Path | None) -> dict[str, Theme]:
+    """
+    *themes*, plus the theme the deck in *base_dir* carries with it.
+
+    An installed theme of the same name wins, so a deck never overrides a
+    theme the writer has installed on purpose.  It only fills a gap: a deck
+    sent from another machine renders in its own theme, not a fallback.
+    """
+    carried = deck_theme(base_dir)
+    if carried is not None and carried.slug not in themes:
+        themes[carried.slug] = carried
+    return themes
+
+
+def theme_folder(slug: str) -> Path | None:
+    """The folder an installed theme lives in, or None (built-in or absent)."""
+    for root in theme_roots():
+        try:
+            children = sorted(root.iterdir())
+        except OSError:
+            continue
+        for child in children:
+            if not (child / "theme.json").is_file():
+                continue
+            try:
+                if load_theme_from_dir(child).slug == slug:
+                    return child
+            except Exception:
+                continue
+    return None
+
+
 def load_theme_from_dir(theme_dir: Path) -> Theme:
     """
     Parse a theme package directory and return a Theme object.
@@ -252,22 +307,61 @@ def load_theme_from_dir(theme_dir: Path) -> Theme:
     return theme
 
 
-def install_theme(source: Path, themes_dir: Path | None = None) -> Theme:
+class ThemeExistsError(ValueError):
     """
-    Install a theme from *source* (directory or .zip) into *themes_dir*.
+    A theme with this identifier is already installed.
+
+    Raised by :func:`install_theme` so the caller can ask the writer before
+    anything is replaced.  Install again with ``replace=True`` to go ahead.
+    """
+
+    def __init__(self, slug: str, name: str) -> None:
+        super().__init__(f"A theme called “{name}” is already installed.")
+        self.slug = slug
+        self.name = name
+
+
+def install_theme(source: Path, themes_dir: Path | None = None,
+                  replace: bool = False) -> Theme:
+    """
+    Install a theme from *source* (a folder or a .zip) into *themes_dir*.
+
+    Only a theme with the same identifier (its slug) is ever replaced, and
+    only when *replace* is true.  Otherwise :class:`ThemeExistsError` is
+    raised and nothing on disk changes.  A different theme that happens to
+    use the same folder name is never touched: the new theme gets a folder
+    of its own instead.
     """
     if themes_dir is None:
         themes_dir = user_themes_dir()
+    themes_dir.mkdir(parents=True, exist_ok=True)
 
-    if source.suffix.lower() == ".zip":
-        result = _install_from_zip(source, themes_dir)
-    elif source.is_dir():
-        result = _install_from_dir(source, themes_dir)
-    else:
-        raise ValueError(f"Source must be a directory or .zip file: {source}")
+    # Unpack or copy into a staging folder first.  That way we can read the
+    # theme's identifier before deciding where it goes, and a theme that
+    # turns out to be broken never reaches the themes folder at all.  The
+    # staging folder sits beside the themes folder, not inside it, so the
+    # loader never sees a half-copied theme.
+    staging = Path(tempfile.mkdtemp(prefix=".theme-install-",
+                                    dir=themes_dir.parent))
+    try:
+        if source.suffix.lower() == ".zip":
+            staged = _stage_zip(source, staging)
+        elif source.is_dir():
+            staged = staging / source.name
+            shutil.copytree(source, staged)
+        else:
+            raise ValueError(f"Source must be a directory or .zip file: {source}")
+
+        theme = load_theme_from_dir(staged)
+        dest = _destination(theme, staged.name, themes_dir, replace)
+        if dest.exists():
+            shutil.rmtree(dest)
+        staged.replace(dest)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
 
     invalidate_theme_cache()
-    return result
+    return load_theme_from_dir(dest)
 
 
 def uninstall_theme(slug: str, themes_dir: Path | None = None) -> None:
@@ -295,45 +389,69 @@ def uninstall_theme(slug: str, themes_dir: Path | None = None) -> None:
 
 # ── Internal helpers ──────────────────────────────────────────────────────────
 
-def _install_from_dir(source: Path, themes_dir: Path) -> Theme:
-    theme = load_theme_from_dir(source)
-    dest  = themes_dir / source.name
-    if dest.exists():
-        shutil.rmtree(dest)
-    shutil.copytree(source, dest)
-    return load_theme_from_dir(dest)
+def _installed_slugs(themes_dir: Path) -> dict[str, tuple[Path, str]]:
+    """Every theme in *themes_dir*, as slug → (its folder, its name)."""
+    found: dict[str, tuple[Path, str]] = {}
+    for theme_dir in themes_dir.iterdir():
+        if not theme_dir.is_dir():
+            continue
+        try:
+            t = load_theme_from_dir(theme_dir)
+        except Exception:
+            continue
+        found.setdefault(t.slug, (theme_dir, t.name))
+    return found
 
 
-def _install_from_zip(source: Path, themes_dir: Path) -> Theme:
+def _destination(theme: Theme, folder: str, themes_dir: Path,
+                 replace: bool) -> Path:
+    """
+    The folder *theme* should be installed into.
+
+    If a theme with the same identifier is installed, that is its folder,
+    and the writer has to have said yes (*replace*).  Otherwise it is the
+    folder name the theme came with, unless another theme is already using
+    that name; then it gets a new name, so the other theme is left alone.
+    """
+    installed = _installed_slugs(themes_dir)
+    if theme.slug in installed:
+        existing, name = installed[theme.slug]
+        if not replace:
+            raise ThemeExistsError(theme.slug, name)
+        return existing
+    taken = {d.name for d in themes_dir.iterdir()}
+    for candidate in [folder, theme.slug] + [
+            f"{theme.slug}-{n}" for n in range(2, 1000)]:
+        if candidate not in taken:
+            return themes_dir / candidate
+    raise ValueError("Could not find a free folder name for the theme")
+
+
+def _stage_zip(source: Path, staging: Path) -> Path:
+    """
+    Unpack a theme zip into *staging* and return the theme's folder.
+
+    A theme zip holds exactly one folder, with the theme inside it.  A zip
+    with several folders, or with loose files at its root, is refused,
+    because there is no way to tell which part is the theme, and unpacking
+    the rest would scatter files among the other installed themes.
+    """
     with zipfile.ZipFile(source, "r") as zf:
-        infos = zf.infolist()
+        infos = check_archive(zf, max_bytes=THEME_MAX_BYTES,
+                              max_entries=THEME_MAX_ENTRIES)
         if not infos:
             raise ValueError("Empty zip file")
-        themes_dir_resolved = themes_dir.resolve()
-        for info in infos:
-            # Reject symlink entries — on Linux zipfile creates real symlinks
-            # which could point outside the themes directory, bypassing the
-            # path-traversal check below.
-            if info.external_attr >> 16 & 0o170000 == 0o120000:
-                raise ValueError(
-                    f"Theme zip contains a symlink entry '{info.filename}' — "
-                    "rejected for security"
-                )
-            # Validate every entry against the themes directory to prevent
-            # zip-slip path traversal (e.g. "../../.bashrc").
-            dest_path = (themes_dir / info.filename).resolve()
-            if dest_path != themes_dir_resolved and \
-                    not dest_path.is_relative_to(themes_dir_resolved):
-                raise ValueError(
-                    f"Malicious zip entry '{info.filename}' would escape the themes directory"
-                )
-        names = [i.filename for i in infos]
-        top = Path(names[0]).parts[0]
-        dest = themes_dir / top
-        if dest.exists():
-            shutil.rmtree(dest)
-        zf.extractall(themes_dir)
-    return load_theme_from_dir(dest)
+        tops = top_level_names(infos)
+        if len(tops) != 1 or has_root_files(infos):
+            raise ValueError(
+                "A theme zip must hold a single folder with the theme "
+                "inside it.")
+        zf.extractall(staging)
+    staged = staging / tops.pop()
+    if not staged.is_dir():
+        raise ValueError(
+            "A theme zip must hold a single folder with the theme inside it.")
+    return staged
 
 
 def _build_font_face_css(fonts_dir: Path,

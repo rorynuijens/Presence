@@ -8,7 +8,8 @@ import threading
 from pathlib import Path
 
 from .themes       import ASPECT_RATIOS
-from .theme_loader import load_all_themes, install_theme, user_themes_dir
+from .theme_loader import (load_all_themes, install_theme, user_themes_dir,
+                           ThemeExistsError)
 from .convert      import convert
 from .utils        import timestamp
 from .version      import app_version
@@ -108,6 +109,10 @@ def _parse_args() -> argparse.Namespace:
         "--install-theme", metavar="PATH", default=None,
         help="Install a theme from a directory or .zip file and exit",
     )
+    parser.add_argument(
+        "--replace", action="store_true",
+        help="With --install-theme: replace an installed theme of the same name",
+    )
     return parser.parse_args()
 
 
@@ -129,10 +134,12 @@ def _install_theme_cmd(args: argparse.Namespace) -> None:
     if not source.exists():
         sys.exit(f"Theme source not found: {source}")
     try:
-        t = install_theme(source)
+        t = install_theme(source, replace=args.replace)
         print(f"Installed theme '{t.name}' (slug: {t.slug})")
         print(f"  Author: {t.author}")
         print(f"  Location: {user_themes_dir() / source.name}")
+    except ThemeExistsError as exc:
+        sys.exit(f"{exc} Pass --replace to replace it.")
     except (ValueError, OSError) as exc:
         sys.exit(f"Failed to install theme: {exc}")
 

@@ -1,0 +1,151 @@
+"""
+bundle.py — What goes into a .pres file, and what comes out of one.
+
+A .pres file is a zip.  While it is open, it is unpacked into a working
+folder: ``slides.md`` holds the deck, and everything else the deck uses sits
+beside it.  These functions know nothing about windows, so the CLI and the
+tests can use them directly.
+
+* :func:`pack` writes the working folder back into the zip.  It takes
+  every file, because a deck can use files anywhere in its folder: a
+  ``logo.png`` at the top, pictures in ``assets/photos/``, its own theme.
+* :func:`referenced_files` lists the files a deck points at, so that saving
+  a loose ``.md`` as a bundle (or a bundle as a loose ``.md``) can take
+  them along.
+* :func:`carry_theme` puts a copy of the deck's theme into ``theme/``, so
+  the deck looks the same on a machine that does not have that theme.
+"""
+
+from __future__ import annotations
+
+import shutil
+import zipfile
+from pathlib import Path
+
+from .frontmatter import parse_frontmatter
+from .image_attrs import IMAGE_WITH_ATTRS_RE
+from .theme_loader import DECK_THEME_DIR, load_theme_from_dir, theme_folder
+
+# The name of the deck inside the bundle.
+SLIDES_NAME = "slides.md"
+
+
+def pack(zip_path: Path, folder: Path, md_path: Path) -> None:
+    """
+    Write *folder* into a new zip at *zip_path*, with *md_path* as the deck.
+
+    Every file under *folder* goes in, at the same place relative to it.
+    Symbolic links are left out, so a link can never pull in a file from
+    outside the folder.
+    """
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.write(md_path, SLIDES_NAME)
+        for path in sorted(folder.rglob("*")):
+            if path.is_symlink() or not path.is_file():
+                continue
+            rel = path.relative_to(folder).as_posix()
+            if rel == SLIDES_NAME:
+                continue
+            zf.write(path, rel)
+
+
+def _inside(folder: Path, src: str) -> Path | None:
+    """*src* as a file inside *folder*, or None if it points anywhere else."""
+    if not src or "://" in src or src.startswith("data:"):
+        return None
+    candidate = Path(src)
+    if candidate.is_absolute():
+        return None
+    try:
+        resolved = (folder / candidate).resolve()
+        if not resolved.is_relative_to(folder.resolve()):
+            return None
+    except (OSError, RuntimeError):
+        return None
+    return resolved if resolved.is_file() else None
+
+
+def referenced_files(text: str, folder: Path) -> list[Path]:
+    """
+    The files inside *folder* that the deck *text* points at.
+
+    That is every picture with a relative address, plus the frontmatter's
+    ``logo`` and ``custom_css``.  Addresses on the web, absolute paths and
+    paths that climb out of *folder* are left out, because they do not
+    belong to the deck's folder and would not travel with it.
+    """
+    meta, _ = parse_frontmatter(text)
+    sources = [m.group(2) for m in IMAGE_WITH_ATTRS_RE.finditer(text)]
+    sources += [str(meta[k]) for k in ("logo", "custom_css") if meta.get(k)]
+    found: list[Path] = []
+    for src in sources:
+        path = _inside(folder, src)
+        if path is not None and path not in found:
+            found.append(path)
+    return found
+
+
+def copy_deck_files(text: str, old_folder: Path, new_folder: Path) -> list[str]:
+    """
+    Copy what the deck needs from *old_folder* into *new_folder*.
+
+    The whole ``assets/`` folder goes, and the deck's own ``theme/``, plus each file the
+    deck points at from anywhere else in its folder, kept at the same
+    relative place so the deck's addresses still work.  Returns the
+    problems as sentences; an empty list means everything was copied.
+    """
+    problems: list[str] = []
+    for sub in ("assets", DECK_THEME_DIR):
+        old_sub = old_folder / sub
+        if old_sub.is_dir():
+            try:
+                shutil.copytree(old_sub, new_folder / sub, dirs_exist_ok=True)
+            except OSError as e:
+                problems.append(f"Could not copy {sub}/: {e}")
+    root = old_folder.resolve()
+    for path in referenced_files(text, old_folder):
+        rel = path.relative_to(root)
+        dest = new_folder / rel
+        if dest.exists():
+            continue
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, dest)
+        except OSError as e:
+            problems.append(f"Could not copy {rel}: {e}")
+    return problems
+
+
+def carry_theme(folder: Path, text: str) -> None:
+    """
+    Keep a copy of the deck's theme in *folder*/theme.
+
+    Only a deck that names its theme in the frontmatter carries one.  A deck
+    that does not name one looks however the app it is opened in is set,
+    so a copy would be ignored anyway.  A built-in theme ships with every
+    copy of Presence, so it needs no copy either.
+
+    If the named theme is installed here, the copy is refreshed from it, so
+    edits to the theme travel with the next save.  If it is not installed
+    here, the copy already in the bundle is kept: it is the only copy there
+    is.  A copy of some other theme, left over from before the deck changed
+    themes, is removed.
+    """
+    meta, _ = parse_frontmatter(text)
+    slug = meta.get("theme")
+    dest = folder / DECK_THEME_DIR
+    carried = None
+    if (dest / "theme.json").is_file():
+        try:
+            carried = load_theme_from_dir(dest).slug
+        except Exception:
+            carried = None
+
+    source = theme_folder(slug) if slug else None
+    if source is None:
+        if dest.exists() and carried != slug:
+            shutil.rmtree(dest, ignore_errors=True)
+        return
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(source, dest, symlinks=False)

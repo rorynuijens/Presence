@@ -23,7 +23,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib, GdkPixbuf, Gdk, Gio
 
 from .slides.theme_loader import (load_all_themes, install_theme,
-                                        uninstall_theme, user_themes_dir)
+                                        uninstall_theme, user_themes_dir,
+                                        ThemeExistsError)
 from .slides.themes import BUILTIN_THEMES, Theme
 
 from .theme_editor import ThemeEditor, CONTRAST_AA, _contrast_ratio
@@ -376,10 +377,18 @@ def _on_install_response(dialog, result, page, converter) -> None:
         return
     source = Path(path_str)
 
+    _install_in_background(source, page, converter, replace=False)
+
+
+def _install_in_background(source: Path, page, converter,
+                           replace: bool) -> None:
+    """Install *source* on a thread, and come back to ask if it replaces one."""
     def _do_install():
         try:
-            t = install_theme(source)
+            t = install_theme(source, replace=replace)
             GLib.idle_add(_on_installed, t, page, converter)
+        except ThemeExistsError as exc:
+            GLib.idle_add(_ask_replace, exc, source, page, converter)
         except (ValueError, OSError) as exc:
             # Use the settings dialog as parent if it is still open;
             # fall back to the main window if it has been closed.
@@ -388,6 +397,30 @@ def _on_install_response(dialog, result, page, converter) -> None:
                           str(exc), parent)
 
     threading.Thread(target=_do_install, daemon=True).start()
+
+
+def _ask_replace(exc: ThemeExistsError, source: Path, page,
+                 converter) -> bool:
+    """Ask before a new theme replaces an installed one of the same name."""
+    dialog = Adw.AlertDialog(
+        heading=f"Replace “{exc.name}”?",
+        body=("A theme with the same name is already installed. "
+              "Replacing it changes every deck that uses it."),
+    )
+    dialog.add_response("cancel",  "Cancel")
+    dialog.add_response("replace", "Replace")
+    dialog.set_response_appearance("replace",
+                                   Adw.ResponseAppearance.DESTRUCTIVE)
+    dialog.set_default_response("cancel")
+    dialog.set_close_response("cancel")
+
+    def _on_response(_dlg, response):
+        if response == "replace":
+            _install_in_background(source, page, converter, replace=True)
+
+    dialog.connect("response", _on_response)
+    dialog.present(page._parent_window)
+    return GLib.SOURCE_REMOVE
 
 
 def _after_change(group, parent_window, converter, refresher) -> None:

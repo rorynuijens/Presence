@@ -201,6 +201,17 @@ def recovery_dir() -> Path:
     return _data_dir() / "recovery"
 
 
+def pasted_dir() -> Path:
+    """
+    Where a picture pasted into an unsaved draft waits.
+
+    The draft has no folder of its own yet.  Its first save copies the
+    picture into assets/, and the sweep below clears out what is left,
+    on the same schedule as the drafts that point at these pictures.
+    """
+    return _data_dir() / "pasted"
+
+
 def recovery_path_for(original: Path) -> Path:
     """
     Return a collision-resistant recovery path for *original*.
@@ -305,14 +316,17 @@ def prune_recovery_files(max_age_days: int = RECOVERY_MAX_AGE_DAYS) -> list[Path
     unlinks the name the *current* hashing scheme produces, so a draft whose
     document was renamed or deleted, or written under the older SHA-1 scheme
     that #66 replaced, stayed on disk for good — as did every unsaved draft,
-    which had no owner to delete it.  Returns what it removed, for the log.
+    which had no owner to delete it.  Pictures pasted into drafts are swept
+    with them.  Returns what it removed, for the log.
     """
     cutoff  = time.time() - max_age_days * 86400
     removed: list[Path] = []
-    try:
-        entries = list(recovery_dir().iterdir())
-    except OSError:
-        return removed
+    entries: list[Path] = []
+    for folder in (recovery_dir(), pasted_dir()):
+        try:
+            entries.extend(folder.iterdir())
+        except OSError:
+            continue
     for entry in entries:
         try:
             if entry.is_file() and entry.stat().st_mtime < cutoff:

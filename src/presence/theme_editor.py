@@ -1338,7 +1338,9 @@ class ThemeEditor(Adw.Dialog):
             with tempfile.TemporaryDirectory() as tmp_root:
                 theme_dir = Path(tmp_root) / slug
                 self._write_to_dir(theme_dir)
-                installed = install_theme(theme_dir)
+                # The identifier was already checked against the installed
+                # themes above, so a match here is the theme being edited.
+                installed = install_theme(theme_dir, replace=True)
 
             if self._on_installed:
                 self._on_installed(installed)

@@ -47,7 +47,7 @@ from .slides.splitter import split_slides
 from .slides.css import build_css
 from .slides.html import md_to_html_slides
 from .slides.themes import ASPECT_RATIOS
-from .slides.theme_loader import load_all_themes, theme_roots
+from .slides.theme_loader import load_all_themes, theme_roots, with_deck_theme
 from .slides.sources import SourcePolicy, wants_remote_images
 from .slides.utils import (encode_logo, safe_subpath,
                             compute_slide_start_lines)
@@ -417,7 +417,7 @@ class Converter(GObject.Object):
             if self._ctx_key == key and self._ctx_value is not None:
                 return self._ctx_value
 
-        all_themes = load_all_themes()
+        all_themes = with_deck_theme(load_all_themes(), base_dir)
         # A theme named in the frontmatter that is not installed is a typo,
         # not a reason to refuse to render — but the deck comes back in a
         # palette the writer did not choose, which looks like nothing went

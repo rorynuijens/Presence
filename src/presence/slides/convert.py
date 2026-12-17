@@ -14,7 +14,7 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 from .themes       import ASPECT_RATIOS
-from .theme_loader import load_all_themes, theme_roots
+from .theme_loader import load_all_themes, theme_roots, with_deck_theme
 from .sources      import SourcePolicy, wants_remote_images
 from .frontmatter  import parse_frontmatter
 from .css          import build_css
@@ -61,7 +61,8 @@ def convert(
             logo_path = safe
 
     # ── 2. Load themes ────────────────────────────────────────────────────────
-    all_themes = load_all_themes(extra_dir=theme_dir)
+    all_themes = with_deck_theme(load_all_themes(extra_dir=theme_dir),
+                                 input_path.parent)
 
     # A theme named in the frontmatter that is not installed is a typo, not
     # a reason to produce no deck at all.  Fall back the way the window does
