@@ -100,6 +100,16 @@ tagging, check that the Pages repository serves both refs:
 **Fixes**
 - **#16** Every keystroke rescans the whole document four times. Re-tag only
   the changed lines; move full scans to `SettleClock`'s settle point.
+- **#16a** *(added 18 Dec)* Monitor hotplug is only half cleaned up. The
+  per-monitor `invalidate` handlers in `SlideshowWindow` are connected and
+  never disconnected, so a closed slideshow stays alive through them (the
+  list's own handler is disconnected). `PresenterWindow` queues
+  `_update_monitor_indicator` from `items-changed` with no closing guard, so a
+  callback can reach a window that is already closing. Keep the handler ids,
+  disconnect them in `close_by_presenter()`, and guard the idle callback. The
+  test unplugs a monitor from a fake list and closes the window with the
+  signals still connected. The crash itself was fixed earlier, by not
+  re-seating the slideshow on hotplug (`_on_monitors_changed`).
 - ~~**#17** The editor's slide bands disagree with the deck.~~ Dropped:
   refactor Phase 2 (one definition of a slide).
 - ~~**#18** Dragging one slide rewrites every slide.~~ Dropped: refactor
