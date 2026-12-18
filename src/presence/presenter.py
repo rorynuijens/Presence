@@ -3,13 +3,14 @@ presenter.py — Presenter mode window + companion slideshow window.
 """
 
 import logging
+import math
 import threading
 from pathlib import Path
 
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GLib, GdkPixbuf, Gdk, GObject, Pango
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GObject, Pango
 
 log = logging.getLogger(__name__)
 
@@ -20,7 +21,8 @@ from .slides.script import (
     deck_schedule, parse_script,
 )
 
-from .slides.thumbnails_render import render_page_png, render_slides_hires
+from .slides.thumbnails_render import PdfPages
+from .talk_clock import TalkClock
 
 
 def _stops_from(slide_info: list) -> "tuple[list[tuple[int, int]], list[int]]":
@@ -52,6 +54,24 @@ def _stops_from(slide_info: list) -> "tuple[list[tuple[int, int]], list[int]]":
 
 
 # ── SlideshowWindow ───────────────────────────────────────────────────────────
+
+def _time_of_day() -> str:
+    """Now, as hours and minutes, in the clock format the desktop uses."""
+    now = GLib.DateTime.new_now_local()
+    return now.format("%l:%M %p").strip() if _twelve_hour() else now.format("%H:%M")
+
+
+def _twelve_hour() -> bool:
+    """Whether GNOME is set to a 12-hour clock; 24-hour when it cannot say."""
+    try:
+        source = Gio.SettingsSchemaSource.get_default()
+        if source is None or source.lookup("org.gnome.desktop.interface", True) is None:
+            return False
+        return (Gio.Settings.new("org.gnome.desktop.interface")
+                .get_string("clock-format") == "12h")
+    except Exception:
+        return False
+
 
 class SlideshowWindow(Adw.Window):
     """
@@ -92,7 +112,8 @@ class SlideshowWindow(Adw.Window):
 
     def __init__(self, pdf_path, n_steps: int,
                  presenter_window: "PresenterWindow",
-                 parent_window, step_pages=None, **kwargs) -> None:
+                 parent_window, step_pages=None,
+                 pdf: "PdfPages | None" = None, **kwargs) -> None:
         super().__init__(**kwargs)
         self.set_title("Slideshow")
         self.set_default_size(1280, 720)
@@ -101,7 +122,9 @@ class SlideshowWindow(Adw.Window):
         # We set application instead so it still appears in the task switcher.
 
         self._pdf_path         = Path(pdf_path) if pdf_path else None
-        self._pdf_bytes: bytes | None = None
+        # The presenter's copy of the built PDF, parsed once for the whole
+        # talk; read from pdf_path only when this window is made on its own.
+        self._pdf: "PdfPages | None" = pdf
         # Stops, not slides: a slide that reveals in steps has one of these
         # per step, and this window shows one page for each of them.
         self._n_steps          = n_steps
@@ -164,10 +187,25 @@ class SlideshowWindow(Adw.Window):
             except Exception:
                 pass
 
+        # The keys work here too.  A click on the audience screen gives it
+        # the keyboard, and a presentation clicker *is* a keyboard, sending
+        # Page Down to whichever window has focus — so with no handler of
+        # its own, the room's screen swallowed every press and the talk
+        # stopped moving.  Every key goes to the presenter, which owns where
+        # the talk is; this window only shows it.
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self._on_key)
+        self.add_controller(keys)
+
         # Defer fullscreen placement so the window surface exists first.
         # Must be idle_add (not direct call) so the window is realized
         # and has a Wayland surface before we try to fullscreen it.
         GLib.idle_add(self._place_on_other_monitor)
+
+    def _on_key(self, _ctrl, keyval, _keycode, state) -> bool:
+        if self._closing or self._presenter is None:
+            return False
+        return self._presenter.handle_key(keyval, state)
 
     # ── Monitor placement ─────────────────────────────────────────────────────
 
@@ -330,18 +368,19 @@ class SlideshowWindow(Adw.Window):
         order, so that stepping forward normally finds the next page already
         waiting.
         """
-        if self._closing or self._pdf_path is None:
+        if self._closing:
             return
-        try:
-            self._pdf_bytes = self._pdf_path.read_bytes()
-        except OSError as e:
-            log.error("Could not read the built PDF for the slideshow: %s", e)
+        if self._pdf is None:
+            if self._pdf_path is None:
+                return
+            self._pdf = PdfPages.from_path(self._pdf_path)
+        if not self._pdf.n_pages:
+            log.error("The built PDF could not be read for the slideshow")
             return
 
         self._render_w = self._slideshow_width()
 
-        first = render_page_png(self._pdf_bytes,
-                                self._page_for(self._pending), self._render_w)
+        first = self._pdf.render(self._page_for(self._pending), self._render_w)
         if first is not None and self._pending < len(self._pages):
             self._pages[self._pending] = first
         self._show_page(self._pending)
@@ -359,12 +398,11 @@ class SlideshowWindow(Adw.Window):
 
     def _prerender_deck(self) -> None:
         """Rasterize every page once, off the main thread."""
-        pdf_bytes = self._pdf_bytes
-        if pdf_bytes is None:
+        pdf = self._pdf
+        if pdf is None:
             return
         try:
-            pages = render_slides_hires(pdf_bytes, self._render_w,
-                                        pages=self._step_pages)
+            pages = pdf.render_many(self._step_pages, self._render_w)
         except Exception as e:
             log.warning("Slideshow pre-render failed: %s", e)
             return
@@ -398,11 +436,10 @@ class SlideshowWindow(Adw.Window):
         if self._closing or not 0 <= index < len(self._pages):
             return
         png = self._pages[index]
-        if png is None and self._pdf_bytes is not None:
+        if png is None and self._pdf is not None:
             # The presenter jumped ahead of the prefetch — pay for it now
             # rather than showing the room a stale slide.
-            png = render_page_png(self._pdf_bytes, self._page_for(index),
-                                  self._render_w)
+            png = self._pdf.render(self._page_for(index), self._render_w)
             self._pages[index] = png
         if png is None:
             return
@@ -464,7 +501,7 @@ class SlideshowWindow(Adw.Window):
         # Drop the rendered deck; a 60-slide deck at 4K is a few tens of
         # megabytes of PNG and nothing else references it.
         self._pages = []
-        self._pdf_bytes = None
+        self._pdf = None
         self.destroy()
 
     def do_close_request(self) -> bool:
@@ -507,7 +544,11 @@ class PresenterWindow(Adw.Window):
         self._thumbnails  = thumbnails
         self._current     = 0
         self._n_slides    = len(slide_info)
-        self._elapsed     = 0
+        # The talk's clock, read rather than counted (see talk_clock.py), and
+        # where it stood when the current slide came up.
+        self._clock        = TalkClock()
+        self._slide_began  = 0.0
+        self._last_second  = -1
         # Where the advance key stops, and which of them belongs to which
         # slide.  One stop per slide until a slide reveals in steps.
         self._stops, self._step_pages = _stops_from(slide_info)
@@ -518,7 +559,12 @@ class PresenterWindow(Adw.Window):
         # Step pictures are rendered from the built PDF the first time they
         # are wanted; the per-slide thumbnails cannot answer for a step.
         self._step_pngs: dict[int, bytes] = {}
-        self._pdf_bytes: bytes | None = None
+        # The built PDF, parsed once for the whole talk and shared with the
+        # audience screen.  Each picture used to parse the deck again.
+        self._pdf: "PdfPages | None" = (PdfPages.from_path(pdf_path)
+                                        if pdf_path else None)
+        # The grid of every slide, built the first time G is pressed.
+        self._overview: "Gtk.FlowBox | None" = None
         self._timer_src   = None
         self._blank_color: str = ""   # "" = not blanked, "black" or "white" (#91)
         self._monitors_handler = None
@@ -549,6 +595,7 @@ class PresenterWindow(Adw.Window):
         self._slideshow = SlideshowWindow(
             pdf_path=pdf_path,
             step_pages=self._step_pages,
+            pdf=self._pdf,
             n_steps=len(self._stops),
             presenter_window=self,
             parent_window=parent_window,
@@ -682,6 +729,14 @@ class PresenterWindow(Adw.Window):
             "#presenter-window .pace-label { color: #8a8a8a; }"
             "#presenter-window .pace-label.ahead  { color: #78c078; }"
             "#presenter-window .pace-label.behind { color: #e0a45c; }"
+            "#presenter-window .timer-paused { opacity: 0.45; }"
+            "#presenter-window .overview-grid { background: #111111; }"
+            "#presenter-window .overview-grid flowboxchild "
+            "  { border-radius: 8px; padding: 6px; }"
+            "#presenter-window .overview-grid flowboxchild:selected "
+            "  { background: alpha(#ffffff, 0.12); }"
+            "#presenter-window .overview-grid flowboxchild.current .thumb-label "
+            "  { color: #ffffff; font-weight: bold; }"
         )
         try:
             self._window_css.load_from_string(_dark)
@@ -733,6 +788,25 @@ class PresenterWindow(Adw.Window):
         self._monitor_icon.set_margin_start(8)
         header.pack_start(self._monitor_icon)
 
+        overview_btn = Gtk.Button()
+        overview_btn.set_child(Gtk.Image.new_from_icon_name("view-grid-symbolic"))
+        overview_btn.add_css_class("flat")
+        overview_btn.set_tooltip_text("All slides (G)")
+        overview_btn.update_property([Gtk.AccessibleProperty.LABEL], ["All slides"])
+        overview_btn.connect("clicked", lambda *_: self._toggle_overview())
+        header.pack_start(overview_btn)
+
+        # The time of day, for a talk that has to end at a time rather than
+        # after a duration: the session before you started late, and the room
+        # is still booked until half past.
+        self._time_of_day_label = Gtk.Label(label="")
+        self._time_of_day_label.add_css_class("counter-label")
+        self._time_of_day_label.add_css_class("dim-label")
+        self._time_of_day_label.add_css_class("monospace")
+        self._time_of_day_label.set_margin_start(8)
+        self._time_of_day_label.set_tooltip_text("Time of day")
+        header.pack_start(self._time_of_day_label)
+
         # Title zone: the clock, and underneath it whether the clock is the
         # right number for where you have got to.  A header bar's title is
         # what the window is about, and during a talk that is the time.
@@ -760,7 +834,20 @@ class PresenterWindow(Adw.Window):
         self._pace_label.set_tooltip_text(
             "How your elapsed time compares with the script up to this slide"
         )
-        title_box.append(self._pace_label)
+
+        # Beside it, how long this slide has been up: the pace says whether
+        # the talk is on time, this says whether it is this slide's doing.
+        self._on_slide_label = Gtk.Label(label="")
+        self._on_slide_label.add_css_class("pace-label")
+        self._on_slide_label.add_css_class("monospace")
+        self._on_slide_label.add_css_class("caption")
+        self._on_slide_label.set_tooltip_text("Time on this slide")
+
+        pace_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        pace_row.set_halign(Gtk.Align.CENTER)
+        pace_row.append(self._pace_label)
+        pace_row.append(self._on_slide_label)
+        title_box.append(pace_row)
         header.set_title_widget(title_box)
 
         # End zone, right to left as packed: the ways out and the ways to
@@ -799,6 +886,12 @@ class PresenterWindow(Adw.Window):
         reset_btn.add_css_class("flat")
         reset_btn.connect("clicked", self._reset_timer)
         header.pack_end(reset_btn)
+
+        self._pause_btn = Gtk.Button()
+        self._pause_btn.add_css_class("flat")
+        self._pause_btn.connect("clicked", lambda *_: self._toggle_pause())
+        header.pack_end(self._pause_btn)
+        self._show_pause_state()
 
         font_up_btn = Gtk.Button()
         font_up_btn.set_child(
@@ -859,7 +952,15 @@ class PresenterWindow(Adw.Window):
         body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         body.set_vexpand(True)
         body.set_hexpand(True)
-        root.set_content(body)
+
+        # The talk, and the grid of every slide in its place when G is
+        # pressed.  The grid is a page of this window rather than a window
+        # of its own: the speaker is looking here, and the room keeps the
+        # slide it has until one is picked.
+        self._body_stack = Gtk.Stack()
+        self._body_stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self._body_stack.add_named(body, "talk")
+        root.set_content(self._body_stack)
 
         # ── Left column: thumbnails + slide counter ───────────────────────────
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
@@ -1030,6 +1131,9 @@ class PresenterWindow(Adw.Window):
         pos = max(0, min(pos, len(self._stops) - 1))
         self._pos = pos
         index, step = self._stops[pos]
+        # A new slide starts its own count; a step of the same one does not.
+        if index != self._current:
+            self._slide_began = self._clock.elapsed()
         self._current = index
 
         # Drive the audience screen through SlideshowWindow — the
@@ -1087,16 +1191,9 @@ class PresenterWindow(Adw.Window):
                     if index < len(self._thumbnails) else None)
 
         if pos not in self._step_pngs:
-            if self._pdf_bytes is None and self._pdf_path is not None:
-                try:
-                    self._pdf_bytes = Path(self._pdf_path).read_bytes()
-                except OSError as exc:
-                    log.warning("Presenter could not read the built PDF: %s", exc)
-                    self._pdf_path = None
             png = None
-            if self._pdf_bytes is not None and pos < len(self._step_pages):
-                png = render_page_png(self._pdf_bytes,
-                                      self._step_pages[pos], 432)
+            if self._pdf is not None and pos < len(self._step_pages):
+                png = self._pdf.render(self._step_pages[pos], 432)
             self._step_pngs[pos] = png
         return self._step_pngs[pos]
 
@@ -1404,15 +1501,36 @@ class PresenterWindow(Adw.Window):
                 "#000000" if color == "black" else "#ffffff"
             )
 
+    # ── The clock ─────────────────────────────────────────────────────────────
+
+    @property
+    def _elapsed(self) -> int:
+        """Whole seconds of talk so far, read off the clock."""
+        return int(self._clock.elapsed())
+
+    @_elapsed.setter
+    def _elapsed(self, seconds: int) -> None:
+        self._clock.seek(seconds)
+
     def _start_timer(self) -> None:
-        self._timer_src = GLib.timeout_add_seconds(1, self._tick)
+        self._clock.start()
+        # Four times a second, though the labels change once: the clock is
+        # read, not counted, so how often this runs only decides how soon a
+        # new second shows, never whether one is lost.
+        self._timer_src = GLib.timeout_add(250, self._tick)
+        self._tick()
 
     def _tick(self) -> bool:
-        self._elapsed += 1
+        self._show_time()
+        return GLib.SOURCE_CONTINUE
+
+    def _show_time(self) -> None:
+        """Put the clock, the pace and the time of day on screen."""
+        elapsed = self._elapsed
 
         if self._target_secs > 0:
             # Countdown mode: show time remaining, negative when overrun
-            remaining = self._target_secs - self._elapsed
+            remaining = self._target_secs - elapsed
             sign = "-" if remaining < 0 else ""
             m, s = divmod(abs(remaining), 60)
             h, m = divmod(m, 60)
@@ -1425,7 +1543,7 @@ class PresenterWindow(Adw.Window):
             alert_secs = self._target_secs
         else:
             # Count-up mode with fixed thresholds
-            m, s = divmod(self._elapsed, 60)
+            m, s = divmod(elapsed, 60)
             h, m = divmod(m, 60)
             if h:
                 self._timer_label.set_text(f"{h:02d}:{m:02d}:{s:02d}")
@@ -1435,22 +1553,154 @@ class PresenterWindow(Adw.Window):
             alert_secs = 35 * 60
 
         # Colour coding: yellow warning, red alert
-        if self._elapsed >= alert_secs:
+        if elapsed >= alert_secs:
             self._timer_label.add_css_class("error")
             self._timer_label.remove_css_class("warning")
-        elif self._elapsed >= warn_secs:
+        elif elapsed >= warn_secs:
             self._timer_label.add_css_class("warning")
             self._timer_label.remove_css_class("error")
         else:
             self._timer_label.remove_css_class("warning")
             self._timer_label.remove_css_class("error")
 
+        on_slide = max(0, int(self._clock.elapsed() - self._slide_began))
+        self._on_slide_label.set_text(f"{self._mmss(on_slide)} on this slide")
+        self._time_of_day_label.set_text(_time_of_day())
         self._update_pace()
 
-        # Notify MainWindow so it can show the timer in its status bar
-        self.emit("timer-tick", self._elapsed, self._target_secs)
-        return GLib.SOURCE_CONTINUE
+        # Notify MainWindow so it can show the timer in its status bar —
+        # once a second, not once a tick.
+        if elapsed != self._last_second:
+            self._last_second = elapsed
+            self.emit("timer-tick", elapsed, self._target_secs)
 
+    def _toggle_pause(self) -> None:
+        """Stop the clock for a question, and start it again after."""
+        self._clock.toggle()
+        self._show_pause_state()
+        self._show_time()
+
+    def _show_pause_state(self) -> None:
+        # Paused before the talk starts is not paused: the clock has simply
+        # not been started yet, and the button should offer to pause it.
+        paused = not self._clock.running and self._timer_src is not None
+        icon, label = (("media-playback-start-symbolic", "Resume timer")
+                       if paused else
+                       ("media-playback-pause-symbolic", "Pause timer"))
+        self._pause_btn.set_icon_name(icon)
+        self._pause_btn.set_tooltip_text(f"{label} (P)")
+        self._pause_btn.update_property([Gtk.AccessibleProperty.LABEL], [label])
+        if paused:
+            self._timer_label.add_css_class("timer-paused")
+        else:
+            self._timer_label.remove_css_class("timer-paused")
+
+    # ── Every slide at once ───────────────────────────────────────────────────
+
+    @property
+    def overview_open(self) -> bool:
+        return self._body_stack.get_visible_child_name() == "overview"
+
+    def _toggle_overview(self) -> None:
+        if self.overview_open:
+            self._close_overview()
+        else:
+            self._open_overview()
+
+    def _open_overview(self) -> None:
+        """Show every slide, the current one picked, and wait for a choice."""
+        if self._overview is None:
+            self._overview = self._build_overview()
+        for index, child in enumerate(self._overview_children):
+            if index == self._current:
+                child.add_css_class("current")
+            else:
+                child.remove_css_class("current")
+        self._body_stack.set_visible_child_name("overview")
+        if 0 <= self._current < len(self._overview_children):
+            child = self._overview_children[self._current]
+            self._overview.select_child(child)
+            child.grab_focus()
+
+    def _close_overview(self) -> None:
+        self._body_stack.set_visible_child_name("talk")
+
+    def _build_overview(self) -> Gtk.FlowBox:
+        grid = Gtk.FlowBox()
+        grid.add_css_class("overview-grid")
+        grid.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        grid.set_activate_on_single_click(True)
+        grid.set_homogeneous(True)
+        # A column count from the size of the deck, not the width of the
+        # pictures: a Gtk.Picture asks for its texture's own width, and left
+        # to choose, the grid laid nine slides out two abreast.
+        columns = max(3, min(6, math.ceil(math.sqrt(len(self._slide_info)))))
+        grid.set_min_children_per_line(columns)
+        grid.set_max_children_per_line(columns)
+        grid.set_row_spacing(12)
+        grid.set_column_spacing(12)
+        grid.set_valign(Gtk.Align.START)
+        for side in ("top", "bottom", "start", "end"):
+            getattr(grid, f"set_margin_{side}")(24)
+        grid.update_property([Gtk.AccessibleProperty.LABEL], ["All slides"])
+
+        self._overview_children: list[Gtk.FlowBoxChild] = []
+        for index, info in enumerate(self._slide_info):
+            title = info.get("title") or f"Slide {index + 1}"
+
+            picture = Gtk.Picture()
+            picture.set_content_fit(Gtk.ContentFit.CONTAIN)
+            picture.set_can_shrink(True)
+            self._set_thumbnail(picture, self._thumbnails[index]
+                                if index < len(self._thumbnails) else None)
+            # The card keeps the slide's shape whatever width the column is.
+            frame = Gtk.AspectFrame(ratio=self._slide_ratio(), obey_child=False)
+            frame.set_child(picture)
+            frame.set_size_request(160, -1)
+            frame.add_css_class("card")
+            frame.set_overflow(Gtk.Overflow.HIDDEN)
+
+            caption = Gtk.Label(label=f"{index + 1}  {title}")
+            caption.add_css_class("thumb-label")
+            caption.set_xalign(0)
+            caption.set_ellipsize(Pango.EllipsizeMode.END)
+            caption.set_max_width_chars(28)
+
+            cell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            cell.append(frame)
+            cell.append(caption)
+
+            child = Gtk.FlowBoxChild()
+            child.set_child(cell)
+            child.update_property([Gtk.AccessibleProperty.LABEL],
+                                  [f"Slide {index + 1}: {title}"])
+            grid.append(child)
+            self._overview_children.append(child)
+
+        grid.connect("child-activated",
+                     lambda _grid, child: self._pick_from_overview(child.get_index()))
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_child(grid)
+        self._body_stack.add_named(scroll, "overview")
+        return grid
+
+    def _slide_ratio(self) -> float:
+        """The deck's width over its height, read off a thumbnail if there is one."""
+        for png in self._thumbnails:
+            if png:
+                try:
+                    texture = png_bytes_to_texture(png)
+                    return texture.get_width() / max(1, texture.get_height())
+                except Exception:
+                    break
+        return 16 / 9
+
+    def _pick_from_overview(self, index: int) -> None:
+        """Take the room to slide *index*, from its first step."""
+        self._close_overview()
+        self._go_to(index)
 
     def _swap_screens(self) -> None:
         """Move the slideshow to the other monitor."""
@@ -1490,14 +1740,34 @@ class PresenterWindow(Adw.Window):
             pass
 
     def _reset_timer(self, *_) -> None:
-        self._elapsed = 0
-        self._timer_label.set_text("00:00")
-        self._timer_label.remove_css_class("warning")
-        self._timer_label.remove_css_class("error")
-        self._update_pace()
-        self.emit("timer-tick", 0, self._target_secs)
+        self._clock.reset()
+        self._slide_began = 0.0
+        self._last_second = -1
+        self._show_time()
 
-    def _on_key(self, ctrl, keyval, keycode, state) -> bool:
+    def _on_key(self, _ctrl, keyval, _keycode, state) -> bool:
+        return self.handle_key(keyval, state)
+
+    def handle_key(self, keyval: int, state=0) -> bool:
+        """
+        Act on a key pressed in either window of the talk.
+
+        The audience screen forwards its keys here, so a clicker works
+        whichever of the two has focus.
+        """
+        # The grid of slides takes the keys it needs to be moved around in
+        # and picked from; G or Escape puts the talk back as it was.
+        if self.overview_open:
+            if keyval in (Gdk.KEY_g, Gdk.KEY_G, Gdk.KEY_Escape):
+                self._close_overview()
+                return True
+            return False
+        if keyval in (Gdk.KEY_g, Gdk.KEY_G):
+            self._open_overview()
+            return True
+        if keyval in (Gdk.KEY_p, Gdk.KEY_P):
+            self._toggle_pause()
+            return True
         # Blank screen toggle: B = black, W = white (#91)
         if keyval in (Gdk.KEY_b, Gdk.KEY_B):
             self._toggle_blank("black")
@@ -1564,4 +1834,6 @@ class PresenterWindow(Adw.Window):
         # left on this window to close — only the slideshow holds one.
         # Fully destroy the slideshow window via the controlled path
         self._slideshow.close_by_presenter()
+        if self._pdf is not None:
+            self._pdf.close()
         return False

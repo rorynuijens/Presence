@@ -192,8 +192,38 @@ def build_shortcuts_window(parent) -> Gtk.ShortcutsWindow:
             </child>
             <child>
               <object class="GtkShortcutsShortcut">
+                <property name="accelerator">Page_Down</property>
+                <property name="title">Next slide, or the next reveal (presentation clickers)</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="accelerator">g</property>
+                <property name="title">All slides; pick one to go to it</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="accelerator">p</property>
+                <property name="title">Pause or resume the timer</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="accelerator">b</property>
+                <property name="title">Black out the audience screen</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="accelerator">w</property>
+                <property name="title">White out the audience screen</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
                 <property name="accelerator">Escape</property>
-                <property name="title">Exit fullscreen / close presenter</property>
+                <property name="title">Close the slide grid, or end the presentation</property>
               </object>
             </child>
           </object>
