@@ -11,6 +11,7 @@ from .themes       import ASPECT_RATIOS
 from .theme_loader import (load_all_themes, install_theme, user_themes_dir,
                            ThemeExistsError)
 from .convert      import convert
+from .diagnostics  import describe_failure
 from .utils        import timestamp
 from .version      import app_version
 
@@ -56,8 +57,8 @@ def main() -> None:
         try:
             convert(args.input, args.output, args.theme, args.ratio,
                     args.logo, args.thumbnails, theme_dir=theme_dir)
-        except (ValueError, ImportError, OSError) as exc:
-            sys.exit(str(exc))
+        except Exception as exc:
+            sys.exit(describe_failure(exc))
         print("Done ✓")
 
 
@@ -154,10 +155,8 @@ def _run_convert(args: argparse.Namespace, theme_dir: Path | None) -> None:
             convert(args.input, args.output, args.theme, args.ratio,
                     args.logo, args.thumbnails, theme_dir=theme_dir)
             print("Done ✓")
-        except (ValueError, ImportError, OSError) as exc:
-            print(f"Error: {exc}", file=sys.stderr)
         except Exception as exc:
-            print(f"Unexpected error: {exc}", file=sys.stderr)
+            print(f"Error: {describe_failure(exc)}", file=sys.stderr)
 
 
 def _watch(args: argparse.Namespace, theme_dir: Path | None) -> None:

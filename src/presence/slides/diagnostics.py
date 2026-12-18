@@ -111,3 +111,52 @@ def build_warnings(slide_info: list[dict],
                         overflow_warning(slide_info),
                         missing_image_warning(slide_info),
                         blocked_image_warning(slide_info)) if w]
+
+
+# ── A build that did not finish ───────────────────────────────────────────────
+
+_FIRST_LINE_LIMIT = 200
+
+
+def describe_failure(exc: BaseException) -> str:
+    """
+    One sentence saying why a build stopped, from the exception itself.
+
+    The window used to turn every failure it did not recognise into
+    "Conversion failed — check your Markdown for errors", which was wrong
+    in nearly every case it fired: the renderer accepts any text, so a
+    build stops because a file could not be written, a file was missing,
+    memory ran out, or WeasyPrint itself raised.  The writer got a wrong
+    instruction instead of the one fact that would have let them fix it.
+
+    So: a file problem names the file and the operating system's reason;
+    a message the library wrote for people (the ``ValueError`` and
+    ``ImportError`` raised in ``convert.py``) is passed through as written;
+    anything else names the error and its first line, since that is what a
+    bug report needs, and the full traceback is in the log.
+    """
+    if isinstance(exc, MemoryError):
+        return ("The build ran out of memory. Try smaller pictures, or "
+                "split the deck into more than one file.")
+    if isinstance(exc, OSError) and (exc.filename or exc.strerror):
+        name = PurePath(str(exc.filename)).name if exc.filename else ""
+        reason = exc.strerror or str(exc)
+        if isinstance(exc, FileNotFoundError):
+            return f"{name} was not found." if name else f"A file was not found: {reason}."
+        if isinstance(exc, PermissionError):
+            return (f"Presence is not allowed to write {name}."
+                    if name else f"Permission denied: {reason}.")
+        return f"Could not use {name}: {reason}." if name else f"{reason}."
+    text = _first_line(exc)
+    if isinstance(exc, (ValueError, ImportError)) and text:
+        return text if text.endswith((".", "?", "!")) else text + "."
+    kind = type(exc).__name__
+    return f"The build failed with {kind}: {text}" if text else f"The build failed with {kind}."
+
+
+def _first_line(exc: BaseException) -> str:
+    text = str(exc).strip().splitlines()
+    line = text[0].strip() if text else ""
+    if len(line) > _FIRST_LINE_LIMIT:
+        line = line[:_FIRST_LINE_LIMIT - 1].rstrip() + "…"
+    return line
