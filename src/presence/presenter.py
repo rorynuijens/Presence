@@ -169,6 +169,10 @@ class SlideshowWindow(Adw.Window):
         self._monitor_index: int | None = None
         self._closing              = False   # True when close_by_presenter() called
         self._monitors_handler     = None    # GLib signal handler id
+        # (monitor, handler id) for each GdkMonitor::invalidate we listen to.
+        # The monitors outlive this window, and a handler on one keeps the
+        # window alive through its closure, so they are let go on closing.
+        self._monitor_handlers: list = []
         # One rendered page per stop, filled in by load(); None until the
         # background pass reaches it.
         self._pages: list = [None] * max(0, n_steps)
@@ -229,12 +233,7 @@ class SlideshowWindow(Adw.Window):
         )
         self._monitors_model = monitors_model   # keep a reference
         for i in range(monitors_model.get_n_items()):
-            try:
-                mon = monitors_model.get_item(i)
-                if mon is not None:
-                    mon.connect("invalidate", self._on_monitor_invalidate)
-            except Exception:
-                pass
+            self._watch_monitor(monitors_model.get_item(i))
 
         # The keys work here too.  A click on the audience screen gives it
         # the keyboard, and a presentation clicker *is* a keyboard, sending
@@ -332,12 +331,26 @@ class SlideshowWindow(Adw.Window):
         if self._closing:
             return
         for i in range(added):
+            self._watch_monitor(model.get_item(pos + i))
+
+    def _watch_monitor(self, monitor) -> None:
+        """Listen for *monitor* going away, remembering how to stop."""
+        if monitor is None:
+            return
+        try:
+            handler = monitor.connect("invalidate", self._on_monitor_invalidate)
+        except Exception:
+            return
+        self._monitor_handlers.append((monitor, handler))
+
+    def _unwatch_monitors(self) -> None:
+        """Let go of every monitor this window listens to."""
+        handlers, self._monitor_handlers = self._monitor_handlers, []
+        for monitor, handler in handlers:
             try:
-                mon = model.get_item(pos + i)
-                if mon is not None:
-                    mon.connect("invalidate", self._on_monitor_invalidate)
+                monitor.disconnect(handler)
             except Exception:
-                pass
+                pass            # the monitor is already gone, and took it along
 
     def _on_monitor_invalidate(self, monitor) -> None:
         """
@@ -347,6 +360,9 @@ class SlideshowWindow(Adw.Window):
         """
         if self._closing:
             return
+        # It is going away and takes its handler with it.
+        self._monitor_handlers = [(m, h) for m, h in self._monitor_handlers
+                                  if m is not monitor]
         log.debug("Monitor disconnected: %s", monitor.get_connector()
                   if hasattr(monitor, "get_connector") else monitor)
 
@@ -603,6 +619,7 @@ class SlideshowWindow(Adw.Window):
             except Exception:
                 pass
             self._monitors_handler = None
+        self._unwatch_monitors()
         # Drop the rendered deck; a 60-slide deck at 4K is a few tens of
         # megabytes of PNG and nothing else references it.
         self._pages = []
@@ -683,6 +700,9 @@ class PresenterWindow(Adw.Window):
         self._blank_color: str = ""   # "" = not blanked, "black" or "white" (#91)
         self._monitors_handler = None
         self._monitors_model   = None
+        # Set when the window starts to close, so a callback that was queued
+        # before that and runs after it leaves the window alone.
+        self._closing = False
         # The app's presentation settings (prefs.py), handed in rather than
         # read off the main window's private fields as they used to be.
         self._prefs = prefs if prefs is not None else PresentationPrefs()
@@ -1270,9 +1290,13 @@ class PresenterWindow(Adw.Window):
 
     def _on_monitors_changed_presenter(self, model, pos, removed, added) -> None:
         """Update the monitor indicator when display topology changes."""
+        if self._closing:
+            return
         GLib.idle_add(self._update_monitor_indicator)
 
     def _update_monitor_indicator(self) -> bool:
+        if self._closing:               # queued before the window began to close
+            return GLib.SOURCE_REMOVE
         display  = Gdk.Display.get_default()
         monitors = display.get_monitors()
         n        = monitors.get_n_items()
@@ -2013,6 +2037,7 @@ class PresenterWindow(Adw.Window):
         picture.set_paintable(texture)  # None clears the picture on failure
 
     def do_close_request(self) -> bool:
+        self._closing = True
         # A rehearsal hands back what it measured, once, on the way out.
         if self._rehearsing and self._on_rehearsed is not None:
             self._bank_slide_time()
