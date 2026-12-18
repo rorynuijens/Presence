@@ -113,9 +113,34 @@ class Application(Adw.Application):
 
     # ── Application-wide actions ──────────────────────────────────────────────
 
+    def quit_when_saved(self) -> None:
+        """
+        Close every window, asking about unsaved changes as closing one does.
+
+        ``Application.quit()`` ends the main loop with the windows still
+        open, so no ``close-request`` fires and nothing asks: Ctrl+Q used to
+        drop every unsaved word in every window without a question.  The
+        windows are closed one at a time instead, and each document window
+        says when it has really gone.  If the writer cancels — the question,
+        or the Save as chooser behind it — that never happens and the quit
+        stops there, with that window and the ones after it still open.
+        """
+        self._close_next_window()
+
+    def _close_next_window(self) -> bool:
+        documents = [w for w in self.get_windows() if isinstance(w, MainWindow)]
+        if documents:
+            documents[0].close_for_quit(
+                on_closed=lambda: GLib.idle_add(self._close_next_window))
+        else:
+            # Only the windows that hold nothing to lose are left — a
+            # presenter whose deck has gone, say.
+            self.quit()
+        return GLib.SOURCE_REMOVE
+
     def _setup_actions(self) -> None:
         quit_action = Gio.SimpleAction.new("quit", None)
-        quit_action.connect("activate", lambda *_: self.quit())
+        quit_action.connect("activate", lambda *_: self.quit_when_saved())
         self.add_action(quit_action)
         self.set_accels_for_action("app.quit", ["<primary>q"])
 
