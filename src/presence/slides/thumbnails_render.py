@@ -10,12 +10,16 @@ Public API
 ----------
 render_thumbnails(pdf_bytes, n_slides) -> list[bytes | None]
     Returns one PNG bytes blob per slide (None on render failure).
+PdfPages(pdf_bytes)
+    One PDF, parsed once, drawn a page at a time.  The presenter and the
+    audience screen share one for the length of a talk.
 """
 
 import io
 import logging
 import os
 import tempfile
+import threading
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -246,6 +250,80 @@ def _render_page_hires(doc, page_index: int, cairo, width_px: int) -> bytes:
     buf = io.BytesIO()
     surface.write_to_png(buf)
     return buf.getvalue()
+
+
+class PdfPages:
+    """
+    A built PDF, parsed by Poppler once and drawn a page at a time.
+
+    Every one-shot function below parses the whole document to draw a single
+    page, which is right for a build that draws each page once.  A talk is
+    not that: the audience screen pre-renders every page, the presenter
+    draws each step's picture as it comes up, and both jump ahead on
+    demand.  Re-parsing the deck for every one of those was a cost that grew
+    with the length of the talk, paid while the speaker was speaking.
+
+    Poppler does not promise that one document can be drawn from two threads
+    at once, and the audience screen's pre-render runs on a thread while the
+    presenter draws on the main one, so each page is drawn under a lock.
+    The lock is per page, not per batch, so the main thread never waits for
+    more than one page.
+
+    A document that cannot be loaded (no Poppler, no Cairo, a broken file)
+    gives a PdfPages that draws nothing: every render answers None.
+    """
+
+    def __init__(self, pdf_bytes: "bytes | None") -> None:
+        self._lock = threading.Lock()
+        self._doc = None
+        self._cairo = None
+        if not pdf_bytes:
+            return
+        try:
+            import cairo
+            import gi
+            gi.require_version("Poppler", "0.18")
+        except Exception as e:
+            log.warning("Slide rasterizer unavailable: %s", e)
+            return
+        self._cairo = cairo
+        self._doc = _load_pdf_doc(pdf_bytes)
+
+    @classmethod
+    def from_path(cls, path: "Path | str | None") -> "PdfPages":
+        """Read and parse the PDF at *path*; an unreadable one draws nothing."""
+        if path is None:
+            return cls(None)
+        try:
+            return cls(Path(path).read_bytes())
+        except OSError as e:
+            log.warning("Could not read %s: %s", path, e)
+            return cls(None)
+
+    @property
+    def n_pages(self) -> int:
+        return self._doc.get_n_pages() if self._doc is not None else 0
+
+    def render(self, index: int, width_px: int) -> "bytes | None":
+        """Page *index* as a PNG *width_px* wide, or None."""
+        if not 0 <= index < self.n_pages:
+            return None
+        try:
+            with self._lock:
+                return _render_page_hires(self._doc, index, self._cairo,
+                                          max(1, width_px))
+        except Exception as e:
+            log.warning("Page render failed for page %d: %s", index + 1, e)
+            return None
+
+    def render_many(self, pages: "list[int]", width_px: int) -> list:
+        """Each of *pages* in turn, taking the lock a page at a time."""
+        return [self.render(page, width_px) for page in pages]
+
+    def close(self) -> None:
+        """Let the parsed document go."""
+        with self._lock:
+            self._doc = None
 
 
 def render_page_png(
