@@ -4,7 +4,7 @@ Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
 three fixes. The fixes came from reading all of `src/presence` with four
 questions in mind: security, dead code, efficiency and legibility.
 
-**Status, 18 December 2026:** v1.1 to v1.5 have shipped (plus two point
+**Status, 18 December 2026:** v1.1 to v1.6 have shipped (plus two point
 releases). The train is about six weeks behind its original dates. The
 decision is **not to replan**: the dates below are the original ones, and the
 releases catch up rather than move.
@@ -29,6 +29,7 @@ Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-
 | 1.3.0 | Bundles that travel | 17 Dec 2026 | A `.pres` carries its theme; paste pictures; fixes #7–#9. |
 | 1.4.0 | Presenter, part one | 18 Dec 2026 | Slide grid (G); pause the timer (P), time of day and time on this slide; new app ID `io.github.rorynuijens.Presence`, with existing installs migrated; fixes #10–#12a. |
 | 1.5.0 | Rehearse | 18 Dec 2026 | Rehearse (Shift+F5) times every slide, shown beside the estimate; one-screen mode opens the audience view beside the presenter; fixes #13–#14, plus `.pres` temp folders no longer left behind. |
+| 1.6.0 | Instant typing | 18 Dec 2026 | Spell checking (libspelling) in the deck's `lang`, skipping code, picture tags and frontmatter; Alt+↑/↓ and a strip menu to move, duplicate and delete a slide as a single range edit (`slides/slide_ops.py`); fixes #16 and #16a. |
 
 ---
 
@@ -86,7 +87,7 @@ tagging, check that the Pages repository serves both refs:
 
 ## v1.6 — Instant typing
 
-*Originally due Fri 18 Dec 2026.*
+*Originally due Fri 18 Dec 2026. **Shipped 18 Dec 2026** as 1.6.0.*
 
 **Features**
 - **Spell checking** with libspelling, skipping code, image tags and
@@ -100,6 +101,16 @@ tagging, check that the Pages repository serves both refs:
 **Fixes**
 - **#16** Every keystroke rescans the whole document four times. Re-tag only
   the changed lines; move full scans to `SettleClock`'s settle point.
+- **#16a** *(added 18 Dec)* Monitor hotplug is only half cleaned up. The
+  per-monitor `invalidate` handlers in `SlideshowWindow` are connected and
+  never disconnected, so a closed slideshow stays alive through them (the
+  list's own handler is disconnected). `PresenterWindow` queues
+  `_update_monitor_indicator` from `items-changed` with no closing guard, so a
+  callback can reach a window that is already closing. Keep the handler ids,
+  disconnect them in `close_by_presenter()`, and guard the idle callback. The
+  test unplugs a monitor from a fake list and closes the window with the
+  signals still connected. The crash itself was fixed earlier, by not
+  re-seating the slideshow on hotplug (`_on_monitors_changed`).
 - ~~**#17** The editor's slide bands disagree with the deck.~~ Dropped:
   refactor Phase 2 (one definition of a slide).
 - ~~**#18** Dragging one slide rewrites every slide.~~ Dropped: refactor
@@ -123,6 +134,16 @@ tagging, check that the Pages repository serves both refs:
   the wrong things).
 - **#21** Three copies of the colour helpers disagree; move them into one
   `colours.py` that parses what the CSS allowlist accepts.
+- **#19a** *(added 18 Dec)* The theme editor's font and zip file dialogs are
+  local variables, so nothing holds them while they are open; keep the
+  reference the rest of the app keeps (`theme_editor.py`).
+- **#21a** *(added 18 Dec)* `presence-cli --help` says frontmatter overrides
+  `--theme`, but an explicit non-default theme wins, because only the value
+  `light` is treated as "not given". Make the option default to `None` and
+  let the frontmatter win over the default only (`slides/convert.py`).
+- **#21b** *(added 18 Dec)* `--install-theme` prints the zip's file name as
+  the install location instead of the folder the theme went into
+  (`slides/cli.py`). Print the path `install_theme()` returns.
 
 ## v1.8 — Richer slides
 
@@ -141,6 +162,12 @@ tagging, check that the Pages repository serves both refs:
   nothing. Let the frontmatter win, as theme and ratio already do.
 - **#24** The "self-contained" HTML export isn't: inline images and fonts as
   data URIs through the source policy's fetcher.
+- **#24a** *(added 18 Dec)* `list_untitled_recoveries()` calls `stat()` again
+  while sorting, outside the `try`, and raises if a draft disappears in
+  between (`session.py`). Read each file's mtime once, in the loop.
+- **#24b** *(added 18 Dec)* A strip row accepts a drop of any integer,
+  including one dragged from another window's strip (`sidebar.py`). Accept
+  only a drag that began in this strip.
 
 ## v1.9 — Leaner
 
@@ -159,6 +186,13 @@ tagging, check that the Pages repository serves both refs:
   (markdown-it plugins replace the regex splitters).
 - ~~**#27** Image-treatment code that can never run.~~ Dropped: refactor
   Phase 6 (deletes `parse_image_layout()` and the token path).
+- **#25a** *(added 18 Dec)* The current-slide tint and focus-mode wash are
+  cleared and re-applied across the whole buffer on every edit, because
+  `_update_badge_starts` resets `_tinted_block`. Repaint only when the block
+  changes, and test it with the same spy fix #16 used (`editor.py`).
+- **#25b** *(added 18 Dec)* `Converter._run` catches `BaseException`, so a
+  `KeyboardInterrupt` or `SystemExit` reaches the banner as a failed build.
+  Catch `Exception` (`converter.py`).
 
 ## v1.10 — Hand-off
 
@@ -178,6 +212,14 @@ tagging, check that the Pages repository serves both refs:
   `docs/decisions/`.
 - ~~**#30** Version and licence stated in three places.~~ Shipped early in
   v1.1.2.
+- **#28a** *(added 18 Dec)* CI uses `actions/checkout`, `upload-artifact` and
+  `download-artifact` at v4, which run on the deprecated Node.js 20 (GitHub
+  currently forces them onto Node 24). Move them to current majors in
+  `flatpak.yml` and `tests.yml`. If GitHub stops forcing them sooner, pull
+  this into the next release.
+- **#28b** *(added 18 Dec)* `.gitignore` ignores every `*.sh`, so a new script
+  under `build-aux/` is silently left out of a commit. Ignore only what is
+  generated, and drop the need for `git add -f`.
 
 ---
 
@@ -210,22 +252,19 @@ Things to keep in mind when this starts:
 
 ## Found, not scheduled
 
-- `presence-cli --help` says frontmatter overrides `--theme`, but an explicit
-  non-default theme wins (`slides/convert.py`).
-- `--install-theme` prints the wrong location when installing from a zip
-  (`slides/cli.py`).
-- `list_untitled_recoveries()` calls `stat()` again while sorting and can raise
-  if a draft disappears in between (`session.py`).
-- The theme editor's font and zip file dialogs don't keep the strong reference
-  the rest of the app keeps (`theme_editor.py`).
-- A strip row accepts a drop of any integer, including one dragged from another
-  window's strip (`sidebar.py`).
-- `Converter._run` catches `BaseException`, so a `KeyboardInterrupt` reaches
-  the banner as a failed build (`converter.py`).
-- CI: `actions/checkout`, `upload-artifact` and `download-artifact` v4 run on
-  the deprecated Node.js 20 (GitHub currently forces them onto Node 24).
-- `.gitignore` ignores every `*.sh`, so a new script under `build-aux/` is
-  silently left out of a commit unless added with `git add -f`.
+Everything found so far is scheduled except two, which wait on something else.
+
+- `Editor._get_line_text` reads a truly empty line as the *next* line's text
+  (GTK's `forward_to_line_end()` moves on from an empty line). The slide-band
+  scan, the tint ranges and the separator tagging were all built on it, so the
+  blank line above a `---` is tagged with it. Fix #16 preserves this on
+  purpose. It belongs with refactor Phase 2 (one definition of a slide), since
+  a fix has to change the band scan and the tags together.
+- Spell checking needs `libspelling` and a dictionary at run time. It falls
+  back to no underlines without them. Whether the GNOME 50 runtime ships
+  libspelling has not been checked against a Flatpak build; do that before
+  tagging v1.6.0, and add a libspelling module to the manifest if it is
+  missing.
 
 ## Relation to the refactor plan
 

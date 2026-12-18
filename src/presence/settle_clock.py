@@ -204,6 +204,9 @@ class SettleClock:
         self._cancel("_settle_source")
 
         win = self._win
+        # The writer has stopped, so this is the one moment the whole document
+        # may be read again.  A keystroke only re-tags the lines it touched.
+        win.editor.rescan()
         win.sidebar.update_from_text(text)
         win.sync_panel_to_document(text)
         win.update_word_count(text)

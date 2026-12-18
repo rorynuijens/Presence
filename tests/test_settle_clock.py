@@ -43,9 +43,11 @@ class FakeEditor:
     def __init__(self, text: str = "") -> None:
         self.text = text
         self.offset = 0
+        self.rescans = 0
 
     def get_text(self) -> str:      return self.text
     def get_cursor_offset(self) -> int: return self.offset
+    def rescan(self) -> None:       self.rescans += 1
 
 
 class FakeSidebar:

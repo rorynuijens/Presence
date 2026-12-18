@@ -28,3 +28,9 @@ A comment that no longer matches the code is a bug.
 - 2026-12-17: the train runs about six weeks late, and is **not replanned**.
 - 2026-12-17: fixes #15, #17, #18, #26 and #27 dropped in favour of the
   refactor plan; Ctrl+Q unsaved-changes bug added to v1.4 as #12a.
+- 2026-12-18: monitor-hotplug cleanup added to v1.6 as #16a.
+- 2026-12-18: nine findings from the 1.6 work and the backlog scheduled as
+  fixes #19a, #21a, #21b, #24a, #24b, #25a, #25b, #28a and #28b, grouped by
+  what each release already touches. Two stay in "Found, not scheduled": the
+  empty-line quirk (refactor Phase 2) and the libspelling check (before
+  tagging v1.6.0).
