@@ -34,8 +34,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GObject, Gdk
 
-from .slides.image_attrs import (IMAGE_ALIGNMENTS, IMAGE_FILTERS,
-                                 format_attrs)
+from .slides.image_attrs import IMAGE_ALIGNMENTS, format_attrs
 
 log = logging.getLogger(__name__)
 

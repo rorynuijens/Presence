@@ -1,27 +1,23 @@
 """
 converter.py — Bridge between the GTK UI and the md_to_slides library.
 
-One engine, three speeds
-------------------------
+One engine, two speeds
+----------------------
 Everything the writer, the room and the reader see is laid out by WeasyPrint,
 so the strip, the slideshow, the thumbnails and the PDF are the same picture.
 What differs is only how much of the document each pass covers:
 
-*  ``build_preview()``      — Markdown → HTML for a single slide.  Sub-millisecond,
-   synchronous.  No layout: this is the cheapest way to ask what a slide's
-   markup is, and whether the document has any slides at all.
 *  ``render_slide_async()`` — Markdown → HTML → PDF → PNG for a single slide.
    Tens of milliseconds for text, a few hundred for a gallery; runs on a
    background thread and drives the strip's live row and the fold marker.
 *  ``convert()``            — the whole deck → HTML → PDF → thumbnail bitmaps.
    Seconds, background thread, drives the sidebar, export and presenter.
 
-All three take the document as *text*, and all three share the theme/CSS
-resolution in ``_render_context()``, which is cached so no pass rebuilds a
-stylesheet it already has.  ``convert()`` used to take a path and read it,
-which meant every build had to put the buffer on disk first — so Present and
-the exports saved the writer's document without being asked.  Only watch
-mode, where the file genuinely is the document, reads one now.
+Both take the document as *text*, and both share the theme/CSS resolution
+in ``_render_context()``, which is cached so no pass rebuilds a stylesheet it
+already has.  ``convert()`` used to take a path and read it, which meant every
+build had to put the buffer on disk first — so Present and the exports saved
+the writer's document without being asked.
 """
 from __future__ import annotations
 
@@ -73,17 +69,6 @@ class RenderContext:
 
 
 @dataclasses.dataclass(frozen=True)
-class Preview:
-    """One rendered slide, ready for the strip."""
-    html:       str
-    index:      int
-    n_slides:   int
-    slide_info: list
-    width:      int
-    height:     int
-
-
-@dataclasses.dataclass(frozen=True)
 class SlideFrame:
     """One slide laid out by WeasyPrint and rasterized, ready for the strip."""
     png:        bytes
@@ -118,9 +103,6 @@ class Converter(GObject.Object):
         self._lock:         threading.Lock    = threading.Lock()
         self._converting:   bool             = False
         self._pending:      bool             = False
-        self._watch_source: int | None       = None
-        self._watch_mtime:  float            = 0.0
-        self._watch_path:   Path | None      = None
         self._last_text:    str | None       = None
         self._last_base:    Path | None      = None
         self._last_output:  Path | None      = None
@@ -183,38 +165,6 @@ class Converter(GObject.Object):
             daemon=True,
         ).start()
 
-    def start_watch(self, input_path: Path, output_path: Path,
-                    interval_ms: int = 500) -> None:
-        """Poll *input_path* for changes and re-convert on every modification."""
-        self.stop_watch()
-        self._watch_path  = input_path
-        self._watch_mtime = self._mtime(input_path)
-
-        def _poll() -> bool:
-            mtime = self._mtime(self._watch_path)
-            if mtime != self._watch_mtime:
-                self._watch_mtime = mtime
-                # Watching is the one case where the file, not an editor
-                # buffer, is the document — so this is where it gets read.
-                try:
-                    text = input_path.read_text(encoding="utf-8")
-                except OSError as exc:
-                    log.warning("Watch could not read %s: %s", input_path, exc)
-                    return GLib.SOURCE_CONTINUE
-                self.convert(text, input_path.parent, output_path)
-            return GLib.SOURCE_CONTINUE
-
-        self._watch_source = GLib.timeout_add(interval_ms, _poll)
-
-    def stop_watch(self) -> None:
-        if self._watch_source is not None:
-            GLib.source_remove(self._watch_source)
-            self._watch_source = None
-
-    @property
-    def watching(self) -> bool:
-        return self._watch_source is not None
-
     @property
     def slide_info(self) -> list:
         return list(self._slide_info)
@@ -233,44 +183,6 @@ class Converter(GObject.Object):
         to the rendering to convey.
         """
         return list(self._warnings)
-
-    def build_preview(
-        self,
-        text:        str,
-        base_dir:    Path,
-        slide_index: int,
-    ) -> Preview:
-        """
-        Render a single slide to a standalone HTML document.
-
-        Fast enough to call on every keystroke: no PDF, no rasterization, and
-        the stylesheet comes from cache unless the theme changed.  Raises
-        ValueError when the document contains no slides; other failures
-        propagate as-is so the caller can show them.
-        """
-        meta, body = parse_frontmatter(text)
-        slides = split_slides(body)
-        if not slides:
-            raise ValueError("No slides found — separate slides with ---")
-
-        index = max(0, min(slide_index, len(slides) - 1))
-        ctx = self._render_context(meta, base_dir)
-
-        html, slide_info = md_to_html_slides(
-            slides, ctx.css, ctx.logo_b64, meta,
-            width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
-            base_url=_base_url(base_dir),
-            only_index=index,
-            sources=self._sources(meta, base_dir),
-        )
-        return Preview(
-            html=html,
-            index=index,
-            n_slides=len(slides),
-            slide_info=slide_info,
-            width=ctx.width,
-            height=ctx.height,
-        )
 
     # ── Medium path: one slide, laid out and rasterized ───────────────────────
 
@@ -674,12 +586,6 @@ class Converter(GObject.Object):
             self.convert(pending_text, pending_base, pending_out)
         return GLib.SOURCE_REMOVE
 
-    @staticmethod
-    def _mtime(path: Path) -> float:
-        try:
-            return path.stat().st_mtime
-        except FileNotFoundError:
-            return 0.0
 
 
 def _base_url(base_dir: "Path | None") -> str:

@@ -116,7 +116,7 @@ _GTK_VERSION      = (Gtk.get_major_version(), Gtk.get_minor_version())
 _HAS_COLOR_DIALOG = _GTK_VERSION >= (4, 10)
 
 from .slides.themes import Theme, BUILTIN_THEMES
-from .slides.theme_loader import load_all_themes, install_theme, user_themes_dir
+from .slides.theme_loader import load_all_themes, install_theme
 from .slides.css import build_css
 from .slides.themes import ASPECT_RATIOS
 

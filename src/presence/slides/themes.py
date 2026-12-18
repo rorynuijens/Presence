@@ -95,24 +95,6 @@ class Theme:
             "danger":  self.callout_icon_danger,
         }
 
-    def to_legacy_dict(self) -> dict:
-        """Return a dict compatible with code that still uses theme['key']."""
-        return {
-            "bg":            self.bg,
-            "fg":            self.fg,
-            "accent":        self.accent,
-            "code_bg":       self.code_bg,
-            "heading_color": self.resolved_heading_color,
-            "title_bg":      self.title_bg,
-            "title_fg":      self.title_fg,
-            "pygments_style": self.pygments_style,
-            "callout_tip":     self.callout_tip,
-            "callout_info":    self.callout_info,
-            "callout_warning": self.callout_warning,
-            "callout_danger":  self.callout_danger,
-        }
-
-
 # ── Built-in themes ───────────────────────────────────────────────────────────
 
 BUILTIN_THEMES: dict[str, Theme] = {

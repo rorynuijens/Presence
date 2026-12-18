@@ -11,13 +11,10 @@ This mirrors the iA Presenter UX pattern.
 from __future__ import annotations
 
 import logging
-import math
 import os
 import re
 import shutil
 from pathlib import Path
-from typing import Callable
-
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -688,29 +685,6 @@ class Editor(Gtk.Box):
         if _GTKSOURCE_AVAILABLE and hasattr(self._view,
                                             "set_insert_spaces_instead_of_tabs"):
             self._view.set_insert_spaces_instead_of_tabs(enabled)
-
-    def insert_image_markdown(self, alt: str, rel_path: str) -> None:
-        self._replace_selection(f"![{alt}]({rel_path})")
-
-    def get_current_slide_markdown(self) -> str:
-        """Return the full raw Markdown of the slide at the current cursor position."""
-        buf = self._buffer
-        full_text = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
-        cursor_line = buf.get_iter_at_mark(buf.get_insert()).get_line()
-        lines = full_text.splitlines()
-        sep_lines = [i for i, ln in enumerate(lines) if ln.strip() == "---"]
-        slide_start = 0
-        slide_end = len(lines)
-        for sep in sep_lines:
-            if sep <= cursor_line:
-                slide_start = sep + 1
-            else:
-                slide_end = sep
-                break
-        return "\n".join(lines[slide_start:slide_end])
-
-    def get_img_toolbar_btn(self) -> "Gtk.Button | None":
-        return self._img_toolbar_btn
 
     def choose_image_to_insert(self) -> None:
         self._choose_image_to_insert()
@@ -2061,10 +2035,6 @@ class Editor(Gtk.Box):
 
         if getattr(self, "_fold_draw", None) is not None:
             self._fold_draw.queue_draw()
-
-    def clear_fold_lines(self) -> None:
-        """Forget every fold rule."""
-        self.set_fold_lines([])
 
     def _draw_folds(self, area, cr, width, height) -> None:
         """
