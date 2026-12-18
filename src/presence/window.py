@@ -4,13 +4,12 @@ window.py — Main application window.
 from __future__ import annotations
 
 import logging
-import threading
 from pathlib import Path
 
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk
 
 from .editor     import Editor
 from .sidebar    import Sidebar, sidebar_width
@@ -18,7 +17,7 @@ from .theme_panel    import ThemePanel
 from .inspector      import Inspector
 from .image_panel    import ImagePanel
 from .settings_dialog import SettingsDialog
-from .app_utils        import png_bytes_to_texture, make_file_filter, make_filter_store
+from .app_utils        import make_file_filter, make_filter_store
 
 log = logging.getLogger(__name__)
 from .converter  import Converter
@@ -28,12 +27,10 @@ from .build_coordinator import BuildCoordinator
 from .settle_clock import SettleClock
 from .presenter  import PresenterWindow
 from .shortcuts  import build_shortcuts_window
-from .session    import (save_last_file, load_window_state, save_window_state,
-                          load_editor_prefs, save_editor_prefs, save_recent_file,
-                          load_recent_files, delete_recovery_file,
-                          load_presentation_prefs, save_presentation_prefs)
-from .session    import recovery_path_for, recovery_dir, prune_recovery_files
-from .slides.themes import ASPECT_RATIOS
+from .session    import (load_window_state, save_window_state,
+                          load_editor_prefs, save_editor_prefs,
+                          load_recent_files, load_presentation_prefs)
+from .session    import prune_recovery_files
 from .slides.splitter import split_slides
 from .slides.script import document_timing
 from .slides.frontmatter import (parse_frontmatter, raw_frontmatter,
@@ -563,29 +560,11 @@ class MainWindow(Adw.ApplicationWindow):
         if not recents:
             return
 
-        # Check file existence on a background thread to avoid blocking
-        # stat() calls on the main thread (#55).  We split into two
-        # sub-menus: existing files first, then a "Missing files" section
-        # for those no longer on disk.  The check is done synchronously
-        # here because the list is ≤8 items and Path.exists() is fast
-        # for local filesystems; a background approach would require
-        # keeping the menu model mutable across closures.
-        present: list[tuple[int, str]] = []
-        missing: list[tuple[int, str]] = []
+        # load_recent_files() has already left out every file that is no
+        # longer there, so each entry here is one that opens.  A "Missing
+        # files" section used to follow, and could never appear.
         for i, p in enumerate(recents[:8]):
-            (present if Path(p).exists() else missing).append((i, p))
-
-        for i, p in present:
             self._recent_menu.append(Path(p).name, f"win.open-recent-{i}")
-
-        if missing:
-            missing_section = Gio.Menu()
-            for i, p in missing:
-                # Append with a visual indicator; the action itself is disabled
-                # in _setup_recent_actions when the file is absent.
-                missing_section.append(f"{Path(p).name} (missing)",
-                                       f"win.open-recent-{i}")
-            self._recent_menu.append_section("Missing files", missing_section)
 
     # ── Actions ───────────────────────────────────────────────────────────────
 
@@ -695,6 +674,22 @@ class MainWindow(Adw.ApplicationWindow):
         )
         return True
 
+    def close_for_quit(self, on_closed) -> None:
+        """
+        Close as the close button would, and call *on_closed* once gone.
+
+        *on_closed* is not called if the writer keeps the window: the quit
+        that asked is over, and nothing is left waiting to resume it.
+        """
+        def close() -> None:
+            self._close_now()
+            on_closed()
+
+        if not self.documents.modified:
+            close()
+            return
+        self.documents.show_unsaved_dialog(on_save=close, on_discard=close)
+
     def _close_now(self) -> None:
         """Stop the window's timers and close it for good."""
         self._shut_down()
@@ -702,7 +697,6 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _shut_down(self) -> None:
         """Release everything that outlives a closed window."""
-        self.converter.stop_watch()
         self.clock.stop()
         for attr in ("_autosave_source", "_size_save_source",
                      "_thumb_size_source", "_untitled_recovery_source"):
