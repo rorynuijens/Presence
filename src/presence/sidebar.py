@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GObject, GLib, Gdk, Pango
+from gi.repository import Gtk, Adw, GObject, GLib, Gdk, Pango, Gio
 
 log = logging.getLogger(__name__)
 
@@ -219,6 +219,11 @@ class Sidebar(Gtk.Box):
         "slides-reordered":    (GObject.SignalFlags.RUN_FIRST, None, (int, int)),
         # Emitted when the user requests a new slide after *index* (#90)
         "slide-insert-after":  (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+        # From a row's context menu: move it one place (index, -1 or +1),
+        # copy it in after itself, or take it out of the deck.
+        "slide-move":          (GObject.SignalFlags.RUN_FIRST, None, (int, int)),
+        "slide-duplicate":     (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+        "slide-delete":        (GObject.SignalFlags.RUN_FIRST, None, (int,)),
         # Emitted while the size slider moves, with the new thumbnail width
         "thumbnail-size-changed": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
@@ -470,6 +475,10 @@ class Sidebar(Gtk.Box):
         elif row_bottom > view_bottom:
             adj.set_value(row_bottom - adj.get_page_size())
         return GLib.SOURCE_REMOVE
+
+    def _select_row_quietly(self, row) -> None:
+        """Mark *row* selected without telling the window to scroll to it."""
+        self._list.select_row(row)
 
     def selected_index(self) -> int:
         """Return the 0-based index of the selected slide, or -1."""
@@ -723,6 +732,60 @@ class _SlideRow(Gtk.ListBoxRow):
         drop_target.connect("motion", self._on_drop_motion)
         drop_target.connect("leave",  self._on_drop_leave)
         outer.add_controller(drop_target)
+
+        self._build_context_menu(outer)
+
+    # ── Context menu ──────────────────────────────────────────────────────────
+
+    def _build_context_menu(self, outer: Gtk.Widget) -> None:
+        """Right-click (or the Menu key) on a row: move, copy or remove it."""
+        actions = Gio.SimpleActionGroup()
+        self._menu_actions = {}
+        for name, handler in (
+            ("move-up",   lambda *_: self._sidebar.emit("slide-move", self.index, -1)),
+            ("move-down", lambda *_: self._sidebar.emit("slide-move", self.index, 1)),
+            ("duplicate", lambda *_: self._sidebar.emit("slide-duplicate", self.index)),
+            ("delete",    lambda *_: self._sidebar.emit("slide-delete", self.index)),
+        ):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", handler)
+            actions.add_action(action)
+            self._menu_actions[name] = action
+        self.insert_action_group("slide", actions)
+
+        menu = Gio.Menu()
+        order = Gio.Menu()
+        order.append("Move up", "slide.move-up")
+        order.append("Move down", "slide.move-down")
+        menu.append_section(None, order)
+        edit = Gio.Menu()
+        edit.append("Duplicate", "slide.duplicate")
+        edit.append("Delete", "slide.delete")
+        menu.append_section(None, edit)
+
+        self._context_menu = Gtk.PopoverMenu.new_from_model(menu)
+        self._context_menu.set_has_arrow(False)
+        self._context_menu.set_halign(Gtk.Align.START)
+        self._context_menu.set_parent(outer)
+
+        click = Gtk.GestureClick()
+        click.set_button(Gdk.BUTTON_SECONDARY)
+        click.connect("pressed", self._on_context_click)
+        outer.add_controller(click)
+
+    def update_menu(self, count: int) -> None:
+        """Enable only what can be done to this row in a deck of *count*."""
+        self._menu_actions["move-up"].set_enabled(self.index > 0)
+        self._menu_actions["move-down"].set_enabled(self.index < count - 1)
+        self._menu_actions["delete"].set_enabled(count > 1)
+
+    def _on_context_click(self, gesture, _n, x, y) -> None:
+        self._sidebar._select_row_quietly(self)
+        self.update_menu(len(self._sidebar._rows))
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
+        self._context_menu.set_pointing_to(rect)
+        self._context_menu.popup()
 
     # ── Public helpers ────────────────────────────────────────────────────────
 

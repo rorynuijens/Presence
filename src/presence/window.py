@@ -34,6 +34,7 @@ from .prefs      import PresentationPrefs
 from .rehearsals import DeckRehearsals
 from .session    import prune_recovery_files
 from .slides.splitter import split_slides
+from .slides import slide_ops
 from .slides.script import document_timing
 from .slides.frontmatter import (parse_frontmatter, raw_frontmatter,
                                  set_frontmatter_value)
@@ -263,6 +264,10 @@ class MainWindow(Adw.ApplicationWindow):
         self.sidebar.connect("slide-selected",       self._on_slide_selected)
         self.sidebar.connect("slide-insert-after",   self._on_slide_insert_after)
         self.sidebar.connect("slides-reordered",     self._on_slides_reordered)
+        self.sidebar.connect("slide-move",           self._on_slide_move)
+        self.sidebar.connect("slide-duplicate",      self._on_slide_duplicate)
+        self.sidebar.connect("slide-delete",         self._on_slide_delete)
+        self.editor.connect("move-slide",            self._on_editor_move_slide)
         self.sidebar.connect("thumbnail-size-changed", self._on_thumbnail_size)
         self.editor.connect_undo_notify(self._on_undo_state_changed)
         self.editor.set_insert_image_callback(self._on_insert_image)
@@ -948,6 +953,41 @@ class MainWindow(Adw.ApplicationWindow):
         self.editor.set_text_as_user_action(new_text)
         self.mark_modified()
         self.clock.document_replaced(new_text)
+
+    # ── One slide, edited in place ────────────────────────────────────────────
+
+    def _apply_slide_edit(self, edit: "slide_ops.SlideEdit | None") -> bool:
+        """
+        Make *edit* in the buffer as one undo step and tell the rest of the
+        window.  Only the edit's own range is rewritten, so every other slide
+        keeps its text, its spacing and its marks.
+        """
+        if edit is None:
+            return False
+        self.editor.apply_edit(edit.start, edit.end, edit.text, edit.cursor)
+        self.mark_modified()
+        self.clock.document_replaced(self.editor.get_text(), edit.slide)
+        return True
+
+    def _on_slide_move(self, _sidebar, index: int, delta: int) -> None:
+        text = self.editor.get_text()
+        self._apply_slide_edit(slide_ops.move_slide(text, index, delta))
+
+    def _on_editor_move_slide(self, _editor, delta: int) -> None:
+        text = self.editor.get_text()
+        cursor = self.editor.get_cursor_offset()
+        index = slide_ops.slide_at(text, cursor)
+        self._apply_slide_edit(slide_ops.move_slide(text, index, delta, cursor))
+
+    def _on_slide_duplicate(self, _sidebar, index: int) -> None:
+        self._apply_slide_edit(
+            slide_ops.duplicate_slide(self.editor.get_text(), index))
+
+    def _on_slide_delete(self, _sidebar, index: int) -> None:
+        if self._apply_slide_edit(
+                slide_ops.delete_slide(self.editor.get_text(), index)):
+            self.show_toast("Slide deleted", button="Undo",
+                            on_button=self.editor.undo)
 
     def _on_present_clicked(self, *_) -> None:
         """Build if the deck has moved on, then open presenter mode."""
