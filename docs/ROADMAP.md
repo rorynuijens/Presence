@@ -4,14 +4,14 @@ Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
 three fixes. The fixes came from reading all of `src/presence` with four
 questions in mind: security, dead code, efficiency and legibility.
 
-**Status, 17 December 2026:** v1.1, v1.2 and v1.3 have shipped (plus two point
-releases). The train is about six weeks behind its original dates. The
+**Status, 18 December 2026:** v1.1, v1.2, v1.3 and v1.4 have shipped (plus two
+point releases). The train is about six weeks behind its original dates. The
 decision is **not to replan**: the dates below are the original ones, and the
 releases catch up rather than move.
 
 Fix numbers are permanent. Dropped fixes keep their number so that references
 like "fix 29" stay correct. Five fixes were dropped on 17 December because the
-refactor plan (`docs/REFACTOR-PLAN.md`, PR #1, not merged yet) replaces the code
+refactor plan (`docs/REFACTOR-PLAN.md`, PR #1) replaces the code
 they touch. Doing them first would mean doing the work twice.
 
 Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-release-train.md).
@@ -27,12 +27,13 @@ Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-
 | 1.1.2 | — | 9 Oct 2026 | The real version in About and `--version` (fix #30, pulled forward). |
 | 1.2.0 | Keep every word | 23 Oct 2026 | Notices edits made by other programs; File › New starters; fixes #4–#6. |
 | 1.3.0 | Bundles that travel | 17 Dec 2026 | A `.pres` carries its theme; paste pictures; fixes #7–#9. |
+| 1.4.0 | Presenter, part one | 18 Dec 2026 | Slide grid (G); pause the timer (P), time of day and time on this slide; new app ID `io.github.rorynuijens.Presence`, with existing installs migrated; fixes #10–#12a. |
 
 ---
 
 ## v1.4 — Presenter, part one
 
-*Originally due Fri 20 Nov 2026.* The presenter view gets reliable controls
+*Originally due Fri 20 Nov 2026. **Shipped 18 Dec 2026** as 1.4.0 (PR #5).* The presenter view gets reliable controls
 during a live talk, and reading pages back stops growing quadratically.
 
 **Features**
