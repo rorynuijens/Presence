@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.5.0" date="2026-12-18">
+      <description>
+        <p>Rehearse. Find out how long each slide really takes, and present from a single screen.</p>
+        <ul>
+          <li>Rehearse (Shift+F5) opens the presenter view on its own and times every slide. The thumbnail strip and the presenter show the rehearsed time beside the estimate, and tell you whether you are ahead of or behind your rehearsal.</li>
+          <li>With only one screen, the audience view opens as a window beside the presenter instead of covering it. Press F11 to make it fill the screen.</li>
+          <li>When a build fails, the message now says what actually went wrong, such as a file that could not be written, instead of telling you to check your Markdown.</li>
+          <li>Changing the speaking rate or target duration in Settings now applies to every open window, not just the one you changed it from.</li>
+          <li>Closing a .pres file no longer leaves its unpacked copy behind in the temporary folder.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.4.0" date="2026-12-18">
       <description>
         <p>Presenter, part one. The presenter view stays in step with the room and gives you more control over the clock.</p>
