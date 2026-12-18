@@ -292,6 +292,10 @@ class Editor(Gtk.Box):
         # Something the writer needs told about, raised from a place with no
         # window reference of its own. The window turns it into a toast.
         "notify-user": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
+        # Alt+Up / Alt+Down: move the slide under the cursor one place.  The
+        # argument is -1 (up) or +1 (down).  The editor only hears the key;
+        # the window owns the document and decides what the move does.
+        "move-slide": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
 
     # Blank space opened above and below a separator line.  The band's rule is
@@ -359,6 +363,7 @@ class Editor(Gtk.Box):
             self._init_plain_view()
 
         self._track_edits()
+        self._add_slide_move_keys()
         self._buffer.connect("mark-set", self._on_cursor_moved)
 
         # Must precede any menu that references editor.* actions.
@@ -618,6 +623,54 @@ class Editor(Gtk.Box):
                 self._buffer.set_text(text)
         finally:
             self._buffer.handler_unblock_by_func(self._on_buffer_changed)
+
+    def apply_edit(self, start: int, end: int, text: str, cursor: int) -> None:
+        """
+        Replace characters *start*..*end* with *text* as one undoable step and
+        put the cursor at *cursor* (an offset into the text as it reads after).
+
+        Only that range is touched, so the rest of the buffer keeps its marks,
+        its scroll position and its undo history; the caller reports the new
+        text to the settle clock, as for ``set_text_as_user_action``.
+        """
+        buf = self._buffer
+        buf.handler_block_by_func(self._on_buffer_changed)
+        try:
+            buf.begin_user_action()
+            try:
+                if end > start:
+                    buf.delete(buf.get_iter_at_offset(start),
+                               buf.get_iter_at_offset(end))
+                if text:
+                    buf.insert(buf.get_iter_at_offset(start), text)
+            finally:
+                buf.end_user_action()
+        finally:
+            buf.handler_unblock_by_func(self._on_buffer_changed)
+        self.place_cursor_at_offset(cursor)
+        self._view.scroll_mark_onscreen(buf.get_insert())
+
+    def _add_slide_move_keys(self) -> None:
+        """
+        Alt+Up and Alt+Down.  Capture phase, because GtkSourceView binds the
+        same keys to "move line" and would otherwise answer first.
+        """
+        ctrl = Gtk.EventControllerKey()
+        ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        ctrl.connect("key-pressed", self._on_slide_move_key)
+        self._view.add_controller(ctrl)
+
+    def _on_slide_move_key(self, _ctrl, keyval, _keycode, state) -> bool:
+        mods = state & Gtk.accelerator_get_default_mod_mask()
+        if mods != Gdk.ModifierType.ALT_MASK:
+            return False
+        if keyval == Gdk.KEY_Up:
+            self.emit("move-slide", -1)
+            return True
+        if keyval == Gdk.KEY_Down:
+            self.emit("move-slide", 1)
+            return True
+        return False
 
     def scroll_to_slide(self, slide_index: int) -> None:
         from .slides.utils import compute_slide_offsets

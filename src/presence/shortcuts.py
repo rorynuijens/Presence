@@ -102,6 +102,18 @@ def build_shortcuts_window(parent) -> Gtk.ShortcutsWindow:
                 <property name="title">Rebuild the PDF</property>
               </object>
             </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="accelerator">&lt;Alt&gt;Up</property>
+                <property name="title">Move this slide up</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="accelerator">&lt;Alt&gt;Down</property>
+                <property name="title">Move this slide down</property>
+              </object>
+            </child>
           </object>
         </child>
         <child>
