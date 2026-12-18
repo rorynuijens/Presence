@@ -28,3 +28,4 @@ A comment that no longer matches the code is a bug.
 - 2026-12-17: the train runs about six weeks late, and is **not replanned**.
 - 2026-12-17: fixes #15, #17, #18, #26 and #27 dropped in favour of the
   refactor plan; Ctrl+Q unsaved-changes bug added to v1.4 as #12a.
+- 2026-12-18: monitor-hotplug cleanup added to v1.6 as #16a.
