@@ -20,6 +20,20 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib, Gdk, GObject, Pango, Gio
 
+# libspelling is optional: without it the editor simply does not underline.
+try:
+    gi.require_version("Spelling", "1")
+    from gi.repository import Spelling
+    _SPELLING_AVAILABLE = True
+except (ValueError, ImportError):
+    Spelling = None
+    _SPELLING_AVAILABLE = False
+
+#: GtkSourceView's name for "text a spell checker leaves alone".  libspelling
+#: asks the buffer whether a position carries this class, and a class is just
+#: a tag of this name.
+NO_SPELL_TAG = "gtksourceview:context-classes:no-spell-check"
+
 try:
     from gi.repository import PangoCairo as _PangoCairo  # used in badge drawing
 except ImportError:
@@ -111,6 +125,7 @@ _IMAGE_RE = re.compile(
 # thumbnail never disagree about what a slide is called.
 from .slides.splitter import _strip_inline_markdown
 from .slides.reveal import STEP_MARKER
+from .slides.spellscope import DEFAULT_LANGUAGE, language_of, unchecked_ranges
 from .slides.image_attrs import (IMAGE_WITH_ATTRS_RE, IMAGE_ATTRS_GROUP,
                                  parse_attrs as parse_image_attrs)
 
@@ -368,6 +383,10 @@ class Editor(Gtk.Box):
 
         # Must precede any menu that references editor.* actions.
         self._install_action_group()
+        self._spell = None
+        self._spell_ranges: list = []
+        self._spell_language = ""
+        self._init_spelling()
         self._view.set_extra_menu(self._build_context_menu())
 
         # Find bar inside a Revealer for slide-down animation (#53)
@@ -1047,6 +1066,9 @@ class Editor(Gtk.Box):
             fmt.append(labels[name], f"editor.{name}")
 
         menu = Gio.Menu()
+        if self._spell is not None:
+            # Suggestions and "Add to dictionary", for the word under the pointer.
+            menu.append_section(None, self._spell.get_menu_model())
         menu.append_submenu("Format", fmt)
         return menu
 
@@ -2628,6 +2650,55 @@ class Editor(Gtk.Box):
         else:
             self._retag_range(*dirty)
 
+    # ── Spell checking ────────────────────────────────────────────────────────
+
+    def _init_spelling(self) -> None:
+        """Underline misspelt words, when libspelling and a dictionary exist."""
+        if not (_SPELLING_AVAILABLE and _GTKSOURCE_AVAILABLE):
+            return
+        try:
+            Spelling.init()
+            checker = Spelling.Checker.get_default()
+            adapter = Spelling.TextBufferAdapter.new(self._buffer, checker)
+        except Exception:                       # no provider, no dictionaries
+            log.warning("Spell checking is unavailable", exc_info=True)
+            return
+        adapter.set_enabled(True)
+        self._view.insert_action_group("spelling", adapter)
+        self._spell = adapter
+
+    @property
+    def spellcheck_available(self) -> bool:
+        return self._spell is not None
+
+    def _apply_spell_scope(self) -> None:
+        """
+        Keep the checker off what is not prose, and on the deck's language.
+
+        Runs when the writer stops typing: the ranges are re-read from the
+        text, and the tag is only moved when they differ from last time, so a
+        pause in a long deck does not cost a buffer-wide re-tag.
+        """
+        if self._spell is None:
+            return
+        text = self.get_text()
+        language = language_of(text)
+        if language != self._spell_language:
+            self._spell_language = language
+            self._spell.set_language(language)
+
+        ranges = unchecked_ranges(text)
+        if ranges == self._spell_ranges:
+            return
+        self._spell_ranges = ranges
+        buf = self._buffer
+        table = buf.get_tag_table()
+        tag = table.lookup(NO_SPELL_TAG) or buf.create_tag(NO_SPELL_TAG)
+        buf.remove_tag(tag, buf.get_start_iter(), buf.get_end_iter())
+        for start, end in ranges:
+            buf.apply_tag(tag, buf.get_iter_at_offset(start),
+                          buf.get_iter_at_offset(end))
+
     def rescan(self) -> None:
         """
         Re-tag the whole buffer.
@@ -2639,6 +2710,7 @@ class Editor(Gtk.Box):
         the length of the document.
         """
         self._retag_range(0, None)
+        self._apply_spell_scope()
 
     def _retag_range(self, first: int = 0, last: "int | None" = None, *,
                      separators: bool = True, images: bool = True) -> None:
