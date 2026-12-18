@@ -222,7 +222,7 @@ def test_closing_drops_the_deck_and_disarms_every_guard(slideshow):
 
     assert win._closing is True
     assert win._pages == []
-    assert win._pdf_bytes is None
+    assert win._pdf is None
     assert win._monitors_handler is None
     # Every entry point a pending callback could still reach must be inert
     # rather than raising into the main loop.
@@ -381,25 +381,29 @@ def test_a_slide_says_whether_its_time_is_scripted_or_guessed(presenter):
 
 
 # ── The clock ─────────────────────────────────────────────────────────────────
+#
+# The clock is read, not counted (talk_clock.py): setting _elapsed puts it at
+# that second and a tick shows it.  These used to set one second fewer and
+# rely on the tick adding one, which is the drift #10 fixed.
 
 def test_counting_up_formats_and_warns(presenter):
     win = presenter()
     win._target_secs = 0
 
-    win._elapsed = 0
+    win._elapsed = 1
     win._tick()
     assert win._timer_label.get_text() == "00:01"
 
-    win._elapsed = 25 * 60 - 1
+    win._elapsed = 25 * 60
     win._tick()
     assert "warning" in win._timer_label.get_css_classes()
 
-    win._elapsed = 35 * 60 - 1
+    win._elapsed = 35 * 60
     win._tick()
     assert "error" in win._timer_label.get_css_classes()
     assert "warning" not in win._timer_label.get_css_classes()
 
-    win._elapsed = 3599
+    win._elapsed = 3600
     win._tick()
     assert win._timer_label.get_text() == "01:00:00"
 
@@ -408,11 +412,11 @@ def test_counting_down_to_a_target_goes_negative_rather_than_stopping(presenter)
     win = presenter()
     win._target_secs = 10 * 60
 
-    win._elapsed = 0
+    win._elapsed = 1
     win._tick()
     assert win._timer_label.get_text() == "09:59"
 
-    win._elapsed = 10 * 60
+    win._elapsed = 10 * 60 + 1
     win._tick()
     assert win._timer_label.get_text() == "-00:01"
     assert "error" in win._timer_label.get_css_classes()
@@ -431,8 +435,9 @@ def test_a_tick_tells_the_main_window(presenter):
     win._target_secs = 300
     seen = []
     win.connect("timer-tick", lambda _w, e, t: seen.append((e, t)))
-    win._elapsed = 41
+    win._elapsed = 42
     win._tick()
+    win._tick()                       # the same second: said once
     assert seen == [(42, 300)]
 
 
@@ -659,3 +664,148 @@ def test_a_vanished_screen_falls_back_rather_than_raising(slideshow):
 def test_the_main_windows_screen_is_unknown_without_a_main_window(slideshow):
     win = slideshow(n_slides=2)
     assert win._monitor_of_main_window() is None
+
+
+# ── Pausing, and the time on this slide ───────────────────────────────────────
+
+from gi.repository import Gdk  # noqa: E402
+
+class _Time:
+    def __init__(self):
+        self.now = 500.0
+
+    def __call__(self):
+        return self.now
+
+
+def _with_fake_time(win):
+    """Swap the presenter's clock source for one the test moves by hand."""
+    t = _Time()
+    win._clock._now = t
+    return t
+
+
+def test_p_pauses_the_clock_and_resumes_it(presenter):
+    win = presenter()
+    win._deferred_start()
+    t = _with_fake_time(win)
+    win._clock.seek(0)
+    t.now += 20
+    assert win._on_key(None, Gdk.KEY_p, 0, 0) is True
+    assert not win._clock.running
+    assert "timer-paused" in win._timer_label.get_css_classes()
+    assert win._pause_btn.get_icon_name() == "media-playback-start-symbolic"
+    t.now += 300
+    win._tick()
+    assert win._elapsed == 20
+    win._on_key(None, Gdk.KEY_p, 0, 0)
+    assert win._clock.running
+    assert "timer-paused" not in win._timer_label.get_css_classes()
+    t.now += 1
+    assert win._elapsed == 21
+
+
+def test_time_on_slide_starts_again_on_a_new_slide_not_a_new_step(presenter):
+    info = _slides(2, pages=[1, 2])
+    info[0]["step_pages"] = [0, 1]
+    info[1]["step_pages"] = [2]
+    win = presenter(slide_info=info)
+    win._deferred_start()
+    t = _with_fake_time(win)
+    win._clock.seek(0)
+    win._slide_began = 0.0
+    t.now += 40
+    win._go_to_stop(1)                 # second step of the same slide
+    win._tick()
+    assert win._on_slide_label.get_text() == "0:40 on this slide"
+    win._go_to_stop(2)                 # the next slide
+    t.now += 7
+    win._tick()
+    assert win._on_slide_label.get_text() == "0:07 on this slide"
+
+
+def test_the_time_of_day_is_shown(presenter):
+    win = presenter()
+    win._tick()
+    assert ":" in win._time_of_day_label.get_text()
+
+
+# ── Every slide at once ───────────────────────────────────────────────────────
+
+def test_g_opens_the_overview_on_the_current_slide(presenter):
+    win = presenter(slide_info=_slides(4))
+    win._go_to(2)
+    shown = list(win._slideshow.shown)
+    assert win._on_key(None, Gdk.KEY_g, 0, 0) is True
+    assert win.overview_open
+    picked = win._overview.get_selected_children()
+    assert [c.get_index() for c in picked] == [2]
+    assert "current" in win._overview_children[2].get_css_classes()
+    # The room keeps its slide while the speaker looks.
+    assert win._slideshow.shown == shown
+
+
+def test_picking_a_slide_takes_the_room_there_and_closes_the_grid(presenter):
+    win = presenter(slide_info=_slides(4))
+    win._open_overview()
+    win._overview.emit("child-activated", win._overview_children[3])
+    assert not win.overview_open
+    assert win._current == 3
+    assert win._slideshow.shown[-1] == win._first_stop[3]
+
+
+def test_escape_and_g_close_the_overview_without_moving(presenter):
+    win = presenter(slide_info=_slides(4))
+    win._go_to(1)
+    for key in (Gdk.KEY_Escape, Gdk.KEY_g):
+        win._open_overview()
+        shown = list(win._slideshow.shown)
+        assert win._on_key(None, key, 0, 0) is True
+        assert not win.overview_open
+        assert win._current == 1
+        assert win._slideshow.shown == shown
+    # Escape closed the grid, not the talk.
+    assert win._slideshow.closed == 0
+
+
+def test_the_overview_leaves_arrow_keys_to_the_grid(presenter):
+    win = presenter(slide_info=_slides(4))
+    win._open_overview()
+    assert win._on_key(None, Gdk.KEY_Right, 0, 0) is False
+    assert win._current == 0
+
+
+# ── The audience screen takes keys too ────────────────────────────────────────
+
+class _RecordingPresenter:
+    def __init__(self):
+        self.keys = []
+
+    def handle_key(self, keyval, state=0):
+        self.keys.append(keyval)
+        return True
+
+
+def test_the_audience_screen_forwards_its_keys(slideshow):
+    """A clicker sends Page Down to whichever window has focus."""
+    win = slideshow(n_slides=3)
+    win._presenter = _RecordingPresenter()
+    assert win._on_key(None, Gdk.KEY_Page_Down, 0, 0) is True
+    assert win._presenter.keys == [Gdk.KEY_Page_Down]
+
+
+def test_the_audience_screen_has_a_key_controller(slideshow):
+    win = slideshow(n_slides=3)
+    controllers = win.observe_controllers()
+    kinds = [type(controllers.get_item(i)).__name__
+             for i in range(controllers.get_n_items())]
+    assert "EventControllerKey" in kinds
+
+
+def test_a_closing_audience_screen_ignores_keys(slideshow):
+    win = slideshow(n_slides=3)
+    rec = _RecordingPresenter()
+    win._presenter = rec
+    win._closing = True
+    assert win._on_key(None, Gdk.KEY_Right, 0, 0) is False
+    assert rec.keys == []
