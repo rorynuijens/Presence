@@ -35,6 +35,7 @@ class FakeEditor:
     _is_notes_sep         = Editor._is_notes_sep
     _is_step_sep          = Editor._is_step_sep
     _update_badge_starts  = Editor._update_badge_starts
+    _line_texts           = Editor._line_texts
     _current_slide_block  = Editor._current_slide_block
     _focus_block          = Editor._focus_block
     _update_focus_dim     = Editor._update_focus_dim
@@ -54,6 +55,10 @@ class FakeEditor:
         self._focus_mode = False
         self._focus_range = None
         self._update_badge_starts()
+
+    def get_text(self) -> str:
+        return self._buffer.get_text(self._buffer.get_start_iter(),
+                                     self._buffer.get_end_iter(), True)
 
     def put_cursor(self, line: int) -> None:
         ok, it = self._buffer.get_iter_at_line(line)

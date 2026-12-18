@@ -130,6 +130,9 @@ def _same_file(a: Path, b: Path) -> bool:
         return False
 
 _HEADING_RE = re.compile(r'^#{1,3}\s+(.+)$')
+# What a stripped line must look like to divide slides, or to start the notes.
+_SLIDE_SEP_RE = re.compile(r'^-{3,}\s*$')
+_NOTES_SEP_RE = re.compile(r'^\^{3,}\s*$')
 
 # Invalidation value for the cached current-slide range.  Not None: None is a
 # real answer (the cursor is in no slide), and comparing a stale None against
@@ -343,11 +346,19 @@ class Editor(Gtk.Box):
         # one image tag does not re-report it, and -1 for "not on a picture".
         self._last_img_line: int = -1
 
+        # What changed since the last "changed" signal, so a keystroke re-tags
+        # the lines it touched and not the document.  _edit_rev counts every
+        # edit and is what the text cache is keyed on.
+        self._dirty:      tuple[int, int] | None = None
+        self._edit_rev:   int = 0
+        self._text_cache: tuple[int, str] | None = None
+
         if _GTKSOURCE_AVAILABLE:
             self._init_source_view()
         else:
             self._init_plain_view()
 
+        self._track_edits()
         self._buffer.connect("mark-set", self._on_cursor_moved)
 
         # Must precede any menu that references editor.* actions.
@@ -543,9 +554,22 @@ class Editor(Gtk.Box):
     # ── Public API ────────────────────────────────────────────────────────────
 
     def get_text(self) -> str:
+        """
+        The whole buffer, read once per edit however many callers ask.
+
+        One keystroke used to be read back in full by the change signal, the
+        band scan and the image-tag scan separately.  Every edit moves
+        ``_edit_rev``, so a cached copy is only ever handed out for the text
+        it was read from.
+        """
+        cached = self._text_cache
+        if cached is not None and cached[0] == self._edit_rev:
+            return cached[1]
         start = self._buffer.get_start_iter()
         end   = self._buffer.get_end_iter()
-        return self._buffer.get_text(start, end, True)
+        text  = self._buffer.get_text(start, end, True)
+        self._text_cache = (self._edit_rev, text)
+        return text
 
     def get_cursor_offset(self) -> int:
         """Return the character offset of the insertion cursor in the buffer."""
@@ -1739,13 +1763,39 @@ class Editor(Gtk.Box):
         end.forward_to_line_end()
         return self._buffer.get_text(it, end, False).strip()
 
+    def _line_texts(self) -> list[str]:
+        """
+        Every line of the buffer, stripped — one entry per ``get_line_count()``.
+
+        Read from the cached text rather than line by line.  If the text does
+        not split into as many lines as the buffer counts (GTK ends a line on
+        separators ``\\n`` does not), the line-by-line read is the answer.
+        """
+        n = self._buffer.get_line_count()
+        lines = self.get_text().split("\n")
+        if len(lines) != n:
+            return [self._get_line_text(ln) for ln in range(n)]
+        stripped = [t.strip() for t in lines]
+        # Read the way _get_line_text reads: from the start of an *empty* line
+        # forward_to_line_end() is already at the end of its line, so it moves
+        # on to the end of the next one, and the empty line answers with the
+        # next line's text.  The band scan has always seen the document this
+        # way and its tint ranges are built on it, so a faster read gives the
+        # same answers rather than a fixed one — see the roadmap's "Found, not
+        # scheduled".
+        out = list(stripped)
+        for i in range(n - 1):
+            if lines[i] == "":
+                out[i] = stripped[i + 1]
+        return out
+
     def _is_slide_sep(self, ln: int) -> bool:
         """Return True if line *ln* is a slide separator (--- with optional spaces)."""
-        return bool(re.match(r'^-{3,}' + r'\s*$', self._get_line_text(ln)))
+        return bool(_SLIDE_SEP_RE.match(self._get_line_text(ln)))
 
     def _is_notes_sep(self, ln: int) -> bool:
         """Return True if line *ln* is a notes separator (^^^)."""
-        return bool(re.match(r'^\^{3,}' + r'\s*$', self._get_line_text(ln)))
+        return bool(_NOTES_SEP_RE.match(self._get_line_text(ln)))
 
     def _is_step_sep(self, ln: int) -> bool:
         """Return True if line *ln* is a reveal step marker (+++)."""
@@ -1797,13 +1847,17 @@ class Editor(Gtk.Box):
         Returns GLib.SOURCE_REMOVE so it works as a one-shot idle callback.
         """
         n = self._buffer.get_line_count()
+        # Every line, stripped, in one read.  This scan asked the buffer for
+        # each line four times over — once as text and once for each of the
+        # three questions put to it — and it runs on every keystroke.
+        texts = self._line_texts()
 
         # ── Skip YAML frontmatter (--- ... ---) ───────────────────────────
         body_start = 0
         frontmatter_end = -1
-        if self._is_slide_sep(0):
+        if _SLIDE_SEP_RE.match(texts[0]):
             for ln in range(1, min(n, 50)):
-                if self._is_slide_sep(ln):
+                if _SLIDE_SEP_RE.match(texts[ln]):
                     body_start = ln + 1
                     frontmatter_end = ln
                     break
@@ -1827,9 +1881,9 @@ class Editor(Gtk.Box):
         step_lines: list[int] = []
 
         for ln in range(body_start, n):
-            t = self._get_line_text(ln)
-            is_sep   = self._is_slide_sep(ln)
-            is_notes = self._is_notes_sep(ln)
+            t = texts[ln]
+            is_sep   = bool(_SLIDE_SEP_RE.match(t))
+            is_notes = bool(_NOTES_SEP_RE.match(t))
 
             if is_sep:
                 # This separator opens the next slide, so it is where that
@@ -1867,7 +1921,7 @@ class Editor(Gtk.Box):
 
             # A step marker divides the slide, so it opens no slide and
             # takes no title — only a rule saying the rest waits here.
-            if self._is_step_sep(ln):
+            if t == STEP_MARKER:
                 step_lines.append(ln)
 
             tint_last = ln  # extend tint to this line
@@ -2337,9 +2391,8 @@ class Editor(Gtk.Box):
         """
         Create (or recolour) the tag that quietens separator lines (---).
 
-        The tag is re-applied on every buffer change via _on_buffer_changed so
-        separators are always highlighted, and recoloured by _apply_style when
-        the system style changes.
+        The tag is re-applied to the lines each edit touches by _retag_changed,
+        and recoloured by _apply_style when the system style changes.
         """
         tag_table = self._buffer.get_tag_table()
 
@@ -2374,43 +2427,16 @@ class Editor(Gtk.Box):
             "foreground", self._tag_colour("presence-step")
         )
 
-        # Initial application — buffer may already have content
+        # Initial application — buffer may already have content.  Keeping
+        # it right as the text changes is _retag_changed's job, wired once by
+        # _track_edits, so this can be called again on a style change without
+        # stacking a second handler.
         self._highlight_separators()
 
-        # Re-highlight on every change — connect only once using a flag on
-        # the buffer to avoid duplicate connections if _apply_style is called again.
-        if not getattr(self._buffer, '_separator_connected', False):
-            self._buffer.connect("changed", lambda *_: self._highlight_separators())
-            self._buffer._separator_connected = True
-
-    def _highlight_separators(self) -> None:
-        """Apply the separator tags to the --- and +++ lines, and only those."""
-        tag_table = self._buffer.get_tag_table()
-        tag  = tag_table.lookup("presence-separator")
-        step = tag_table.lookup("presence-step")
-        if tag is None:
-            return
-
-        # Remove tags from entire buffer first
-        start = self._buffer.get_start_iter()
-        end   = self._buffer.get_end_iter()
-        self._buffer.remove_tag(tag, start, end)
-        if step is not None:
-            self._buffer.remove_tag(step, start, end)
-
-        # Re-apply to every line whose stripped content is exactly "---"
-        n = self._buffer.get_line_count()
-        for line_no in range(n):
-            ok, line_start = self._buffer.get_iter_at_line(line_no)
-            if not ok:
-                continue
-            line_end = line_start.copy()
-            line_end.forward_to_line_end()
-            text = self._buffer.get_text(line_start, line_end, False).strip()
-            if text == "---":
-                self._buffer.apply_tag(tag, line_start, line_end)
-            elif text == STEP_MARKER and step is not None:
-                self._buffer.apply_tag(step, line_start, line_end)
+    def _highlight_separators(self, first: int = 0,
+                              last: "int | None" = None) -> None:
+        """Tag the --- and +++ lines in lines *first*..*last*, and only those."""
+        self._retag_range(first, last, images=False)
 
     # ── Image-tag syntax highlighting ─────────────────────────────────────────
 
@@ -2484,74 +2510,179 @@ class Editor(Gtk.Box):
                 "foreground", self._tag_colour(name)
             )
 
-        # Initial scan
+        # Initial scan; _retag_changed keeps it right from here on.
         self._highlight_image_tags()
 
-        # Re-scan on every buffer change — connect only once.
-        if not getattr(self._buffer, '_image_tag_connected', False):
-            self._buffer.connect("changed", lambda *_: self._highlight_image_tags())
-            self._buffer._image_tag_connected = True
+    def _highlight_image_tags(self, first: int = 0,
+                              last: "int | None" = None) -> None:
+        """Colour the picture tags in lines *first*..*last*, and only those."""
+        self._retag_range(first, last, separators=False)
 
-    def _highlight_image_tags(self) -> None:
-        """
-        Scan the full buffer text and apply image-layout highlighting tags.
+    # ── Keeping the markup tags right while typing ────────────────────────────
 
-        Runs as a single regex pass over the full buffer text, then converts
-        character offsets to TextIters for each match group.  This is O(n)
-        in document size but is only triggered by the debounced 'changed'
-        signal so it never runs more than once per keystroke batch.
+    def _track_edits(self) -> None:
         """
-        tag_table = self._buffer.get_tag_table()
-        punct_tag = tag_table.lookup("presence-img-punct")
-        desc_tag  = tag_table.lookup("presence-img-desc")
-        src_tag   = tag_table.lookup("presence-img-src")
-        attrs_tag = tag_table.lookup("presence-img-attrs")
-        if not all((punct_tag, desc_tag, src_tag, attrs_tag)):
+        Follow which lines each edit touches, and re-tag those lines.
+
+        ``insert-text`` and ``delete-range`` are the only two things that can
+        change the text, and both announce where before the buffer moves.  The
+        ``changed`` signal that follows then knows what to look at.  Both
+        buffer kinds have these signals, so this is wired once, after the view
+        is built, and not per style.
+        """
+        buf = self._buffer
+        buf.connect("insert-text",  self._on_insert_text)
+        buf.connect("delete-range", self._on_delete_range)
+        # After the default handler too: anyone who reads the text between the
+        # first notice and the edit itself would otherwise leave the cache
+        # holding text that is about to be wrong.
+        buf.connect_after("insert-text",  self._on_edit_done)
+        buf.connect_after("delete-range", self._on_edit_done)
+        buf.connect("changed", self._retag_changed)
+
+    def _mark_dirty(self, first: int, last: int) -> None:
+        """Note that lines *first*..*last* are not what they were."""
+        self._edit_rev += 1
+        if self._dirty is None:
+            self._dirty = (first, last)
+        else:
+            self._dirty = (min(self._dirty[0], first),
+                           max(self._dirty[1], last))
+
+    def _on_insert_text(self, buffer, location, text, length) -> None:
+        # The new text spans one line more than it has newlines, starting on
+        # the line it lands on.  *length* is in bytes and may stop short of
+        # the string; count only what is really inserted.
+        if length is not None and 0 <= length < len(text.encode()):
+            text = text.encode()[:length].decode(errors="ignore")
+        first = location.get_line()
+        self._mark_dirty(first, first + text.count("\n"))
+
+    def _on_delete_range(self, buffer, start, end) -> None:
+        # Whatever is deleted, what is left of it is the one line the start
+        # was on: the lines after it only move.
+        line = start.get_line()
+        self._mark_dirty(line, line)
+
+    def _on_edit_done(self, *_) -> None:
+        self._edit_rev += 1
+
+    def _retag_changed(self, *_) -> None:
+        """Re-tag the lines the last edit touched."""
+        dirty, self._dirty = self._dirty, None
+        if dirty is None:
+            self._retag_range(0, None)      # nobody said what: all of it
+        else:
+            self._retag_range(*dirty)
+
+    def rescan(self) -> None:
+        """
+        Re-tag the whole buffer.
+
+        A keystroke re-tags the lines it touched, which is all it can see — a
+        picture tag whose description runs on over several lines is only
+        whole when read as a whole.  The settle clock calls this once the
+        writer stops typing, so that is the one place it is allowed to cost
+        the length of the document.
+        """
+        self._retag_range(0, None)
+
+    def _retag_range(self, first: int = 0, last: "int | None" = None, *,
+                     separators: bool = True, images: bool = True) -> None:
+        """
+        Tag the ``---`` / ``+++`` lines and the picture tags in lines
+        *first*..*last* (``None`` is the last line), clearing what was there.
+
+        Works off the cached text and character offsets, so the buffer is
+        asked for iterators only where a tag is actually applied.  A buffer
+        whose text does not split into the lines GTK counts is left as it is,
+        since there is no way to say which line is which.
+
+        **A separator reaches one line up.**  The pass has always read an
+        empty line as the line after it (see :meth:`_line_texts`) and tagged
+        the pair, so the blank line above a ``---`` carries its spacing too —
+        and an edit to a line can therefore change the tags of the one above.
+        That is why the separator pass starts a line early.
+        """
+        buf = self._buffer
+        table = buf.get_tag_table()
+        sep_tag  = table.lookup("presence-separator") if separators else None
+        step_tag = table.lookup("presence-step")      if separators else None
+        names = ("presence-img-punct", "presence-img-desc",
+                 "presence-img-src", "presence-img-attrs")
+        img_tags = [table.lookup(n) for n in names] if images else []
+        if sep_tag is None:
+            step_tag = None             # the two come and go together
+        if not images or not all(img_tags):
+            img_tags = []
+        if sep_tag is None and not img_tags:
             return
 
-        buf_start = self._buffer.get_start_iter()
-        buf_end   = self._buffer.get_end_iter()
+        n = buf.get_line_count()
+        lines = self.get_text().split("\n")
+        last = n - 1 if last is None else min(last, n - 1)
+        first = max(first, 0)
+        if len(lines) != n or first > last:
+            return                      # lines GTK counts and \n does not
+        total = buf.get_char_count()
 
-        # Clear all three tags from the entire buffer before reapplying.
-        # This is simpler and safer than trying to diff old vs new ranges.
-        for tag in (punct_tag, desc_tag, src_tag, attrs_tag):
-            self._buffer.remove_tag(tag, buf_start, buf_end)
+        def at(offset: int):
+            return buf.get_iter_at_offset(offset)
 
-        full_text = self._buffer.get_text(buf_start, buf_end, False)
+        def line_start(i: int) -> "int | None":
+            ok, it = buf.get_iter_at_line(i)
+            return it.get_offset() if ok else None
 
-        for m in self._IMAGE_HIGHLIGHT_RE.finditer(full_text):
-            # Helper: convert a character offset in full_text to a TextIter.
-            def _iter(offset: int):
-                return self._buffer.get_iter_at_offset(offset)
+        def clear(tags, lo: int, hi: int) -> "int | None":
+            """Clear *tags* from lines lo..hi, terminators included."""
+            base = line_start(lo)
+            if base is None:
+                return None
+            stop = min(base + sum(len(t) + 1 for t in lines[lo:hi + 1]), total)
+            for tag in tags:
+                if tag is not None:
+                    buf.remove_tag(tag, at(base), at(stop))
+            return base
 
-            open_start  = m.start(1)   # "!["
-            open_end    = m.end(1)
-            alt_start   = m.start(2)   # alt text content
-            alt_end     = m.end(2)
-            mid_start   = m.start(3)   # "]("
-            mid_end     = m.end(3)
-            src_start   = m.start(4)   # file path
-            src_end     = m.end(4)
-            close_start = m.start(5)   # ")"
-            close_end   = m.end(5)
+        if sep_tag is not None:
+            lo = max(first - 1, 0)
+            offset = clear((sep_tag, step_tag), lo, last)
+            if offset is not None:
+                for i in range(lo, last + 1):
+                    text, end = lines[i], offset + len(lines[i])
+                    read = text
+                    if text == "" and i + 1 < n:
+                        read, end = lines[i + 1], offset + 1 + len(lines[i + 1])
+                    marker = read.strip()
+                    if marker == "---":
+                        buf.apply_tag(sep_tag, at(offset), at(end))
+                    elif marker == STEP_MARKER and step_tag is not None:
+                        buf.apply_tag(step_tag, at(offset), at(end))
+                    offset += len(text) + 1
 
-            # Colour ![ and ]( and ) as punctuation
-            self._buffer.apply_tag(punct_tag, _iter(open_start),  _iter(open_end))
-            self._buffer.apply_tag(punct_tag, _iter(mid_start),   _iter(mid_end))
-            self._buffer.apply_tag(punct_tag, _iter(close_start), _iter(close_end))
-
-            # Colour the src path
-            self._buffer.apply_tag(src_tag, _iter(src_start), _iter(src_end))
-
-            # The alt text is a plain description, so it colours as one
-            # span — what this picture was told is in the block after the
-            # tag, and colours as its own thing so the two never read as one.
-            if full_text[alt_start:alt_end].strip():
-                self._buffer.apply_tag(desc_tag, _iter(alt_start), _iter(alt_end))
-
-            if m.group(6):
-                self._buffer.apply_tag(attrs_tag,
-                                       _iter(m.start(6)), _iter(m.end(6)))
+        if img_tags:
+            base = clear(img_tags, first, last)
+            if base is not None:
+                punct_tag, desc_tag, src_tag, attrs_tag = img_tags
+                block = "\n".join(lines[first:last + 1])
+                for m in self._IMAGE_HIGHLIGHT_RE.finditer(block):
+                    # Colour ![ and ]( and ) as punctuation
+                    for g in (1, 3, 5):
+                        buf.apply_tag(punct_tag, at(base + m.start(g)),
+                                      at(base + m.end(g)))
+                    # The src path
+                    buf.apply_tag(src_tag, at(base + m.start(4)),
+                                  at(base + m.end(4)))
+                    # The alt text is a plain description, so it colours as
+                    # one span — what this picture was told is in the block
+                    # after the tag, and colours as its own thing so the two
+                    # never read as one.
+                    if block[m.start(2):m.end(2)].strip():
+                        buf.apply_tag(desc_tag, at(base + m.start(2)),
+                                      at(base + m.end(2)))
+                    if m.group(6):
+                        buf.apply_tag(attrs_tag, at(base + m.start(6)),
+                                      at(base + m.end(6)))
 
     # ── Reporting a change ────────────────────────────────────────────────────
 
