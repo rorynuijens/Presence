@@ -34,7 +34,7 @@ import logging
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GObject, GLib, Pango, Gio, Gdk
+from gi.repository import Gtk, Adw, GObject, GLib, Pango, Gdk
 
 log = logging.getLogger(__name__)
 

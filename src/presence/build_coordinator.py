@@ -46,7 +46,6 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
-from .slides.themes import ASPECT_RATIOS
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .converter import Converter
@@ -93,8 +92,6 @@ class BuildCoordinator:
         self.thumbnails: list = []
         self.html_uri:   str  = ""
         # The deck's pixel size, from the aspect ratio the build used.
-        self.slide_w: int = 1280
-        self.slide_h: int = 720
         # Where an unsaved deck's PDF goes.  One scratch file, reused until
         # the deck is saved; there is no scratch Markdown, because the
         # converter is handed the buffer.
@@ -193,10 +190,6 @@ class BuildCoordinator:
         if on_wait is not None:
             self.wait_for_build(on_wait)
         self.trigger()
-
-    def after_build(self, action) -> None:
-        """Run *action* once the build about to be asked for lands."""
-        self._after_build = action
 
     def wait_for_build(self, on_wait) -> None:
         """Hold *on_wait* busy until the running build lands or fails."""
@@ -341,10 +334,6 @@ class BuildCoordinator:
             win.banner.set_revealed(True)
         else:
             win.banner.set_revealed(False)
-
-        self.slide_w, self.slide_h = ASPECT_RATIOS.get(
-            win.converter.ratio, (1280, 720)
-        )
 
         if win.documents.file_path is not None:
             self.cleanup_scratch()

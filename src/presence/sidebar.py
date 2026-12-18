@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GObject, GLib, GdkPixbuf, Gdk, Pango
+from gi.repository import Gtk, Adw, GObject, GLib, Gdk, Pango
 
 log = logging.getLogger(__name__)
 
@@ -382,32 +382,18 @@ class Sidebar(Gtk.Box):
         facts = read_slides(markdown_text, wpm)
 
         # Overflow is measured from the laid-out page rather than guessed:
-        # the converter reports the line where each slide runs out of room,
-        # and None when it fits.  A build that predates the measurement
-        # falls back to the old >120-word heuristic.
-        import re as _re
-        overflows = []
-        for i, info in enumerate(slide_info):
-            fold = info.get("fold_line", "missing")
-            if fold != "missing":
-                # `clipped` as well as the fold: a slide that breaks cleanly
-                # at the page edge has nothing crossing its own first page,
-                # so the fold alone would leave the one slide that actually
-                # lost content unbadged.
-                overflows.append(fold is not None or bool(info.get("clipped")))
-            else:
-                overflows.append(
-                    len(_re.findall(r'\S+', info.get('body', ''))) > 120
-                )
+        # every build reports the line where each slide runs out of room,
+        # and None when it fits.  `clipped` as well as the fold: a slide
+        # that breaks cleanly at the page edge has nothing crossing its own
+        # first page, so the fold alone would leave the one slide that
+        # actually lost content unbadged.
+        overflows = [info.get("fold_line") is not None or bool(info.get("clipped"))
+                     for info in slide_info]
 
         # Everything here came out of one build, so nothing on screen is
         # older than the text beside it.
         return self._apply(facts, thumbnails,
                            [False] * len(facts), overflows)
-
-    def select_slide(self, index: int) -> None:
-        if 0 <= index < len(self._rows):
-            self._list.select_row(self._rows[index])
 
     def scroll_to_index(self, index: int) -> None:
         """

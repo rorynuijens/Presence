@@ -315,11 +315,7 @@ def load_theme_from_dir(theme_dir: Path) -> Theme:
 
     fonts_dir = theme_dir / "fonts"
     if fonts_dir.is_dir():
-        theme._font_face_css = _build_font_face_css(
-            fonts_dir,
-            data.get("body_font", ""),
-            data.get("heading_font", ""),
-        )
+        theme._font_face_css = _build_font_face_css(fonts_dir)
 
     return theme
 
@@ -471,9 +467,7 @@ def _stage_zip(source: Path, staging: Path) -> Path:
     return staged
 
 
-def _build_font_face_css(fonts_dir: Path,
-                          body_font_name: str,
-                          heading_font_name: str) -> str:
+def _build_font_face_css(fonts_dir: Path) -> str:
     """
     Generate @font-face rules for font files in *fonts_dir*.
 
