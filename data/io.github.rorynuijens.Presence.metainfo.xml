@@ -76,6 +76,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.4.0" date="2026-12-18">
+      <description>
+        <p>Presenter, part one. The presenter view stays in step with the room and gives you more control over the clock.</p>
+        <ul>
+          <li>Application ID changed to io.github.rorynuijens.Presence; existing installs migrate automatically.</li>
+          <li>Press G during a talk to see every slide at once, and pick one to go straight to it. The audience keeps the current slide until you choose.</li>
+          <li>Press P to pause the timer and again to resume it. The presenter also shows the time of day and how long the current slide has been up.</li>
+          <li>The audience screen now responds to the keyboard and to presentation clickers.</li>
+          <li>The timer no longer runs slow during a long talk.</li>
+          <li>Ctrl+Q asks about unsaved changes in each window, and stops if you cancel.</li>
+          <li>Long presentations open in the presenter faster.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-17">
       <description>
         <p>Bundles that travel. A .pres file keeps everything your deck uses, brings its theme with it, and cannot be used to fill up your disk.</p>
