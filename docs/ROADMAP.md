@@ -4,7 +4,7 @@ Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
 three fixes. The fixes came from reading all of `src/presence` with four
 questions in mind: security, dead code, efficiency and legibility.
 
-**Status, 18 December 2026:** v1.1 to v1.5 have shipped (plus two point
+**Status, 18 December 2026:** v1.1 to v1.6 have shipped (plus two point
 releases). The train is about six weeks behind its original dates. The
 decision is **not to replan**: the dates below are the original ones, and the
 releases catch up rather than move.
@@ -29,6 +29,7 @@ Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-
 | 1.3.0 | Bundles that travel | 17 Dec 2026 | A `.pres` carries its theme; paste pictures; fixes #7–#9. |
 | 1.4.0 | Presenter, part one | 18 Dec 2026 | Slide grid (G); pause the timer (P), time of day and time on this slide; new app ID `io.github.rorynuijens.Presence`, with existing installs migrated; fixes #10–#12a. |
 | 1.5.0 | Rehearse | 18 Dec 2026 | Rehearse (Shift+F5) times every slide, shown beside the estimate; one-screen mode opens the audience view beside the presenter; fixes #13–#14, plus `.pres` temp folders no longer left behind. |
+| 1.6.0 | Instant typing | 18 Dec 2026 | Spell checking (libspelling) in the deck's `lang`, skipping code, picture tags and frontmatter; Alt+↑/↓ and a strip menu to move, duplicate and delete a slide as a single range edit (`slides/slide_ops.py`); fixes #16 and #16a. |
 
 ---
 
@@ -86,7 +87,7 @@ tagging, check that the Pages repository serves both refs:
 
 ## v1.6 — Instant typing
 
-*Originally due Fri 18 Dec 2026.*
+*Originally due Fri 18 Dec 2026. **Shipped 18 Dec 2026** as 1.6.0.*
 
 **Features**
 - **Spell checking** with libspelling, skipping code, image tags and
@@ -234,6 +235,17 @@ Things to keep in mind when this starts:
   the banner as a failed build (`converter.py`).
 - CI: `actions/checkout`, `upload-artifact` and `download-artifact` v4 run on
   the deprecated Node.js 20 (GitHub currently forces them onto Node 24).
+- `Editor._get_line_text` reads a truly empty line as the *next* line's text
+  (GTK's `forward_to_line_end()` moves on from an empty line). The slide-band
+  scan, the tint ranges and the separator tagging were all built on it, so the
+  blank line above a `---` is tagged with it. Fix #16 preserves this on
+  purpose; a fix needs the band scan and tags changed together.
+- The current-slide tint and focus-mode wash (`presence-current-slide`,
+  `presence-unfocused`) are cleared and re-applied across the whole buffer on
+  every edit, because `_update_badge_starts` resets `_tinted_block`.
+- Spell checking needs `libspelling` and a dictionary at run time. It falls
+  back to no underlines without them; whether the GNOME 50 runtime ships
+  libspelling has not been checked against a Flatpak build.
 - `.gitignore` ignores every `*.sh`, so a new script under `build-aux/` is
   silently left out of a commit unless added with `git add -f`.
 
