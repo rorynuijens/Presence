@@ -24,6 +24,7 @@ pytest.importorskip("gi")
 PIL = pytest.importorskip("PIL.Image")
 
 from presence.presenter import PresenterWindow, SlideshowWindow, _stops_from  # noqa: E402
+from presence.prefs import PresentationPrefs  # noqa: E402
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -100,15 +101,14 @@ def presenter(gtk, monkeypatch):
     monkeypatch.setattr("presence.presenter.SlideshowWindow", FakeSlideshow)
     made = []
 
-    def build(slide_info=None, thumbnails=None, **parent_prefs):
+    def build(slide_info=None, thumbnails=None, **prefs):
         parent = gtk.Window()
-        for key, value in parent_prefs.items():
-            setattr(parent, key, value)
         win = PresenterWindow(
             html_uri="file:///nonexistent.html",
             slide_info=slide_info if slide_info is not None else _slides(),
             thumbnails=thumbnails if thumbnails is not None else [],
             parent_window=parent,
+            prefs=PresentationPrefs(**prefs),
         )
         made.append((win, parent))
         return win
@@ -422,12 +422,23 @@ def test_counting_down_to_a_target_goes_negative_rather_than_stopping(presenter)
     assert "error" in win._timer_label.get_css_classes()
 
 
-def test_the_target_comes_from_the_window_prefs(presenter):
-    win = presenter(_timer_minutes=20, speaking_rate=140,
-                    _presenter_notes_font=28)
+def test_the_settings_come_from_the_prefs_not_the_window(presenter):
+    win = presenter(timer_minutes=20, speaking_rate=140,
+                    presenter_notes_font=28)
     assert win._target_secs == 20 * 60
     assert win._wpm == 140
     assert win._notes_font_size == 28
+
+
+def test_a_new_notes_size_is_kept_in_the_prefs(presenter, monkeypatch):
+    import presence.session as session_mod
+    saved = []
+    monkeypatch.setattr(session_mod, "save_presentation_prefs", saved.append)
+    win = presenter(presenter_notes_font=22)
+    win._notes_font_size = 26
+    win._persist_notes_font()
+    assert win._prefs.presenter_notes_font == 26
+    assert saved[-1]["presenter_notes_font"] == 26
 
 
 def test_a_tick_tells_the_main_window(presenter):
@@ -512,9 +523,8 @@ def test_focusing_out_of_range_leaves_the_script_alone(presenter):
 def test_resizing_the_script_keeps_the_place(presenter, monkeypatch):
     import presence.session as session
     monkeypatch.setattr(session, "save_presentation_prefs", lambda prefs: None)
-    monkeypatch.setattr(session, "load_presentation_prefs", lambda: {})
 
-    win = presenter(_presenter_notes_font=22)
+    win = presenter(presenter_notes_font=22)
     win._go_to(1)
 
     win._on_font_increase()
@@ -606,16 +616,6 @@ def test_placement_guesses_the_last_screen_when_the_main_one_is_unknown(slidesho
     assert calls == ["DP-2"]
 
 
-def test_one_screen_is_fullscreened_unplaced(slideshow):
-    win = slideshow(n_slides=2)
-    calls = _screens(win, "eDP-1", main_window_on=0)
-
-    win._place_on_other_monitor()
-
-    assert calls == [None]              # nothing to name
-    assert win._monitor_index is None
-
-
 def test_swap_walks_every_screen(slideshow):
     win = slideshow(n_slides=2)
     calls = _screens(win, "eDP-1", "HDMI-1", "DP-2", main_window_on=0)
@@ -639,15 +639,6 @@ def test_swap_before_placement_starts_off_the_main_window(slideshow):
     win.move_to_other_monitor()
 
     assert calls == ["HDMI-1"]
-
-
-def test_swap_does_nothing_with_one_screen(slideshow):
-    win = slideshow(n_slides=2)
-    calls = _screens(win, "eDP-1", main_window_on=0)
-
-    win.move_to_other_monitor()
-
-    assert calls == []                 # not even a re-fullscreen
 
 
 def test_a_vanished_screen_falls_back_rather_than_raising(slideshow):
@@ -809,3 +800,146 @@ def test_a_closing_audience_screen_ignores_keys(slideshow):
     win._closing = True
     assert win._on_key(None, Gdk.KEY_Right, 0, 0) is False
     assert rec.keys == []
+
+
+# ── Rehearsing ────────────────────────────────────────────────────────────────
+
+def test_a_rehearsal_times_each_slide_and_hands_the_times_back(gtk, monkeypatch):
+    from presence.presenter import _NoAudience
+    reported = []
+    parent = gtk.Window()
+    win = PresenterWindow(html_uri="", slide_info=_slides(3), thumbnails=[],
+                          parent_window=parent, prefs=PresentationPrefs(),
+                          rehearse=True, on_rehearsed=reported.append)
+    try:
+        assert isinstance(win._slideshow, _NoAudience), "no audience screen"
+        assert win.get_title() == "Rehearsal"
+        win._deferred_start()
+        t = _with_fake_time(win)
+        win._clock.seek(0)
+        win._slide_began = 0.0
+        t.now += 30
+        win._go_to(1)
+        t.now += 1                        # passing through, not presenting
+        win._go_to(2)
+        t.now += 45
+        win.do_close_request()
+        assert reported == [[30.0, None, 45.0]]
+        win.do_close_request()           # once, not twice
+        assert len(reported) == 1
+    finally:
+        win.destroy()
+        parent.destroy()
+
+
+def test_a_talk_is_not_a_rehearsal(presenter):
+    win = presenter()
+    win._on_rehearsed = lambda m: pytest.fail("a talk reported a rehearsal")
+    win.do_close_request()
+
+
+def test_rehearsed_times_sit_beside_the_estimate(presenter):
+    info = _slides(2)
+    win = presenter(slide_info=info)
+    win._rehearsed = [52.0, None]
+    win._go_to(0)
+    assert win._slide_time_label.get_text().endswith(" · 0:52 rehearsed")
+    win._go_to(1)
+    assert "rehearsed" not in win._slide_time_label.get_text()
+
+
+def test_the_pace_says_where_the_clock_stands_against_the_rehearsal(presenter):
+    win = presenter(slide_info=_slides(3))
+    win._rehearsed = [60.0, 60.0, None]
+    win._go_to(1)                     # slide 2 ran 60–120 s last time
+    win._elapsed = 30
+    win._update_pace()
+    assert win._pace_label.get_text().endswith("0:30 ahead of rehearsal")
+    win._elapsed = 90
+    win._update_pace()
+    assert win._pace_label.get_text().endswith("as rehearsed")
+    win._elapsed = 150
+    win._update_pace()
+    assert win._pace_label.get_text().endswith("0:30 behind rehearsal")
+    win._go_to(2)                     # a hole in the rehearsal: say nothing
+    win._update_pace()
+    assert "rehearsal" not in win._pace_label.get_text()
+
+
+# ── One screen ────────────────────────────────────────────────────────────────
+
+class _Rect:
+    def __init__(self, w, h):
+        self.width, self.height = w, h
+
+
+class _Monitor:
+    def __init__(self, w=1920, h=1080):
+        self._g = _Rect(w, h)
+
+    def get_geometry(self):
+        return self._g
+
+
+class _Monitors:
+    def __init__(self, n):
+        self._items = [_Monitor() for _ in range(n)]
+
+    def get_n_items(self):
+        return len(self._items)
+
+    def get_item(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+
+def test_one_screen_opens_the_audience_view_beside_the_presenter(slideshow, monkeypatch):
+    win = slideshow(n_slides=2)
+    monkeypatch.setattr(win, "_monitors", lambda: _Monitors(1))
+    fullscreened = []
+    monkeypatch.setattr(win, "fullscreen", lambda: fullscreened.append(True))
+    win._place_on_other_monitor()
+    assert fullscreened == [], "one screen must not be covered"
+    assert win._windowed
+    assert win._chrome.get_reveal_top_bars(), "a window needs its header bar"
+    width, height = win.get_default_size()
+    assert width == 960
+    assert abs(height - (960 * 9 / 16 + 47)) <= 1
+
+
+def test_two_screens_still_fullscreen_on_the_other(slideshow, monkeypatch):
+    win = slideshow(n_slides=2)
+    monkeypatch.setattr(win, "_monitors", lambda: _Monitors(2))
+    monkeypatch.setattr(win, "_monitor_of_main_window", lambda: 0)
+    placed = []
+    monkeypatch.setattr(win, "_fullscreen_on", placed.append)
+    win._place_on_other_monitor()
+    assert placed == [1]
+    assert not win._windowed
+
+
+def test_f11_and_escape_belong_to_the_window_on_one_screen(slideshow, monkeypatch):
+    win = slideshow(n_slides=2)
+    rec = _RecordingPresenter()
+    win._presenter = rec
+    win._windowed = True
+    toggles = []
+    monkeypatch.setattr(win, "toggle_fullscreen", lambda: toggles.append(True))
+    assert win._on_key(None, Gdk.KEY_F11, 0, 0) is True
+    assert toggles == [True]
+    monkeypatch.setattr(win, "is_fullscreen", lambda: True)
+    left = []
+    monkeypatch.setattr(win, "unfullscreen", lambda: left.append(True))
+    assert win._on_key(None, Gdk.KEY_Escape, 0, 0) is True
+    assert left == [True] and rec.keys == [], "Escape gave the screen back"
+    monkeypatch.setattr(win, "is_fullscreen", lambda: False)
+    win._on_key(None, Gdk.KEY_Escape, 0, 0)
+    assert rec.keys == [Gdk.KEY_Escape], "windowed, Escape is the presenter's"
+
+
+def test_swap_on_one_screen_fills_it(slideshow, monkeypatch):
+    win = slideshow(n_slides=2)
+    monkeypatch.setattr(win, "_monitors", lambda: _Monitors(1))
+    toggles = []
+    monkeypatch.setattr(win, "toggle_fullscreen", lambda: toggles.append(True))
+    win.move_to_other_monitor()
+    assert toggles == [True]

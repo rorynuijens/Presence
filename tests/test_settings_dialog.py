@@ -19,6 +19,8 @@ from gi.repository import Adw, Gtk  # noqa: E402
 
 import presence.settings_dialog as sd_mod  # noqa: E402
 import presence.theme_manager_ui as tmu  # noqa: E402
+import presence.session as session_mod  # noqa: E402
+from presence.prefs import PresentationPrefs  # noqa: E402
 from presence.settings_dialog import SettingsDialog  # noqa: E402
 from presence.slides.themes import Theme  # noqa: E402
 
@@ -72,10 +74,6 @@ class FakeWindow(Gtk.Window):
         self.converter           = FakeConverter()
         self.sidebar             = FakeSidebar()
         self._theme_panel         = FakeSlidePanel()
-        self._timer_minutes       = 0
-        self.auto_convert        = False
-        self._presenter_notes_font = 22
-        self.speaking_rate       = 110
 
 
 @pytest.fixture
@@ -87,9 +85,8 @@ def settings(gtk, monkeypatch):
     pres_prefs   = {}
 
     monkeypatch.setattr(sd_mod, "save_editor_prefs", editor_saves.append)
-    monkeypatch.setattr(sd_mod, "save_presentation_prefs", pres_saves.append)
+    monkeypatch.setattr(session_mod, "save_presentation_prefs", pres_saves.append)
     monkeypatch.setattr(sd_mod, "load_editor_prefs", lambda: dict(editor_prefs))
-    monkeypatch.setattr(sd_mod, "load_presentation_prefs", lambda: dict(pres_prefs))
 
     # The themes page is built for real; only the disk and the renderer go.
     monkeypatch.setattr(tmu, "load_all_themes",
@@ -117,8 +114,10 @@ def settings(gtk, monkeypatch):
         pres_prefs.update(prefs.pop("presentation", {}))
         parent = FakeWindow()
         pages.clear()
-        dialog = SettingsDialog(parent)
+        prefs = PresentationPrefs(**pres_prefs)
+        dialog = SettingsDialog(parent, prefs)
         dialog._test_parent       = parent
+        dialog._test_prefs        = prefs
         dialog._test_editor_saves = editor_saves
         dialog._test_pres_saves   = pres_saves
         dialog._test_pages        = list(pages)
@@ -204,16 +203,17 @@ def test_the_dialog_opens_showing_the_saved_values(settings):
 def test_the_font_size_shown_is_the_editor_s_own(settings):
     dialog = settings()
     dialog._test_parent.editor.font_size = 17
-    assert int(SettingsDialog(dialog._test_parent)._font_spin_row.get_value()) == 17
+    again = SettingsDialog(dialog._test_parent, dialog._test_prefs)
+    assert int(again._font_spin_row.get_value()) == 17
 
 
 # ── Timing ────────────────────────────────────────────────────────────────────
 
-def test_a_target_duration_reaches_the_window_and_the_prefs(settings):
+def test_a_target_duration_reaches_the_prefs_and_is_saved(settings):
     dialog = settings()
     dialog._timer_spin_row.set_value(20)
 
-    assert dialog._test_parent._timer_minutes == 20
+    assert dialog._test_prefs.timer_minutes == 20
     saved = dialog._test_pres_saves[-1]
     assert saved["timer_minutes"] == 20
     # Written whole, so a change to one key cannot drop the others.
@@ -221,15 +221,19 @@ def test_a_target_duration_reaches_the_window_and_the_prefs(settings):
                           "presenter_notes_font", "speaking_rate"}
 
 
-def test_a_speaking_rate_also_tells_the_strip(settings):
-    # The strip quotes a per-slide time from the same rate; if only the
-    # presenter were told, the two would disagree about the same deck.
+def test_a_speaking_rate_tells_everyone_who_listens(settings):
+    # The strip quotes a per-slide time from the same rate, in every
+    # window.  The dialog used to tell only the window it opened over; now
+    # it tells the prefs, and each window subscribes.
     dialog = settings()
+    heard = []
+    dialog._test_prefs.subscribe(lambda prefs, changed: heard.append(
+        (prefs.speaking_rate, changed)))
     dialog._rate_spin_row.set_value(150)
 
-    assert dialog._test_parent.speaking_rate == 150
-    assert dialog._test_parent.sidebar.rates == [150]
+    assert heard == [(150, {"speaking_rate"})]
     assert dialog._test_pres_saves[-1]["speaking_rate"] == 150
+    assert dialog._test_parent.sidebar.rates == [], "the dialog reaches no window"
 
 
 def test_convert_on_save_is_remembered(settings):
@@ -238,13 +242,12 @@ def test_convert_on_save_is_remembered(settings):
     row.set_active(True)
     dialog._on_auto_convert_toggled(row, None)
 
-    assert dialog._test_parent.auto_convert is True
+    assert dialog._test_prefs.auto_convert is True
     assert dialog._test_pres_saves[-1]["auto_convert"] is True
 
 
 def test_the_timing_prefs_carry_the_presenter_font_they_did_not_change(settings):
-    dialog = settings()
-    dialog._test_parent._presenter_notes_font = 30
+    dialog = settings(presentation={"presenter_notes_font": 30})
     dialog._timer_spin_row.set_value(5)
     assert dialog._test_pres_saves[-1]["presenter_notes_font"] == 30
 

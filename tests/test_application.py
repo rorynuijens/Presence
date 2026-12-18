@@ -96,7 +96,7 @@ def test_the_app_handles_files_opened_from_outside(gtk):
 def test_preferences_opens_the_settings_of_the_active_window(app_factory,
                                                               monkeypatch):
     opened = []
-    monkeypatch.setattr(MainWindow, "_on_settings",
+    monkeypatch.setattr(MainWindow, "show_settings",
                         lambda self, *a: opened.append(self))
     app = app_factory()
     win = MainWindow(application=app)
@@ -107,7 +107,7 @@ def test_preferences_opens_the_settings_of_the_active_window(app_factory,
 
 def test_preferences_with_no_window_does_nothing(app_factory, monkeypatch):
     opened = []
-    monkeypatch.setattr(MainWindow, "_on_settings",
+    monkeypatch.setattr(MainWindow, "show_settings",
                         lambda self, *a: opened.append(self))
     app_factory()._on_preferences()
     assert opened == []

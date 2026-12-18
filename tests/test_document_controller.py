@@ -11,6 +11,7 @@ has to say so.
 
 import pytest
 
+from presence.prefs import PresentationPrefs  # noqa: E402
 from presence.document_controller import DocumentController, UNTITLED
 
 
@@ -87,7 +88,7 @@ class FakeWindow:
         self.editor  = FakeEditor(text)
         self.builds  = FakeBuilds()
         self.clock   = FakeClock()
-        self.auto_convert = False
+        self.prefs   = PresentationPrefs()
         self.title = None
         self.errors = []
         self.toasts = []
@@ -208,7 +209,7 @@ def test_saving_builds_when_the_writer_asked_for_that(tmp_path):
     dest.write_text("")
     doc, win = controller("text")
     doc.file_path = dest
-    win.auto_convert = True
+    win.prefs.auto_convert = True
 
     doc.save()
 

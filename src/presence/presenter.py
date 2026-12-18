@@ -5,6 +5,7 @@ presenter.py — Presenter mode window + companion slideshow window.
 import logging
 import math
 import threading
+from typing import Protocol
 from pathlib import Path
 
 import gi
@@ -23,6 +24,8 @@ from .slides.script import (
 
 from .slides.thumbnails_render import PdfPages
 from .talk_clock import TalkClock
+from .slides.rehearsal import MIN_SECONDS, format_seconds
+from .prefs import PresentationPrefs
 
 
 def _stops_from(slide_info: list) -> "tuple[list[tuple[int, int]], list[int]]":
@@ -71,6 +74,36 @@ def _twelve_hour() -> bool:
                 .get_string("clock-format") == "12h")
     except Exception:
         return False
+
+
+class PresenterHost(Protocol):
+    """
+    What both windows of a talk need from the main window behind them.
+
+    The settings come separately, as a ``PresentationPrefs``; the presenter
+    used to read them off the main window's private fields.
+    ``test_host_protocols.py`` holds both windows to this list.
+    """
+
+    def get_surface(self): ...
+    def get_application(self): ...
+
+
+class _NoAudience:
+    """
+    The audience screen a rehearsal does not have.
+
+    The presenter tells its audience screen to show a step, blank, move or
+    close; rehearsing alone, there is nobody to show anything to, and these
+    verbs do nothing.
+    """
+
+    def present(self) -> None: pass
+    def load(self) -> None: pass
+    def show_step(self, _index: int) -> None: pass
+    def set_blank(self, _colour) -> None: pass
+    def move_to_other_monitor(self) -> None: pass
+    def close_by_presenter(self) -> None: pass
 
 
 class SlideshowWindow(Adw.Window):
@@ -169,7 +202,23 @@ class SlideshowWindow(Adw.Window):
         self._surround.get_style_context().add_provider(
             self._surround_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
-        self.set_content(self._surround)
+        # A header bar that shows only while this is a window: with one
+        # screen the audience view opens beside the presenter rather than
+        # over it, and a window needs a title, a close button and something
+        # to drag.  Fullscreen, there is nothing to show but the slide.
+        self._windowed = False
+        self._fullscreen_btn = Gtk.Button.new_from_icon_name("view-fullscreen-symbolic")
+        self._fullscreen_btn.set_tooltip_text("Fullscreen (F11)")
+        self._fullscreen_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Fullscreen"])
+        self._fullscreen_btn.connect("clicked", lambda *_: self.toggle_fullscreen())
+        bar = Adw.HeaderBar()
+        bar.pack_end(self._fullscreen_btn)
+        self._chrome = Adw.ToolbarView()
+        self._chrome.add_top_bar(bar)
+        self._chrome.set_content(self._surround)
+        self._chrome.set_reveal_top_bars(False)
+        self.set_content(self._chrome)
+        self.connect("notify::fullscreened", self._on_fullscreened)
 
         # Connect to monitor list changes. Per GTK docs we need BOTH:
         #   GListModel::items-changed  — monitor added or removed from list
@@ -205,7 +254,59 @@ class SlideshowWindow(Adw.Window):
     def _on_key(self, _ctrl, keyval, _keycode, state) -> bool:
         if self._closing or self._presenter is None:
             return False
+        # This window's own two keys, when it is a window of its own: F11
+        # fills the screen, and Escape gives the screen back rather than
+        # ending the talk — the presenter is underneath, and Escape there
+        # still ends it.
+        if self._windowed and keyval == Gdk.KEY_F11:
+            self.toggle_fullscreen()
+            return True
+        if self._windowed and keyval == Gdk.KEY_Escape and self.is_fullscreen():
+            self.unfullscreen()
+            return True
         return self._presenter.handle_key(keyval, state)
+
+    # ── One screen ────────────────────────────────────────────────────────────
+
+    def _open_beside(self) -> None:
+        """
+        Open as a window the size of half the screen, not over the presenter.
+
+        With one screen, fullscreen put the audience view on top of the
+        presenter — the view the speaker needs — with no way back to it but
+        ending the talk.  Wayland lets a client size a window but not place
+        it, so this asks for half the screen at the deck's shape and leaves
+        the rest to the compositor (Super+Left and Super+Right tile it).
+        """
+        self._windowed = True
+        self._chrome.set_reveal_top_bars(True)
+        monitors = self._monitors()
+        monitor = monitors.get_item(0) if monitors is not None else None
+        if monitor is not None:
+            geometry = monitor.get_geometry()
+            width = max(480, geometry.width // 2)
+            self.set_default_size(width, int(width * self._aspect()) + 47)
+
+    def _aspect(self) -> float:
+        """The deck's height over its width, from the PDF when it is loaded."""
+        pdf = self._pdf
+        doc = getattr(pdf, "_doc", None) if pdf is not None else None
+        if doc is not None and pdf.n_pages:
+            try:
+                w, h = doc.get_page(0).get_size()
+                return h / w if w else 9 / 16
+            except Exception:
+                pass
+        return 9 / 16
+
+    def toggle_fullscreen(self) -> None:
+        if self.is_fullscreen():
+            self.unfullscreen()
+        else:
+            self.fullscreen()
+
+    def _on_fullscreened(self, *_) -> None:
+        self._chrome.set_reveal_top_bars(not self.is_fullscreen())
 
     # ── Monitor placement ─────────────────────────────────────────────────────
 
@@ -312,8 +413,9 @@ class SlideshowWindow(Adw.Window):
         n = monitors.get_n_items() if monitors is not None else 0
 
         if n < 2:
-            # One screen — there is no "other" to move to.
-            self.fullscreen()
+            # One screen — there is no "other" to move to, and covering the
+            # one there is hides the presenter.  Open beside it instead.
+            self._open_beside()
             return GLib.SOURCE_REMOVE
 
         here = self._monitor_of_main_window()
@@ -341,6 +443,9 @@ class SlideshowWindow(Adw.Window):
         monitors = self._monitors()
         n = monitors.get_n_items() if monitors is not None else 0
         if n < 2:
+            # Nowhere else to go: the button fills the one screen, or gives
+            # it back.
+            self.toggle_fullscreen()
             return
 
         current = self._monitor_index
@@ -532,9 +637,18 @@ class PresenterWindow(Adw.Window):
 
     def __init__(self, html_uri: str, slide_info: list[dict],
                  thumbnails: list, parent_window, pdf_path=None,
+                 prefs: "PresentationPrefs | None" = None,
+                 rehearse: bool = False,
+                 rehearsed: "list[float | None] | None" = None,
+                 on_rehearsed=None,
                  **kwargs) -> None:
         super().__init__(**kwargs)
-        self.set_title("Presenter")
+        # A rehearsal is the presenter on its own: the speaker's view, timed
+        # slide by slide, with no audience screen to fill.  It times every
+        # talk the same way; only a rehearsal hands the times back.
+        self._rehearsing = rehearse
+        self._on_rehearsed = on_rehearsed
+        self.set_title("Rehearsal" if rehearse else "Presenter")
         self.set_default_size(1280, 800)
         self.set_transient_for(parent_window)
 
@@ -569,22 +683,28 @@ class PresenterWindow(Adw.Window):
         self._blank_color: str = ""   # "" = not blanked, "black" or "white" (#91)
         self._monitors_handler = None
         self._monitors_model   = None
-        # Target duration in minutes (0 = count-up only), read from window prefs
-        self._target_secs: int = getattr(parent_window, '_timer_minutes', 0) * 60
-
+        # The app's presentation settings (prefs.py), handed in rather than
+        # read off the main window's private fields as they used to be.
+        self._prefs = prefs if prefs is not None else PresentationPrefs()
+        # Target duration in minutes (0 = count-up only)
+        self._target_secs: int = self._prefs.timer_minutes * 60
         # Notes font size — persisted between sessions
-        self._notes_font_size: int = getattr(
-            parent_window, '_presenter_notes_font', 22
-        )
+        self._notes_font_size: int = self._prefs.presenter_notes_font
         self._parent_window = parent_window
 
         # Speaking rate the sidebar's estimates already use, so the pace
         # readout and the thumbnail strip do not disagree about the deck.
-        self._wpm: int = getattr(parent_window, 'speaking_rate', 110)
+        self._wpm: int = self._prefs.speaking_rate
         # Second each slide is due to end, cumulative from the start.
         self._schedule: list[int] = deck_schedule(
             slide_info, self._wpm, self._target_secs
         )
+        # What the last rehearsal measured, per slide (None where it did not
+        # reach), and the time spent on each slide in this run.
+        self._rehearsed: "list[float | None]" = (
+            list(rehearsed) if rehearsed is not None and len(rehearsed) == len(slide_info)
+            else [None] * len(slide_info))
+        self._spent: list[float] = [0.0] * len(slide_info)
         # (start, end) character offsets of each slide's section of the
         # script, and a mark at each section's first line to scroll to.
         self._script_ranges: list[tuple[int, int]] = []
@@ -592,14 +712,14 @@ class PresenterWindow(Adw.Window):
 
         self._build_ui()
 
-        self._slideshow = SlideshowWindow(
+        self._slideshow = (_NoAudience() if rehearse else SlideshowWindow(
             pdf_path=pdf_path,
             step_pages=self._step_pages,
             pdf=self._pdf,
             n_steps=len(self._stops),
             presenter_window=self,
             parent_window=parent_window,
-        )
+        ))
         self._slideshow.present()
         self._slideshow.load()
 
@@ -662,8 +782,36 @@ class PresenterWindow(Adw.Window):
         # fullscreen hides the window from the taskbar making it
         # impossible to restore after minimizing.  The presenter
         # window needs to remain accessible at all times.
+        #
+        # Except on one screen with an audience view to share it: there the
+        # two take half each (SlideshowWindow._open_beside), because a
+        # maximised presenter is exactly what the audience view would
+        # otherwise have to sit on top of.  A rehearsal has no audience view.
+        geometry = self._single_screen()
+        if geometry is not None and not self._rehearsing:
+            self.set_default_size(max(640, geometry.width // 2), geometry.height)
+            return GLib.SOURCE_REMOVE
         self.maximize()
         return GLib.SOURCE_REMOVE
+
+    # The slides' share of the presenter's width; the script has the rest.
+    SLIDE_SHARE = 0.42
+
+    def _keep_body_share(self, body, _clock) -> bool:
+        """Put the divider at SLIDE_SHARE whenever the window's width changes."""
+        width = body.get_width()
+        if width > 0 and width != self._body_share_width:
+            self._body_share_width = width
+            body.set_position(int(width * self.SLIDE_SHARE))
+        return GLib.SOURCE_CONTINUE
+
+    def _single_screen(self):
+        """The one monitor's geometry, or None when there are more (or none)."""
+        display = Gdk.Display.get_default()
+        monitors = display.get_monitors() if display is not None else None
+        if monitors is None or monitors.get_n_items() != 1:
+            return None
+        return monitors.get_item(0).get_geometry()
 
     def _deferred_start(self) -> bool:
         """Populate the first slide and start the timer after allocation."""
@@ -730,6 +878,7 @@ class PresenterWindow(Adw.Window):
             "#presenter-window .pace-label.ahead  { color: #78c078; }"
             "#presenter-window .pace-label.behind { color: #e0a45c; }"
             "#presenter-window .timer-paused { opacity: 0.45; }"
+            "#presenter-window .rehearsal-label { color: #f0b060; font-weight: bold; }"
             "#presenter-window .overview-grid { background: #111111; }"
             "#presenter-window .overview-grid flowboxchild "
             "  { border-radius: 8px; padding: 6px; }"
@@ -806,6 +955,16 @@ class PresenterWindow(Adw.Window):
         self._time_of_day_label.set_margin_start(8)
         self._time_of_day_label.set_tooltip_text("Time of day")
         header.pack_start(self._time_of_day_label)
+
+        # Said in the header, because a rehearsal looks like a talk with the
+        # audience screen missing, and nothing else here would explain that.
+        if self._rehearsing:
+            rehearsing = Gtk.Label(label="Rehearsal")
+            rehearsing.add_css_class("rehearsal-label")
+            rehearsing.set_margin_start(12)
+            rehearsing.set_tooltip_text(
+                "Timing every slide. End to keep the times.")
+            header.pack_start(rehearsing)
 
         # Title zone: the clock, and underneath it whether the clock is the
         # right number for where you have got to.  A header bar's title is
@@ -949,9 +1108,20 @@ class PresenterWindow(Adw.Window):
         root.add_top_bar(progress_row)
 
         # ── Body: left column + notes area ────────────────────────────────────
-        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        # A paned, not a box: in a box the slide column took the pictures'
+        # own pixel width, about 840 px however wide the window was, which
+        # was fine maximised and left the script a few words a line at half
+        # a screen.  The divider is kept at a share of the width instead,
+        # and the speaker can still drag it.
+        body = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
         body.set_vexpand(True)
         body.set_hexpand(True)
+        body.set_shrink_start_child(False)
+        body.set_shrink_end_child(False)
+        body.set_wide_handle(False)
+        self._body = body
+        self._body_share_width = 0
+        body.add_tick_callback(self._keep_body_share)
 
         # The talk, and the grid of every slide in its place when G is
         # pressed.  The grid is a page of this window rather than a window
@@ -967,7 +1137,7 @@ class PresenterWindow(Adw.Window):
         left.add_css_class("presenter-left")
         left.set_size_request(240, -1)
         left.set_vexpand(True)
-        body.append(left)
+        body.set_start_child(left)
 
         # Current slide thumbnail
         cur_lbl = Gtk.Label(label="Current slide")
@@ -1031,7 +1201,7 @@ class PresenterWindow(Adw.Window):
         notes_area = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         notes_area.set_hexpand(True)
         notes_area.set_vexpand(True)
-        body.append(notes_area)
+        body.set_end_child(notes_area)
 
         # Slide title — bold, prominent, readable
         self._slide_title_label = Gtk.Label(label="")
@@ -1133,7 +1303,7 @@ class PresenterWindow(Adw.Window):
         index, step = self._stops[pos]
         # A new slide starts its own count; a step of the same one does not.
         if index != self._current:
-            self._slide_began = self._clock.elapsed()
+            self._bank_slide_time()
         self._current = index
 
         # Drive the audience screen through SlideshowWindow — the
@@ -1437,13 +1607,35 @@ class PresenterWindow(Adw.Window):
         due_start = self._schedule[i - 1] if i > 0 else 0
 
         if self._elapsed < due_start:
-            self._pace_label.set_text(f"{self._mmss(due_start - self._elapsed)} ahead")
+            said = f"{self._mmss(due_start - self._elapsed)} ahead"
             self._pace_label.add_css_class("ahead")
         elif self._elapsed > due_end:
-            self._pace_label.set_text(f"{self._mmss(self._elapsed - due_end)} behind")
+            said = f"{self._mmss(self._elapsed - due_end)} behind"
             self._pace_label.add_css_class("behind")
         else:
-            self._pace_label.set_text("on pace")
+            said = "on pace"
+        against = self._against_rehearsal()
+        self._pace_label.set_text(f"{said} · {against}" if against else said)
+
+    def _against_rehearsal(self) -> str:
+        """
+        Where the clock stands against the last rehearsal, if it reached here.
+
+        Only when every slide up to this one was rehearsed: a cumulative
+        time with a hole in it is not a time the speaker ever took.  Inside
+        the window this slide took last time counts as level.
+        """
+        i = self._current
+        upto = self._rehearsed[:i + 1]
+        if not upto or any(t is None for t in upto):
+            return ""
+        end = sum(upto)
+        start = end - upto[-1]
+        if self._elapsed < start:
+            return f"{self._mmss(start - self._elapsed)} ahead of rehearsal"
+        if self._elapsed > end:
+            return f"{self._mmss(self._elapsed - end)} behind rehearsal"
+        return "as rehearsed"
 
     def _update_slide_time(self) -> None:
         """Show what this slide is scheduled to take."""
@@ -1456,10 +1648,13 @@ class PresenterWindow(Adw.Window):
             self._slide_time_label.set_text("")
             return
         scripted = bool(self._slide_info[i].get("notes", "").strip())
-        self._slide_time_label.set_text(
-            f"{self._mmss(secs)} of script" if scripted
-            else f"{self._mmss(secs)} estimated"
-        )
+        said = (f"{self._mmss(secs)} of script" if scripted
+                else f"{self._mmss(secs)} estimated")
+        # Beside the estimate, not instead of it: the script says what the
+        # slide should take, the rehearsal what it did.
+        if self._rehearsed[i] is not None:
+            said += f" · {format_seconds(self._rehearsed[i])} rehearsed"
+        self._slide_time_label.set_text(said)
 
     def _next(self) -> None:
         """The next thing to show: the rest of this slide, or the next one."""
@@ -1573,6 +1768,23 @@ class PresenterWindow(Adw.Window):
         if elapsed != self._last_second:
             self._last_second = elapsed
             self.emit("timer-tick", elapsed, self._target_secs)
+
+    def _bank_slide_time(self) -> None:
+        """Add the time since the current slide came up to its total."""
+        now = self._clock.elapsed()
+        if 0 <= self._current < len(self._spent):
+            self._spent[self._current] += max(0.0, now - self._slide_began)
+        self._slide_began = now
+
+    def rehearsal_times(self) -> "list[float | None]":
+        """
+        What this run measured, per slide: None for a slide passed through.
+
+        A slide counts once it has been up for ``MIN_SECONDS`` in all — the
+        speaker skipping ahead to find their place has not rehearsed the
+        slides on the way.
+        """
+        return [round(s, 1) if s >= MIN_SECONDS else None for s in self._spent]
 
     def _toggle_pause(self) -> None:
         """Stop the clock for a question, and start it again after."""
@@ -1728,16 +1940,11 @@ class PresenterWindow(Adw.Window):
         self._focus_script(self._current)
 
     def _persist_notes_font(self) -> None:
-        """Save the notes font size to the window and to session.json."""
+        """Keep the notes size for the next talk, in every window."""
         try:
-            if self._parent_window is not None:
-                self._parent_window._presenter_notes_font = self._notes_font_size
-            from .session import load_presentation_prefs, save_presentation_prefs
-            prefs = load_presentation_prefs()
-            prefs['presenter_notes_font'] = self._notes_font_size
-            save_presentation_prefs(prefs)
-        except Exception:
-            pass
+            self._prefs.update(presenter_notes_font=self._notes_font_size)
+        except OSError as exc:
+            log.warning("Could not save the notes size: %s", exc)
 
     def _reset_timer(self, *_) -> None:
         self._clock.reset()
@@ -1806,6 +2013,13 @@ class PresenterWindow(Adw.Window):
         picture.set_paintable(texture)  # None clears the picture on failure
 
     def do_close_request(self) -> bool:
+        # A rehearsal hands back what it measured, once, on the way out.
+        if self._rehearsing and self._on_rehearsed is not None:
+            self._bank_slide_time()
+            measured = self.rehearsal_times()
+            report, self._on_rehearsed = self._on_rehearsed, None
+            if any(m is not None for m in measured):
+                report(measured)
         # Stop the timer
         if self._timer_src:
             GLib.source_remove(self._timer_src)

@@ -14,6 +14,7 @@ from .window  import MainWindow
 from .slides.version import app_version
 from .session import load_last_file, save_last_file, recovery_path_for
 from .app_id import APP_ID
+from .prefs import PresentationPrefs
 
 
 class Application(Adw.Application):
@@ -22,6 +23,8 @@ class Application(Adw.Application):
             application_id=APP_ID,
             flags=Gio.ApplicationFlags.HANDLES_OPEN,
         )
+        # The presentation settings, one copy for every window (prefs.py).
+        self.prefs = PresentationPrefs.load()
         self.connect("activate", self._on_activate)
         self.connect("open", self._on_open)
         self._setup_actions()
@@ -156,7 +159,7 @@ class Application(Adw.Application):
     def _on_preferences(self, *_) -> None:
         win = self.get_active_window()
         if isinstance(win, MainWindow):
-            win._on_settings()
+            win.show_settings()
 
     def _on_about(self, *_) -> None:
         dialog = Adw.AboutDialog(

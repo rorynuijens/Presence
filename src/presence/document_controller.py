@@ -55,6 +55,7 @@ from .session import (save_last_file, load_last_file, save_recent_file,
 if TYPE_CHECKING:                       # imported for the annotations only
     from .build_coordinator import BuildCoordinator
     from .editor import Editor
+    from .prefs import PresentationPrefs
     from .settle_clock import SettleClock
 
 log = logging.getLogger(__name__)
@@ -78,7 +79,7 @@ class DocumentHost(Protocol):
     # of a file that is already open.
     documents:      "DocumentController"
     clock:          SettleClock
-    auto_convert:   bool
+    prefs:          "PresentationPrefs"
 
     def show_toast(self, message: str, timeout: int = ...,
                    button: str | None = ..., on_button=...) -> None: ...
@@ -610,7 +611,7 @@ class DocumentController:
         *on_done*.
         """
         def _saved() -> None:
-            if self._win.auto_convert:
+            if self._win.prefs.auto_convert:
                 self._win.builds.trigger()
             if on_done is not None:
                 on_done()

@@ -82,7 +82,7 @@ import tempfile
 import threading
 import zipfile
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Protocol
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -184,6 +184,16 @@ _FONTS: list[tuple[str, str, str]] = [
     ("Mono",         "'Fira Code', 'Liberation Mono', monospace",
      "Technical and precise"),
 ]
+
+
+class ThemeEditorHost(Protocol):
+    """
+    What the theme editor needs from the window it opens over: a way to say
+    a theme was installed.  It used to reach for the window's private toast
+    overlay.  ``test_host_protocols.py`` holds the editor to this list.
+    """
+
+    def show_toast(self, message: str, timeout: int = 4, **kwargs) -> None: ...
 
 
 class ThemeEditor(Adw.Dialog):
@@ -1402,10 +1412,10 @@ class ThemeEditor(Adw.Dialog):
     # ── Helpers ───────────────────────────────────────────────────────────────
 
     def _toast(self, message: str, timeout: int) -> None:
-        toast = Adw.Toast(title=message)
-        toast.set_timeout(timeout)
-        if hasattr(self._parent_window, "_toast_overlay"):
-            self._parent_window._toast_overlay.add_toast(toast)
+        # The window's own toast verb, not its private overlay.
+        show = getattr(self._parent_window, "show_toast", None)
+        if show is not None:
+            show(message, timeout=timeout)
 
     def _show_error(self, heading: str, message: str) -> None:
         """

@@ -162,6 +162,12 @@ def build_shortcuts_window(parent) -> Gtk.ShortcutsWindow:
             </child>
             <child>
               <object class="GtkShortcutsShortcut">
+                <property name="accelerator">&lt;shift&gt;F5</property>
+                <property name="title">Rehearse: the presenter alone, timing every slide</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
                 <property name="accelerator">Right</property>
                 <property name="title">Next slide, or the next reveal of this one</property>
               </object>

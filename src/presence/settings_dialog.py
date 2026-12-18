@@ -16,12 +16,27 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw
 
-from .session import (load_editor_prefs, save_editor_prefs,
-                      load_presentation_prefs, save_presentation_prefs)
+from .session import load_editor_prefs, save_editor_prefs
+from .prefs import PresentationPrefs
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
-    from .window import MainWindow
+    from .converter import Converter
+    from .editor import Editor
+
+
+class SettingsHost(Protocol):
+    """
+    What the Preferences dialog needs from the window it opens over.
+
+    The presentation settings are not here: they are handed in as a
+    ``PresentationPrefs``, which owns them.  The dialog used to write them
+    onto the window's private fields, which changed them for that window
+    alone.  ``test_host_protocols.py`` holds the dialog to this list.
+    """
+
+    editor:    "Editor"
+    converter: "Converter"
 
 log = logging.getLogger(__name__)
 
@@ -43,9 +58,10 @@ class SettingsDialog(Adw.PreferencesDialog):
     one.  It is now a page of the inspector's own theme chooser.
     """
 
-    def __init__(self, parent: MainWindow) -> None:
+    def __init__(self, parent: SettingsHost, prefs: PresentationPrefs) -> None:
         super().__init__()
         self._parent = parent
+        self._prefs  = prefs
 
         prefs = load_editor_prefs()
 
@@ -68,7 +84,7 @@ class SettingsDialog(Adw.PreferencesDialog):
         )
         prefs_page.add(pres_group)
 
-        pres_prefs = load_presentation_prefs()
+        pres_prefs = self._prefs.as_dict()
 
         # Target duration — 0 means no target (count-up only)
         try:
@@ -243,8 +259,8 @@ class SettingsDialog(Adw.PreferencesDialog):
             self._switch_rows[key] = row
             behaviour_group.add(row)
 
-        # Auto-convert on save (not in editor_toggles because it writes to
-        # pres_prefs rather than editor_prefs and updates the window directly)
+        # Auto-convert on save (not in editor_toggles because it is a
+        # presentation setting, owned by PresentationPrefs, not an editor one)
         auto_row = Adw.SwitchRow(
             title="Convert on save",
             subtitle="Rebuild the PDF automatically every time the file is saved",
@@ -255,62 +271,24 @@ class SettingsDialog(Adw.PreferencesDialog):
 
     # ── Signal handlers ───────────────────────────────────────────────────────
 
+    # Every window is told by the prefs themselves (PresentationPrefs.update
+    # saves and notifies), so nothing here reaches past the dialog.
+
     def _on_timer_target_changed(self, row: "Adw.SpinRow", _param) -> None:
-        """SpinRow handler — update the window's timer_minutes pref."""
-        minutes = int(row.get_value())
-        self._parent._timer_minutes = minutes
-        save_presentation_prefs({
-            "timer_minutes":        minutes,
-            "auto_convert":         self._parent.auto_convert,
-            "presenter_notes_font": self._parent._presenter_notes_font,
-            "speaking_rate":        self._parent.speaking_rate,
-        })
+        self._prefs.update(timer_minutes=int(row.get_value()))
 
     def _on_timer_target_changed_spin(self, spin: Gtk.SpinButton) -> None:
         """Fallback SpinButton handler."""
-        minutes = int(spin.get_value())
-        self._parent._timer_minutes = minutes
-        save_presentation_prefs({
-            "timer_minutes":        minutes,
-            "auto_convert":         self._parent.auto_convert,
-            "presenter_notes_font": self._parent._presenter_notes_font,
-            "speaking_rate":        self._parent.speaking_rate,
-        })
+        self._prefs.update(timer_minutes=int(spin.get_value()))
 
     def _on_auto_convert_toggled(self, row: Adw.SwitchRow, _param) -> None:
-        """Toggle auto-convert-on-save."""
-        enabled = row.get_active()
-        self._parent.auto_convert = enabled
-        save_presentation_prefs({
-            "timer_minutes":        self._parent._timer_minutes,
-            "auto_convert":         enabled,
-            "presenter_notes_font": self._parent._presenter_notes_font,
-            "speaking_rate":        self._parent.speaking_rate,
-        })
+        self._prefs.update(auto_convert=row.get_active())
 
     def _on_speaking_rate_changed(self, row: "Adw.SpinRow", _param) -> None:
-        rate = int(row.get_value())
-        self._parent.speaking_rate = rate
-        # The strip quotes a per-slide time, so it has to be told too.
-        self._parent.sidebar.set_speaking_rate(rate)
-        save_presentation_prefs({
-            "timer_minutes":        self._parent._timer_minutes,
-            "auto_convert":         self._parent.auto_convert,
-            "presenter_notes_font": self._parent._presenter_notes_font,
-            "speaking_rate":        rate,
-        })
+        self._prefs.update(speaking_rate=int(row.get_value()))
 
     def _on_speaking_rate_changed_spin(self, spin: Gtk.SpinButton) -> None:
-        rate = int(spin.get_value())
-        self._parent.speaking_rate = rate
-        # The strip quotes a per-slide time, so it has to be told too.
-        self._parent.sidebar.set_speaking_rate(rate)
-        save_presentation_prefs({
-            "timer_minutes":        self._parent._timer_minutes,
-            "auto_convert":         self._parent.auto_convert,
-            "presenter_notes_font": self._parent._presenter_notes_font,
-            "speaking_rate":        rate,
-        })
+        self._prefs.update(speaking_rate=int(spin.get_value()))
 
     def _on_font_size_spin_row(self, row: "Adw.SpinRow", _param) -> None:
         """Handler for Adw.SpinRow (libadwaita ≥ 1.4)."""
