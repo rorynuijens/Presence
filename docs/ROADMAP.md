@@ -134,6 +134,16 @@ tagging, check that the Pages repository serves both refs:
   the wrong things).
 - **#21** Three copies of the colour helpers disagree; move them into one
   `colours.py` that parses what the CSS allowlist accepts.
+- **#19a** *(added 18 Dec)* The theme editor's font and zip file dialogs are
+  local variables, so nothing holds them while they are open; keep the
+  reference the rest of the app keeps (`theme_editor.py`).
+- **#21a** *(added 18 Dec)* `presence-cli --help` says frontmatter overrides
+  `--theme`, but an explicit non-default theme wins, because only the value
+  `light` is treated as "not given". Make the option default to `None` and
+  let the frontmatter win over the default only (`slides/convert.py`).
+- **#21b** *(added 18 Dec)* `--install-theme` prints the zip's file name as
+  the install location instead of the folder the theme went into
+  (`slides/cli.py`). Print the path `install_theme()` returns.
 
 ## v1.8 — Richer slides
 
@@ -152,6 +162,12 @@ tagging, check that the Pages repository serves both refs:
   nothing. Let the frontmatter win, as theme and ratio already do.
 - **#24** The "self-contained" HTML export isn't: inline images and fonts as
   data URIs through the source policy's fetcher.
+- **#24a** *(added 18 Dec)* `list_untitled_recoveries()` calls `stat()` again
+  while sorting, outside the `try`, and raises if a draft disappears in
+  between (`session.py`). Read each file's mtime once, in the loop.
+- **#24b** *(added 18 Dec)* A strip row accepts a drop of any integer,
+  including one dragged from another window's strip (`sidebar.py`). Accept
+  only a drag that began in this strip.
 
 ## v1.9 — Leaner
 
@@ -170,6 +186,13 @@ tagging, check that the Pages repository serves both refs:
   (markdown-it plugins replace the regex splitters).
 - ~~**#27** Image-treatment code that can never run.~~ Dropped: refactor
   Phase 6 (deletes `parse_image_layout()` and the token path).
+- **#25a** *(added 18 Dec)* The current-slide tint and focus-mode wash are
+  cleared and re-applied across the whole buffer on every edit, because
+  `_update_badge_starts` resets `_tinted_block`. Repaint only when the block
+  changes, and test it with the same spy fix #16 used (`editor.py`).
+- **#25b** *(added 18 Dec)* `Converter._run` catches `BaseException`, so a
+  `KeyboardInterrupt` or `SystemExit` reaches the banner as a failed build.
+  Catch `Exception` (`converter.py`).
 
 ## v1.10 — Hand-off
 
@@ -189,6 +212,14 @@ tagging, check that the Pages repository serves both refs:
   `docs/decisions/`.
 - ~~**#30** Version and licence stated in three places.~~ Shipped early in
   v1.1.2.
+- **#28a** *(added 18 Dec)* CI uses `actions/checkout`, `upload-artifact` and
+  `download-artifact` at v4, which run on the deprecated Node.js 20 (GitHub
+  currently forces them onto Node 24). Move them to current majors in
+  `flatpak.yml` and `tests.yml`. If GitHub stops forcing them sooner, pull
+  this into the next release.
+- **#28b** *(added 18 Dec)* `.gitignore` ignores every `*.sh`, so a new script
+  under `build-aux/` is silently left out of a commit. Ignore only what is
+  generated, and drop the need for `git add -f`.
 
 ---
 
@@ -221,33 +252,19 @@ Things to keep in mind when this starts:
 
 ## Found, not scheduled
 
-- `presence-cli --help` says frontmatter overrides `--theme`, but an explicit
-  non-default theme wins (`slides/convert.py`).
-- `--install-theme` prints the wrong location when installing from a zip
-  (`slides/cli.py`).
-- `list_untitled_recoveries()` calls `stat()` again while sorting and can raise
-  if a draft disappears in between (`session.py`).
-- The theme editor's font and zip file dialogs don't keep the strong reference
-  the rest of the app keeps (`theme_editor.py`).
-- A strip row accepts a drop of any integer, including one dragged from another
-  window's strip (`sidebar.py`).
-- `Converter._run` catches `BaseException`, so a `KeyboardInterrupt` reaches
-  the banner as a failed build (`converter.py`).
-- CI: `actions/checkout`, `upload-artifact` and `download-artifact` v4 run on
-  the deprecated Node.js 20 (GitHub currently forces them onto Node 24).
+Everything found so far is scheduled except two, which wait on something else.
+
 - `Editor._get_line_text` reads a truly empty line as the *next* line's text
   (GTK's `forward_to_line_end()` moves on from an empty line). The slide-band
   scan, the tint ranges and the separator tagging were all built on it, so the
   blank line above a `---` is tagged with it. Fix #16 preserves this on
-  purpose; a fix needs the band scan and tags changed together.
-- The current-slide tint and focus-mode wash (`presence-current-slide`,
-  `presence-unfocused`) are cleared and re-applied across the whole buffer on
-  every edit, because `_update_badge_starts` resets `_tinted_block`.
+  purpose. It belongs with refactor Phase 2 (one definition of a slide), since
+  a fix has to change the band scan and the tags together.
 - Spell checking needs `libspelling` and a dictionary at run time. It falls
-  back to no underlines without them; whether the GNOME 50 runtime ships
-  libspelling has not been checked against a Flatpak build.
-- `.gitignore` ignores every `*.sh`, so a new script under `build-aux/` is
-  silently left out of a commit unless added with `git add -f`.
+  back to no underlines without them. Whether the GNOME 50 runtime ships
+  libspelling has not been checked against a Flatpak build; do that before
+  tagging v1.6.0, and add a libspelling module to the manifest if it is
+  missing.
 
 ## Relation to the refactor plan
 
