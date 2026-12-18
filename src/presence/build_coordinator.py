@@ -51,6 +51,7 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .converter import Converter
     from .document_controller import DocumentController
     from .editor import Editor
+    from .prefs import PresentationPrefs
     from .sidebar import Sidebar
 
 log = logging.getLogger(__name__)
@@ -72,7 +73,7 @@ class BuildHost(Protocol):
     documents:      DocumentController
     banner:         Gtk.Widget           # Adw.Banner
     present_button: Gtk.Button
-    speaking_rate:  int
+    prefs:          "PresentationPrefs"
 
 
 class BuildCoordinator:
@@ -317,7 +318,7 @@ class BuildCoordinator:
         win.sidebar.update_from_conversion(
             converter.slide_info, converter.thumbnails,
             markdown_text=self.built_text or "",
-            wpm=win.speaking_rate,
+            wpm=win.prefs.speaking_rate,
         )
         live_text = win.editor.get_text()
         if live_text != self.built_text:
@@ -346,8 +347,6 @@ class BuildCoordinator:
             self._settle_waits()
 
     def on_failed(self, _converter, message: str) -> None:
-        from .window import _friendly_error
-
         win = self._win
         self.converting = False
         # Leave built_text alone: a failed build did not change what is on
@@ -361,8 +360,8 @@ class BuildCoordinator:
             self._after_build = None
         # Stop thumbnail spinners on failure too (#71)
         win.sidebar.set_converting(False)
-        # Show a user-friendly message rather than a raw exception string (#87)
-        win.banner.set_title(_friendly_error(message))
+        # The converter has already said why, in words (diagnostics.py).
+        win.banner.set_title(message)
         win.banner.set_revealed(True)
         if not holding:
             self._settle_waits()

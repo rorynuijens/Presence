@@ -112,3 +112,19 @@ def test_a_save_that_never_lands_never_resumes_the_quit(quitting):
     _drain()
     assert _open(app) == [kept]
     assert quits == []
+
+
+def test_closing_a_bundle_window_removes_its_unpacked_copy(quitting, tmp_path):
+    """
+    The cleanup lived only in the window's "destroy" handler, which does not
+    run while the app does, so every .pres opened left its unpacked folder
+    in the temp directory.
+    """
+    app, window, _asked, _quits = quitting
+    win = window()
+    unpacked = tmp_path / "presence-bundle"
+    unpacked.mkdir()
+    (unpacked / "slides.md").write_text("# A deck\n")
+    win.documents.pres_temp_dir = unpacked
+    win._close_now()
+    assert not unpacked.exists()

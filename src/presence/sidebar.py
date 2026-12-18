@@ -15,6 +15,7 @@ log = logging.getLogger(__name__)
 
 from .app_utils import png_bytes_to_texture
 from .slides.script import Timing, slide_timing
+from .slides.rehearsal import slide_key
 
 
 # How wide a thumbnail may be drawn, and where the slider starts.
@@ -51,6 +52,7 @@ class _SlideFacts:
     timing:    Timing
     has_notes: bool
     steps:     int = 1      # stops the slide takes, counting its reveals
+    rkey:      str = ""     # what a rehearsal files this slide's time under
 
 
 @dataclass(frozen=True)
@@ -160,8 +162,17 @@ def read_slides(markdown_text: str, wpm: int = 110) -> "list[_SlideFacts]":
             timing=slide_timing(notes, cleaned, wpm),
             has_notes=bool(notes.strip()),
             steps=len(steps) + 1,
+            rkey=slide_key(slide_body, notes),
         ))
     return facts
+
+
+def _strip_time(seconds: int) -> str:
+    """``45s``, ``1m 05s`` — how the strip quotes a time, estimated or rehearsed."""
+    if seconds < 60:
+        return f"{seconds}s"
+    m, s = divmod(seconds, 60)
+    return f"{m}m {s:02d}s"
 
 
 _css_provider_registered = False
@@ -290,6 +301,9 @@ class Sidebar(Gtk.Box):
         # text update can time a slide without the window handing it over on
         # every keystroke; Settings pushes changes in via set_speaking_rate().
         self._wpm: int = 110
+        # Asked for the rehearsed time of each slide, as (key, title) pairs;
+        # the window owns the rehearsal and sets this (set_rehearsal_source).
+        self._rehearsed_for = lambda slides: [None] * len(slides)
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -331,11 +345,32 @@ class Sidebar(Gtk.Box):
         if wpm == self._wpm:
             return
         self._wpm = wpm
-        for row, timing in zip(self._rows, self._timings_at(wpm)):
-            row.set_stats(timing)
+        self._restate()
 
-    def _timings_at(self, wpm: int) -> list:
-        return [f.timing for f in read_slides(self._source, wpm)]
+    def set_rehearsal_source(self, rehearsed_for) -> None:
+        """Where the rehearsed times come from: (key, title) pairs in, seconds out."""
+        self._rehearsed_for = rehearsed_for
+        self._restate()
+
+    def refresh_rehearsal(self) -> None:
+        """A rehearsal has been recorded or undone; quote its times."""
+        self._restate()
+
+    def _restate(self) -> None:
+        """
+        Re-say every row's timing line from the document already read.
+
+        Re-timing at a new speaking rate used to pass the row its timing
+        alone, which dropped the reveal count off every row that had one.
+        """
+        facts = read_slides(self._source, self._wpm)
+        rehearsed = self._rehearsed_times(facts)
+        for row, f, secs in zip(self._rows, facts, rehearsed):
+            row.set_stats(f.timing, f.steps, secs)
+
+    def _rehearsed_times(self, facts: list) -> list:
+        times = self._rehearsed_for([(f.rkey, f.title) for f in facts])
+        return list(times) + [None] * (len(facts) - len(times))
 
     def set_converting(self, converting: bool) -> None:
         """
@@ -477,13 +512,14 @@ class Sidebar(Gtk.Box):
                stale: list, overflows: list) -> int:
         """Put *facts* on screen and return how many slides overflow."""
         self._make_rows(len(facts))
+        rehearsed = self._rehearsed_times(facts)
 
         for i, f in enumerate(facts):
             row = self._rows[i]
             row.key = f.key
             row.set_number(i + 1)
             row.set_title(f.title)
-            row.set_stats(f.timing, f.steps)
+            row.set_stats(f.timing, f.steps, rehearsed[i])
             row.set_has_notes(f.has_notes)
             row.set_thumbnail(thumbnails[i] if i < len(thumbnails) else None)
             row.set_overflow(bool(overflows[i]) if i < len(overflows) else False)
@@ -738,7 +774,8 @@ class _SlideRow(Gtk.ListBoxRow):
         faded = self._stale and self._png_bytes is not None
         self._picture.set_opacity(self._STALE_OPACITY if faded else 1.0)
 
-    def set_stats(self, timing: Timing, steps: int = 1) -> None:
+    def set_stats(self, timing: Timing, steps: int = 1,
+                  rehearsed: "float | None" = None) -> None:
         """
         Show how long the slide takes, and the words that estimate counted.
 
@@ -751,15 +788,14 @@ class _SlideRow(Gtk.ListBoxRow):
         nothing else on the strip would say so.
         """
         reveals = f" · {steps} steps" if steps > 1 else ""
+        # What the last rehearsal measured, beside the estimate.
+        if rehearsed is not None:
+            reveals = f" · {_strip_time(round(rehearsed))} rehearsed" + reveals
         if timing.words == 0:
             self._stats_label.set_label(reveals.lstrip(" ·").strip())
             self._stats_label.set_visible(bool(reveals))
             return
-        if timing.seconds < 60:
-            time_str = f"{timing.seconds}s"
-        else:
-            m, s = divmod(timing.seconds, 60)
-            time_str = f"{m}m {s:02d}s"
+        time_str = _strip_time(timing.seconds)
         noun = "script words" if timing.from_script else "words"
         self._stats_label.set_label(
             f"{timing.words} {noun} · ~{time_str}{reveals}")

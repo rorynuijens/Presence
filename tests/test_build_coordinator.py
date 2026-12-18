@@ -17,6 +17,7 @@ backend), so these drive the real coordinator against a stand-in window.
 
 import pytest
 
+from presence.prefs import PresentationPrefs  # noqa: E402
 from presence.build_coordinator import BuildCoordinator
 
 
@@ -101,7 +102,7 @@ class FakeWindow:
         self.banner         = _Banner()
         self.present_button = _Button()
         self.documents      = FakeDocuments()
-        self.speaking_rate  = 110
+        self.prefs          = PresentationPrefs()
         self.triggered      = 0
 
 

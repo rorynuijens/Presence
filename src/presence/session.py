@@ -212,6 +212,20 @@ def pasted_dir() -> Path:
     return _data_dir() / "pasted"
 
 
+def rehearsal_path_for(document: Path) -> Path:
+    """
+    Where the rehearsal timings of *document* are kept.
+
+    Beside the app's other data rather than beside the deck: a timing is
+    the speaker's, measured on their machine, and writing a file into the
+    writer's folder that nobody asked for is the kind of surprise
+    "A build writes the PDF and nothing else beside it" was about.
+    """
+    import hashlib
+    digest = hashlib.sha256(str(document.resolve()).encode()).hexdigest()[:16]
+    return _data_dir() / "rehearsals" / f"{document.stem[:40]}_{digest}.json"
+
+
 def recovery_path_for(original: Path) -> Path:
     """
     Return a collision-resistant recovery path for *original*.

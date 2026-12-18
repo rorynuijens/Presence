@@ -29,7 +29,9 @@ from .presenter  import PresenterWindow
 from .shortcuts  import build_shortcuts_window
 from .session    import (load_window_state, save_window_state,
                           load_editor_prefs, save_editor_prefs,
-                          load_recent_files, load_presentation_prefs)
+                          load_recent_files)
+from .prefs      import PresentationPrefs
+from .rehearsals import DeckRehearsals
 from .session    import prune_recovery_files
 from .slides.splitter import split_slides
 from .slides.script import document_timing
@@ -148,18 +150,15 @@ class MainWindow(Adw.ApplicationWindow):
         self.converter.connect("conversion-complete", self.builds.on_complete)
         self.converter.connect("conversion-failed",   self.builds.on_failed)
 
-        # Presentation preferences — must be set before _build_ui() so that
-        # ThemePanel.attach() → _sync_controls() can read _timer_minutes.
-        pres_prefs = load_presentation_prefs()
-        self.auto_convert: bool = pres_prefs.get('auto_convert', False)
-        self._timer_minutes: int = pres_prefs.get('timer_minutes', 0)
-        # Speaking rate in WPM — default 110, persisted to session.json
-        self.speaking_rate: int = pres_prefs.get('speaking_rate', 110)
-        # Notes font size in presenter mode — default 22px, persisted on
-        # the window so PresenterWindow can read and write it.
-        self._presenter_notes_font: int = pres_prefs.get(
-            'presenter_notes_font', 22
-        )
+        # The presentation settings belong to the application, so a change
+        # made in Settings reaches every window (prefs.py).  A window made
+        # without one — none is, outside a test — reads its own copy.
+        app = self.get_application()
+        self.prefs: PresentationPrefs = (getattr(app, "prefs", None)
+                                         or PresentationPrefs.load())
+        self._unsubscribe_prefs = self.prefs.subscribe(self._on_prefs_changed)
+        # How long each slide took the last time it was rehearsed.
+        self.rehearsals = DeckRehearsals()
 
         self._build_ui()
         self._setup_actions()
@@ -173,7 +172,8 @@ class MainWindow(Adw.ApplicationWindow):
         if self._theme_panel_open:
             self._theme_panel_btn.set_active(True)
 
-        self.sidebar.set_speaking_rate(self.speaking_rate)
+        self.sidebar.set_speaking_rate(self.prefs.speaking_rate)
+        self.sidebar.set_rehearsal_source(self._rehearsed_for)
         # notify=False: this is reading the stored setting, not changing it.
         self.sidebar.set_thumbnail_size(self._thumbnail_size, notify=False)
         self._apply_sidebar_width()
@@ -537,6 +537,12 @@ class MainWindow(Adw.ApplicationWindow):
         export_menu.append("Handout…", "win.export-handout")
         menu.append_submenu("Export", export_menu)
 
+        # Present is the header's button; Rehearse is the same view without
+        # the audience, and is asked for less often, so it is a menu item.
+        s2 = Gio.Menu()
+        s2.append("Rehearse", "win.rehearse")
+        menu.append_section(None, s2)
+
         s3 = Gio.Menu()
         s3.append("Open the built PDF", "win.open-pdf")
         s3.append("Show output folder", "win.show-output")
@@ -598,6 +604,8 @@ class MainWindow(Adw.ApplicationWindow):
             # left behind, while the button beside it built first.  F5 is
             # what every other presentation tool starts a slideshow with.
             ("presenter",    self._on_present_clicked,                    ["F5"]),
+            # Shift+F5 beside it: the same view, alone, timing every slide.
+            ("rehearse",     self._on_rehearse_clicked,          ["<shift>F5"]),
             # Ctrl+? is the HIG's key for this; F1 is Help, and stays bound
             # here only because Presence ships no help manual for it to open.
             ("shortcuts",    self._on_shortcuts,          ["<primary>question", "F1"]),
@@ -697,6 +705,11 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _shut_down(self) -> None:
         """Release everything that outlives a closed window."""
+        # The prefs belong to the app and outlive this window.  Not done in
+        # the "destroy" handler: PyGObject keeps a reference to the window,
+        # so GTK does not dispose it, and "destroy" does not fire, until the
+        # process ends.
+        self._unsubscribe_prefs()
         self.clock.stop()
         for attr in ("_autosave_source", "_size_save_source",
                      "_thumb_size_source", "_untitled_recovery_source"):
@@ -705,6 +718,10 @@ class MainWindow(Adw.ApplicationWindow):
                 GLib.source_remove(src)
                 setattr(self, attr, None)
         self.documents.shut_down()
+        # The unpacked copy of a .pres.  Only the "destroy" handler removed
+        # it, and that does not run while the app does (see above), so every
+        # bundle opened left a folder behind in the temp directory.
+        self.documents.discard_pres_temp()
         # Delete the files the builds wrote along the way: the draft's PDF
         # and the HTML every build writes to the cache folder.
         self.builds.cleanup_scratch()
@@ -773,6 +790,13 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _on_destroy(self, *_) -> None:
         self.documents.discard_pres_temp()
+
+    def _on_prefs_changed(self, prefs: PresentationPrefs, changed: set) -> None:
+        # The strip quotes a per-slide time and the header a total, both at
+        # the speaking rate, so a new rate re-times them in every window.
+        if "speaking_rate" in changed:
+            self.sidebar.set_speaking_rate(prefs.speaking_rate)
+            self.update_word_count(self.editor.get_text())
 
     # ── Signal handlers ───────────────────────────────────────────────────────
 
@@ -1171,28 +1195,60 @@ class MainWindow(Adw.ApplicationWindow):
     def _on_save_as(self, *_) -> None:
         self.documents.save_as_dialog()
 
-    def _on_settings(self, *_) -> None:
+    def show_settings(self, *_) -> None:
         # The window used to hold a reference to the open dialog so that
         # theme_manager_ui could reach back through it to refresh the
         # inspector after an uninstall.  That page is no longer in
         # Preferences, and it is handed the panel to refresh directly.
-        SettingsDialog(self).present(self)
+        SettingsDialog(self, self.prefs).present(self)
 
-    def _on_presenter(self, *_) -> None:
+    def _on_rehearse_clicked(self, *_) -> None:
+        """Build if the deck has moved on, then rehearse it."""
+        self.builds.with_current_build(lambda: self._on_presenter(rehearse=True),
+                                       on_wait=self._present_busy)
+
+    def _on_presenter(self, *_, rehearse: bool = False) -> None:
         if not self.builds.html_uri or not self.builds.slide_info:
             self.show_error("Convert the presentation first to open presenter mode.")
             return
+        # The text the presenter shows: the build's, not whatever has been
+        # typed since — the times it measures belong to these slides.
+        text = self.builds.built_text or self.editor.get_text()
+        path = self.documents.display_path
         win = PresenterWindow(
             html_uri=self.builds.html_uri,
             pdf_path=self.documents.output_path,
             slide_info=self.builds.slide_info,
             thumbnails=self.builds.thumbnails,
             parent_window=self,
+            prefs=self.prefs,
+            rehearse=rehearse,
+            rehearsed=self.rehearsals.times_for(path, text),
+            on_rehearsed=lambda measured: self._keep_rehearsal(path, text, measured),
             application=self.get_application(),
         )
         win.connect("timer-tick", self._on_presenter_timer_tick)
         win.connect("close-request", self._on_presenter_closed)
         win.present()
+
+    def _rehearsed_for(self, slides: list) -> list:
+        """The strip's question: the rehearsed time of each (key, title)."""
+        rehearsal = self.rehearsals.current(self.documents.display_path)
+        return rehearsal.times_for(slides) if rehearsal else [None] * len(slides)
+
+    def _keep_rehearsal(self, path, text: str, measured: list) -> None:
+        """File what a rehearsal measured, and offer to take it back."""
+        previous = self.rehearsals.record(path, text, measured)
+        self.sidebar.refresh_rehearsal()
+        timed = sum(1 for m in measured if m is not None)
+
+        def undo() -> None:
+            self.rehearsals.restore(path, previous)
+            self.sidebar.refresh_rehearsal()
+
+        noun = "slide" if timed == 1 else "slides"
+        self.show_toast(f"Rehearsal timings saved for {timed} {noun}",
+                        button="Undo", on_button=undo)
 
     def _on_presenter_timer_tick(self, win, elapsed: int,
                                  target: int) -> None:
@@ -1283,7 +1339,7 @@ class MainWindow(Adw.ApplicationWindow):
         # Counting the file's tokens instead made "---", "^^^" and every
         # "#" a word somebody was going to say out loud.
         # Speaking rate is user-configurable (default 110 WPM)
-        timing  = document_timing(text, self.speaking_rate)
+        timing  = document_timing(text, self.prefs.speaking_rate)
         words   = timing.words
         minutes = max(1, round(timing.seconds / 60))
         time_str = (f"{minutes} min to present" if minutes < 60
@@ -1349,24 +1405,3 @@ class MainWindow(Adw.ApplicationWindow):
         self._theme_panel.refresh_themes()
         self._panel_shown_theme = ""
         self.sync_panel_to_document(self.editor.get_text())
-
-
-# ── Helpers ───────────────────────────────────────────────────────────────────
-
-def _friendly_error(message: str) -> str:
-    """
-    Map known library exception messages to user-friendly strings (#87).
-    Falls back to a generic message to avoid exposing Python internals.
-    """
-    msg = message.lower()
-    if "no slides found" in msg:
-        return "No slides found — add at least one slide separator (---) to your document."
-    if "unknown theme" in msg:
-        return "Unknown theme — check your frontmatter 'theme:' value in Settings."
-    if "unknown ratio" in msg:
-        return "Unknown aspect ratio — check your frontmatter 'ratio:' value in Settings."
-    if "weasyprint" in msg or "importerror" in msg:
-        return "WeasyPrint is not installed — PDF conversion is unavailable."
-    if "no such file" in msg or "filenotfounderror" in msg:
-        return "A required file was not found. Check your logo or custom_css paths."
-    return "Conversion failed — check your Markdown for errors."

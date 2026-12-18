@@ -40,6 +40,10 @@ from presence.document_controller import (DocumentController,           # noqa: 
                                           DocumentHost)
 from presence.export_controller import ExportController, ExportHost     # noqa: E402
 from presence.settle_clock import SettleClock, ClockHost                # noqa: E402
+from presence.settings_dialog import SettingsDialog, SettingsHost      # noqa: E402
+from presence.presenter import (PresenterHost, PresenterWindow,        # noqa: E402
+                                SlideshowWindow)
+from presence.theme_editor import ThemeEditor, ThemeEditorHost         # noqa: E402
 
 # Each controller, and the Protocol it takes its window as.
 SEAMS = {
@@ -47,6 +51,16 @@ SEAMS = {
     "DocumentController": (DocumentController, DocumentHost),
     "ExportController":   (ExportController,   ExportHost),
     "SettleClock":        (SettleClock,        ClockHost),
+}
+
+# The dialogs and the presenter, which hold the window under other names.
+# They reached for its private fields too (#14): the four presentation
+# settings, and the toast overlay.  Same two directions, smaller seams.
+DIALOGS = {
+    "SettingsDialog":  (SettingsDialog,  SettingsHost,    ("parent",), ("_parent",)),
+    "PresenterWindow": (PresenterWindow, PresenterHost,   ("parent_window",), ("_parent_window",)),
+    "SlideshowWindow": (SlideshowWindow, PresenterHost,   ("parent_window",), ("_parent_window",)),
+    "ThemeEditor":     (ThemeEditor,     ThemeEditorHost, ("parent_window",), ("_parent_window",)),
 }
 
 
@@ -85,7 +99,7 @@ def _window_members() -> set:
     return set(dir(cls)) | _self_assigned_names(cls)
 
 
-def _window_reaches(cls) -> list:
+def _window_reaches(cls, locals_=("win",), fields=("_win",)) -> list:
     """Every ``win.<name>`` / ``self._win.<name>`` the controller mentions."""
     tree = ast.parse(inspect.getsource(cls))
     found = []
@@ -93,11 +107,11 @@ def _window_reaches(cls) -> list:
         if not isinstance(node, ast.Attribute):
             continue
         owner = node.value
-        is_local = isinstance(owner, ast.Name) and owner.id == "win"
+        is_local = isinstance(owner, ast.Name) and owner.id in locals_
         is_field = (isinstance(owner, ast.Attribute)
                     and isinstance(owner.value, ast.Name)
                     and owner.value.id == "self"
-                    and owner.attr == "_win")
+                    and owner.attr in fields)
         if is_local or is_field:
             found.append((node.attr, node.lineno))
     return found
@@ -154,3 +168,49 @@ def test_no_controller_reaches_for_a_private_attribute():
         if attr.startswith("_")
     }
     assert not private, sorted(private)
+
+
+# ── The dialogs and the presenter (#14) ───────────────────────────────────────
+
+def _dialog_reaches(name):
+    cls, _protocol, locals_, fields = DIALOGS[name]
+    return _window_reaches(cls, locals_, fields)
+
+
+@pytest.mark.parametrize(
+    "dialog,member",
+    [(dialog, member)
+     for dialog, (_cls, protocol, _l, _f) in DIALOGS.items()
+     for member in sorted(_protocol_members(protocol))],
+)
+def test_the_window_provides_what_a_dialog_asks_for(dialog, member):
+    assert member in _window_members(), f"{dialog} needs MainWindow.{member}"
+
+
+@pytest.mark.parametrize(
+    "dialog,attr,lineno",
+    [(dialog, attr, lineno)
+     for dialog in DIALOGS
+     for attr, lineno in _dialog_reaches(dialog)],
+    ids=lambda v: str(v),
+)
+def test_every_reach_from_a_dialog_is_declared(dialog, attr, lineno):
+    _cls, protocol, _l, _f = DIALOGS[dialog]
+    assert attr in _protocol_members(protocol), (
+        f"{dialog} line {lineno} uses window.{attr}, which "
+        f"{protocol.__name__} does not declare."
+    )
+
+
+def test_no_dialog_reaches_for_a_private_attribute():
+    private = {f"{dialog}.{attr} (line {lineno})"
+               for dialog in DIALOGS
+               for attr, lineno in _dialog_reaches(dialog)
+               if attr.startswith("_")}
+    assert not private, sorted(private)
+
+
+def test_the_dialog_parsers_find_something():
+    """Guards the parser: a seam that finds no reaches proves nothing."""
+    assert len(_dialog_reaches("SettingsDialog")) >= 5
+    assert _dialog_reaches("SlideshowWindow")
