@@ -50,6 +50,7 @@ from .slides.utils import (encode_logo, safe_subpath,
 from .slides.pagination import measure_folds, page_the_deck
 from .slides.diagnostics import build_warnings
 from .slides.thumbnails_render import render_thumbnails, render_page_png
+from .slides.diagnostics import describe_failure
 
 log = logging.getLogger(__name__)
 
@@ -486,9 +487,10 @@ class Converter(GObject.Object):
             )
 
         except BaseException as exc:
-            msg = str(exc) if str(exc) else repr(exc)
-            log.exception("Conversion failed: %s", msg)
-            GLib.idle_add(self._on_failure, msg)
+            log.exception("Conversion failed")
+            # Worded here, off the exception itself: by the time it is a
+            # string, a PermissionError and a typo look the same.
+            GLib.idle_add(self._on_failure, describe_failure(exc))
 
     # ── One page per slide ────────────────────────────────────────────────────
 
