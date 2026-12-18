@@ -1,7 +1,47 @@
-# Disclaimer
-This app is fully vibe coded using Claude Code. It is a learning excercise for me to improve my prompting skills, learn about software deployment and create an app that I have a usecase for. This app is currently not yet ready for usage, so please do not install it on your PC yet.
+# Presence
 
-# Markdown based slide editor
-The basis of this app is a Markdown editor. With this editor you can create a slidedeck using predefined themes. You can also design your own theme. The app is heavily inspired by IA Presenter.
+Write your talk in Markdown, see the slides as you type, and present them.
+Presence is a slide editor for the GNOME desktop, heavily inspired by iA Presenter.
 
-Writing a theme is documented in [THEME-CONTRACT.md](THEME-CONTRACT.md): the `theme.json` fields, the markup a stylesheet is aimed at, and which CSS the rendering engine actually understands.
+![The Presence editor](screenshots/Editor.png)
+
+## Features
+
+- **Live preview.** Slides are separated by `---`; the preview follows what you type.
+- **Themes.** Several built in, plus a theme editor for designing your own. A `.pres` bundle carries its theme with it, so a deck opens the same on another machine.
+- **Automatic picture layout.** Pictures are placed from the slide's own content. When you want control, add an attribute block, for example `![a red barn](barn.jpg){background contain opacity70 sepia}`. You can also paste pictures straight in.
+- **Presenter view.** Speaker notes, a timer, a slide grid (G) and pause (P). With one monitor, the audience view opens in a window beside the presenter.
+- **Rehearse.** Shift+F5 times every slide and shows the real timings next to the estimate.
+- **Export.** PDF (tagged, with alt text), images and handouts.
+- **Command line.** `presence-cli` converts a deck without GTK, and can watch a file and rebuild it.
+
+![Presenter view](screenshots/Presenter_view.png)
+
+## Install
+
+Presence is distributed as a signed Flatpak repository. Open
+<https://rorynuijens.github.io/Presence/> and choose *Install Presence*, or run:
+
+    flatpak install --user https://rorynuijens.github.io/Presence/Presence.flatpakref
+
+GNOME Software then keeps it up to date. Only tagged releases are published, never `main`.
+
+## A note on how this was made
+
+Presence is written almost entirely with Claude Code. It started as a way for me to practise prompting, learn about software deployment, and build an app I actually use. It is early software: expect rough edges, and keep a copy of anything important. Presence also saves recovery files in case it crashes.
+
+## Writing themes
+
+Writing a theme is documented in [THEME-CONTRACT.md](THEME-CONTRACT.md): the `theme.json` fields, the markup a stylesheet is aimed at, and which CSS the rendering engine understands.
+
+## Working on Presence
+
+- [`docs/ROADMAP.md`](docs/ROADMAP.md): what has shipped and what is next.
+- [`docs/decisions/`](docs/decisions/): one short note per decision that shapes the app, and why.
+- [`CLAUDE.md`](CLAUDE.md): setup, conventions and how the code is laid out.
+
+Presence has no AI features, by design ([decision 0002](docs/decisions/0002-no-ai-features.md)).
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
