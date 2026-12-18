@@ -205,3 +205,25 @@ def test_one_slide_on_its_own_needs_no_mapping(laid_out):
 
     document, _n = laid_out
     assert measure_folds(document, 1) == measure_folds(document, 1, [0])
+
+
+def test_one_pass_answers_what_every_subtree_walk_answered(laid_out):
+    """
+    The fold used to walk each box's whole subtree, once per box above it.
+    It now answers for every box in one backwards pass; the two must agree
+    on every stamped box of every page, containers and leaves alike.
+    """
+    from presence.slides import pagination as P
+    document, _n = laid_out
+    checked = 0
+    for page in document.pages:
+        boxes = list(P.walk_boxes(page._page_box))
+        uniform = P._uniform_lines(boxes)
+        for box in boxes:
+            line = P.box_line(box)
+            if line is None:
+                continue
+            checked += 1
+            assert ((P.subtree_lines(box) == {line})
+                    == (uniform.get(id(box), P._MIXED) == line))
+    assert checked > 20

@@ -97,12 +97,14 @@ def step_page_indices(document, n_slides: int) -> list[list[int]]:
     if not found:
         return [[i] for i in range(n_slides)]
 
-    steps: list[list[int]] = []
-    for index in range(n_slides):
-        pages = [page for (slide, _step), page in sorted(found.items())
-                 if slide == index]
-        steps.append(pages or [index])
-    return steps
+    # Grouped in one pass.  This used to sort every step of the deck once
+    # per slide, which is quadratic in the length of the talk.
+    by_slide: dict[int, list[tuple[int, int]]] = {}
+    for (slide, step), page in found.items():
+        by_slide.setdefault(slide, []).append((step, page))
+    return [[page for _step, page in sorted(by_slide[index])]
+            if index in by_slide else [index]
+            for index in range(n_slides)]
 
 
 def fragmented_slides(document, pages: list[int]) -> list[int]:
@@ -271,6 +273,7 @@ def fold_line_for_page(page) -> "int | None":
     try:
         boxes = list(walk_boxes(page._page_box))
         limit = content_bottom(boxes, page.height)
+        lines = _uniform_lines(boxes)
 
         best_y: float | None = None
         best_line: int | None = None
@@ -282,7 +285,7 @@ def fold_line_for_page(page) -> "int | None":
             # Skip containers: a <ul> is stamped with its first item's line,
             # so letting it compete would fold the list at an item that fits.
             # A box counts only when its whole subtree comes from one line.
-            if subtree_lines(box) != {line}:
+            if lines.get(id(box), _MIXED) != line:
                 continue
             # Ignore zero-height boxes, which carry no visible content.
             if box.height <= 0 or box.position_y + box.height <= limit:
@@ -309,6 +312,37 @@ def box_line(box) -> "int | None":
         return int(raw)
     except ValueError:
         return None
+
+
+_MIXED = object()
+
+
+def _uniform_lines(boxes) -> dict:
+    """
+    For every box, the one source line its whole subtree comes from.
+
+    Maps ``id(box)`` to that line, to None when nothing under it is stamped,
+    or to ``_MIXED`` when it holds more than one line — the same question
+    :func:`subtree_lines` answers for one box, answered for all of them in
+    one pass.  Asking it box by box walked every subtree again for every box
+    above it, which is quadratic in the size of the page.
+
+    *boxes* is :func:`walk_boxes`' order, where a box always comes before
+    its children, so walking it backwards meets every child first.
+    """
+    answer: dict = {}
+    for box in reversed(boxes):
+        line = box_line(box)
+        for child in getattr(box, "children", ()) or ():
+            below = answer.get(id(child))
+            if below is None:
+                continue
+            if below is _MIXED or (line is not None and below != line):
+                line = _MIXED
+                break
+            line = below
+        answer[id(box)] = line
+    return answer
 
 
 def subtree_lines(box) -> set:
