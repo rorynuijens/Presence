@@ -13,6 +13,7 @@ themes.
 ``ThemePanel``, whose swatches have to follow an install or an uninstall.
 """
 
+import hashlib
 import threading
 from pathlib import Path
 
@@ -42,6 +43,11 @@ class ThumbCache:
         from gi.repository import GLib as _GLib
         self._dir = Path(_GLib.get_user_cache_dir()) / "presence" / "theme-thumbs"
         self._dir.mkdir(parents=True, exist_ok=True)
+        # Pictures named after the slug alone are from before the names
+        # carried a digest, and nothing will read them again.
+        for stale in self._dir.glob("*.png"):
+            if "." not in stale.stem:
+                stale.unlink(missing_ok=True)
 
     def get_async(self, theme: Theme, ratio: str, callback) -> None:
         """
@@ -51,46 +57,56 @@ class ThumbCache:
         All disk I/O — including reading a cached file — runs on a daemon
         thread (fixes #63).
         """
-        cache_file = self._dir / f"{theme.slug}.png"
         threading.Thread(
             target=self._load_or_render,
-            args=(theme, ratio, cache_file, callback),
+            args=(theme, ratio, callback),
             daemon=True,
         ).start()
 
     def invalidate(self, slug: str) -> None:
-        cache_file = self._dir / f"{slug}.png"
-        cache_file.unlink(missing_ok=True)
+        for cache_file in self._dir.glob(f"{slug}.*.png"):
+            cache_file.unlink(missing_ok=True)
 
-    def _load_or_render(self, theme: Theme, ratio: str,
-                        cache_file: Path, callback) -> None:
-        # Check cache freshness on the background thread
-        if cache_file.exists():
-            try:
-                if theme.custom_css_path:
-                    css_mtime   = Path(theme.custom_css_path).stat().st_mtime
-                    cache_mtime = cache_file.stat().st_mtime
-                    if cache_mtime >= css_mtime:
-                        GLib.idle_add(callback, cache_file.read_bytes())
-                        return
-                else:
-                    GLib.idle_add(callback, cache_file.read_bytes())
-                    return
-            except OSError:
-                pass
+    @staticmethod
+    def file_name(slug: str, css: str, ratio: str) -> str:
+        """
+        The cached picture's name: the theme's slug and a digest of the
+        stylesheet it is drawn with and the shape it is drawn at.
 
-        self._render(theme, ratio, cache_file, callback)
+        The stylesheet holds every colour and font the theme sets and its
+        own theme.css, so any edit to the theme is a different name and a
+        fresh picture.  A dot cannot appear in a slug, so one theme's
+        pictures are never mistaken for another's.
+        """
+        digest = hashlib.sha256(f"{ratio}\0{css}".encode()).hexdigest()[:20]
+        return f"{slug}.{digest}.png"
 
-    def _render(self, theme: Theme, ratio: str,
+    def _load_or_render(self, theme: Theme, ratio: str, callback) -> None:
+        from .slides.themes import ASPECT_RATIOS
+        from .slides.css import build_css
+        try:
+            w, h = ASPECT_RATIOS.get(ratio, (1280, 720))
+            css = build_css(theme, w, h, None)
+        except Exception as exc:
+            print(f"Theme thumbnail render failed for '{theme.slug}': {exc}")
+            GLib.idle_add(callback, None)
+            return
+        cache_file = self._dir / self.file_name(theme.slug, css, ratio)
+        try:
+            png = cache_file.read_bytes()
+        except OSError:
+            png = None
+        if png:
+            GLib.idle_add(callback, png)
+            return
+        self._render(theme, css, cache_file, callback)
+
+    def _render(self, theme: Theme, css: str,
                 cache_file: Path, callback) -> None:
         try:
             from .slides.thumbnails_render import render_thumbnails
-            from .slides.themes import ASPECT_RATIOS
-            from .slides.css import build_css
             import weasyprint
 
-            w, h = ASPECT_RATIOS.get(ratio, (1280, 720))
-            css  = build_css(theme, w, h, None)
             html = (
                 f"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
                 f"<style>{css}</style></head><body>"
@@ -116,6 +132,10 @@ class ThumbCache:
             thumbnails = render_thumbnails(pdf_bytes, 1)
             if thumbnails and thumbnails[0]:
                 png = thumbnails[0]
+                # The theme's older pictures are out of date now.
+                for old in self._dir.glob(f"{theme.slug}.*.png"):
+                    if old != cache_file:
+                        old.unlink(missing_ok=True)
                 cache_file.write_bytes(png)
                 GLib.idle_add(callback, png)
                 return

@@ -366,15 +366,23 @@ def cache(gtk, monkeypatch, tmp_path):
     return c
 
 
+def _name_for(theme, ratio="16:9"):
+    from presence.slides.css import build_css
+    from presence.slides.themes import ASPECT_RATIOS
+    w, h = ASPECT_RATIOS[ratio]
+    return tmu.ThumbCache.file_name(theme.slug, build_css(theme, w, h, None),
+                                    ratio)
+
+
 def test_a_cached_thumbnail_is_read_rather_than_rendered(cache, tmp_path,
                                                           monkeypatch):
     rendered = []
     monkeypatch.setattr(tmu.ThumbCache, "_render",
-                        lambda self, t, r, f, cb: rendered.append(t.slug))
-    (tmp_path / "my-theme.png").write_bytes(b"cached png")
+                        lambda self, t, css, f, cb: rendered.append(t.slug))
+    (tmp_path / _name_for(MINE)).write_bytes(b"cached png")
 
     got = []
-    cache._load_or_render(MINE, "16:9", tmp_path / "my-theme.png", got.append)
+    cache._load_or_render(MINE, "16:9", got.append)
 
     assert got == [b"cached png"]
     assert rendered == []
@@ -383,53 +391,16 @@ def test_a_cached_thumbnail_is_read_rather_than_rendered(cache, tmp_path,
 def test_a_missing_thumbnail_is_rendered(cache, tmp_path, monkeypatch):
     rendered = []
     monkeypatch.setattr(tmu.ThumbCache, "_render",
-                        lambda self, t, r, f, cb: rendered.append(t.slug))
+                        lambda self, t, css, f, cb: rendered.append(f.name))
 
-    cache._load_or_render(MINE, "16:9", tmp_path / "absent.png", lambda p: None)
-    assert rendered == ["my-theme"]
-
-
-def test_a_thumbnail_older_than_the_stylesheet_is_re_rendered(cache, tmp_path,
-                                                              monkeypatch):
-    import os
-    rendered = []
-    monkeypatch.setattr(tmu.ThumbCache, "_render",
-                        lambda self, t, r, f, cb: rendered.append(t.slug))
-
-    css = tmp_path / "theme.css"
-    css.write_text(".slide {}")
-    thumb = tmp_path / "styled.png"
-    thumb.write_bytes(b"stale")
-    os.utime(thumb, (1, 1))            # older than the stylesheet
-
-    styled = Theme(name="Styled", slug="styled", custom_css_path=str(css))
-    cache._load_or_render(styled, "16:9", thumb, lambda p: None)
-    assert rendered == ["styled"]
-
-
-def test_a_thumbnail_newer_than_the_stylesheet_is_kept(cache, tmp_path,
-                                                       monkeypatch):
-    import os
-    rendered = []
-    monkeypatch.setattr(tmu.ThumbCache, "_render",
-                        lambda self, t, r, f, cb: rendered.append(t.slug))
-
-    css = tmp_path / "theme.css"
-    css.write_text(".slide {}")
-    os.utime(css, (1, 1))
-    thumb = tmp_path / "styled.png"
-    thumb.write_bytes(b"fresh")
-
-    styled = Theme(name="Styled", slug="styled", custom_css_path=str(css))
-    got = []
-    cache._load_or_render(styled, "16:9", thumb, got.append)
-    assert got == [b"fresh"]
-    assert rendered == []
+    cache._load_or_render(MINE, "16:9", lambda p: None)
+    assert rendered == [_name_for(MINE)]
 
 
 def test_invalidating_forgets_a_thumbnail_and_tolerates_a_missing_one(cache,
                                                                       tmp_path):
-    (tmp_path / "my-theme.png").write_bytes(b"png")
+    (tmp_path / _name_for(MINE)).write_bytes(b"png")
+    (tmp_path / _name_for(MINE, "4:3")).write_bytes(b"png")
     cache.invalidate("my-theme")
-    assert not (tmp_path / "my-theme.png").exists()
+    assert list(tmp_path.glob("*.png")) == []
     cache.invalidate("never-existed")        # must not raise

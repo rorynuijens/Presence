@@ -42,7 +42,8 @@ from .model import parse_deck
 from .slides.css import build_css
 from .slides.html import deck_to_html
 from .slides.themes import ASPECT_RATIOS
-from .slides.theme_loader import load_all_themes, theme_roots, with_deck_theme
+from .slides.theme_loader import (file_state, load_all_themes, theme_fingerprint,
+                                  theme_roots, with_deck_theme)
 from .slides.sources import SourcePolicy, wants_remote_images
 from .slides.utils import encode_logo, safe_subpath
 from .slides.pagination import measure_folds, page_the_deck
@@ -320,11 +321,9 @@ class Converter(GObject.Object):
             if safe:
                 logo_path = safe
 
-        key = (theme_name, ratio, str(logo_path) if logo_path else None,
-               meta.get("custom_css"), str(base_dir))
-        with self._ctx_lock:
-            if self._ctx_key == key and self._ctx_value is not None:
-                return self._ctx_value
+        extra_css = None
+        if meta.get("custom_css") and base_dir is not None:
+            extra_css = safe_subpath(base_dir, meta["custom_css"])
 
         all_themes = with_deck_theme(load_all_themes(), base_dir)
         # A theme named in the frontmatter that is not installed is a typo,
@@ -348,15 +347,27 @@ class Converter(GObject.Object):
                 f"Theme '{theme_name}' not found and no themes are installed."
             )
 
+        # Keyed on what the files hold, not only on their names, so a theme,
+        # logo or stylesheet edited on disk is picked up on the next render.
+        key = (theme_name, ratio, theme.slug, theme.source_dir,
+               theme_fingerprint(theme),
+               str(logo_path) if logo_path else None,
+               file_state(logo_path) if logo_path else (),
+               str(extra_css) if extra_css else None,
+               file_state(extra_css) if extra_css else (),
+               str(base_dir))
+        with self._ctx_lock:
+            if self._ctx_key == key and self._ctx_value is not None:
+                return self._ctx_value
+
         width, height = ASPECT_RATIOS.get(ratio, ASPECT_RATIOS["16:9"])
         logo_b64 = encode_logo(logo_path) if logo_path else None
 
         # Per-presentation custom CSS — copy theme before mutating to
         # avoid corrupting the cached Theme object (fixes #31).
         tmp_css_path: str | None = None
-        if meta.get("custom_css") and base_dir is not None:
-            extra_css = safe_subpath(base_dir, meta["custom_css"])
-            if extra_css and extra_css.exists():
+        if extra_css is not None:
+            if extra_css.exists():
                 if theme.custom_css_path:
                     combined = (
                         Path(theme.custom_css_path).read_text(encoding="utf-8")
