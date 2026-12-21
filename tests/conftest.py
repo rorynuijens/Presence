@@ -137,4 +137,12 @@ def app_factory(gtk):
     yield build
     for app in made:
         for window in list(app.get_windows()):
+            # destroy() does not run a window's shutdown, so its settle clock
+            # would go on firing in whatever test spins the main loop next,
+            # and start live renders there: a quit test that leaves an
+            # unsaved window open made test_settle_clock fail one run in
+            # three, by keeping four WeasyPrint threads busy through it.
+            clock = getattr(window, "clock", None)
+            if clock is not None:
+                clock.stop()
             window.destroy()
