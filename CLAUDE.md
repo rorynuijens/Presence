@@ -87,6 +87,15 @@ suffix. It used to be optional and *undefaulted*, so the documented command
 above dereferenced `None` and died in a traceback on the first line that
 touched it.
 
+**An option given outranks the deck; one not given leaves it to the deck.**
+`--theme` and `--ratio` default to `None`, and `convert()` reads `None` as
+"the frontmatter's, then `light` / `16:9`". They used to default to those
+values and let the frontmatter win only while they still had them, so
+`--theme light` on a deck naming `dark` was silently ignored and any other
+theme won. Callers that mean "as `presence-cli` with no options" pass `None`
+— `tests/golden/render.py` included. `--install-theme` prints the folder the
+theme went into (`Theme.source_dir`), not the source's own name.
+
 **The version is written once, in `pyproject.toml`.** `slides/version.py`'s
 `app_version()` is what the About dialog and `presence-cli --version` show; a
 source checkout reads its own `pyproject.toml`, an installed copy its package
@@ -143,7 +152,12 @@ onto the developer's screen.
 Two more fixtures come from `conftest.py`. `app_factory` builds registered
 `Application` instances — an app reports its actions and accelerators only
 once registered, and registering exports an object on the session bus, so each
-gets a unique id and `NON_UNIQUE`. `isolated_session` is **autouse**: it
+gets a unique id and `NON_UNIQUE`. On the way out it stops every window's
+settle clock before destroying it: `destroy()` does not run a window's
+shutdown, and a window a test left open (the quit tests leave unsaved ones on
+purpose) went on firing live renders inside whichever later test spun the
+main loop, which failed `test_settle_clock.py` about one run in three.
+`isolated_session` is **autouse**: it
 redirects `session._config_dir` and `_data_dir` to a temp directory, because
 building a `MainWindow` writes the user's session file (`__init__` sets the
 theme-panel button active, whose toggle handler saves the window state), and a
@@ -163,7 +177,7 @@ six, and what it dropped is now set on the coordinator itself.
 
 **Golden output.** `tests/golden/` defines current output; changing a
 snapshot needs an explicit reason in the PR. `tests/golden/decks/` holds
-fifteen decks that between them use every layout and every piece of slide
+sixteen decks that between them use every layout and every piece of slide
 syntax, and `test_golden.py` builds each one the way `presence-cli` does and
 compares four things against `tests/golden/expected/`: the HTML and the
 stylesheet, exactly; the page every slide and reveal step landed on, the
@@ -221,12 +235,13 @@ The codebase lives entirely under `src/presence/` and splits into two layers:
 2. `splitter.py` — splits Markdown into per-slide strings on `---` separators; also handles `|||` (two-column split), `^^^` (speaker notes), and title-slide detection. All operations work on raw strings only. `open_matches()` is the one fence-aware scan, linear in the document: it looks only at the fence lines and counts lines as the matches go. `_fence_aware_split` used to count lines from the top of the text for every match, which is quadratic, and the editor now reads the deck on every keystroke. `test_model.py` holds the new scan equal to the old one, on every pattern the app splits on. A right column is found from its `|||` line (`right_column_start()`), not by searching for its text. `parse_image_layout()` still parses the retired alt-text tokens, but nothing downstream reads its answer; see the scope rules.
 3. `reveal.py` — reads a slide's *steps* off it: the ``+++`` markers, or every top-level list item under `reveal: lists`. Returns the Markdown to render — markers blanked, never deleted, so every line number after one is still the line the fold names — together with the line each step begins at. It also marks a rendered fragment (`mark_hidden`, `expand`), which it can do without knowing any HTML because it works off the `data-src-line` stamps the renderer already writes. Imports the splitter's `_fence_aware_split` rather than restating what a code fence is.
 4. `renderer.py` — converts Markdown fragments to HTML using `markdown-it-py` with optional Pygments syntax highlighting. **The two post-render passes match a block's attributes rather than assuming it has none.** They did not, and every build stamps `data-src-line` on every block — so `<pre><code data-src-line="7" class="language-python">` matched neither the highlighter's pattern nor the callout's, and a real build shipped unhighlighted code and a blockquote reading `[!tip]` out loud. Only the preview, which passes no line offsets, ever saw either feature work. Both now carry the stamp onto the element they produce, because that is what a fold names and what a reveal step hides.
-5. `css.py` — builds the full CSS string from a `Theme` object via `build_css(theme, width, height, logo_b64)`. Colour values from theme files are validated against an allowlist to prevent CSS injection.
+5. `css.py` — builds the full CSS string from a `Theme` object via `build_css(theme, width, height, logo_b64)`. Colour values from theme files go through `colours.safe()` before they are interpolated, to prevent CSS injection.
+5a. `colours.py` — **what a colour is, decided once (#21).** The allowlist is exactly what `parse()` can read: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()` with 0–255 channels, the 148 CSS colour names, `transparent`. `safe()` guards every colour written into a stylesheet — the slide CSS, the slide background, the HTML thumbnail page, and the GTK CSS of the theme swatches, which had no check at all; `contrast_ratio()` grades any of them; `from_floats()` rounds a picker's channels rather than truncating them; a picture's tint is baked from `parse()` too. Three copies used to disagree: both guards accepted `#abcde` and any word, one allowed surrounding spaces and the other did not, and the contrast check read only hex, so the manage list silently skipped its warning for a theme written with colour names.
 6. `layout.py` — decides how a slide is laid out: `choose_layout(cleaned_md, images, aspects, side_ordinal)` returns one of `text`, `bleed`, `single`, `pair`, `gallery`. It picks a width from how much text shares the slide (`auto_size`: half and half until the words stop fitting in half a slide), whether each gallery cell crops or letterboxes (`cell_fit`), and whether two portraits should flank it. **A lone picture goes beside the words, never behind them** — only a slide with no text at all gets a full-bleed image, because there is nothing to set it beside. A picture is shown as it is: the gradient that used to wash the theme's background across its edge, and the 75% opacity that faded the whole thing, both existed to keep a caption legible on a photograph and went when the caption did. `AUTO_IMAGE_LAYOUT` has no `gradient` or `fade` key, `css.py` no rule to honour one, and `opacity` is 100 — which is what the gallery always rendered at, since it never read the value. Which side it takes alternates down the deck (`single_side`), and that is the one thing here that is not a function of the slide's own content: `side_ordinal` counts the lone pictures before it, so `html.py` must count them over *every* slide, before its `only_index` skip, or a single-slide render and the build would put the same picture on opposite sides. Shapes come from `utils.image_aspect()`, which reads the header via Pillow cached on mtime, so the live render can afford it. `AUTO_IMAGE_LAYOUT` is the single owner of what an automatically placed image looks like — no other module may read a treatment value off a parsed image. **Every plan also carries what it was decided from** — `text` (`none`/`short`/`long`, from `text_weight()` over the same 40-word threshold `auto_size()` uses), `images`, and `shapes` (`shape_of()` per picture) — because a stylesheet can neither count words nor read an image header, and without them a theme could not arrive at an arrangement of its own. Those are facts, not decisions: nothing here branches on `shapes` except the portrait test that earns the pair.
 7. `html.py` — `deck_to_html(deck, css, logo_b64, …)` assembles the complete HTML document from a `Deck` (see `presence.model` below); it dispatches to per-slide-type renderers (`_render_title_slide`, `_render_normal_slide`, `_render_image_slide`, `_render_two_image_slide`, `_render_gallery_slide`) according to the layout plan. Gallery rows carry an inline pixel height: indefinite rows collapse images set to `height:100%`, which renders the whole grid empty. Every slide div is stamped with `data-slide-index` by `_stamp_slide_index()` at the dispatch site, not in the five renderers, so a new layout cannot be added without it — and with `data-layout`, `data-text`, `data-images` and `data-shapes` by `_stamp_layout()` beside it, for the same reason. `choose_layout()` is therefore called for *every* slide, including a cover and a slide of pure text, since the plan is what gets published as much as what gets dispatched on. With `reveal=True` a slide holding steps is written out once per step, stamped `data-step` / `data-steps` by `_stamp_step()` beside the others.
 
 **A measurement is a custom property; an arrangement is a rule.** Panel geometry, the gallery's tracks, a cell's `object-fit` and the progress bar's width used to be written onto the element as inline styles, which outrank every selector — so the arrangement was not a theme's to change, whatever the stylesheet said. `_image_geometry()` now returns only `--p-img-size` and `--p-img-pad`, and `css.py` holds the rules that read them, keyed on `data-img-pos` and `data-split`. The remaining inline styles in a rendered deck are custom properties and nothing else; `test_layout_attrs.py` fails if a raw `width`, `padding`, `object-fit`, `opacity` or grid track goes back inline. The one value a theme must leave definite is `grid-auto-rows`: an image at `height:100%` in an indefinite row collapses and empties the grid.
-8. `themes.py` / `theme_loader.py` — `Theme` dataclass and discovery of theme directories.
+8. `themes.py` / `theme_loader.py` — `Theme` dataclass and discovery of theme directories. A loaded theme remembers its folder (`source_dir`, `""` for a built-in). **Saving an edited theme starts from a copy of that folder** (`stage_theme()` / `save_theme()`, #19), so its pictures, licence, unknown `theme.json` keys and fonts survive, and an edit goes back into the theme's own folder even when its identifier changed; a new theme, a copy, a built-in or a deck's carried theme gets a folder of its own. The editor lists a theme's fonts from that folder (`theme_fonts()`), not from beside a `theme.css` it may not have. **Caches are keyed on what the files hold** (#20): `load_all_themes()` on every theme folder's name and the state of its `theme.json`, `theme.css` and `fonts/` — not the themes folder's own mtime, which an edit inside a theme folder does not change — and the converter's render context on `theme_fingerprint()` and the logo's and deck stylesheet's state. The chooser's preview pictures are named after a digest of the stylesheet and ratio they were drawn with (`ThumbCache.file_name()`), so any edit is a new picture.
 9. `pagination.py` — what can be read back off a page WeasyPrint has already laid out: which page each slide starts on and which page each of its reveal steps is on, which slides were fragmented, where each slide's fold falls, and the PDF built from those pages alone. `page_the_deck()` does all of it in the one order that gets right answers, so both engines take the same steps rather than each keeping its own copy of them. Pure WeasyPrint, no GTK, because both engines need it.
 10. `diagnostics.py` — the sentences a finished build has to say. Overflowing slides, pictures that did not resolve, pictures the deck may not load, a theme that is not installed: each produces a slide that looks deliberate, so none can be left to the rendering to convey. One function over one set of facts, so the CLI's stderr and the window's banner agree about the same deck.
     It also words a build that **did not finish**: `describe_failure(exc)` turns the exception itself into one sentence — the file and the OS's reason for an `OSError`, the library's own message for its `ValueError`/`ImportError`, and the error's name and first line for anything else. The window used to replace every unrecognised failure with "check your Markdown for errors", which was almost never the cause: the renderer accepts any text. The converter words it on the worker thread, before the exception is flattened to a string, and the CLI uses the same function.
@@ -461,6 +476,17 @@ A buffer replaced wholesale is not an edit and is not debounced: `Editor.set_tex
 | `+++` on its own line | Reveal step; the rest of the slide waits |
 | `![description](src)` | Image; the slide decides where it goes |
 | `![description](src){tokens}` | …unless the block overrules it |
+| `<!-- class: quote -->` | `data-class` on the slide, for a theme to style |
+| `<!-- background: #0a3d62 -->` | One slide's background, a checked colour |
+| `<!-- number: off -->` | This slide shows no number; the others keep counting |
+| `footer:` in the frontmatter | A footer on every slide but the cover |
+
+The variants, the footer and the number are applied in `html.py` at the
+dispatch site, beside the stamps (`_variant_attrs()`, `_furnish()`), so every
+layout gets them. A background that is not a colour is left out and the build
+says so (`diagnostics.background_warning()`), because the slide that results
+looks deliberate. The rules that paint them are last in the generated
+stylesheet; `THEME-CONTRACT.md` says what a theme gets.
 
 `reveal: lists` — in the frontmatter for the deck, or `<!-- reveal: lists -->`
 for one slide — steps every top-level list item instead. A slide may opt out

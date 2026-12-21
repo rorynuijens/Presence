@@ -1,4 +1,4 @@
-project('presence', version: '1.6.0')
+project('presence', version: '1.7.0')
 
 install_data('io.github.rorynuijens.Presence.svg',
   install_dir: join_paths(get_option('datadir'), 'icons/hicolor/scalable/apps')
