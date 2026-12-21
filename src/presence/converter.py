@@ -38,6 +38,7 @@ try:
 except ImportError:
     _weasyprint = None  # type: ignore[assignment]
 
+from .memory import release_unused
 from .model import parse_deck
 from .slides.css import build_css
 from .slides.html import deck_to_html
@@ -160,7 +161,7 @@ class Converter(GObject.Object):
 
         self.emit("conversion-started")
         threading.Thread(
-            target=self._run,
+            target=self._build,
             args=(text, base_dir, output_path),
             daemon=True,
         ).start()
@@ -444,6 +445,14 @@ class Converter(GObject.Object):
             url_fetcher=sources.fetcher(),
         ).render()
         return ctx, len(deck), html, slide_info, document
+
+    def _build(self, raw_text: str, base_dir: "Path | None",
+               output_path: Path) -> None:
+        """Run one build on its thread, then give its memory back."""
+        self._run(raw_text, base_dir, output_path)
+        # Not inside _run(): its locals hold the laid-out document until it
+        # returns, and that is most of what there is to release.
+        release_unused()
 
     def _run(self, raw_text: str, base_dir: "Path | None",
              output_path: Path) -> None:
