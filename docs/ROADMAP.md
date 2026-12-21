@@ -4,10 +4,10 @@ Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
 three fixes. The fixes came from reading all of `src/presence` with four
 questions in mind: security, dead code, efficiency and legibility.
 
-**Status, 21 December 2026:** v1.1 to v1.6 have shipped (plus two point
-releases). The train is about six weeks behind its original dates. The
-decision is **not to replan**: the dates below are the original ones, and the
-releases catch up rather than move.
+**Status, 21 December 2026:** v1.1 to v1.7 have shipped (plus two point
+releases). The train ran about six weeks behind its original dates and has
+now caught up: v1.7 shipped ten days before its own. The decision was **not to
+replan**, so the dates below are still the original ones.
 
 Fix numbers are permanent. Dropped fixes keep their number so that references
 like "fix 29" stay correct. Five fixes were dropped on 17 December because the
@@ -30,6 +30,7 @@ Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-
 | 1.4.0 | Presenter, part one | 18 Dec 2026 | Slide grid (G); pause the timer (P), time of day and time on this slide; new app ID `io.github.rorynuijens.Presence`, with existing installs migrated; fixes #10–#12a. |
 | 1.5.0 | Rehearse | 18 Dec 2026 | Rehearse (Shift+F5) times every slide, shown beside the estimate; one-screen mode opens the audience view beside the presenter; fixes #13–#14, plus `.pres` temp folders no longer left behind. |
 | 1.6.0 | Instant typing | 21 Dec 2026 | Spell checking (libspelling, built into the Flatpak) in the deck's `lang`, skipping code, picture tags and frontmatter; Alt+↑/↓ and a strip menu to move, duplicate and delete a slide as a single range edit (`slides/slide_ops.py`); fixes #16 and #16a. |
+| 1.7.0 | For theme authors | 21 Dec 2026 | Slide variants (`<!-- class: -->`, a checked `<!-- background: -->`), a deck `footer:` and `<!-- number: off -->`; edited themes keep their folder; theme caches keyed on file contents; one colour parser (`slides/colours.py`); CLI options outrank the frontmatter; fixes #19–#21b. |
 
 ---
 
@@ -120,7 +121,7 @@ tagging, check that the Pages repository serves both refs:
 
 ## v1.7 — For theme authors
 
-*Originally due Thu 31 Dec 2026. A lighter release over the holidays.*
+*Originally due Thu 31 Dec 2026. **Shipped 21 Dec 2026** as 1.7.0 (PR #12).*
 
 **Features**
 - **Slide variants.** `<!-- class: quote -->` stamps `data-class` on a slide;
