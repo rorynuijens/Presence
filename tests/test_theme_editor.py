@@ -10,7 +10,7 @@ comes back off disk.
 These build the real dialog (see the ``gtk`` fixture in conftest.py) and drive
 it the way the chooser does.  Nothing is presented, so nothing appears.
 
-Two things are stubbed, and only two: ``install_theme`` and
+Two things are stubbed, and only two: ``save_theme`` and
 ``load_all_themes``, which otherwise read and write the developer's own
 ``~/.local/share/presence/themes``.  What a theme directory should contain is
 checked against the real ``_write_to_dir`` and read back with the real
@@ -28,7 +28,9 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk  # noqa: E402
 
 from presence.slides.themes import Theme  # noqa: E402
-from presence.slides.theme_loader import load_theme_from_dir  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from presence.slides.theme_loader import load_theme_from_dir, stage_theme  # noqa: E402
 from presence.theme_editor import (  # noqa: E402
     _FONTS, _PRESETS, _ColourRow, ThemeEditor,
     _auto_slug, _contrast_ratio, _hex_to_rgba, _rgba_to_hex,
@@ -38,7 +40,7 @@ from presence.theme_editor import (  # noqa: E402
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 
 @pytest.fixture
-def no_theme_dir(monkeypatch):
+def no_theme_dir(monkeypatch, tmp_path):
     """
     Keep the editor away from the real themes directory.
 
@@ -47,21 +49,23 @@ def no_theme_dir(monkeypatch):
     """
     installed = []
     themes = {}
-    # What each install was told about replacing; read back as
-    # presence.theme_editor.install_theme.replaced.
-    replaced = []
+    # Which installed theme each save was told it was editing; read back as
+    # presence.theme_editor.save_theme.edited.
+    edited_seen = []
 
-    def fake_install(source_dir, themes_dir=None, replace=False):
-        replaced.append(replace)
-        data = json.loads((source_dir / "theme.json").read_text())
+    def fake_save(data, css, fonts, edited=None, themes_dir=None):
+        edited_seen.append(edited)
+        source_dir = tmp_path / "staged" / data["slug"]
+        base = Path(edited.source_dir) if edited and edited.source_dir else None
+        stage_theme(source_dir, data, css, fonts, base)
         theme = Theme(**{k: v for k, v in data.items()
                          if k in {f.name for f in dataclasses.fields(Theme)}
                          and not k.startswith("_")})
         installed.append((source_dir, theme))
         return theme
 
-    fake_install.replaced = replaced
-    monkeypatch.setattr("presence.theme_editor.install_theme", fake_install)
+    fake_save.edited = edited_seen
+    monkeypatch.setattr("presence.theme_editor.save_theme", fake_save)
     monkeypatch.setattr("presence.theme_editor.load_all_themes", lambda: themes)
     return installed, themes
 
@@ -608,10 +612,9 @@ def test_installing_writes_the_theme_and_tells_the_caller(editor, no_theme_dir):
     assert source_dir.name == "installable"      # the slug names the directory
     assert theme.name == "Installable"
     assert [t.name for t in seen] == ["Installable"]
-    # Save has already checked the name against the installed themes, so
-    # what it installs over can only be the theme being edited.
+    # A new theme is not an edit of any installed one.
     import presence.theme_editor as te
-    assert te.install_theme.replaced == [True]
+    assert te.save_theme.edited == [None]
 
 
 def test_a_refused_slug_stops_the_install(editor, no_theme_dir, errors):
@@ -640,7 +643,7 @@ def test_a_failed_install_names_what_failed_rather_than_saying_error(
     that they are reading an error dialog.
     """
     monkeypatch.setattr(
-        "presence.theme_editor.install_theme",
+        "presence.theme_editor.save_theme",
         lambda *a, **k: (_ for _ in ()).throw(OSError("disk is full")),
     )
     win = editor()

@@ -73,11 +73,9 @@ GNOME HIG compliance notes
 from __future__ import annotations
 
 import dataclasses
-import json
 import logging
 import os
 import re
-import shutil
 import tempfile
 import threading
 import zipfile
@@ -116,7 +114,8 @@ _GTK_VERSION      = (Gtk.get_major_version(), Gtk.get_minor_version())
 _HAS_COLOR_DIALOG = _GTK_VERSION >= (4, 10)
 
 from .slides.themes import Theme, BUILTIN_THEMES
-from .slides.theme_loader import load_all_themes, install_theme
+from .slides.theme_loader import (load_all_themes, save_theme, stage_theme,
+                                  theme_fonts)
 from .slides.css import build_css
 from .slides.themes import ASPECT_RATIOS
 
@@ -243,6 +242,9 @@ class ThemeEditor(Adw.Dialog):
         self._slug_error_icon              = None
         self._fonts_group: Adw.PreferencesGroup | None = None
         self._font_rows: dict[Path, Adw.ActionRow] = {}
+        # The open file chooser.  A Gtk.FileDialog answered through a
+        # callback is collected while it is open unless something holds it.
+        self._file_dialog: Gtk.FileDialog | None = None
 
         self.set_content_width(1040)
         self.set_content_height(700)
@@ -698,12 +700,10 @@ class ThemeEditor(Adw.Dialog):
         add_row.set_activatable_widget(add_btn)
         group.add(add_row)
 
-        if self._editing and self._editing.custom_css_path:
-            fonts_dir = Path(self._editing.custom_css_path).parent / "fonts"
-            if fonts_dir.is_dir():
-                for f in sorted(fonts_dir.iterdir()):
-                    if f.suffix.lower() in (".woff2", ".woff", ".ttf", ".otf"):
-                        self._add_font_row(f)
+        # The theme's own fonts, whether or not it also has a theme.css.
+        if self._editing:
+            for f in theme_fonts(self._editing):
+                self._add_font_row(f)
         return group
 
     def _build_css_group(self) -> Adw.PreferencesGroup:
@@ -1095,9 +1095,11 @@ class ThemeEditor(Adw.Dialog):
         store = Gio.ListStore.new(Gtk.FileFilter)
         store.append(f)
         dialog.set_filters(store)
+        self._file_dialog = dialog
         dialog.open(self.get_root(), None, self._on_font_chosen)
 
     def _on_font_chosen(self, dialog, result) -> None:
+        self._file_dialog = None
         try:
             gfile = dialog.open_finish(result)
         except GLib.Error:
@@ -1320,19 +1322,11 @@ class ThemeEditor(Adw.Dialog):
         return data
 
     def _write_to_dir(self, dest: Path) -> None:
-        dest.mkdir(parents=True, exist_ok=True)
-        (dest / "theme.json").write_text(
-            json.dumps(self._collect_theme_json(), indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
-        if self._custom_css.strip():
-            (dest / "theme.css").write_text(self._custom_css, encoding="utf-8")
-        if self._font_files:
-            fonts_dest = dest / "fonts"
-            fonts_dest.mkdir(exist_ok=True)
-            for src in self._font_files:
-                if src.exists():
-                    shutil.copy2(src, fonts_dest / src.name)
+        """Write the theme as a package into *dest*, which must not exist."""
+        base = (Path(self._editing.source_dir)
+                if self._editing and self._editing.source_dir else None)
+        stage_theme(dest, self._collect_theme_json(), self._custom_css,
+                    self._font_files, base)
 
     def _on_install(self, *_) -> None:
         slug = self._theme.slug.strip()
@@ -1345,12 +1339,11 @@ class ThemeEditor(Adw.Dialog):
         if not self._validate_slug(slug):
             return
         try:
-            with tempfile.TemporaryDirectory() as tmp_root:
-                theme_dir = Path(tmp_root) / slug
-                self._write_to_dir(theme_dir)
-                # The identifier was already checked against the installed
-                # themes above, so a match here is the theme being edited.
-                installed = install_theme(theme_dir, replace=True)
+            # The identifier was checked against the installed themes above,
+            # so the only theme this can replace is the one being edited.
+            installed = save_theme(self._collect_theme_json(),
+                                   self._custom_css, self._font_files,
+                                   edited=self._editing)
 
             if self._on_installed:
                 self._on_installed(installed)
@@ -1372,9 +1365,11 @@ class ThemeEditor(Adw.Dialog):
         f.add_pattern("*.zip")
         store.append(f)
         dialog.set_filters(store)
+        self._file_dialog = dialog
         dialog.save(self.get_root(), None, self._on_export_zip_chosen)
 
     def _on_export_zip_chosen(self, dialog, result) -> None:
+        self._file_dialog = None
         try:
             gfile = dialog.save_finish(result)
         except GLib.Error:
