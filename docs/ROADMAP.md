@@ -271,3 +271,7 @@ review on PR #1: Phase 1 (golden-output tests) before v1.4, Phase 1b (app ID
 rename) next, then the train continues and Phase 2 starts after v1.6.
 Phases 1 and 1b were done on 17 Dec 2026 (PRs #3 and #4), so v1.4 is the
 release that ships the new ID.
+Phase 2 was done on 21 Dec 2026 (PR #11). **v1.7 comes next.** Phase 3 is a
+spike that merges nothing to `main`, so it runs alongside the train rather
+than in front of it; only Phase 4, which acts on its decision, competes with
+a release for the same code.
