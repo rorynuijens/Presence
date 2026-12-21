@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import logging
 import os
-import shutil
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Protocol
@@ -249,16 +248,46 @@ class ExportController:
         )
 
     def _copy_built_html(self, dest: Path) -> None:
+        """
+        Write the built page to *dest* with its pictures and fonts inside it.
+
+        The build's own page points at files on this machine, which is no
+        use to whoever the export is for, so each is put in as a data URI,
+        read under the deck's source policy (slides/self_contained.py).  On
+        a thread, because a deck of photographs is megabytes to encode.
+        """
         from urllib.parse import urlparse
         from urllib.request import url2pathname
 
         win = self._win
         src_path = Path(url2pathname(urlparse(win.builds.html_uri).path))
-        try:
-            shutil.copy2(src_path, dest)
-            win.show_toast(f"HTML exported → {dest.name}")
-        except OSError as e:
-            win.show_toast(f"Could not export HTML: {e}")
+        text = win.builds.built_text or ""
+        base_dir = win.documents.base_dir
+        win.export_busy(True)
+
+        def _done(kept: list[str] | None, error: str | None) -> bool:
+            win.export_busy(False)
+            if error is not None:
+                win.show_toast(f"Could not export HTML: {error}")
+            elif kept:
+                win.show_toast(f"HTML exported → {dest.name}, but "
+                               f"{len(kept)} file{'s' if len(kept) != 1 else ''} "
+                               f"could not be included")
+            else:
+                win.show_toast(f"HTML exported → {dest.name}")
+            return False
+
+        def _write() -> None:
+            try:
+                page, kept = win.converter.self_contained_html(
+                    src_path, text, base_dir)
+                dest.write_text(page, encoding="utf-8")
+            except OSError as exc:
+                GLib.idle_add(_done, None, str(exc))
+                return
+            GLib.idle_add(_done, kept, None)
+
+        threading.Thread(target=_write, daemon=True).start()
 
     # ── Images ────────────────────────────────────────────────────────────────
 

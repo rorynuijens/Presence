@@ -12,6 +12,8 @@ driven with a fake Gtk.FileDialog result, so the suffix defaulting and the
 writability refusal are covered without a display.
 """
 
+from pathlib import Path
+
 import pytest
 
 import gi
@@ -36,6 +38,7 @@ class FakeDocuments:
         self.file_path   = None
         self.pres_path   = None
         self.output_path = None
+        self.base_dir    = None
 
     @property
     def display_path(self):
@@ -48,6 +51,7 @@ class FakeBuilds:
     def __init__(self, win) -> None:
         self._win = win
         self.html_uri = None
+        self.built_text = ""
         self.slide_info = []
 
     def build_for_export(self, on_done, on_wait=None):
@@ -67,6 +71,16 @@ class FakeBuilds:
             action()
 
 
+class FakeConverter:
+    """The converter as Export HTML sees it: the built page, made whole."""
+
+    def self_contained_html(self, html_path, text, base_dir):
+        from presence.slides.self_contained import self_contained
+        from presence.slides.sources import SourcePolicy
+        page = Path(html_path).read_text(encoding="utf-8")
+        return self_contained(page, SourcePolicy(base_dir), None)
+
+
 class FakeWindow:
     """Everything ExportController asks a window for — none of it private."""
 
@@ -74,6 +88,7 @@ class FakeWindow:
         self.editor    = FakeEditor(text)
         self.documents = FakeDocuments()
         self.builds    = FakeBuilds(self)
+        self.converter = FakeConverter()
         self.toasts = []
         self.errors = []
         self.converts = 0
@@ -249,6 +264,7 @@ def test_exporting_html_copies_the_built_file(tmp_path):
     win.builds.html_uri = built.as_uri()
 
     exports._copy_built_html(dest)
+    _drain_idle()
 
     assert dest.read_text() == "<html>the deck</html>"
     assert any("HTML exported" in t for t in win.toasts)
@@ -259,6 +275,7 @@ def test_exporting_html_reports_a_failure_instead_of_raising(tmp_path):
     win.builds.html_uri = (tmp_path / "never-built.html").as_uri()
 
     exports._copy_built_html(tmp_path / "out.html")
+    _drain_idle()
 
     assert any("Could not export HTML" in t for t in win.toasts)
 

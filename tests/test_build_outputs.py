@@ -74,14 +74,31 @@ def test_export_html_to_the_suggested_name_works(tmp_path, cache):
     conv = Converter()
     conv._run(DECK, tmp_path, tmp_path / "talk.pdf")
 
+    from gi.repository import GLib
+
     toasts = []
 
     class Win:
-        builds = type("B", (), {"html_uri": conv._html_output().as_uri()})()
+        builds = type("B", (), {"html_uri": conv._html_output().as_uri(),
+                                "built_text": DECK})()
+        documents = type("D", (), {"base_dir": tmp_path})()
+        converter = conv
+
+        def export_busy(self, busy):
+            pass
+
         def show_toast(self, message, timeout=4):
             toasts.append(message)
 
     ExportController(Win())._copy_built_html(tmp_path / "talk.html")
+    # The page is written on a thread and the toast comes back by idle.
+    context = GLib.MainContext.default()
+    for _ in range(500):
+        if toasts:
+            break
+        context.iteration(False)
+        import time
+        time.sleep(0.01)
     assert toasts == ["HTML exported → talk.html"]
     assert "<h2" in (tmp_path / "talk.html").read_text(encoding="utf-8")
     conv.discard_html_output()
