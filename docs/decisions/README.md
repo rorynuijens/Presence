@@ -30,3 +30,4 @@ is, so a later change can argue with the reason instead of rediscovering it.
 | 0015 | [How work is done](0015-working-agreement.md) | 2026-07-31 |
 | 0016 | [Golden output instead of locked files](0016-golden-output.md) | 2026-12-17 |
 | 0017 | [The document is read once, by the model](0017-document-model.md) | 2026-12-21 |
+| 0018 | [No maths rendering](0018-no-maths.md) | 2026-12-21 |
