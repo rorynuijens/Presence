@@ -46,6 +46,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from .model import parse_deck
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .converter import Converter
@@ -317,12 +318,12 @@ class BuildCoordinator:
         # belong to and marking the rest as out of date.
         win.sidebar.update_from_conversion(
             converter.slide_info, converter.thumbnails,
-            markdown_text=self.built_text or "",
+            deck=parse_deck(self.built_text or ""),
             wpm=win.prefs.speaking_rate,
         )
         live_text = win.editor.get_text()
         if live_text != self.built_text:
-            win.sidebar.update_from_text(live_text)
+            win.sidebar.update_from_deck(parse_deck(live_text))
 
         # A slide that overflowed, a picture that did not resolve and a theme
         # that is not installed all render as a slide that looks deliberate,

@@ -14,8 +14,8 @@ from gi.repository import Gtk, Adw, GObject, GLib, Gdk, Pango, Gio
 log = logging.getLogger(__name__)
 
 from .app_utils import png_bytes_to_texture
-from .slides.script import Timing, slide_timing
-from .slides.rehearsal import slide_key
+from .model import Deck, parse_deck
+from .slides.script import Timing
 
 
 # How wide a thumbnail may be drawn, and where the slider starts.
@@ -125,7 +125,7 @@ def carry_over(previous: "list[RowState]", new_keys: list) -> "list[RowState]":
     return carried
 
 
-def read_slides(markdown_text: str, wpm: int = 110) -> "list[_SlideFacts]":
+def slide_facts(deck: Deck, wpm: int = 110) -> "list[_SlideFacts]":
     """
     Everything the strip can know from the document alone.
 
@@ -134,37 +134,13 @@ def read_slides(markdown_text: str, wpm: int = 110) -> "list[_SlideFacts]":
     something else a keystroke later.  Only the picture and the overflow
     badge are left needing a build, because only they are measured from one.
 
-    The slide is split the way the deck splits it — notes off the body,
-    images out of the text — so the words this times are the words the
-    presenter view and the handout will time too.
+    The words timed are the deck's own reading of each slide, so they are
+    the words the presenter view and the handout time too.
     """
-    from .slides.splitter import (split_slides, infer_slide_title,
-                                  extract_speaker_notes)
-    from .slides.image_attrs import extract_images_with_attrs
-    from .slides.frontmatter import (parse_frontmatter, extract_slide_directives,
-                                     strip_slide_directives)
-    from .slides import reveal
-
-    meta, body = parse_frontmatter(markdown_text)
-
-    facts: list[_SlideFacts] = []
-    for i, slide_md in enumerate(split_slides(body)):
-        slide_body, notes = extract_speaker_notes(slide_md)
-        cleaned, _images  = extract_images_with_attrs(slide_body)
-        # Read the way the build reads it: the step markers and the
-        # directives are instructions to the engine, and counting either as
-        # words of the talk would put them in the estimate and the title.
-        cleaned, steps = reveal.plan(strip_slide_directives(cleaned),
-                                     extract_slide_directives(slide_body), meta)
-        facts.append(_SlideFacts(
-            key=f"{slide_body}\x00{notes}",
-            title=infer_slide_title(slide_body, fallback=f"Slide {i + 1}"),
-            timing=slide_timing(notes, cleaned, wpm),
-            has_notes=bool(notes.strip()),
-            steps=len(steps) + 1,
-            rkey=slide_key(slide_body, notes),
-        ))
-    return facts
+    return [_SlideFacts(key=s.key, title=s.title, timing=s.timing(wpm),
+                        has_notes=s.has_notes, steps=s.step_count,
+                        rkey=s.rehearsal_key)
+            for s in deck.slides]
 
 
 def _strip_time(seconds: int) -> str:
@@ -300,7 +276,7 @@ class Sidebar(Gtk.Box):
         self._converting: bool = False   # tracks thumbnail-load state (#71)
         # The document the rows were last read from, so a settings change can
         # re-time them without the window handing the text over again.
-        self._source: str = ""
+        self._deck: Deck = parse_deck("")
         self._thumb_w: int = THUMBNAIL_DEFAULT
         # Speaking rate the per-slide timings are quoted at.  Held here so a
         # text update can time a slide without the window handing it over on
@@ -368,7 +344,7 @@ class Sidebar(Gtk.Box):
         Re-timing at a new speaking rate used to pass the row its timing
         alone, which dropped the reveal count off every row that had one.
         """
-        facts = read_slides(self._source, self._wpm)
+        facts = slide_facts(self._deck, self._wpm)
         rehearsed = self._rehearsed_times(facts)
         for row, f, secs in zip(self._rows, facts, rehearsed):
             row.set_stats(f.timing, f.steps, secs)
@@ -389,9 +365,9 @@ class Sidebar(Gtk.Box):
         for row in self._rows:
             row.set_converting(converting and row.is_stale())
 
-    def update_from_text(self, markdown_text: str) -> None:
+    def update_from_deck(self, deck: Deck) -> None:
         """
-        Re-read the document and show what it says, keeping the pictures.
+        Show what the document says now, keeping the pictures.
 
         Called on every pause in typing.  Titles, timings and the script
         indicator come straight out of the text, so they are never behind;
@@ -399,8 +375,8 @@ class Sidebar(Gtk.Box):
         :func:`carry_over`, which matches on slide content rather than on
         position.
         """
-        self._source = markdown_text
-        facts   = read_slides(markdown_text, self._wpm)
+        self._deck = deck
+        facts   = slide_facts(deck, self._wpm)
         carried = carry_over(self._row_states(), [f.key for f in facts])
         self._apply(facts,
                     [c.thumbnail for c in carried],
@@ -408,18 +384,18 @@ class Sidebar(Gtk.Box):
                     [c.overflow  for c in carried])
 
     def update_from_conversion(self, slide_info: list[dict], thumbnails: list,
-                               markdown_text: str, wpm: int = 110) -> int:
+                               deck: Deck, wpm: int = 110) -> int:
         """
         Show the deck a build just made, and return how many slides overflow.
 
-        *markdown_text* is the document the build was made from rather than
+        *deck* is the document the build was made from rather than
         the one being typed now, so every picture lands beside the words it
         was rendered from.  The window follows this with the live text when
         the two have drifted apart.
         """
-        self._wpm   = wpm
-        self._source = markdown_text
-        facts = read_slides(markdown_text, wpm)
+        self._wpm  = wpm
+        self._deck = deck
+        facts = slide_facts(deck, wpm)
 
         # Overflow is measured from the laid-out page rather than guessed:
         # every build reports the line where each slide runs out of room,

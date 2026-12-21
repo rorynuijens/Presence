@@ -8,13 +8,13 @@ held back, the writer is told.
 """
 
 import os
-from pathlib import Path
 
 import pytest
 from PIL import Image
 
 from presence.slides.diagnostics import build_warnings
-from presence.slides.html import md_to_html_slides
+from presence.slides.html import deck_to_html
+from presence.model import Deck
 from presence.slides.sources import (SourcePolicy, wants_remote_images,
                                      INLINE, LOCAL, REMOTE, OUTSIDE,
                                      REMOTE_OFF, UNSAFE)
@@ -113,7 +113,7 @@ def test_remote_images_frontmatter_key(value, expected):
 # ── What reaches the slide ────────────────────────────────────────────────────
 
 def _render(md, deck, meta=None):
-    return md_to_html_slides([md], "", None, meta or {}, base_url=str(deck))
+    return deck_to_html(Deck.from_slides([md], meta), "", None, base_url=str(deck))
 
 
 def test_an_outside_picture_never_reaches_the_markup(places):

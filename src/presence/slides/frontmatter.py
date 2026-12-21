@@ -26,6 +26,8 @@ except ImportError:
     print("Warning: pip install pyyaml  — frontmatter parsing disabled",
           file=sys.stderr)
 
+import copy
+import functools
 import re
 
 # YAML 1.1 (used by PyYAML's safe_load) treats bare colon-separated integers
@@ -89,13 +91,25 @@ def _load_block(text: str) -> tuple[dict, str] | None:
     if block is None:
         return None
     yaml_block, remaining = block
-    try:
-        meta = yaml.safe_load(yaml_block.strip())
-    except yaml.YAMLError:
-        return None
+    meta = _read_yaml(yaml_block.strip())
     if not isinstance(meta, dict):
         return None
-    return meta, remaining
+    return copy.deepcopy(meta), remaining
+
+
+@functools.lru_cache(maxsize=32)
+def _read_yaml(block: str):
+    """
+    What YAML makes of *block*, or None when it cannot read it.
+
+    Remembered, because the editor reads the deck on every keystroke and
+    the settings block at the top almost never changes.  Callers get a copy
+    (see :func:`_load_block`), since the answer is a dict they may change.
+    """
+    try:
+        return yaml.safe_load(block)
+    except yaml.YAMLError:
+        return None
 
 
 def parse_frontmatter(text: str) -> tuple[dict, str]:

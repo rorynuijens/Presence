@@ -18,18 +18,19 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
 from presence.editor import Editor, _NO_BLOCK  # noqa: E402
-from presence.sidebar import read_slides  # noqa: E402
+from presence.model import parse_deck  # noqa: E402
+from presence.sidebar import slide_facts  # noqa: E402
+
+
+def read_slides(text: str, wpm: int = 110):
+    return slide_facts(parse_deck(text), wpm)
 
 
 class FakeEditor:
     """Editor's own band scan over a plain buffer; see test_focus_mode.py."""
 
-    _get_line_text        = Editor._get_line_text
-    _is_slide_sep         = Editor._is_slide_sep
-    _is_notes_sep         = Editor._is_notes_sep
-    _is_step_sep          = Editor._is_step_sep
+    deck                  = Editor.deck
     _update_badge_starts  = Editor._update_badge_starts
-    _line_texts           = Editor._line_texts
     _current_slide_block  = Editor._current_slide_block
     _focus_block          = Editor._focus_block
     _update_focus_dim     = Editor._update_focus_dim
@@ -40,8 +41,7 @@ class FakeEditor:
         self._buffer.set_text(text)
         self._buffer.create_tag("presence-current-slide")
         self._buffer.create_tag("presence-unfocused")
-        self._badge_starts: list = []
-        self._slide_ranges: list = []
+        self._deck = None
         self._sep_bands: list = []
         self._step_bands: list = []
         self._tinted_block = _NO_BLOCK
@@ -83,7 +83,7 @@ def test_a_step_marker_is_found_where_it_is():
 def test_a_step_marker_opens_no_slide():
     ed = FakeEditor(DECK)
     # Two slides, one band: the deck is still divided by "---" alone.
-    assert len(ed._slide_ranges) == 2
+    assert len(ed.deck().slides) == 2
     assert [line for _num, line, _title in ed._sep_bands] == [6]
 
 
@@ -94,11 +94,14 @@ def test_a_marker_in_the_script_is_prose():
     assert 15 not in ed._step_bands
 
 
-def test_the_predicate_wants_the_marker_alone_on_its_line():
+def test_the_marker_has_to_be_alone_on_its_line():
     ed = FakeEditor("+++\na +++ b\n++++\n")
-    assert ed._is_step_sep(0)
-    assert not ed._is_step_sep(1)
-    assert not ed._is_step_sep(2)
+    assert ed._step_bands == [0]
+
+
+def test_a_marker_in_a_code_block_is_code():
+    ed = FakeEditor("# A\n\n```\n+++\n```\n\n+++\nmore\n")
+    assert ed._step_bands == [6]
 
 
 def test_the_toolbar_inserts_the_marker_the_engine_reads():

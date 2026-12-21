@@ -11,7 +11,7 @@ That is the point of the module.  Reordering by splitting the document into
 slides and joining them again with a fixed separator rewrites every slide's
 neighbourhood — and the line numbers everything else keeps (folds, bands, the
 cursor) with it.  Here a slide is a span of the text, found by
-:func:`~presence.slides.utils.compute_slide_offsets`, and the text *between*
+:func:`presence.model.parse_deck`, and the text *between*
 two spans — the blank lines and the ``---`` — is left where it is while the
 spans trade places.
 
@@ -22,9 +22,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .frontmatter import parse_frontmatter
-from .splitter import split_slides
-from .utils import compute_slide_offsets
+from ..model import parse_deck
 
 #: What goes between two slides when there is no neighbour to copy it from.
 DEFAULT_GAP = "\n\n---\n\n"
@@ -48,29 +46,14 @@ def apply_edit(text: str, edit: SlideEdit) -> str:
     return text[:edit.start] + edit.text + text[edit.end:]
 
 
-def slide_spans(text: str) -> "list[tuple[int, int]] | None":
+def slide_spans(text: str) -> "list[tuple[int, int]]":
     """
     Where each slide's own text lies: ``(start, end)`` offsets, one per slide.
 
     The text between one span's end and the next one's start is the separator
-    and the blank lines round it.  ``None`` when a slide cannot be found where
-    the document model says it is — better to refuse an edit than to cut the
-    wrong characters.
+    and the blank lines round it.
     """
-    _meta, body = parse_frontmatter(text)
-    slides = split_slides(body)
-    offsets = compute_slide_offsets(text)
-    if len(slides) != len(offsets):
-        return None
-    spans = []
-    previous_end = 0
-    for slide, start in zip(slides, offsets):
-        end = start + len(slide)
-        if start < previous_end or text[start:end] != slide:
-            return None
-        spans.append((start, end))
-        previous_end = end
-    return spans
+    return parse_deck(text).spans
 
 
 def slide_at(text: str, offset: int) -> int:
@@ -80,14 +63,7 @@ def slide_at(text: str, offset: int) -> int:
     The separator and blank lines after a slide belong to it, and anything
     before the first slide — frontmatter, a blank line — belongs to the first.
     """
-    spans = slide_spans(text)
-    if not spans:
-        return 0
-    index = 0
-    for i, (start, _end) in enumerate(spans):
-        if start <= offset:
-            index = i
-    return index
+    return parse_deck(text).slide_at(offset)
 
 
 def _cursor_in(text: str, spans, index: int, cursor: "int | None",
@@ -113,7 +89,7 @@ def move_slide(text: str, index: int, delta: int,
     """
     spans = slide_spans(text)
     other = index + delta
-    if (spans is None or delta not in (-1, 1)
+    if (delta not in (-1, 1)
             or not 0 <= index < len(spans) or not 0 <= other < len(spans)):
         return None
 
@@ -142,7 +118,7 @@ def duplicate_slide(text: str, index: int,
     copy and gets :data:`DEFAULT_GAP`.
     """
     spans = slide_spans(text)
-    if spans is None or not 0 <= index < len(spans):
+    if not 0 <= index < len(spans):
         return None
     start, end = spans[index]
     gap = text[end:spans[index + 1][0]] if index + 1 < len(spans) else DEFAULT_GAP
@@ -161,7 +137,7 @@ def delete_slide(text: str, index: int) -> "SlideEdit | None":
     The only slide is not deleted — a deck with no slides is not a deck.
     """
     spans = slide_spans(text)
-    if spans is None or len(spans) < 2 or not 0 <= index < len(spans):
+    if len(spans) < 2 or not 0 <= index < len(spans):
         return None
     start, end = spans[index]
     if index + 1 < len(spans):
@@ -172,3 +148,57 @@ def delete_slide(text: str, index: int) -> "SlideEdit | None":
     before = spans[index - 1][1]
     return SlideEdit(start=before, end=end, text="", cursor=before,
                      slide=index - 1)
+
+
+def move_slide_to(text: str, index: int, target: int) -> "SlideEdit | None":
+    """
+    Move slide *index* so it becomes slide *target*, as a drag does.
+
+    The slides between the two places each shift one along, and the
+    separators stay where they were written: slide texts move, the gaps
+    between them do not.  ``None`` when nothing would move.
+    """
+    spans = slide_spans(text)
+    if (index == target or not 0 <= index < len(spans)
+            or not 0 <= target < len(spans)):
+        return None
+    lo, hi = sorted((index, target))
+    pieces = [text[a:b] for a, b in spans[lo:hi + 1]]
+    gaps = [text[spans[i][1]:spans[i + 1][0]] for i in range(lo, hi)]
+    pieces.insert(target - lo, pieces.pop(index - lo))
+
+    out, cursor = [], spans[lo][0]
+    for i, piece in enumerate(pieces):
+        if lo + i == target:
+            cursor = spans[lo][0] + sum(len(p) for p in out)
+        out.append(piece)
+        if i < len(gaps):
+            out.append(gaps[i])
+    return SlideEdit(start=spans[lo][0], end=spans[hi][1], text="".join(out),
+                     cursor=cursor, slide=target)
+
+
+def insert_slide(text: str, after: int, slide: str) -> "SlideEdit":
+    """
+    Put *slide* in as a new slide just after slide *after*.
+
+    It is set off by :data:`DEFAULT_GAP` and nothing else in the document
+    moves.  ``after`` of -1 puts it first; a deck with no slides gets it as
+    its only one.
+    """
+    spans = slide_spans(text)
+    if not spans:
+        # Nothing but settings, or nothing at all: add it at the end, with a
+        # blank line after whatever is there.
+        end = len(text)
+        lead = "" if not text.strip() else ("\n" if text.endswith("\n") else "\n\n")
+        return SlideEdit(start=end, end=end, text=lead + slide,
+                         cursor=end + len(lead), slide=0)
+    after = max(-1, min(after, len(spans) - 1))
+    if after < 0:
+        start = spans[0][0]
+        return SlideEdit(start=start, end=start, text=slide + DEFAULT_GAP,
+                         cursor=start, slide=0)
+    end = spans[after][1]
+    return SlideEdit(start=end, end=end, text=DEFAULT_GAP + slide,
+                     cursor=end + len(DEFAULT_GAP), slide=after + 1)

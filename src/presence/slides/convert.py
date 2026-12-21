@@ -16,15 +16,12 @@ log = logging.getLogger(__name__)
 from .themes       import ASPECT_RATIOS
 from .theme_loader import load_all_themes, theme_roots, with_deck_theme
 from .sources      import SourcePolicy, wants_remote_images
-from .frontmatter  import parse_frontmatter
 from .css          import build_css
-from .splitter import split_slides, is_title_slide
-from .html         import md_to_html_slides
+from .html         import deck_to_html
 from .thumbnails   import build_thumbnail_index
 from .pagination   import page_the_deck
 from .diagnostics  import build_warnings
-from .utils        import (encode_logo, safe_subpath,
-                           compute_slide_start_lines)
+from .utils        import encode_logo, safe_subpath
 
 
 
@@ -43,10 +40,15 @@ def convert(
     Raises ValueError for invalid arguments, ImportError for missing
     dependencies, and OSError for I/O failures.
     """
+    # Imported here: presence.model is built from this package's modules,
+    # and this package loads convert() as it starts.
+    from ..model import parse_deck
+
     raw_text = input_path.read_text(encoding="utf-8")
 
-    # ── 1. Frontmatter ────────────────────────────────────────────────────────
-    meta, markdown_text = parse_frontmatter(raw_text)
+    # ── 1. The document, read ─────────────────────────────────────────────────
+    deck = parse_deck(raw_text)
+    meta = deck.meta
 
     if meta.get("theme") and theme_name == "light":
         theme_name = meta["theme"]
@@ -130,14 +132,14 @@ def convert(
         css = build_css(theme, width, height, logo_b64)
 
         # ── 6. Slides ─────────────────────────────────────────────────────────
-        slides = split_slides(markdown_text)
+        slides = deck.slides
         if not slides:
             raise ValueError(
                 "No slides found. Separate slides with `---` in your Markdown."
             )
 
         log.info("Found %d slide(s)", len(slides))
-        if slides and is_title_slide(slides[0], 0):
+        if deck.first_is_title:
             log.info("Slide 1 detected as title slide")
 
         # What this deck may read: its own folder, the theme folders, and
@@ -146,14 +148,10 @@ def convert(
                                extra_roots=theme_roots(theme_dir),
                                allow_remote=wants_remote_images(meta))
 
-        html, slide_info = md_to_html_slides(
-            slides, css, logo_b64, meta,
+        html, slide_info = deck_to_html(
+            deck, css, logo_b64,
             width=width, height=height, theme_bg=theme.bg,
             base_url=str(input_path.parent),
-            # Counted over the whole document, frontmatter included, which is
-            # what the window does — the numbers name lines in the file the
-            # writer has open.
-            line_offsets=compute_slide_start_lines(raw_text),
             # The PDF and the HTML deck are the talk as it was given, so a
             # slide that reveals gets a page per step.  The handout and the
             # exported images are materials *about* the talk and take each

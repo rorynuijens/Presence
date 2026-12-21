@@ -131,16 +131,8 @@ def slide_key(slide_body: str, notes: str) -> str:
 
 def deck_slides(markdown_text: str) -> "list[tuple[str, str]]":
     """``(key, title)`` for every slide of a document, in order."""
-    from .frontmatter import parse_frontmatter
-    from .splitter import extract_speaker_notes, infer_slide_title, split_slides
-
-    _meta, body = parse_frontmatter(markdown_text)
-    out = []
-    for i, slide_md in enumerate(split_slides(body)):
-        slide_body, notes = extract_speaker_notes(slide_md)
-        out.append((slide_key(slide_body, notes),
-                    infer_slide_title(slide_body, fallback=f"Slide {i + 1}")))
-    return out
+    from ..model import parse_deck
+    return parse_deck(markdown_text).rehearsal_slides()
 
 
 def format_seconds(seconds: float) -> str:

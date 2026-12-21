@@ -10,6 +10,7 @@ gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
+from presence.model import parse_deck  # noqa: E402
 from presence.window import MainWindow  # noqa: E402
 
 DECK = "# One\n\nSome words here.\n\n---\n\n# Two\n\n- a\n- b\n\n+++\n\nmore\n"
@@ -23,7 +24,7 @@ def window(app_factory, tmp_path):
     deck.write_text(DECK)
     win.documents.file_path = deck
     win.editor.set_text(DECK)
-    win.sidebar.update_from_text(DECK)
+    win.sidebar.update_from_deck(parse_deck(DECK))
     toasts = []
     win.show_toast = lambda message, **kw: toasts.append((message, kw))
     win._test_toasts = toasts

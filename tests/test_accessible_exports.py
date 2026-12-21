@@ -10,14 +10,15 @@ title and author go into the PDF too, where viewers show them.
 import pytest
 from PIL import Image
 
-from presence.slides.html import md_to_html_slides
+from presence.slides.html import deck_to_html
+from presence.model import Deck
 from presence.slides.image_attrs import description_of
 
 PROSE = "## Heading\n\n" + "word " * 30
 
 
 def _html(md, meta=None, base_url=None):
-    return md_to_html_slides([md], "", None, meta or {}, base_url=base_url)[0]
+    return deck_to_html(Deck.from_slides([md], meta), "", None, base_url=base_url)[0]
 
 
 # ── Alt text in the markup ────────────────────────────────────────────────────

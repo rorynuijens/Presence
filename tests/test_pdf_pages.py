@@ -13,6 +13,7 @@ import pytest
 pytest.importorskip("weasyprint")
 pytest.importorskip("cairo")
 
+from presence.model import Deck  # noqa: E402
 from presence.slides.thumbnails_render import PdfPages, render_page_png  # noqa: E402
 
 DECK = "\n\n---\n\n".join(f"# Slide {i}\n\nSome words." for i in range(4))
@@ -23,13 +24,14 @@ def deck_pdf():
     import weasyprint
     from presence.converter import Converter
     from presence.slides.frontmatter import parse_frontmatter
-    from presence.slides.html import md_to_html_slides
+    from presence.slides.html import deck_to_html
     from presence.slides.splitter import split_slides
     from pathlib import Path
 
     meta, body = parse_frontmatter(DECK)
     ctx = Converter(theme="light")._render_context(meta, Path("/tmp"))
-    html, _info = md_to_html_slides(split_slides(body), ctx.css, None, meta,
+    html, _info = deck_to_html(Deck.from_slides(split_slides(body), meta),
+                                    ctx.css, None,
                                     width=ctx.width, height=ctx.height,
                                     theme_bg=ctx.theme_bg)
     return weasyprint.HTML(string=html).write_pdf()

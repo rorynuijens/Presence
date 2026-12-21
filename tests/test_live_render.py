@@ -20,6 +20,7 @@ import pytest
 
 from pathlib import Path
 
+from presence.model import Deck, parse_deck
 from presence.converter import Converter, SlideFrame
 from presence.slides.thumbnails_render import render_page_png
 
@@ -91,7 +92,7 @@ def test_a_live_frame_is_the_same_picture_as_the_pdf_page(converter, tmp_path):
     import weasyprint
     from presence.slides.frontmatter import parse_frontmatter
     from presence.slides.splitter import split_slides
-    from presence.slides.html import md_to_html_slides
+    from presence.slides.html import deck_to_html
 
     for index in (0, 1):
         frame = converter._render_frame(TWO_SLIDES, tmp_path, index, 640)
@@ -99,8 +100,8 @@ def test_a_live_frame_is_the_same_picture_as_the_pdf_page(converter, tmp_path):
         # The whole deck, the way convert() builds it.
         meta, body = parse_frontmatter(TWO_SLIDES)
         ctx = converter._render_context(meta, tmp_path)
-        html, _info = md_to_html_slides(
-            split_slides(body), ctx.css, ctx.logo_b64, meta,
+        html, _info = deck_to_html(
+            Deck.from_slides(split_slides(body), meta), ctx.css, ctx.logo_b64,
             width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
             base_url=str(tmp_path),
         )
@@ -141,19 +142,17 @@ def test_the_live_fold_is_the_one_a_build_would_measure(converter, tmp_path):
 
     from presence.slides.frontmatter import parse_frontmatter
     from presence.slides.splitter import split_slides
-    from presence.slides.html import md_to_html_slides
-    from presence.slides.utils import compute_slide_start_lines
+    from presence.slides.html import deck_to_html
     from presence.slides.pagination import measure_folds
     import weasyprint
 
     meta, body = parse_frontmatter(OVERFLOWING)
     ctx = converter._render_context(meta, tmp_path)
     slides = split_slides(body)
-    html, _info = md_to_html_slides(
-        slides, ctx.css, ctx.logo_b64, meta,
+    html, _info = deck_to_html(
+        parse_deck(OVERFLOWING), ctx.css, ctx.logo_b64,
         width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
         base_url=str(tmp_path),
-        line_offsets=compute_slide_start_lines(OVERFLOWING),
     )
     document = weasyprint.HTML(string=html, base_url=str(tmp_path)).render()
     build_folds = measure_folds(document, len(slides))
@@ -223,7 +222,6 @@ def test_a_burst_of_requests_renders_only_the_newest(tmp_path):
 def test_a_superseded_frame_is_never_delivered(tmp_path):
     """A slow gallery frame must not overwrite a newer text frame."""
     import threading
-    from gi.repository import GLib
 
     conv = _StubbedConverter()
     conv.release = threading.Event()
@@ -248,7 +246,6 @@ def test_a_superseded_frame_is_never_delivered(tmp_path):
 
 
 def test_an_error_reaches_the_callback_rather_than_the_thread(tmp_path):
-    from gi.repository import GLib
 
     conv = Converter(theme="light")
     delivered = []
@@ -339,12 +336,12 @@ def _layout(converter, markdown: str, base_dir: Path):
     import weasyprint
     from presence.slides.frontmatter import parse_frontmatter
     from presence.slides.splitter import split_slides
-    from presence.slides.html import md_to_html_slides
+    from presence.slides.html import deck_to_html
 
     meta, body = parse_frontmatter(markdown)
     ctx = converter._render_context(meta, base_dir)
-    html, _info = md_to_html_slides(
-        split_slides(body), ctx.css, ctx.logo_b64, meta,
+    html, _info = deck_to_html(
+        Deck.from_slides(split_slides(body), meta), ctx.css, ctx.logo_b64,
         width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
         base_url=str(base_dir),
     )

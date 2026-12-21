@@ -12,48 +12,74 @@ import re
 # Internal helpers
 # ---------------------------------------------------------------------------
 
-def _fence_aware_split(text: str, pattern: re.Pattern) -> list[str]:
+_FENCE_RE = re.compile(r'^[ \t]{0,3}(`{3,}|~{3,})', re.MULTILINE)
+
+
+def _fenced_ranges(text: str) -> list[tuple[int, int]]:
     """
-    Split *text* on every match of *pattern* that is NOT inside a fenced
-    code block (``` or ~~~).  Returns the list of parts, which always has
-    at least one element.
+    The lines of *text* inside fenced code blocks (``` or ~~~), as
+    ``(first, last)`` ranges from the opening fence line to the line before
+    the closing one.  A block left open runs to the last line.
 
     Fences may be indented up to 3 spaces (CommonMark §4.5).  The closing
     fence must use the same character as the opening fence and be at least
-    as long — matching real CommonMark semantics (fixes #32, #33).
+    as long, as CommonMark has it.  Only the fence lines are looked at, so
+    a long deck with few code blocks is read quickly.
     """
-    fence_re = re.compile(r'^[ \t]{0,3}(`{3,}|~{3,})', re.MULTILINE)
+    ranges: list[tuple[int, int]] = []
+    line, counted_to = 0, 0
+    open_at, open_char, open_len = -1, "", 0
+    for m in _FENCE_RE.finditer(text):
+        line += text.count('\n', counted_to, m.start())
+        counted_to = m.start()
+        fence = m.group(1)
+        if open_at < 0:
+            open_at, open_char, open_len = line, fence[0], len(fence)
+        elif fence[0] == open_char and len(fence) >= open_len:
+            # The closing fence line itself counts as outside: a separator
+            # match starts on the newline that ends it.
+            ranges.append((open_at, line - 1))
+            open_at = -1
+        # else: a different or shorter fence inside the block — still inside
+    if open_at >= 0:
+        # Up to the last line there is: after a final newline nothing has
+        # started yet, so that empty end is not inside anything.
+        last = text.count('\n') - (1 if text.endswith('\n') else 0)
+        ranges.append((open_at, last))
+    return ranges
 
-    lines = text.splitlines(keepends=True)
-    inside: set[int] = set()
-    depth = 0
-    open_char: str = ""
-    open_len: int = 0
 
-    for lineno, line in enumerate(lines):
-        m = fence_re.match(line)
-        if m:
-            fence_str = m.group(1)
-            ch = fence_str[0]
-            length = len(fence_str)
-            if depth == 0:
-                depth = 1
-                open_char = ch
-                open_len = length
-            elif ch == open_char and length >= open_len:
-                depth = 0
-                open_char = ""
-                open_len = 0
-            # else: mismatched fence char or too-short — stay inside block
-        if depth > 0:
-            inside.add(lineno)
+def open_matches(text: str, pattern: re.Pattern) -> list[re.Match]:
+    """
+    Every match of *pattern* in *text* that does not start inside a fenced
+    code block, in order.
 
+    A match belongs to the line its first character is on.  Lines are
+    counted as the matches go, so a long document is read once rather than
+    once per match.
+    """
+    ranges = _fenced_ranges(text)
+    found: list[re.Match] = []
+    line, counted_to, r = 0, 0, 0
+    for m in pattern.finditer(text):
+        line += text.count('\n', counted_to, m.start())
+        counted_to = m.start()
+        while r < len(ranges) and ranges[r][1] < line:
+            r += 1
+        if not (r < len(ranges) and ranges[r][0] <= line):
+            found.append(m)
+    return found
+
+
+def _fence_aware_split(text: str, pattern: re.Pattern) -> list[str]:
+    """
+    Split *text* on every match of *pattern* that is NOT inside a fenced
+    code block.  Returns the list of parts, which always has at least one
+    element.
+    """
     parts: list[str] = []
     last = 0
-    for m in pattern.finditer(text):
-        lineno = text.count('\n', 0, m.start())
-        if lineno in inside:
-            continue
+    for m in open_matches(text, pattern):
         parts.append(text[last:m.start()])
         last = m.end()
     parts.append(text[last:])
@@ -102,6 +128,21 @@ def split_two_columns(slide_md: str) -> list[str] | None:
     if len(parts) == 2:
         return [parts[0].strip(), parts[1].strip()]
     return None
+
+
+def right_column_start(slide_md: str) -> int | None:
+    """
+    The character in *slide_md* where the right column's text begins, or
+    None when the slide is not split in two (see split_two_columns).
+
+    Read off the ``|||`` line itself, so a right column that repeats words
+    from the left one is still found where it is.
+    """
+    found = open_matches(slide_md, _COL_SEP)
+    if len(found) != 1:
+        return None
+    rest = slide_md[found[0].end():]
+    return found[0].end() + len(rest) - len(rest.lstrip())
 
 
 def is_title_slide(slide_md: str, slide_index: int) -> bool:

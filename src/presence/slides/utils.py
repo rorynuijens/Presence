@@ -111,43 +111,15 @@ def timestamp() -> str:
     return datetime.now().strftime("%H:%M:%S")
 
 
-def compute_slide_offsets(text: str) -> list[int]:
-    """
-    Return the character offset into *text* where each slide begins.
-
-    Offsets span the complete document (including any YAML frontmatter) and
-    point at the first character of each slide's content (after the ``---``
-    separator).  The result has one entry per slide returned by split_slides().
-    """
-    from .frontmatter import parse_frontmatter
-    from .splitter import split_slides
-
-    _meta, body = parse_frontmatter(text)
-    fm_end = text.find(body) if body else 0
-    if fm_end == -1:
-        fm_end = 0
-
-    slides = split_slides(body)
-    offsets: list[int] = []
-    search_pos = 0
-    for slide_text in slides:
-        idx = body.find(slide_text.rstrip(), search_pos)
-        if idx == -1:
-            idx = search_pos
-        offsets.append(fm_end + idx)
-        search_pos = idx + len(slide_text)
-    return offsets
-
-
 def compute_slide_start_lines(text: str) -> list[int]:
     """
-    Return the 0-based line in *text* where each slide's content begins.
+    The 0-based line in *text* where each slide's content begins.
 
     Lines are counted over the whole document, frontmatter included, so the
-    numbers can be handed straight to the editor.  One entry per slide, in
-    the order split_slides() returns them.
+    numbers can be handed straight to the editor.
     """
-    return [text.count("\n", 0, offset) for offset in compute_slide_offsets(text)]
+    from ..model import parse_deck
+    return parse_deck(text).start_lines
 
 
 # ── Intrinsic image size ──────────────────────────────────────────────────────

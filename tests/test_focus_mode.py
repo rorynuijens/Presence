@@ -30,12 +30,8 @@ class FakeEditor:
     reaches for them with getattr and must cope with their absence.
     """
 
-    _get_line_text        = Editor._get_line_text
-    _is_slide_sep         = Editor._is_slide_sep
-    _is_notes_sep         = Editor._is_notes_sep
-    _is_step_sep          = Editor._is_step_sep
+    deck                  = Editor.deck
     _update_badge_starts  = Editor._update_badge_starts
-    _line_texts           = Editor._line_texts
     _current_slide_block  = Editor._current_slide_block
     _focus_block          = Editor._focus_block
     _update_focus_dim     = Editor._update_focus_dim
@@ -48,8 +44,7 @@ class FakeEditor:
         self._buffer.set_text(text)
         self._buffer.create_tag("presence-current-slide")
         self._buffer.create_tag("presence-unfocused")
-        self._badge_starts: list = []
-        self._slide_ranges: list = []
+        self._deck = None
         self._sep_bands: list = []
         self._tinted_block = _NO_BLOCK
         self._focus_mode = False

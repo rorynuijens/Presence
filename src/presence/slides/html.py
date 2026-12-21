@@ -165,17 +165,18 @@ def _baked(path: str, mtime: float, nbytes: int,
         return None
 
 
-from .splitter import (is_title_slide, extract_speaker_notes,
-                          infer_slide_title, split_two_columns)
-from .image_attrs import extract_images_with_attrs
+from .splitter import right_column_start, split_two_columns
 from .renderer    import render_slide_content
 from .layout      import (AUTO_IMAGE_LAYOUT, PAIR_SIZE, choose_layout,
                           cell_fit, shape_of)
 from .utils       import image_aspect
 from .sources     import (SourcePolicy, wants_remote_images,
                           INLINE, LOCAL, REMOTE, REMOTE_OFF, UNSAFE)
-from .frontmatter import extract_slide_directives, strip_slide_directives
 from .            import reveal as _reveal
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:                # the renderer reads a deck; it never makes one
+    from ..model import Deck
 from .utils       import logo_img_tag, progress_bar_html
 
 
@@ -233,76 +234,69 @@ def _stamp_step(html_frag: str, step: int, steps: int) -> str:
         html_frag, f' data-step="{step}" data-steps="{steps}"')
 
 
-def md_to_html_slides(
-    slides:   list[str],
+def deck_to_html(
+    deck:     "Deck",
     css:      str,
     logo_b64: str | None,
-    meta:     dict,
     *,
     width:    int = 1280,
     height:   int = 720,
     theme_bg: str = "#ffffff",
     base_url: "str | None" = None,
     only_index: "int | None" = None,
-    line_offsets: "list[int] | None" = None,
     reveal: bool = False,
     sources: "SourcePolicy | None" = None,
 ) -> tuple[str, list[dict]]:
     """
-    Turn a deck's slides into one HTML page.
+    Turn a deck into one HTML page.
 
     Returns the page and a list with one dict per slide: its title, its
     notes, and anything the build has to warn about (missing pictures, or
     pictures the deck is not allowed to load).
 
-    The options:
+    Every block is stamped with the document line it came from, when the
+    deck's slides know their lines, so the fold can point at the line that
+    does not fit.  The options:
 
     * *only_index* — lay out just this one slide.  The live render uses it
       to redraw the slide being typed.  The rest of the deck is still read,
       so slide numbers and picture sides come out the same as in the build.
-    * *line_offsets* — the line each slide starts on in the document.  With
-      it, every block remembers its line, so the fold can point at the line
-      that does not fit.
     * *reveal* — write a slide that reveals in steps once per step, with
       the parts not shown yet hidden.  Only the PDF build asks for this.
-      It needs *line_offsets*, because steps are found by line.
+      It needs line numbers, because steps are found by line.
     * *sources* — which pictures the deck may load (see sources.py).  If
       it is not given, the deck may read its own folder, and the web only
       when its frontmatter says ``remote_images: true``.
     """
+    meta = deck.meta
     if sources is None:
         sources = SourcePolicy(base_url,
                                allow_remote=wants_remote_images(meta))
     slide_htmls = []
     slide_info  = []
-    # How many lone pictures have been laid out so far, which is what decides
-    # the side the next one takes.
-    lone_images = 0
 
-    first_is_title = bool(slides) and is_title_slide(slides[0], 0)
-    total_numbered = len(slides) - (1 if first_is_title else 0)
+    first_is_title = deck.first_is_title
+    total_numbered = len(deck) - (1 if first_is_title else 0)
 
     bg = _safe_bg(theme_bg)
 
-    for i, slide_md in enumerate(slides):
-        slide_body, notes = extract_speaker_notes(slide_md)
-        cleaned_md, images = extract_images_with_attrs(slide_body)
-        title_slide = is_title_slide(slide_body, i)
+    for i, slide in enumerate(deck.slides):
+        notes = slide.notes
+        # The renderer's own copy of each picture: screening blanks the
+        # address of one the deck may not load.
+        images = [img.as_dict() for img in slide.images]
+        title_slide = slide.is_title
         missing, outside, remote = _screen_images(images, sources)
 
-        # Extract per-slide directives (e.g. <!-- theme: dark -->)
-        directives = extract_slide_directives(slide_body)
-        theme_override = directives.get("theme", "")
+        # Per-slide directives (e.g. <!-- theme: dark -->)
+        theme_override = slide.directives.get("theme", "")
 
-        # Read before anything else looks at the text: a step marker left in
-        # would be a paragraph reading "+++" on the slide and a word in the
-        # count that picks the layout.  The lines come back numbered within
-        # the very string the renderer is about to be handed.
-        cleaned_md, step_lines = _reveal.plan(
-            strip_slide_directives(cleaned_md), directives, meta)
+        # The step markers and directives are already out of this text, and
+        # the lines the steps begin on are numbered within it.
+        cleaned_md, step_lines = slide.cleaned, list(slide.steps)
 
         slide_info.append({
-            "title": infer_slide_title(slide_body, fallback=f"Slide {i + 1}"),
+            "title": slide.title,
             "notes": notes,
             "body":  cleaned_md,
             # Recorded for every slide, before the only_index skip below, so
@@ -316,9 +310,7 @@ def md_to_html_slides(
         })
 
         page_num = i if first_is_title else i + 1
-        line_offset = (line_offsets[i]
-                       if line_offsets is not None and i < len(line_offsets)
-                       else None)
+        line_offset = slide.start_line
 
         # Counted before the skip below, and over every slide rather than
         # the rendered one: which side a lone picture takes depends on how
@@ -326,9 +318,7 @@ def md_to_html_slides(
         # same answer the whole deck does or the strip and the PDF would put
         # the same picture on opposite sides.  The condition is exactly
         # choose_layout()'s test for a "single", and needs no image shapes.
-        side_ordinal = lone_images
-        if len(images) == 1 and cleaned_md.strip():
-            lone_images += 1
+        side_ordinal = deck.side_ordinals[i]
 
         # Markdown rendering is the only costly step here; skip it entirely
         # for slides the caller will not display.
@@ -674,13 +664,12 @@ def _render_normal_slide(
 ) -> str:
     cols = split_two_columns(slide_md)
     if cols:
-        # The right column starts after the ||| line.  Without that shift its
-        # blocks would claim the left column's line numbers, so when the
-        # column cannot be located it goes unstamped rather than lying.
+        # The right column starts after the ||| line, so its blocks are
+        # numbered from there rather than claiming the left column's lines.
         right_offset = None
         if line_offset is not None and cols[1]:
-            marker = slide_md.find(cols[1])
-            if marker != -1:
+            marker = right_column_start(slide_md)
+            if marker is not None:
                 right_offset = line_offset + slide_md.count("\n", 0, marker)
         content = (
             '<div class="two-col">'

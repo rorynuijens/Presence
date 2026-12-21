@@ -14,8 +14,8 @@ import random
 import pytest
 
 from presence.slides.slide_ops import (
-    DEFAULT_GAP, apply_edit, delete_slide, duplicate_slide, move_slide,
-    slide_at, slide_spans,
+    DEFAULT_GAP, apply_edit, delete_slide, duplicate_slide, insert_slide,
+    move_slide, move_slide_to, slide_at, slide_spans,
 )
 from presence.slides.splitter import split_slides
 from presence.slides.frontmatter import parse_frontmatter
@@ -50,8 +50,9 @@ MANY = {k: v for k, v in DECKS.items() if len(slides_of(v)) >= 3}
 def test_each_span_is_exactly_the_slide_the_splitter_reports(name):
     text = DECKS[name]
     spans = slide_spans(text)
-    assert spans is not None
-    assert [text[a:b] for a, b in spans] == slides_of(text)
+    # An indent on a slide's first line is part of its span; the splitter's
+    # text leaves it off.
+    assert [text[a:b].lstrip(" \t") for a, b in spans] == slides_of(text)
 
 
 def test_the_slide_at_a_position_counts_the_gap_after_it_as_its_own():
@@ -272,3 +273,92 @@ def test_random_operations_never_touch_text_outside_their_range():
         assert out.endswith(text[edit.end:]), op
         text = out
     assert slides_of(text), "the deck should never end up empty"
+
+
+# ── Dragging a slide to another place (#18) ──────────────────────────────────
+
+@pytest.mark.parametrize("name", MANY)
+@pytest.mark.parametrize("move", [(0, 2), (2, 0), (0, 1), (1, 0)])
+def test_a_drag_reorders_the_slides_and_keeps_every_gap(name, move):
+    text = DECKS[name]
+    index, target = move
+    edit = move_slide_to(text, index, target)
+    out = apply_edit(text, edit)
+
+    expected = slides_of(text)
+    expected.insert(target, expected.pop(index))
+    assert slides_of(out) == expected
+    # The separators and blank lines are the ones the writer typed, in the
+    # same places, and nothing outside the slides that moved is touched.
+    spans, after = slide_spans(text), slide_spans(out)
+    gaps = [text[spans[i][1]:spans[i + 1][0]] for i in range(len(spans) - 1)]
+    assert gaps == [out[after[i][1]:after[i + 1][0]] for i in range(len(after) - 1)]
+    assert out[:edit.start] == text[:edit.start]
+    assert out[edit.start + len(edit.text):] == text[edit.end:]
+    assert out[edit.cursor:].lstrip(" \t").startswith(slides_of(text)[index])
+    assert edit.slide == target
+
+
+def test_a_drag_keeps_an_indented_first_line():
+    # Re-joining split slides stripped this indent, which turned the code
+    # block into a paragraph.
+    text = DECKS["indented"]
+    out = apply_edit(text, move_slide_to(text, 1, 0))
+    assert out.startswith("    indented first line")
+
+
+def test_a_drag_to_the_same_place_or_off_the_deck_does_nothing():
+    text = DECKS["tidy"]
+    assert move_slide_to(text, 1, 1) is None
+    assert move_slide_to(text, 0, 3) is None
+    assert move_slide_to(text, -1, 0) is None
+
+
+def test_a_drag_is_the_same_as_that_many_single_moves():
+    rng = random.Random(18)
+    for name in MANY:
+        text = DECKS[name]
+        n = len(slides_of(text))
+        for _ in range(20):
+            a, b = rng.randrange(n), rng.randrange(n)
+            if a == b:
+                continue
+            stepped, i = text, a
+            while i != b:
+                d = 1 if b > i else -1
+                stepped = apply_edit(stepped, move_slide(stepped, i, d))
+                i += d
+            assert apply_edit(text, move_slide_to(text, a, b)) == stepped
+
+
+# ── Adding a slide (#18) ─────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("name", DECKS)
+def test_a_new_slide_goes_in_after_the_one_asked_for_and_nothing_else_moves(name):
+    text = DECKS[name]
+    for after in range(-1, len(slides_of(text))):
+        edit = insert_slide(text, after, "## New")
+        out = apply_edit(text, edit)
+        expected = slides_of(text)
+        expected.insert(after + 1, "## New")
+        assert slides_of(out) == expected, (name, after)
+        assert out[:edit.start] == text[:edit.start]
+        assert out[edit.start + len(edit.text):] == text[edit.end:]
+        assert out[edit.cursor:].startswith("## New")
+        assert edit.slide == after + 1
+
+
+@pytest.mark.parametrize("text", ["", "---\ntheme: x\n---\n", "---\ntheme: x\n---"])
+def test_a_deck_with_no_slides_gets_the_new_one_as_its_first(text):
+    edit = insert_slide(text, 0, "## New")
+    out = apply_edit(text, edit)
+    assert slides_of(out) == ["## New"]
+    assert out.startswith(text)
+
+
+def test_moving_an_indented_slide_up_takes_its_indent_with_it():
+    # The indent belonged to the gap, so Alt+Up left it behind on the slide
+    # that moved down, and "# One" became a code block.
+    text = DECKS["indented"]
+    out = apply_edit(text, move_slide(text, 1, -1))
+    assert out == "    indented first line\n\n---\n\n# One\n\n---\n\n# Three\n"

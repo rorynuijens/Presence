@@ -14,12 +14,12 @@ does not depend on which one was measured.
 
 import pytest
 
+from presence.model import parse_deck
 from presence.converter import Converter
 from presence.slides.frontmatter import parse_frontmatter
-from presence.slides.html import md_to_html_slides
+from presence.slides.html import deck_to_html
 from presence.slides.pagination import page_the_deck, step_page_indices
 from presence.slides.splitter import split_slides
-from presence.slides.utils import compute_slide_start_lines
 
 REVEALING = """\
 # A cover
@@ -72,11 +72,10 @@ def _laid_out(text, tmp_path):
     meta, body = parse_frontmatter(text)
     slides = split_slides(body)
     ctx = Converter()._render_context(meta, tmp_path)
-    html, info = md_to_html_slides(
-        slides, ctx.css, None, meta,
+    html, info = deck_to_html(
+        parse_deck(text), ctx.css, None,
         width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
         base_url=str(tmp_path),
-        line_offsets=compute_slide_start_lines(text),
         reveal=True,
     )
     document = weasyprint.HTML(string=html, base_url=str(tmp_path)).render()

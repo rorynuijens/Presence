@@ -48,7 +48,7 @@ class _Converter:
 class _Sidebar:
     def set_converting(self, on): pass
     def update_from_conversion(self, *a, **kw): return 0
-    def update_from_text(self, text): pass
+    def update_from_deck(self, deck): pass
 
 
 def _setup(tmp_path):

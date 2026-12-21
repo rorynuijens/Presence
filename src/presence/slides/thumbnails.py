@@ -22,7 +22,7 @@ def build_thumbnail_index(
     Write a *_index.html overview page and return its path.
 
     *slide_info* is the list of {'title', 'notes'} dicts produced by
-    html.md_to_html_slides().
+    html.deck_to_html().
 
     *theme* may be a Theme dataclass instance or a legacy dict.
 

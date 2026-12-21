@@ -21,8 +21,6 @@ Widgets cannot be built under this suite's conftest, so this drives the real
 coordinator against the same stand-in window test_build_coordinator.py uses.
 """
 
-import pytest
-
 from presence.build_coordinator import BuildCoordinator
 from tests.test_build_coordinator import FakeWindow
 
@@ -179,4 +177,4 @@ class _Sidebar:
     def __init__(self): self.converting = None
     def set_converting(self, on): self.converting = on
     def update_from_conversion(self, *a, **kw): return 0
-    def update_from_text(self, text): pass
+    def update_from_deck(self, deck): pass

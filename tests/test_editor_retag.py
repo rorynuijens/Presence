@@ -10,10 +10,10 @@ long deck made typing wait on all four.
 Now an edit says which lines it touched, those lines are re-tagged and nothing
 else is, the text is read once however many parts ask for it, and the whole
 document is re-tagged only when the writer has stopped (SettleClock calls
-``Editor.rescan()``).  The band scan reads the same text in one piece — and has
-to give exactly the answers it gave reading line by line, which is what the
-reference documents below pin: their expected values were recorded from the
-line-by-line scan before it was replaced.
+``Editor.rescan()``).
+
+Where the slides are is the document model's answer, the same one the strip
+and the build use, so the bands and the divider tags are checked against it.
 """
 
 import random
@@ -21,7 +21,7 @@ import random
 import pytest
 
 
-# ── What the band scan has always answered ────────────────────────────────────
+# ── The bands are the deck's slides (#17) ────────────────────────────────────
 
 DOCS = {
  "plain": "# One\n\ntext\n\n---\n\n# Two\n\nmore\n",
@@ -37,55 +37,67 @@ DOCS = {
  "heading_inline": "# **Bold** and `code` [link](x)\n\n---\n\n#   Spaced   \n",
  "fm_unclosed": "---\ntheme: x\n\n# A\n\n---\n\n# B\n",
  "tabs_ws": "# A\t\n  \n\t\n---  \n# B\n",
+ "fenced": "# A\n\n```\n---\n```\n\n---\n\n# B\n",
+ "not_settings": "---\n# Slide one\n---\n\n# Two\n",
+ "long_settings": "---\n" + "".join(f"k{i}: v\n" for i in range(60)) + "---\n\n# A\n\n---\n\n# B\n",
 }
-
-EXPECTED_BANDS = {'plain': [[(1, 0), (2, 5)], [(0, 3), (5, 9)], [(2, 4, 'Two')], []],
- 'frontmatter': [[(1, 3), (2, 9)],
-                 [(3, 7), (9, 11)],
-                 [(1, 2, 'First'), (2, 8, 'Second')],
-                 []],
- 'notes': [[(1, 0), (2, 7)], [(0, 3), (7, 9)], [(2, 6, 'B')], []],
- 'steps': [[(1, 0), (2, 8)], [(0, 6), (8, 12)], [(2, 7, 'B')], [3, 5, 10]],
- 'leading_blank': [[(1, 2), (2, 8)], [(0, 4), (6, 10)], [(2, 5, 'Slide 2')], []],
- 'long_sep': [[(1, 0), (2, 3), (3, 7)],
-              [(0, 1), (3, 5), (7, 8)],
-              [(2, 2, 'B'), (3, 6, 'C')],
-              []],
- 'empty_slides': [[(1, 4)], [(4, 5)], [(1, 3, 'x')], []],
- 'no_trailing_newline': [[(1, 0), (2, 2)], [(0, 1), (2, 2)], [(2, 1, 'B')], []],
- 'just_text': [[(1, 0)], [(0, 0)], [], []],
- 'empty': [[(1, 0)], [(0, 0)], [], []],
- 'heading_inline': [[(1, 0), (2, 3)], [(0, 1), (3, 5)], [(2, 2, 'Spaced')], []],
- 'fm_unclosed': [[(1, 6)], [(6, 8)], [(1, 5, 'B')], []],
- 'tabs_ws': [[(1, 0), (2, 4)], [(0, 3), (4, 5)], [(2, 3, 'B')], []]}
 
 
 @pytest.mark.parametrize("name", list(DOCS))
-def test_the_band_scan_answers_as_the_line_by_line_scan_did(gtk, name):
+def test_there_is_a_band_above_every_slide_the_deck_has(gtk, name):
     from presence.editor import Editor
+    from presence.model import parse_deck
+    from presence.slides.frontmatter import parse_frontmatter
+    from presence.slides.splitter import split_slides
+
+    text = DOCS[name]
     editor = Editor()
-    editor.set_text(DOCS[name])
+    editor.set_text(text)
     editor._update_badge_starts()
 
-    got = [editor._badge_starts, editor._slide_ranges,
-           editor._sep_bands, editor._step_bands]
-    assert got == EXPECTED_BANDS[name]
+    slides = split_slides(parse_frontmatter(text)[1])
+    deck = parse_deck(text)
+    lines = text.split("\n")
+    bands = editor._sep_bands
+    # One band per slide, less the first when nothing fences it off.
+    has_settings = deck.settings_lines is not None
+    assert len(bands) == len(slides) - (0 if has_settings else 1) or (
+        not slides and not bands)
+    for num, line, title in bands:
+        # Each band sits on a divider, above the slide it names.
+        assert lines[line].strip() == "---", (name, line)
+        assert deck.slides[num - 1].start_line > line
+        assert title == deck.slides[num - 1].title
 
 
-def test_the_one_piece_read_matches_the_line_reader_on_any_text(gtk):
-    # Includes the quirk that matters: an empty line reads as the line after
-    # it, because forward_to_line_end() moves on from a line's own end.
+def test_a_fenced_rule_and_a_long_rule_draw_no_band(gtk):
     from presence.editor import Editor
-    rng = random.Random(16)
-    pieces = ["", "", "text", "  ", "\t", "---", "----  ", "^^^", "+++",
-              "# Head", "![a](b.png)", "   padded   "]
     editor = Editor()
-    for _ in range(60):
-        text = "\n".join(rng.choice(pieces) for _ in range(rng.randint(1, 25)))
-        editor.set_text(text)
-        n = editor._buffer.get_line_count()
-        assert editor._line_texts() == [editor._get_line_text(i)
-                                        for i in range(n)], repr(text)
+    editor.set_text(DOCS["fenced"])
+    editor._update_badge_starts()
+    assert [line for _n, line, _t in editor._sep_bands] == [6]
+
+    editor.set_text(DOCS["long_sep"])
+    editor._update_badge_starts()
+    assert editor._sep_bands == []          # one slide, as the strip says
+
+
+def test_a_settings_block_of_any_length_opens_the_first_slide(gtk):
+    from presence.editor import Editor
+    editor = Editor()
+    editor.set_text(DOCS["long_settings"])
+    editor._update_badge_starts()
+    assert [line for _n, line, _t in editor._sep_bands] == [61, 65]
+    assert editor._first_body_line() == 62
+
+
+def test_a_block_that_is_not_settings_is_a_slide(gtk):
+    from presence.editor import Editor
+    editor = Editor()
+    editor.set_text(DOCS["not_settings"])
+    editor._update_badge_starts()
+    assert editor._first_body_line() == 0
+    assert [t for _n, _l, t in editor._sep_bands] == ["Two"]
 
 
 # ── A keystroke touches only its own lines ────────────────────────────────────
@@ -204,22 +216,15 @@ def _spans(editor, tag_name):
 
 
 def _expected_marker_chars(text):
-    """
-    What the line-by-line pass tagged, written out again in plain Python:
-    each line is read through GTK's end-of-line move, which from an empty
-    line goes on to the end of the next one — so a blank line above ``---``
-    is tagged with it, newline and all.
-    """
-    lines, n = text.split("\n"), len(text.split("\n"))
+    """The characters of every divider and step line, as the deck reads them."""
+    from presence.model import parse_deck
+    deck = parse_deck(text)
     sep, step, offset = set(), set(), 0
-    for i, line in enumerate(lines):
-        read, end = line, offset + len(line)
-        if line == "" and i + 1 < n:
-            read, end = lines[i + 1], offset + 1 + len(lines[i + 1])
-        if read.strip() == "---":
-            sep.update(range(offset, end))
-        elif read.strip() == "+++":
-            step.update(range(offset, end))
+    for i, line in enumerate(text.split("\n")):
+        if i in deck.separator_lines:
+            sep.update(range(offset, offset + len(line)))
+        elif i in deck.step_marker_lines:
+            step.update(range(offset, offset + len(line)))
         offset += len(line) + 1
     return sep, step
 
@@ -227,12 +232,16 @@ def _expected_marker_chars(text):
 def test_separators_stay_tagged_through_any_run_of_edits(gtk):
     from presence.editor import Editor
     rng = random.Random(161)
-    tokens = ["---", "+++", "\n", "\n", "text ", "-", "+", "  ", "# H\n"]
+    # Fences among the tokens: opening one turns every divider below it
+    # into code, and the tags have to follow without a full re-read.
+    tokens = ["---", "+++", "\n", "\n", "text ", "-", "+", "  ", "# H\n",
+              "```\n", "\n---\n", "^^^\n"]
     editor = Editor()
     editor.set_text("# One\n\n---\n\n# Two\n+++\nmore\n")
+    editor.rescan()
     buf = editor._buffer
 
-    for step in range(150):
+    for step in range(300):
         n = buf.get_char_count()
         if n and rng.random() < 0.4:
             a = rng.randrange(n)
@@ -245,6 +254,27 @@ def test_separators_stay_tagged_through_any_run_of_edits(gtk):
         sep, steps = _expected_marker_chars(text)
         assert _tagged(editor, "presence-separator") == sep, (step, text)
         assert _tagged(editor, "presence-step") == steps, (step, text)
+
+
+def test_a_blank_line_above_a_divider_is_not_a_divider(gtk):
+    from presence.editor import Editor
+    editor = Editor()
+    text = "# A\n\n---\n\n# B\n"
+    editor.set_text(text)
+    editor.rescan()
+    # Only the "---" itself: the blank line above it used to be read as the
+    # line after it, and tagged along.
+    assert _tagged(editor, "presence-separator") == set(range(5, 8))
+
+
+def test_opening_a_fence_untags_the_dividers_below_it(gtk):
+    from presence.editor import Editor
+    editor = Editor()
+    editor.set_text("# A\n\n---\n\n# B\n\n---\n\n# C\n")
+    editor.rescan()
+    buf = editor._buffer
+    buf.insert(buf.get_iter_at_offset(len("# A\n")), "```\n")
+    assert _tagged(editor, "presence-separator") == set()
 
 
 def test_an_edited_picture_tag_is_coloured_as_you_type(gtk):
