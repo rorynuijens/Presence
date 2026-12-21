@@ -155,8 +155,9 @@ tagging, check that the Pages repository serves both refs:
 **Features**
 - **Agenda slide.** `<!-- agenda -->` fills a slide with the section titles,
   updated on every build.
-- **Maths.** `$…$` and `$$…$$` rendered offline to SVG with matplotlib
-  mathtext (optional dependency; falls back to inline code).
+- ~~**Maths.** `$…$` and `$$…$$` rendered offline to SVG with matplotlib
+  mathtext.~~ Dropped on 21 Dec 2026: matplotlib and the numpy it needs would
+  add about 88 MB to an 89 MB Flatpak (decision 0018).
 
 **Fixes**
 - **#22** The progress bar disappears on themes with named or `rgb()` accents
