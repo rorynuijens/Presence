@@ -4,7 +4,7 @@ Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
 three fixes. The fixes came from reading all of `src/presence` with four
 questions in mind: security, dead code, efficiency and legibility.
 
-**Status, 18 December 2026:** v1.1 to v1.6 have shipped (plus two point
+**Status, 21 December 2026:** v1.1 to v1.6 have shipped (plus two point
 releases). The train is about six weeks behind its original dates. The
 decision is **not to replan**: the dates below are the original ones, and the
 releases catch up rather than move.
@@ -29,7 +29,7 @@ Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-
 | 1.3.0 | Bundles that travel | 17 Dec 2026 | A `.pres` carries its theme; paste pictures; fixes #7–#9. |
 | 1.4.0 | Presenter, part one | 18 Dec 2026 | Slide grid (G); pause the timer (P), time of day and time on this slide; new app ID `io.github.rorynuijens.Presence`, with existing installs migrated; fixes #10–#12a. |
 | 1.5.0 | Rehearse | 18 Dec 2026 | Rehearse (Shift+F5) times every slide, shown beside the estimate; one-screen mode opens the audience view beside the presenter; fixes #13–#14, plus `.pres` temp folders no longer left behind. |
-| 1.6.0 | Instant typing | 18 Dec 2026 | Spell checking (libspelling) in the deck's `lang`, skipping code, picture tags and frontmatter; Alt+↑/↓ and a strip menu to move, duplicate and delete a slide as a single range edit (`slides/slide_ops.py`); fixes #16 and #16a. |
+| 1.6.0 | Instant typing | 21 Dec 2026 | Spell checking (libspelling, built into the Flatpak) in the deck's `lang`, skipping code, picture tags and frontmatter; Alt+↑/↓ and a strip menu to move, duplicate and delete a slide as a single range edit (`slides/slide_ops.py`); fixes #16 and #16a. |
 
 ---
 
@@ -87,7 +87,7 @@ tagging, check that the Pages repository serves both refs:
 
 ## v1.6 — Instant typing
 
-*Originally due Fri 18 Dec 2026. **Shipped 18 Dec 2026** as 1.6.0.*
+*Originally due Fri 18 Dec 2026. **Shipped 21 Dec 2026** as 1.6.0 (PR #9).*
 
 **Features**
 - **Spell checking** with libspelling, skipping code, image tags and
