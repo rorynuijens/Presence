@@ -58,5 +58,5 @@ def test_the_build_no_longer_crashes(tmp_path, text):
     from presence.slides.convert import convert
     md = tmp_path / "talk.md"
     md.write_text(text)
-    convert(md, tmp_path / "talk.pdf", "light", "16:9", None, False)
+    convert(md, tmp_path / "talk.pdf", None, None, None, False)
     assert (tmp_path / "talk.pdf").is_file()

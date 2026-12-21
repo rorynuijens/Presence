@@ -74,7 +74,7 @@ def test_an_unknown_theme_still_produces_a_deck(tmp_path, caplog):
     target = tmp_path / "talk.pdf"
 
     with caplog.at_level(logging.WARNING):
-        convert(source, target, "light", "16:9", None, False)
+        convert(source, target, None, None, None, False)
 
     assert target.is_file()
     assert any("clasic" in message for message in _said(caplog))
@@ -90,7 +90,7 @@ def test_no_themes_at_all_is_still_an_error(tmp_path, monkeypatch):
     source = tmp_path / "talk.md"
     source.write_text(DECK)
     with pytest.raises(ValueError):
-        convert(source, tmp_path / "talk.pdf", "light", "16:9", None, False)
+        convert(source, tmp_path / "talk.pdf", None, None, None, False)
 
 
 # ── The warnings a build cannot show in the slides ────────────────────────────
@@ -101,7 +101,7 @@ def test_a_broken_picture_is_reported_to_stderr(tmp_path, caplog):
     target = tmp_path / "talk.pdf"
 
     with caplog.at_level(logging.WARNING):
-        convert(source, target, "light", "16:9", None, False)
+        convert(source, target, None, None, None, False)
 
     assert target.is_file()
     assert any("nope.png" in message for message in _said(caplog))
@@ -112,6 +112,6 @@ def test_a_clean_deck_warns_about_nothing(tmp_path, caplog):
     source.write_text(DECK)
 
     with caplog.at_level(logging.WARNING):
-        convert(source, tmp_path / "talk.pdf", "light", "16:9", None, False)
+        convert(source, tmp_path / "talk.pdf", None, None, None, False)
 
     assert _said(caplog) == []
