@@ -9,7 +9,7 @@ This file has no dependency on weasyprint or any PDF machinery.
 import html as _html
 from pathlib import Path
 
-from .colours import safe as _safe_colour
+from .colours import safe as _safe_colour, with_alpha
 
 
 def build_thumbnail_index(
@@ -44,6 +44,8 @@ def build_thumbnail_index(
         bg       = _safe_colour(theme["bg"],       "#ffffff")
         fg       = _safe_colour(theme["fg"],       "#1a1a2e")
         title_bg = _safe_colour(theme["title_bg"], "#1a1a2e")
+    accent_44 = with_alpha(accent, 0x44 / 255)
+    accent_33 = with_alpha(accent, 0x33 / 255)
 
     subtitle_parts = [f"{len(slide_info)} slides"]
     if meta.get("author"):
@@ -89,7 +91,7 @@ def build_thumbnail_index(
     border-radius: 8px;
     padding: 16px 20px;
     border-left: 4px solid {accent};
-    border-top: 0.5px solid {accent}44;
+    border-top: 0.5px solid {accent_44};
   }}
   .num {{
     font-size: 11px;
@@ -111,7 +113,7 @@ def build_thumbnail_index(
     color: {fg};
     opacity: 0.55;
     line-height: 1.5;
-    border-top: 0.5px solid {accent}33;
+    border-top: 0.5px solid {accent_33};
     padding-top: 8px;
     margin-top: 4px;
     font-style: italic;
