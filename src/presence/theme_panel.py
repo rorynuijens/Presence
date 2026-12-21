@@ -39,6 +39,7 @@ from gi.repository import Gtk, Adw, GObject, GLib, Pango, Gdk
 log = logging.getLogger(__name__)
 
 from .app_utils import png_bytes_to_texture
+from .slides import colours
 from pathlib import Path
 
 
@@ -716,6 +717,7 @@ def _apply_bg(widget: Gtk.Widget, colour: str) -> None:
     with 20 themes × 2 colour boxes we create at most 40 providers total
     rather than one per widget instance.
     """
+    colour = colours.safe(colour, "#808080")    # it goes into a stylesheet
     if colour not in _bg_provider_cache:
         css = Gtk.CssProvider()
         rule = f"box {{ background: {colour}; }}"

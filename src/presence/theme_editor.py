@@ -114,6 +114,7 @@ _GTK_VERSION      = (Gtk.get_major_version(), Gtk.get_minor_version())
 _HAS_COLOR_DIALOG = _GTK_VERSION >= (4, 10)
 
 from .slides.themes import Theme, BUILTIN_THEMES
+from .slides import colours
 from .slides.theme_loader import (load_all_themes, save_theme, stage_theme,
                                   theme_fonts)
 from .slides.css import build_css
@@ -1624,7 +1625,9 @@ class _CalloutRow(Adw.ExpanderRow):
 
 def _apply_swatch_colour(widget: Gtk.Widget, colour: str) -> None:
     provider = Gtk.CssProvider()
-    rule = f"box {{ background-color: {colour}; }}"
+    # The value is typed by the writer or read from a theme.json, and goes
+    # into a stylesheet: only an accepted colour is written.
+    rule = f"box {{ background-color: {colours.safe(colour, '#808080')}; }}"
     try:
         provider.load_from_string(rule)
     except AttributeError:
@@ -1634,31 +1637,20 @@ def _apply_swatch_colour(widget: Gtk.Widget, colour: str) -> None:
     )
 
 
-def _hex_to_rgba(hex_colour: str) -> Gdk.RGBA:
+def _hex_to_rgba(colour: str) -> Gdk.RGBA:
+    """The picker's colour for *colour*; grey when it is not one."""
+    parsed = colours.parse(colour) or colours.parse("#808080")
     rgba = Gdk.RGBA()
-    if hex_colour and not rgba.parse(hex_colour):
-        rgba.parse("#808080")
+    rgba.red, rgba.green, rgba.blue = (c / 255 for c in parsed[:3])
+    rgba.alpha = parsed[3]
     return rgba
 
 
 def _rgba_to_hex(rgba: Gdk.RGBA) -> str:
-    return "#{:02x}{:02x}{:02x}".format(
-        int(rgba.red * 255), int(rgba.green * 255), int(rgba.blue * 255)
-    )
+    return colours.from_floats(rgba.red, rgba.green, rgba.blue)
 
 
-def _contrast_ratio(fg_hex: str, bg_hex: str) -> float:
-    def _lum(h: str) -> float:
-        h = h.lstrip("#")
-        if len(h) == 3:
-            h = "".join(c * 2 for c in h)
-        r, g, b = (int(h[i:i+2], 16) / 255 for i in (0, 2, 4))
-        def _lin(c):
-            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-        return 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
-    l1, l2 = _lum(fg_hex), _lum(bg_hex)
-    lighter, darker = max(l1, l2), min(l1, l2)
-    return (lighter + 0.05) / (darker + 0.05)
+_contrast_ratio = colours.contrast_ratio
 
 
 def _auto_slug(name: str) -> str:

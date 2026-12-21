@@ -27,7 +27,8 @@ from .slides.theme_loader import (load_all_themes, install_theme,
                                         ThemeExistsError)
 from .slides.themes import BUILTIN_THEMES, Theme
 
-from .theme_editor import ThemeEditor, CONTRAST_AA, _contrast_ratio
+from .slides.colours import contrast_ratio as _contrast_ratio
+from .theme_editor import ThemeEditor, CONTRAST_AA
 
 # ── Thumbnail cache ───────────────────────────────────────────────────────────
 
@@ -265,8 +266,8 @@ def _build_theme_row(theme: Theme, parent_window, converter,
     # accent is h1-h3, `strong`, `a` and the table header fill, so below the
     # bar it is body text nobody at the back of the room can read — and the
     # only place that was visible before was the editor, which you have to
-    # open the theme to reach.  _contrast_ratio and the bar are imported
-    # from the editor rather than restated, so the two cannot disagree.
+    # open the theme to reach.  The ratio comes from slides/colours.py and
+    # the bar from the editor, so the two cannot disagree.
     try:
         ratio = _contrast_ratio(theme.accent, theme.bg)
     except Exception:

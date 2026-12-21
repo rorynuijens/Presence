@@ -11,6 +11,7 @@ import logging
 import re
 from pathlib import Path
 
+from . import colours
 from .themes import Theme
 from .renderer import get_pygments_css
 
@@ -18,32 +19,9 @@ log = logging.getLogger(__name__)
 
 # ── Colour validation ─────────────────────────────────────────────────────────
 
-# Allowlist for CSS colour values sourced from theme.json.
-# Accepts: #rgb, #rrggbb, #rrggbbaa, named colours (letters only),
-# rgb(...) and rgba(...).  Anything else is rejected and replaced with
-# a safe fallback to prevent CSS injection via a malicious theme package.
-_CSS_COLOUR_RE = re.compile(
-    r"^\s*("
-    r"#[0-9a-fA-F]{3,8}"                          # hex: #rgb #rrggbb #rrggbbaa
-    r"|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)"      # rgb(r,g,b)
-    r"|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,"      # rgba(r,g,b,a)
-    r"\s*(?:0|1|0?\.\d+)\s*\)"
-    r"|[a-zA-Z]{2,30}"                             # named colours: red, transparent…
-    r")\s*$"
-)
-
-
-def _safe_colour(value: str, fallback: str = "#000000") -> str:
-    """
-    Return *value* if it is a valid CSS colour literal, otherwise *fallback*.
-
-    Prevents CSS injection when colour values originate from an untrusted
-    theme.json (e.g. ``"bg": "red; } body { display:none; } .x {"``).
-    """
-    if _CSS_COLOUR_RE.match(value):
-        return value
-    log.warning("Theme colour value rejected (CSS injection attempt?): %r", value)
-    return fallback
+# Every colour from a theme goes through colours.safe() before it is written
+# into the stylesheet; see slides/colours.py for what counts as one.
+_safe_colour = colours.safe
 
 
 def build_css(theme, width: int, height: int, logo_b64: str | None) -> str:

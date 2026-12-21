@@ -6,25 +6,18 @@ import base64 as _base64
 import html as _html
 from dataclasses import replace as _replace
 from functools import lru_cache
-import re as _re
 from io import BytesIO as _BytesIO
 from pathlib import Path as _Path
 from urllib.parse import quote as _urlquote, urlparse as _urlparse
 
-_CSS_COLOUR_RE = _re.compile(
-    r'^#[0-9a-fA-F]{3,8}$'
-    r'|^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$'
-    r'|^rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*(?:0|1|0?\.\d+)\s*\)$'
-    r'|^[a-zA-Z]{2,30}$'
-)
 
 # Schemes that must never appear in an <img src> attribute.
 _UNSAFE_IMG_SCHEMES = frozenset(("javascript", "vbscript"))
 
 
 def _safe_bg(colour: str) -> str:
-    """Return colour if it is a safe CSS colour literal, else white."""
-    return colour if _CSS_COLOUR_RE.match(colour) else "#ffffff"
+    """*colour* if it is one the stylesheet may carry, else white."""
+    return colours.safe(colour, "#ffffff")
 
 
 # The filters that have to be baked into the pixels. WeasyPrint drops CSS
@@ -141,13 +134,10 @@ def _baked(path: str, mtime: float, nbytes: int,
         elif filt == "blur" and blur > 0:
             rgb = rgb.filter(ImageFilter.GaussianBlur(radius=blur))
 
-        if tint:
-            try:
-                wash = Image.new("RGB", rgb.size, tint)
-            except (ValueError, OSError):
-                wash = None          # a colour Pillow does not know
-            if wash is not None:
-                rgb = Image.blend(rgb, wash, _TINT_BLEND)
+        tint_rgba = colours.parse(tint) if tint else None
+        if tint_rgba is not None:    # a word that is not a colour tints nothing
+            wash = Image.new("RGB", rgb.size, tuple(tint_rgba[:3]))
+            rgb = Image.blend(rgb, wash, _TINT_BLEND)
 
         if alpha is not None:
             rgb = rgb.convert("RGBA")
@@ -172,6 +162,7 @@ from .layout      import (AUTO_IMAGE_LAYOUT, PAIR_SIZE, choose_layout,
 from .utils       import image_aspect
 from .sources     import (SourcePolicy, wants_remote_images,
                           INLINE, LOCAL, REMOTE, REMOTE_OFF, UNSAFE)
+from .            import colours
 from .            import reveal as _reveal
 
 from typing import TYPE_CHECKING
