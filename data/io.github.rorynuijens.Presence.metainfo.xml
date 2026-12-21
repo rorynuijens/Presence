@@ -83,6 +83,7 @@
           <li>Put &lt;!-- agenda --&gt; on a slide to list the deck's sections there: every slide whose first heading starts with a single #. The list follows the deck as you rename, add and move sections.</li>
           <li>Export HTML now puts the pictures and fonts inside the file, so the deck opens complete wherever it is sent.</li>
           <li>When a deck's settings name a logo, that logo is used, and choosing one in the Deck panel updates the deck. The logo size slider now changes the size of the logo.</li>
+          <li>Presence holds on to much less memory in a long session: rebuilding a deck, choosing a theme and closing the theme editor now give back what they used.</li>
           <li>The progress bar no longer disappears on themes whose accent is written as a colour name or rgb().</li>
           <li>Dragging a slide from one window's strip onto another's no longer moves a slide in the wrong deck.</li>
           <li>The offer to restore an unsaved draft no longer breaks when another window removes a draft at the same moment.</li>
