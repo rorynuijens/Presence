@@ -52,7 +52,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from gi.repository import GLib
 
-from .slides.utils import compute_slide_offsets
+from .model import Deck, parse_deck
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .build_coordinator import BuildCoordinator
@@ -80,8 +80,8 @@ class ClockHost(Protocol):
 
     def live_render_width(self) -> int | None: ...
     def mark_modified(self) -> None: ...
-    def sync_panel_to_document(self, text: str) -> None: ...
-    def update_word_count(self, text: str) -> None: ...
+    def sync_panel_to_document(self, deck: Deck) -> None: ...
+    def update_word_count(self, deck: Deck) -> None: ...
 
 
 class SettleClock:
@@ -117,9 +117,13 @@ class SettleClock:
         self._published_text: str = ""
         self._frame_text:     str = ""
 
-        # Parsed slide offsets for the cursor poll, kept so an unchanged
-        # document is not re-split three times a second.
-        self._cursor_cache: tuple[str, list[int]] | None = None
+        #: The published text, read: what the strip, the inspector and the
+        #: word count are showing.  One reading, handed to all of them.
+        self.deck: Deck = parse_deck("")
+
+        # The deck the cursor poll reads, kept so an unchanged document is
+        # not read again three times a second.
+        self._cursor_deck: Deck | None = None
 
     # ── Running ───────────────────────────────────────────────────────────────
 
@@ -165,7 +169,7 @@ class SettleClock:
         self._pending_text = text
         if slide is not None:
             self.current_slide = slide
-        self._cursor_cache = None
+        self._cursor_deck = None
         self._publish(text)
         self.refresh()
 
@@ -203,15 +207,26 @@ class SettleClock:
         self._published_text = text
         self._cancel("_settle_source")
 
+        # Read once, and the same reading goes to everything that shows it.
+        deck = self._deck_for(text)
+        self.deck = deck
+
         win = self._win
         # The writer has stopped, so this is the one moment the whole document
         # may be read again.  A keystroke only re-tags the lines it touched.
         win.editor.rescan()
-        win.sidebar.update_from_text(text)
-        win.sync_panel_to_document(text)
-        win.update_word_count(text)
+        win.sidebar.update_from_deck(deck)
+        win.sync_panel_to_document(deck)
+        win.update_word_count(deck)
         win.builds.update_chip()
         return True
+
+    def _deck_for(self, text: str) -> Deck:
+        """*text*, read — reusing a reading of the same text if there is one."""
+        for known in (self._cursor_deck, self.deck):
+            if known is not None and known.text == text:
+                return known
+        return parse_deck(text)
 
     # ── The picture ───────────────────────────────────────────────────────────
 
@@ -275,16 +290,9 @@ class SettleClock:
             if text != self._pending_text:
                 self.on_editor_changed(win.editor, text)
 
-            if self._cursor_cache is None or self._cursor_cache[0] != text:
-                self._cursor_cache = (text, compute_slide_offsets(text))
-            offsets = self._cursor_cache[1]
-
-            current = 0
-            for i, start in enumerate(offsets):
-                if offset >= start:
-                    current = i
-                else:
-                    break
+            if self._cursor_deck is None or self._cursor_deck.text != text:
+                self._cursor_deck = self._deck_for(text)
+            current = self._cursor_deck.slide_at(offset)
 
             # Not gated on a build: the strip is read out of the text, so it
             # has rows to select from the first keystroke.

@@ -1,0 +1,368 @@
+"""
+deck.py — One reading of a document: its settings and its slides.
+
+A deck is read here once, and everything else asks this reading rather than
+splitting the text again for itself: the build, the thumbnail strip, the
+editor's slide bands, the word count, the exports and the slide moves.  When
+two of those split the document their own way they disagree about where a
+slide is, and that is a bug the writer sees.
+
+A :class:`Deck` is a snapshot of one text.  It never changes; a new text is
+a new deck.
+
+The cheap part is done up front: the settings block, and where each slide
+starts and ends.  That is what the editor needs on every keystroke.  The
+rest of a slide — its script, pictures, steps and title — is worked out the
+first time something asks for it, and then remembered.
+
+Pure Python, no GTK: the command-line tool and the tests use it too.
+"""
+
+from __future__ import annotations
+
+import bisect
+from dataclasses import dataclass, field
+from functools import cached_property, lru_cache
+
+from ..slides import reveal as _reveal
+from ..slides.frontmatter import (extract_slide_directives, frontmatter_span,
+                                  parse_frontmatter, strip_slide_directives)
+from ..slides.image_attrs import extract_images_with_attrs
+from ..slides.rehearsal import slide_key
+from ..slides.script import Timing, slide_timing
+from ..slides.splitter import (_SLIDE_SEP, extract_speaker_notes,
+                               infer_slide_title, is_title_slide, open_matches)
+
+
+# What a slide says depends on nothing but its own text, and the editor reads
+# the whole deck on every keystroke while only one slide changes.  So these
+# readings are remembered by text: the slides that did not change cost a
+# lookup, not a re-read.
+
+@lru_cache(maxsize=4096)
+def _notes_split(source: str) -> "tuple[str, str]":
+    return extract_speaker_notes(source)
+
+
+@lru_cache(maxsize=4096)
+def _title_of(body: str, index: int) -> str:
+    return infer_slide_title(body, fallback=f"Slide {index + 1}")
+
+
+@lru_cache(maxsize=4096)
+def _step_lines_in(body: str) -> "tuple[int, ...]":
+    """The lines of *body* holding a ``+++`` outside code."""
+    if _reveal.STEP_MARKER not in body:
+        return ()
+    lines = body.splitlines()
+    return tuple(ln for ln in _reveal.open_lines(body)
+                 if ln < len(lines) and lines[ln].strip() == _reveal.STEP_MARKER)
+
+
+@dataclass(frozen=True)
+class Image:
+    """One picture on a slide, as its tag and attribute block describe it."""
+
+    #: Where the picture is, as written.
+    src: str
+    #: What it shows, in words.  This becomes the PDF's alt text.
+    alt: str
+    #: Only what the writer set in the ``{…}`` block.
+    attrs: dict
+    #: The automatic look with ``attrs`` laid over it.
+    layout: dict
+
+    def as_dict(self) -> dict:
+        """A fresh, changeable copy, in the shape the renderer works with."""
+        return {"src": self.src, "alt": self.alt,
+                "attrs": dict(self.attrs), "layout": dict(self.layout)}
+
+
+@dataclass(frozen=True, eq=False)
+class Slide:
+    """
+    One slide: where it sits in the document, and what it says.
+
+    ``source`` is the slide's own text with the blank lines around it left
+    off.  In the document the slide runs from character ``start``, the
+    beginning of its first line, to ``end``; an indent on that first line
+    is the one thing between them that ``source`` leaves out.  Its first
+    line is ``start_line``, which is None for a slide that was handed over
+    already split, with no document to count lines in.
+    """
+
+    index: int
+    source: str
+    start: int
+    end: int
+    start_line: "int | None"
+    #: The line of the ``---`` above this slide, or of the settings block's
+    #: closing ``---`` for the first slide.  -1 when there is neither.
+    opening_line: int = -1
+    #: The deck's settings, which decide whether lists step.
+    meta: dict = field(default_factory=dict, repr=False)
+
+    # ── The parts of a slide ─────────────────────────────────────────────────
+
+    @property
+    def _split(self) -> "tuple[str, str]":
+        return _notes_split(self.source)
+
+    @property
+    def body(self) -> str:
+        """What is on the slide: everything above the ``^^^``."""
+        return self._split[0]
+
+    @property
+    def notes(self) -> str:
+        """The script: everything below the ``^^^``."""
+        return self._split[1]
+
+    @property
+    def has_notes(self) -> bool:
+        return bool(self.notes.strip())
+
+    @cached_property
+    def directives(self) -> dict:
+        """The slide's ``<!-- key: value -->`` settings."""
+        return extract_slide_directives(self.body)
+
+    @cached_property
+    def _extracted(self) -> "tuple[str, tuple[Image, ...]]":
+        text, found = extract_images_with_attrs(self.body)
+        images = tuple(Image(src=d.get("src", ""), alt=d.get("alt", ""),
+                             attrs=d.get("attrs", {}), layout=d.get("layout", {}))
+                       for d in found)
+        return text, images
+
+    @property
+    def images(self) -> "tuple[Image, ...]":
+        return self._extracted[1]
+
+    @cached_property
+    def _planned(self) -> "tuple[str, tuple[int, ...]]":
+        text, steps = _reveal.plan(strip_slide_directives(self._extracted[0]),
+                                   self.directives, self.meta)
+        return text, tuple(steps)
+
+    @property
+    def cleaned(self) -> str:
+        """
+        The words to render: no pictures, no directives, and every ``+++``
+        blanked so no line moves.
+        """
+        return self._planned[0]
+
+    @property
+    def steps(self) -> "tuple[int, ...]":
+        """The line in :attr:`cleaned` where each step after the first begins."""
+        return self._planned[1]
+
+    @property
+    def step_count(self) -> int:
+        return len(self.steps) + 1
+
+    @property
+    def title(self) -> str:
+        """The slide's heading, or "Slide N" when it has none."""
+        return _title_of(self.body, self.index)
+
+    @cached_property
+    def is_title(self) -> bool:
+        """Whether this is the cover slide."""
+        return is_title_slide(self.body, self.index)
+
+    @property
+    def step_marker_lines(self) -> "tuple[int, ...]":
+        """The document lines holding a ``+++`` that this slide acts on."""
+        if self.start_line is None:
+            return ()
+        # The slide's text starts on its first line, so a line within it is
+        # that many lines below.  An indent stripped off the front moves no
+        # line.
+        return tuple(self.start_line + ln for ln in _step_lines_in(self.body))
+
+    # ── Identity and timing ──────────────────────────────────────────────────
+
+    @property
+    def key(self) -> str:
+        """Same words, same slide: what the strip matches pictures by."""
+        return f"{self.body}\x00{self.notes}"
+
+    @cached_property
+    def rehearsal_key(self) -> str:
+        """What a rehearsed time is filed under (see rehearsal.slide_key)."""
+        return slide_key(self.body, self.notes)
+
+    def timing(self, wpm: int = 110) -> Timing:
+        """How long this slide takes to say, at *wpm* words a minute."""
+        return slide_timing(self.notes, self.cleaned, wpm)
+
+
+@dataclass(frozen=True, eq=False)
+class Deck:
+    """
+    A document, read: its settings and its slides, in order.
+
+    ``separator_lines`` are the lines the editor marks as dividers: every
+    ``---`` that splits slides, and the two that fence the settings block.
+    ``settings_lines`` are those two, ``(opening, closing)``, or None when
+    the document has no settings block.
+    """
+
+    text: str
+    meta: dict
+    slides: "tuple[Slide, ...]"
+    separator_lines: "frozenset[int]" = frozenset()
+    settings_lines: "tuple[int, int] | None" = None
+
+    # ── Built from slides that were split elsewhere ──────────────────────────
+
+    @classmethod
+    def from_slides(cls, slides: "list[str]", meta: "dict | None" = None,
+                    start_lines: "list[int] | None" = None) -> "Deck":
+        """
+        A deck made of slide texts that have already been split apart.
+
+        For pages that are not a document, such as a theme preview, and for
+        tests.  Without *start_lines* the slides have no line numbers, so
+        nothing rendered from them can point back at a line.
+        """
+        meta = dict(meta or {})
+        made = []
+        for i, src in enumerate(slides):
+            line = start_lines[i] if start_lines and i < len(start_lines) else None
+            made.append(Slide(index=i, source=src, start=0, end=len(src),
+                              start_line=line, meta=meta))
+        return cls(text="\n\n---\n\n".join(slides), meta=meta, slides=tuple(made))
+
+    # ── Questions about the whole deck ───────────────────────────────────────
+
+    def __len__(self) -> int:
+        return len(self.slides)
+
+    @property
+    def offsets(self) -> "list[int]":
+        """The character each slide starts at."""
+        return [s.start for s in self.slides]
+
+    @property
+    def start_lines(self) -> "list[int | None]":
+        """The line each slide starts on."""
+        return [s.start_line for s in self.slides]
+
+    @property
+    def spans(self) -> "list[tuple[int, int]]":
+        """``(start, end)`` of each slide's own text."""
+        return [(s.start, s.end) for s in self.slides]
+
+    def slide_at(self, offset: int) -> int:
+        """
+        The slide holding character *offset*.
+
+        The blank lines and the ``---`` after a slide belong to it, and
+        anything above the first slide belongs to the first.
+        """
+        if not self.slides:
+            return 0
+        return max(0, bisect.bisect_right(self.offsets, offset) - 1)
+
+    @cached_property
+    def first_is_title(self) -> bool:
+        """Whether the deck opens with a cover, which is not numbered."""
+        return bool(self.slides) and is_title_slide(self.slides[0].source, 0)
+
+    @cached_property
+    def side_ordinals(self) -> "tuple[int, ...]":
+        """
+        For each slide, how many slides before it hold one picture beside
+        words.  Which side a lone picture takes alternates down the deck, so
+        a slide has to know this to be laid out the same way alone as in
+        the whole deck.
+        """
+        out, count = [], 0
+        for s in self.slides:
+            out.append(count)
+            if len(s.images) == 1 and s.cleaned.strip():
+                count += 1
+        return tuple(out)
+
+    @cached_property
+    def step_marker_lines(self) -> "frozenset[int]":
+        """Every document line holding a ``+++`` that a slide acts on."""
+        return frozenset(ln for s in self.slides for ln in s.step_marker_lines)
+
+    @property
+    def has_steps(self) -> bool:
+        """Whether any slide reveals in steps."""
+        return any(s.steps for s in self.slides)
+
+    def timing(self, wpm: int = 110) -> Timing:
+        """How long the whole talk takes, summed slide by slide."""
+        per = [s.timing(wpm) for s in self.slides]
+        return Timing(sum(t.seconds for t in per), sum(t.words for t in per),
+                      any(t.from_script for t in per))
+
+    def rehearsal_slides(self) -> "list[tuple[str, str]]":
+        """``(key, title)`` for every slide, as a rehearsal files them."""
+        return [(s.rehearsal_key, s.title) for s in self.slides]
+
+
+def parse_deck(text: str) -> Deck:
+    """
+    Read *text* into a :class:`Deck`.
+
+    A slide's text is found where it actually is: the settings block is cut
+    off the front, the rest is split on ``---`` lines outside code fences,
+    and each piece keeps its own position.  Nothing is found by searching
+    for it afterwards, which would land on the first place the same words
+    appear — the settings block, if a slide repeats its title.
+    """
+    meta, body = parse_frontmatter(text)
+    # The body is always the end of the text, whatever the settings block
+    # looked like, so this is where it starts.
+    body_start = len(text) - len(body)
+
+    separators: set[int] = set()
+    fence_close = -1
+    settings = None
+    span = frontmatter_span(text) if body_start else None
+    if span is not None:
+        settings = (text.count("\n", 0, span[0]), text.count("\n", 0, span[1]))
+        separators.update(settings)
+        fence_close = settings[1]
+
+    slides: list[Slide] = []
+    # Lines are counted as the scan moves forward, never from the top again.
+    line, counted_to = 0, 0
+
+    def line_of(offset: int) -> int:
+        nonlocal line, counted_to
+        line += text.count("\n", counted_to, offset)
+        counted_to = offset
+        return line
+
+    opening = fence_close
+    part_start = 0
+    for m in open_matches(body, _SLIDE_SEP) + [None]:
+        part_end = m.start() if m is not None else len(body)
+        part = body[part_start:part_end]
+        source = part.strip()
+        if source:
+            # From the start of the slide's first line, so an indent the
+            # slide opens with belongs to the slide and moves with it.
+            lead = part[:len(part) - len(part.lstrip())]
+            start = body_start + part_start + lead.rfind("\n") + 1
+            end = body_start + part_start + len(part.rstrip())
+            slides.append(Slide(index=len(slides), source=source, start=start,
+                                end=end, start_line=line_of(start),
+                                opening_line=opening, meta=meta))
+        if m is not None:
+            # The match starts on the newline before the ---, so the --- is
+            # on the line after it.
+            opening = line_of(body_start + m.start()) + 1
+            separators.add(opening)
+            part_start = m.end()
+
+    return Deck(text=text, meta=meta, slides=tuple(slides),
+                separator_lines=frozenset(separators), settings_lines=settings)

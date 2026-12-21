@@ -15,7 +15,8 @@ identity check is here as a test rather than as a claim in a docstring.
 import pytest
 
 from presence.slides import reveal
-from presence.slides.html import md_to_html_slides
+from presence.slides.html import deck_to_html
+from presence.model import Deck
 
 
 # ── Reading the steps off the document ───────────────────────────────────────
@@ -115,8 +116,9 @@ def test_nothing_to_expand_is_one_step():
 # ── What the engine does with them ───────────────────────────────────────────
 
 def _render(slides, **kw):
-    return md_to_html_slides(slides, css="", logo_b64=None, meta={},
-                             line_offsets=[0] * len(slides), **kw)
+    return deck_to_html(
+        Deck.from_slides(slides, start_lines=[0] * len(slides)),
+        css="", logo_b64=None, **kw)
 
 
 def test_a_revealed_slide_is_written_out_once_per_step():

@@ -19,11 +19,12 @@ set of facts so the CLI's stderr and the window's banner agree.
 
 import pytest
 
+from presence.model import Deck, parse_deck
 from presence.slides.diagnostics import (build_warnings, overflow_warning,
                                          missing_image_warning)
 from presence.slides.frontmatter import parse_frontmatter
 from presence.slides.splitter import split_slides
-from presence.slides.utils import compute_slide_start_lines, image_is_missing
+from presence.slides.utils import image_is_missing
 
 
 # A long list, not long prose: the two overflow differently and the
@@ -47,17 +48,16 @@ def spilling(tmp_path_factory):
     """The spilling deck, through the layout the PDF comes from."""
     weasyprint = pytest.importorskip("weasyprint")
     from presence.converter import Converter
-    from presence.slides.html import md_to_html_slides
+    from presence.slides.html import deck_to_html
 
     base = tmp_path_factory.mktemp("deck")
     meta, body = parse_frontmatter(SPILLING_DECK)
     slides = split_slides(body)
     ctx = Converter()._render_context(meta, base)
-    html, info = md_to_html_slides(
-        slides, ctx.css, None, meta,
+    html, info = deck_to_html(
+        parse_deck(SPILLING_DECK), ctx.css, None,
         width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
         base_url=str(base),
-        line_offsets=compute_slide_start_lines(SPILLING_DECK),
     )
     document = weasyprint.HTML(string=html, base_url=str(base)).render()
     return document, len(slides), info
@@ -112,15 +112,16 @@ def test_the_trim_says_which_page_each_slide_landed_on(spilling):
 def test_a_deck_that_fits_is_left_alone(tmp_path):
     from presence.slides.pagination import slide_page_indices, slide_pages_pdf
     from presence.converter import Converter
-    from presence.slides.html import md_to_html_slides
+    from presence.slides.html import deck_to_html
 
     weasyprint = pytest.importorskip("weasyprint")
     deck = "# One\n\nshort\n\n---\n\n## Two\n\nalso short"
     meta, body = parse_frontmatter(deck)
     slides = split_slides(body)
     ctx = Converter()._render_context(meta, tmp_path)
-    html, _info = md_to_html_slides(
-        slides, ctx.css, None, meta, width=ctx.width, height=ctx.height,
+    html, _info = deck_to_html(
+        Deck.from_slides(slides, meta), ctx.css, None,
+        width=ctx.width, height=ctx.height,
         theme_bg=ctx.theme_bg, base_url=str(tmp_path),
     )
     document = weasyprint.HTML(string=html, base_url=str(tmp_path)).render()
@@ -184,11 +185,11 @@ def test_a_remote_or_inline_picture_is_never_reported(tmp_path):
 
 
 def test_a_broken_picture_path_is_recorded_on_its_slide(tmp_path):
-    from presence.slides.html import md_to_html_slides
+    from presence.slides.html import deck_to_html
 
     deck = "# One\n\ntext\n\n---\n\n![a chart](nope.png)\n\n## Two\n\nwords"
     slides = split_slides(deck)
-    _html, info = md_to_html_slides(slides, "", None, {},
+    _html, info = deck_to_html(Deck.from_slides(slides), "", None,
                                     base_url=str(tmp_path))
     assert info[0]["missing_images"] == []
     assert info[1]["missing_images"] == ["nope.png"]
@@ -200,11 +201,11 @@ def test_a_single_slide_render_still_reports_the_whole_deck(tmp_path):
     The live path renders one slide.  It must not therefore forget that a
     picture three slides away is broken — slide_info always covers the deck.
     """
-    from presence.slides.html import md_to_html_slides
+    from presence.slides.html import deck_to_html
 
     deck = "# One\n\ntext\n\n---\n\n![a chart](nope.png)\n\n## Two"
     slides = split_slides(deck)
-    _html, info = md_to_html_slides(slides, "", None, {}, only_index=0,
+    _html, info = deck_to_html(Deck.from_slides(slides), "", None, only_index=0,
                                     base_url=str(tmp_path))
     assert info[1]["missing_images"] == ["nope.png"]
 
@@ -237,7 +238,7 @@ from presence.build_coordinator import BuildCoordinator  # noqa: E402
 class _Sidebar:
     def set_converting(self, on): pass
     def update_from_conversion(self, *a, **kw): return 0
-    def update_from_text(self, text): pass
+    def update_from_deck(self, deck): pass
 
 
 class _Converter:

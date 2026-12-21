@@ -20,7 +20,12 @@ functions they were split into.
 
 import pytest
 
-from presence.sidebar import RowState, carry_over, read_slides
+from presence.model import parse_deck
+from presence.sidebar import RowState, carry_over, slide_facts
+
+
+def read_slides(text: str, wpm: int = 110):
+    return slide_facts(parse_deck(text), wpm)
 
 
 def states(*rows) -> list:

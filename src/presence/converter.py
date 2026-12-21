@@ -38,15 +38,13 @@ try:
 except ImportError:
     _weasyprint = None  # type: ignore[assignment]
 
-from .slides.frontmatter import parse_frontmatter
-from .slides.splitter import split_slides
+from .model import parse_deck
 from .slides.css import build_css
-from .slides.html import md_to_html_slides
+from .slides.html import deck_to_html
 from .slides.themes import ASPECT_RATIOS
 from .slides.theme_loader import load_all_themes, theme_roots, with_deck_theme
 from .slides.sources import SourcePolicy, wants_remote_images
-from .slides.utils import (encode_logo, safe_subpath,
-                            compute_slide_start_lines)
+from .slides.utils import encode_logo, safe_subpath
 from .slides.pagination import measure_folds, page_the_deck
 from .slides.diagnostics import build_warnings
 from .slides.thumbnails_render import render_thumbnails, render_page_png
@@ -252,24 +250,22 @@ class Converter(GObject.Object):
         width_px: int,
     ) -> SlideFrame:
         """Markdown → HTML → one-page PDF → PNG, plus the fold line."""
-        meta, body = parse_frontmatter(text)
-        slides = split_slides(body)
-        if not slides:
+        deck = parse_deck(text)
+        meta = deck.meta
+        if not deck.slides:
             raise ValueError("No slides found — separate slides with ---")
 
-        index = max(0, min(index, len(slides) - 1))
+        index = max(0, min(index, len(deck) - 1))
         ctx = self._render_context(meta, base_dir)
         sources = self._sources(meta, base_dir)
 
-        # line_offsets is what stamps data-src-line onto every block, and
-        # that is what turns the laid-out box tree back into a line the
-        # writer can edit.  Without it there is no fold to measure.
-        html, _info = md_to_html_slides(
-            slides, ctx.css, ctx.logo_b64, meta,
+        # Every block is stamped with its document line, which is what turns
+        # the laid-out box tree back into a line the writer can edit.
+        html, _info = deck_to_html(
+            deck, ctx.css, ctx.logo_b64,
             width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
             base_url=_base_url(base_dir),
             only_index=index,
-            line_offsets=compute_slide_start_lines(text),
             sources=sources,
         )
 
@@ -292,7 +288,7 @@ class Converter(GObject.Object):
             png=png,
             fold_line=fold,
             index=index,
-            n_slides=len(slides),
+            n_slides=len(deck),
             width=ctx.width,
             height=ctx.height,
         )
@@ -413,19 +409,17 @@ class Converter(GObject.Object):
         read pictures under the same rules and lay slides out the same way.
         Returns (render context, slide count, html, slide_info, document).
         """
-        meta, text = parse_frontmatter(raw_text)
-        ctx = self._render_context(meta, base_dir)
-        sources = self._sources(meta, base_dir)
+        deck = parse_deck(raw_text)
+        ctx = self._render_context(deck.meta, base_dir)
+        sources = self._sources(deck.meta, base_dir)
 
-        slides = split_slides(text)
-        if not slides:
+        if not deck.slides:
             raise ValueError("No slides found — separate slides with ---")
 
-        html, slide_info = md_to_html_slides(
-            slides, ctx.css, ctx.logo_b64, meta,
+        html, slide_info = deck_to_html(
+            deck, ctx.css, ctx.logo_b64,
             width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
             base_url=_base_url(base_dir),
-            line_offsets=compute_slide_start_lines(raw_text),
             reveal=reveal,
             sources=sources,
         )
@@ -438,7 +432,7 @@ class Converter(GObject.Object):
             string=html, base_url=_base_url(base_dir),
             url_fetcher=sources.fetcher(),
         ).render()
-        return ctx, len(slides), html, slide_info, document
+        return ctx, len(deck), html, slide_info, document
 
     def _run(self, raw_text: str, base_dir: "Path | None",
              output_path: Path) -> None:

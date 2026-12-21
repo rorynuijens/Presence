@@ -29,7 +29,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib
 
 from .app_utils import make_file_filter, make_filter_store
-from .slides.frontmatter import parse_frontmatter
+from .model import parse_deck
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .build_coordinator import BuildCoordinator
@@ -164,8 +164,7 @@ class ExportController:
 
     def _deck_has_steps(self) -> bool:
         """True when any slide in the document reveals in more than one step."""
-        from .sidebar import read_slides
-        return any(f.steps > 1 for f in read_slides(self._win.editor.get_text()))
+        return parse_deck(self._win.editor.get_text()).has_steps
 
     def _ask_about_steps(self) -> None:
         dialog = Adw.AlertDialog(
@@ -351,7 +350,7 @@ class ExportController:
         if pdf_bytes is None:
             return
 
-        meta, _body = parse_frontmatter(win.editor.get_text())
+        meta = parse_deck(win.editor.get_text()).meta
         slide_info = list(win.builds.slide_info)
         pages = self._slide_pages()
         win.export_busy(True)

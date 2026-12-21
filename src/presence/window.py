@@ -33,11 +33,9 @@ from .session    import (load_window_state, save_window_state,
 from .prefs      import PresentationPrefs
 from .rehearsals import DeckRehearsals
 from .session    import prune_recovery_files
-from .slides.splitter import split_slides
+from .model import Deck
 from .slides import slide_ops
-from .slides.script import document_timing
-from .slides.frontmatter import (parse_frontmatter, raw_frontmatter,
-                                 set_frontmatter_value)
+from .slides.frontmatter import set_frontmatter_value
 from .slides.thumbnails_render import rasterizer_available
 from .slides.starters import STARTERS, DEFAULT as DEFAULT_STARTER, starter
 
@@ -81,6 +79,10 @@ class _BusyIndicator:
             self._stack.set_visible_child_name("idle")
             self._spinner.stop()
         self._button.set_sensitive(not self._waits)
+
+
+#: What the strip's add-slide button puts in.
+_NEW_SLIDE = "## New slide\n\nYour content here."
 
 
 class MainWindow(Adw.ApplicationWindow):
@@ -801,11 +803,11 @@ class MainWindow(Adw.ApplicationWindow):
         # the speaking rate, so a new rate re-times them in every window.
         if "speaking_rate" in changed:
             self.sidebar.set_speaking_rate(prefs.speaking_rate)
-            self.update_word_count(self.editor.get_text())
+            self.update_word_count(self.clock.deck)
 
     # ── Signal handlers ───────────────────────────────────────────────────────
 
-    def sync_panel_to_document(self, text: str) -> None:
+    def sync_panel_to_document(self, deck: Deck) -> None:
         """
         Show the inspector the theme and ratio this document renders at.
 
@@ -820,11 +822,7 @@ class MainWindow(Adw.ApplicationWindow):
         build.  Both are skipped when the value has not moved, because
         showing a theme re-renders its preview thumbnail.
         """
-        try:
-            meta, _ = parse_frontmatter(text)
-        except Exception:            # a half-typed block is not an error here
-            meta = {}
-
+        meta = deck.meta
         theme = str(meta.get("theme") or self.converter.theme)
         if theme != self._panel_shown_theme and self._theme_panel.has_theme(theme):
             self._panel_shown_theme = theme
@@ -901,58 +899,22 @@ class MainWindow(Adw.ApplicationWindow):
         self.clock.go_to_slide(index)
 
     def _on_slide_insert_after(self, sidebar: Sidebar, after_index: int) -> None:
-        """
-        Insert a blank slide immediately after *after_index* (#90).
+        """Put a new slide in after *after_index*, and take the writer to it."""
+        edit = slide_ops.insert_slide(self.editor.get_text(), after_index,
+                                      _NEW_SLIDE)
+        self._apply_slide_edit(edit)
 
-        The new slide is inserted into the editor buffer as a user action
-        (undoable) and the sidebar + title are updated immediately.
-        """
-        text = self.editor.get_text()
-        _meta, body = parse_frontmatter(text)
-        slides = split_slides(body)
-
-        # Clamp to valid range
-        insert_at = max(0, min(after_index + 1, len(slides)))
-
-        blank = "## New slide\n\nYour content here."
-        slides.insert(insert_at, blank)
-        new_body = "\n\n---\n\n".join(slides)
-
-        fm = raw_frontmatter(text)
-        new_text = (fm + "\n\n" + new_body) if fm else new_body
-
-        self.editor.set_text_as_user_action(new_text)
-        self.mark_modified()
-        self.clock.document_replaced(new_text, insert_at)
-        # Scroll editor to the newly inserted slide.  Spelled out rather than
-        # a lambda returning a tuple: that returned (None, False), and it only
-        # stopped repeating because PyGObject cannot make a gboolean out of a
-        # tuple and falls back to false.
+        # Spelled out rather than a lambda returning a tuple: idle_add keeps
+        # calling anything that returns a true value.
         def _scroll_to_the_new_slide() -> bool:
-            self.editor.scroll_to_slide(insert_at)
+            self.editor.scroll_to_slide(edit.slide)
             return GLib.SOURCE_REMOVE
         GLib.idle_add(_scroll_to_the_new_slide)
 
     def _on_slides_reordered(self, sidebar: Sidebar, from_idx: int, to_idx: int) -> None:
-        text = self.editor.get_text()
-        _meta, body = parse_frontmatter(text)
-        slides = split_slides(body)
-
-        if from_idx == to_idx or not (0 <= from_idx < len(slides)) \
-                              or not (0 <= to_idx   < len(slides)):
-            return
-
-        slide = slides.pop(from_idx)
-        slides.insert(to_idx, slide)
-        new_body = "\n\n---\n\n".join(slides)
-
-        fm = raw_frontmatter(text)
-        new_text = (fm + "\n\n" + new_body) if fm else new_body
-
-        # Use set_text_as_user_action so the reorder is one undo step (#56)
-        self.editor.set_text_as_user_action(new_text)
-        self.mark_modified()
-        self.clock.document_replaced(new_text)
+        """A row was dragged: move that slide's text, and only that."""
+        self._apply_slide_edit(
+            slide_ops.move_slide_to(self.editor.get_text(), from_idx, to_idx))
 
     # ── One slide, edited in place ────────────────────────────────────────────
 
@@ -1308,7 +1270,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _on_presenter_closed(self, win) -> bool:
         """Restore subtitle when presenter window closes."""
-        self.update_word_count(self.editor.get_text())
+        self.update_word_count(self.clock.deck)
         return False   # allow normal close to proceed
 
     def _on_insert_comment(self, *_) -> None:
@@ -1373,13 +1335,13 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ── Word count ────────────────────────────────────────────────────────────
 
-    def update_word_count(self, text: str) -> None:
+    def update_word_count(self, deck: Deck) -> None:
         # Counted the way the strip and the presenter count it: what each
         # slide's script says, or its own text where there is no script.
         # Counting the file's tokens instead made "---", "^^^" and every
         # "#" a word somebody was going to say out loud.
         # Speaking rate is user-configurable (default 110 WPM)
-        timing  = document_timing(text, self.prefs.speaking_rate)
+        timing  = deck.timing(self.prefs.speaking_rate)
         words   = timing.words
         minutes = max(1, round(timing.seconds / 60))
         time_str = (f"{minutes} min to present" if minutes < 60
@@ -1444,4 +1406,4 @@ class MainWindow(Adw.ApplicationWindow):
         """Re-read the installed themes into the inspector's theme list."""
         self._theme_panel.refresh_themes()
         self._panel_shown_theme = ""
-        self.sync_panel_to_document(self.editor.get_text())
+        self.sync_panel_to_document(self.clock.deck)

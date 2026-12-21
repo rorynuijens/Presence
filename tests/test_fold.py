@@ -10,6 +10,7 @@ import re
 
 import pytest
 
+from presence.model import parse_deck
 from presence.slides.renderer import render_slide_content
 from presence.slides.utils import compute_slide_start_lines
 from presence.slides.splitter import split_slides
@@ -135,17 +136,16 @@ def laid_out(tmp_path_factory):
     """The spilling deck, through the same layout the PDF comes from."""
     weasyprint = pytest.importorskip("weasyprint")
     from presence.converter import Converter
-    from presence.slides.html import md_to_html_slides
+    from presence.slides.html import deck_to_html
 
     base = tmp_path_factory.mktemp("deck")
     meta, body = parse_frontmatter(SPILLING_DECK)
     slides = split_slides(body)
     ctx = Converter()._render_context(meta, base)
-    html, _info = md_to_html_slides(
-        slides, ctx.css, None, meta,
+    html, _info = deck_to_html(
+        parse_deck(SPILLING_DECK), ctx.css, None,
         width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
         base_url=str(base),
-        line_offsets=compute_slide_start_lines(SPILLING_DECK),
     )
     document = weasyprint.HTML(string=html, base_url=str(base)).render()
     return document, len(slides)

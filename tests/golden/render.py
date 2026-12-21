@@ -113,11 +113,11 @@ class _Recorder(logging.Handler):
 
 def render_deck(md: Path, out: Path) -> None:
     seen: dict = {}
-    real_html = convert_mod.md_to_html_slides
+    real_html = convert_mod.deck_to_html
     real_page = convert_mod.page_the_deck
 
-    def record_html(slides, css, *args, **kwargs):
-        html, slide_info = real_html(slides, css, *args, **kwargs)
+    def record_html(deck, css, *args, **kwargs):
+        html, slide_info = real_html(deck, css, *args, **kwargs)
         seen["css"], seen["html"] = css, html
         return html, slide_info
 
@@ -126,7 +126,7 @@ def render_deck(md: Path, out: Path) -> None:
         seen["paged"] = paged
         return paged
 
-    convert_mod.md_to_html_slides = record_html
+    convert_mod.deck_to_html = record_html
     convert_mod.page_the_deck = record_pages
     recorder = _Recorder()
     logging.getLogger("presence").addHandler(recorder)
@@ -134,7 +134,7 @@ def render_deck(md: Path, out: Path) -> None:
     try:
         convert_mod.convert(md, pdf_path, "light", "16:9", None, False)
     finally:
-        convert_mod.md_to_html_slides = real_html
+        convert_mod.deck_to_html = real_html
         convert_mod.page_the_deck = real_page
         logging.getLogger("presence").removeHandler(recorder)
 

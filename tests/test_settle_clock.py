@@ -55,8 +55,8 @@ class FakeSidebar:
         self._journal = journal
         self.scrolled = []
 
-    def update_from_text(self, text) -> None:
-        self._journal.append(("words", text))
+    def update_from_deck(self, deck) -> None:
+        self._journal.append(("words", deck.text))
 
     def set_live_slide(self, index, png, fold_line) -> None:
         self._journal.append(("picture", index))
@@ -118,8 +118,8 @@ class FakeWindow:
 
     def live_render_width(self):            return self.width
     def mark_modified(self):                self.modified += 1
-    def sync_panel_to_document(self, text): self.panel_syncs.append(text)
-    def update_word_count(self, text):      self.word_counts.append(text)
+    def sync_panel_to_document(self, deck): self.panel_syncs.append(deck.text)
+    def update_word_count(self, deck):      self.word_counts.append(deck.text)
 
 
 class QuickClock(SettleClock):

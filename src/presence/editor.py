@@ -121,11 +121,9 @@ _IMAGE_RE = re.compile(
     r'\)',
 )
 
-# Same heading rule the sidebar's titles use, so a band and its
-# thumbnail never disagree about what a slide is called.
-from .slides.splitter import _strip_inline_markdown
+from .model import Deck, parse_deck
 from .slides.reveal import STEP_MARKER
-from .slides.spellscope import DEFAULT_LANGUAGE, language_of, unchecked_ranges
+from .slides.spellscope import language_of, unchecked_ranges
 from .slides.image_attrs import (IMAGE_WITH_ATTRS_RE, IMAGE_ATTRS_GROUP,
                                  parse_attrs as parse_image_attrs)
 
@@ -143,11 +141,6 @@ def _same_file(a: Path, b: Path) -> bool:
         return a.read_bytes() == b.read_bytes()
     except OSError:
         return False
-
-_HEADING_RE = re.compile(r'^#{1,3}\s+(.+)$')
-# What a stripped line must look like to divide slides, or to start the notes.
-_SLIDE_SEP_RE = re.compile(r'^-{3,}\s*$')
-_NOTES_SEP_RE = re.compile(r'^\^{3,}\s*$')
 
 # Invalidation value for the cached current-slide range.  Not None: None is a
 # real answer (the cursor is in no slide), and comparing a stale None against
@@ -342,8 +335,6 @@ class Editor(Gtk.Box):
         self._line_length: int = 64  # column position for margin guide
         self._table_popover: _TableInsertPopover | None = None
 
-        # Slide-number badge overlay (DrawingArea over the gutter)
-        self._badge_starts:  list[tuple[int,int]] = []  # (slide_num, line_no)
         # (slide_num, separator_line, title) for the band drawn at each
         # slide boundary.  Rebuilt by _update_badge_starts on every change,
         # so unlike the fold rules these need no marks to stay accurate.
@@ -359,7 +350,13 @@ class Editor(Gtk.Box):
         # band and fold overlays read it to fade what they draw outside it,
         # so they need it even when the tint has not moved.
         self._focus_range: tuple[int, int] | None = None
-        self._slide_ranges:  list[tuple[int,int]] = []  # (first, last) per slide
+        # The document as last read, kept so one keystroke reads it once
+        # however many parts of the editor ask.
+        self._deck: Deck | None = None
+        # The divider and step lines as last tagged, and the line count then,
+        # so an edit that changes which lines are dividers elsewhere — opening
+        # a code fence, say — re-tags those lines too.
+        self._marked: tuple[frozenset, frozenset, int] = (frozenset(), frozenset(), 0)
 
         # The line the last reported picture was on, so moving about within
         # one image tag does not re-report it, and -1 for "not on a picture".
@@ -614,9 +611,6 @@ class Editor(Gtk.Box):
             self._buffer.set_text(text)
         finally:
             self._buffer.handler_unblock_by_func(self._on_buffer_changed)
-        # Reset slide state when the document is replaced
-        self._badge_starts      = []
-        self._slide_ranges      = []
         # Schedule badge and image-tag scan now that the buffer has content
         GLib.idle_add(self._update_badge_starts)
         GLib.idle_add(self._highlight_image_tags)
@@ -692,15 +686,10 @@ class Editor(Gtk.Box):
         return False
 
     def scroll_to_slide(self, slide_index: int) -> None:
-        from .slides.utils import compute_slide_offsets
-
-        full_text = self.get_text()
-        slide_offsets = compute_slide_offsets(full_text)
-        if not slide_offsets or slide_index >= len(slide_offsets):
+        slides = self.deck().slides
+        if not 0 <= slide_index < len(slides):
             return
-
-        target_offset = slide_offsets[slide_index]
-        target_line = full_text.count('\n', 0, target_offset)
+        target_line = slides[slide_index].start_line
 
         ok, start_it = self._buffer.get_iter_at_line(target_line)
         if not ok:
@@ -1805,13 +1794,8 @@ class Editor(Gtk.Box):
         document's title, theme and ratio, so nothing is ever inserted above
         this line.
         """
-        if not self._is_slide_sep(0):
-            return 0
-        n = self._buffer.get_line_count()
-        for line in range(1, min(n, 50)):
-            if self._is_slide_sep(line):
-                return line + 1
-        return 0
+        settings = self.deck().settings_lines
+        return settings[1] + 1 if settings else 0
 
     def set_insert_image_callback(self, cb) -> None:
         self._insert_image_cb = cb
@@ -1829,52 +1813,12 @@ class Editor(Gtk.Box):
 
     # ── Slide-number badge overlay ────────────────────────────────────────────
 
-    def _get_line_text(self, ln: int) -> str:
-        """Return the stripped text of line *ln*, or '' on error."""
-        ok, it = self._buffer.get_iter_at_line(ln)
-        if not ok:
-            return ""
-        end = it.copy()
-        end.forward_to_line_end()
-        return self._buffer.get_text(it, end, False).strip()
-
-    def _line_texts(self) -> list[str]:
-        """
-        Every line of the buffer, stripped — one entry per ``get_line_count()``.
-
-        Read from the cached text rather than line by line.  If the text does
-        not split into as many lines as the buffer counts (GTK ends a line on
-        separators ``\\n`` does not), the line-by-line read is the answer.
-        """
-        n = self._buffer.get_line_count()
-        lines = self.get_text().split("\n")
-        if len(lines) != n:
-            return [self._get_line_text(ln) for ln in range(n)]
-        stripped = [t.strip() for t in lines]
-        # Read the way _get_line_text reads: from the start of an *empty* line
-        # forward_to_line_end() is already at the end of its line, so it moves
-        # on to the end of the next one, and the empty line answers with the
-        # next line's text.  The band scan has always seen the document this
-        # way and its tint ranges are built on it, so a faster read gives the
-        # same answers rather than a fixed one — see the roadmap's "Found, not
-        # scheduled".
-        out = list(stripped)
-        for i in range(n - 1):
-            if lines[i] == "":
-                out[i] = stripped[i + 1]
-        return out
-
-    def _is_slide_sep(self, ln: int) -> bool:
-        """Return True if line *ln* is a slide separator (--- with optional spaces)."""
-        return bool(_SLIDE_SEP_RE.match(self._get_line_text(ln)))
-
-    def _is_notes_sep(self, ln: int) -> bool:
-        """Return True if line *ln* is a notes separator (^^^)."""
-        return bool(_NOTES_SEP_RE.match(self._get_line_text(ln)))
-
-    def _is_step_sep(self, ln: int) -> bool:
-        """Return True if line *ln* is a reveal step marker (+++)."""
-        return self._get_line_text(ln) == STEP_MARKER
+    def deck(self) -> Deck:
+        """The document as it reads now: its settings and its slides."""
+        text = self.get_text()
+        if self._deck is None or self._deck.text != text:
+            self._deck = parse_deck(text)
+        return self._deck
 
     def _on_view_realize_badges(self, view) -> None:
         """
@@ -1899,135 +1843,20 @@ class Editor(Gtk.Box):
 
     def _update_badge_starts(self, *_) -> bool:
         """
-        Single-pass scan that builds:
-          _badge_starts : [(slide_num, badge_line), ...]
-          _slide_ranges : [(tint_first, tint_last), ...]
+        Put a band at the divider above each slide, and a rule at each step.
 
-        Model
-        -----
-        The document body (after any YAML frontmatter) is a sequence of
-        slides separated by "---" lines.
-
-        For TINTING each slide's block covers:
-          • All lines from the first line of the slide (inclusive) through
-            the "---" separator that ends it (inclusive), OR the end of
-            the file for the last slide.
-          • If a "^^^" notes separator is found within the slide body, the
-            tint stops AT the "^^^" line (inclusive) — the prose notes
-            below are not tinted.
-
-        For BADGE PLACEMENT the badge appears on the first line that is
-        neither blank, "---", nor "^^^".
+        Where the slides are comes from the document model, the reading the
+        strip and the build use, so a ``---`` inside a code block or a longer
+        rule like ``-----`` draws no band, just as it splits no slide.  The
+        first slide has a band only when the settings block's closing ``---``
+        sits above it.
 
         Returns GLib.SOURCE_REMOVE so it works as a one-shot idle callback.
         """
-        n = self._buffer.get_line_count()
-        # Every line, stripped, in one read.  This scan asked the buffer for
-        # each line four times over — once as text and once for each of the
-        # three questions put to it — and it runs on every keystroke.
-        texts = self._line_texts()
-
-        # ── Skip YAML frontmatter (--- ... ---) ───────────────────────────
-        body_start = 0
-        frontmatter_end = -1
-        if _SLIDE_SEP_RE.match(texts[0]):
-            for ln in range(1, min(n, 50)):
-                if _SLIDE_SEP_RE.match(texts[ln]):
-                    body_start = ln + 1
-                    frontmatter_end = ln
-                    break
-
-        # ── Single-pass scan ──────────────────────────────────────────────
-        slide_ranges: list[tuple[int, int]] = []
-        starts_list:  list[int]             = []
-        sep_lines:    list[int]             = []   # separator opening each slide
-        titles:       list[str]             = []   # heading text per slide
-        heading: str = ""                          # first heading in this slide
-
-        slide_first   = body_start   # first line of current slide
-        # Slide 1 opens on the frontmatter's closing fence, if the document
-        # has frontmatter; without it, slide 1 simply has no boundary above.
-        opening_sep   = frontmatter_end
-        pending_sep   = -1           # separator just seen
-        badge_line    = -1           # first content line found so far
-        in_notes      = False        # True after ^^^ within a slide
-        tint_last     = body_start   # last line included in tint so far
-
-        step_lines: list[int] = []
-
-        for ln in range(body_start, n):
-            t = texts[ln]
-            is_sep   = bool(_SLIDE_SEP_RE.match(t))
-            is_notes = bool(_NOTES_SEP_RE.match(t))
-
-            if is_sep:
-                # This separator opens the next slide, so it is where that
-                # slide's band belongs.
-                pending_sep = ln
-                # End of current slide — only commit if there was actual content.
-                if badge_line >= 0:
-                    # Include the --- line in the tint only when there are no
-                    # notes (notes freeze tint_last before the ---).
-                    # When notes exist, tint_last is already frozen at ^^^.
-                    if not in_notes:
-                        tint_last = ln   # extend tint to include the ---
-                    slide_ranges.append((slide_first, tint_last))
-                    starts_list.append(badge_line)
-                    titles.append(heading)
-                    sep_lines.append(opening_sep)
-                # Start next slide on the following line
-                opening_sep = pending_sep
-                slide_first = ln + 1
-                badge_line  = -1
-                heading     = ""
-                in_notes    = False
-                tint_last   = ln + 1
-                continue
-
-            if is_notes:
-                # Notes separator — tint stops here (^^^ included)
-                if not in_notes:
-                    tint_last = ln
-                    in_notes  = True
-                continue
-
-            if in_notes:
-                continue  # skip prose notes
-
-            # A step marker divides the slide, so it opens no slide and
-            # takes no title — only a rule saying the rest waits here.
-            if t == STEP_MARKER:
-                step_lines.append(ln)
-
-            tint_last = ln  # extend tint to this line
-            if badge_line < 0 and t:  # first non-empty, non-sep, non-notes line
-                badge_line = ln
-            if not heading:
-                m = _HEADING_RE.match(t or "")
-                if m:
-                    heading = _strip_inline_markdown(m.group(1).strip())
-
-        # ── Commit last slide (no trailing ---) ───────────────────────────
-        if slide_first < n:
-            slide_ranges.append((slide_first, tint_last))
-            starts_list.append(
-                badge_line if badge_line >= 0 else slide_first
-            )
-            titles.append(heading)
-            sep_lines.append(opening_sep)
-
-        self._badge_starts = list(enumerate(starts_list, start=1))
-        self._slide_ranges = slide_ranges
-
-        # The first slide opens the document rather than a separator, so it
-        # has no band; every other slide gets one naming what follows it.
-        self._sep_bands = [
-            (num, sep, title or f"Slide {num}")
-            for num, (sep, title) in enumerate(zip(sep_lines, titles), start=1)
-            if sep >= 0
-        ]
-
-        self._step_bands = step_lines
+        deck = self.deck()
+        self._sep_bands = [(slide.index + 1, slide.opening_line, slide.title)
+                           for slide in deck.slides if slide.opening_line >= 0]
+        self._step_bands = sorted(deck.step_marker_lines)
 
         if getattr(self, "_sep_draw", None) is not None:
             self._sep_draw.queue_draw()
@@ -2643,12 +2472,42 @@ class Editor(Gtk.Box):
         self._edit_rev += 1
 
     def _retag_changed(self, *_) -> None:
-        """Re-tag the lines the last edit touched."""
+        """
+        Re-tag the lines the last edit touched, and any line it turned into
+        a divider or out of one somewhere else.
+
+        Typing on a line usually changes only that line.  But opening a code
+        fence turns every ``---`` below it into plain text, and the tags have
+        to follow.  So the divider lines as they read now are compared with
+        the ones tagged before, moved by however many lines the edit added
+        or took away, and only the lines that differ are re-tagged.
+        """
         dirty, self._dirty = self._dirty, None
         if dirty is None:
             self._retag_range(0, None)      # nobody said what: all of it
-        else:
-            self._retag_range(*dirty)
+            return
+        self._retag_range(*dirty)
+
+        first, last = dirty
+        old_seps, old_steps, old_count = self._marked
+        shift = self._buffer.get_line_count() - old_count
+
+        def moved(lines: frozenset) -> set:
+            return {ln if ln < first else ln + shift
+                    for ln in lines if ln < first or ln + shift > last}
+
+        deck = self.deck()
+        flipped = ((moved(old_seps) ^ deck.separator_lines)
+                   | (moved(old_steps) ^ deck.step_marker_lines))
+        for ln in sorted(flipped):
+            if not first <= ln <= last:
+                self._retag_range(ln, ln, images=False)
+        self._note_marked(deck)
+
+    def _note_marked(self, deck: Deck) -> None:
+        """Remember which lines are tagged as dividers and steps now."""
+        self._marked = (deck.separator_lines, deck.step_marker_lines,
+                        self._buffer.get_line_count())
 
     # ── Spell checking ────────────────────────────────────────────────────────
 
@@ -2723,11 +2582,8 @@ class Editor(Gtk.Box):
         whose text does not split into the lines GTK counts is left as it is,
         since there is no way to say which line is which.
 
-        **A separator reaches one line up.**  The pass has always read an
-        empty line as the line after it (see :meth:`_line_texts`) and tagged
-        the pair, so the blank line above a ``---`` carries its spacing too —
-        and an edit to a line can therefore change the tags of the one above.
-        That is why the separator pass starts a line early.
+        Which lines are dividers and steps is the document model's answer
+        (:meth:`deck`), so a ``---`` in a code block is left as plain text.
         """
         buf = self._buffer
         table = buf.get_tag_table()
@@ -2770,20 +2626,19 @@ class Editor(Gtk.Box):
             return base
 
         if sep_tag is not None:
-            lo = max(first - 1, 0)
-            offset = clear((sep_tag, step_tag), lo, last)
+            deck = self.deck()
+            seps, steps = deck.separator_lines, deck.step_marker_lines
+            offset = clear((sep_tag, step_tag), first, last)
             if offset is not None:
-                for i in range(lo, last + 1):
-                    text, end = lines[i], offset + len(lines[i])
-                    read = text
-                    if text == "" and i + 1 < n:
-                        read, end = lines[i + 1], offset + 1 + len(lines[i + 1])
-                    marker = read.strip()
-                    if marker == "---":
+                for i in range(first, last + 1):
+                    end = offset + len(lines[i])
+                    if i in seps:
                         buf.apply_tag(sep_tag, at(offset), at(end))
-                    elif marker == STEP_MARKER and step_tag is not None:
+                    elif i in steps and step_tag is not None:
                         buf.apply_tag(step_tag, at(offset), at(end))
-                    offset += len(text) + 1
+                    offset += len(lines[i]) + 1
+            if first == 0 and last == n - 1:
+                self._note_marked(deck)
 
         if img_tags:
             base = clear(img_tags, first, last)

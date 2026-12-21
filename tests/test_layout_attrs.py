@@ -19,7 +19,8 @@ from PIL import Image
 
 import pytest
 
-from presence.slides.html import md_to_html_slides
+from presence.slides.html import deck_to_html
+from presence.model import Deck
 from presence.slides.layout import (TEXT_LONG_WORDS, choose_layout, shape_of,
                                     text_weight)
 from presence.slides.css import build_css
@@ -40,7 +41,7 @@ def _attr(tag: str, name: str) -> "str | None":
 
 
 def _render(slides: list[str], base_url: "str | None" = None) -> str:
-    return md_to_html_slides(slides, "/* css */", None, {}, base_url=base_url)[0]
+    return deck_to_html(Deck.from_slides(slides), "/* css */", None, base_url=base_url)[0]
 
 
 @pytest.fixture
