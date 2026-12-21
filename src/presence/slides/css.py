@@ -130,7 +130,7 @@ body {{
     left: 0;
     right: 0;
     height: {int(height * 0.008)}px;
-    background: {t.accent}33;
+    background: {colours.with_alpha(t.accent, 0x33 / 255)};
 }}
 
 .progress-bar-fill {{

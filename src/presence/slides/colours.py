@@ -140,6 +140,28 @@ def safe(value: object, fallback: str = "#000000") -> str:
     return fallback
 
 
+def with_alpha(value: object, alpha: float) -> str:
+    """
+    *value* see-through by *alpha* (0.0–1.0), as a colour a stylesheet reads.
+
+    A ``#rrggbb`` value gets two hex digits on the end, exactly as it is
+    written; anything else, a colour name, ``rgb()``, a short or already
+    see-through hex, is rewritten as ``rgba()`` with its own alpha scaled.
+    Appending digits to those made ``teal33`` or ``#abc33``, which no
+    stylesheet reads, so whatever used it simply disappeared.  A value that
+    is not a colour gives ``transparent``.
+    """
+    rgba = parse(value)
+    if rgba is None:
+        return "transparent"
+    alpha = max(0.0, min(1.0, alpha))
+    text = str(value).strip()
+    if len(text) == 7 and _HEX_RE.fullmatch(text):
+        return f"{text}{round(alpha * 255):02x}"
+    r, g, b, a = rgba
+    return f"rgba({r}, {g}, {b}, {round(a * alpha, 3):g})"
+
+
 def to_hex(rgba: RGBA) -> str:
     """``#rrggbb`` for the colour's channels (alpha is left out)."""
     r, g, b = rgba[:3]
