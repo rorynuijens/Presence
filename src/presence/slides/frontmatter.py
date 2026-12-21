@@ -230,3 +230,30 @@ def set_frontmatter_value(text: str, key: str, value: str) -> str | None:
 
     new_block = block[:m.start(2)] + quote + value + quote + block[m.end(2):]
     return text[:start] + new_block + text[end:]
+
+
+def set_frontmatter_string(text: str, key: str, wanted: str) -> str | None:
+    """
+    *text* with the frontmatter's *key* reading back as *wanted*, or None.
+
+    set_frontmatter_value() replaces the value's characters and keeps the
+    quotes around them, which is right for nearly every edit and wrong for a
+    few: after a bare ``key:`` it writes ``key:dark``, which YAML does not read
+    as a setting, so the whole block stops being frontmatter; and an empty
+    value has to be quoted, because a bare ``key:`` is null.  This tries the
+    value as given, then with a space before it, then quoted, and keeps the
+    first that reads back as *wanted* with every other key still there.
+    None when the key is not pinned, nothing changes, or no form works.
+    """
+    before = parse_frontmatter(text)[0]
+    if key not in before or before.get(key) == wanted:
+        return None
+    for value in (wanted, f" {wanted}", f'"{wanted}"', f' "{wanted}"'):
+        new_text = set_frontmatter_value(text, key, value)
+        if new_text is None:
+            continue
+        after = parse_frontmatter(new_text)[0]
+        if after.get(key) == wanted and after.keys() == before.keys():
+            return new_text
+    return None
+

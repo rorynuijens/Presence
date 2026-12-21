@@ -1346,6 +1346,14 @@ class Editor(Gtk.Box):
                 f"presentation into Documents, Pictures, Downloads or "
                 f"Desktop, or use Save as to put it there.")
 
+    def copy_into_assets(self, src: Path) -> "str | None":
+        """
+        Public: *src* copied into the deck's ``assets/`` folder, and the path
+        to write for it, or None when the deck has no folder yet.  The window
+        uses it for a logo a deck names in its settings.
+        """
+        return self._copy_into_assets(src)
+
     def _copy_into_assets(self, src: Path) -> "str | None":
         """
         Copy *src* next to the document and return the path to write.

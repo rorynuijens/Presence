@@ -369,6 +369,7 @@ def test_the_panel_saves_the_deck_settings_and_the_font_size(panel, tmp_path):
         "theme":     "noir",
         "ratio":     "16:10",
         "logo":      str(tmp_path / "mark.png"),
+        "logo_scale": 1.0,
         "font_size": 13,
     }
 
