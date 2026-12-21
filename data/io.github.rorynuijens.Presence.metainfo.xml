@@ -76,11 +76,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
-    <release version="1.6.0" date="2026-12-18">
+    <release version="1.6.0" date="2026-12-21">
       <description>
         <p>Instant typing. Spelling is checked as you write, slides move with the keyboard, and the editor keeps up with fast typing in long decks.</p>
         <ul>
-          <li>Misspelt words are underlined, in the language set by lang in your deck's settings. Code, picture tags, link addresses and the settings block are left alone. Right-click a word for suggestions.</li>
+          <li>Misspelt words are underlined, in the language set by lang in your deck's settings. Code, a picture's file name and options, link addresses and the settings block are left alone. Right-click a word for suggestions.</li>
           <li>Press Alt+Up or Alt+Down to move the slide you are in. Right-click a slide in the strip to move, duplicate or delete it. Each is one undo step, and only the slides involved are touched.</li>
           <li>Typing in a long deck no longer re-reads the whole document on every keystroke.</li>
           <li>Closing the slideshow now lets go of the monitors it was watching, and a closing presenter window no longer redraws its monitor indicator.</li>
