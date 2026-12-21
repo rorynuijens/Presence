@@ -21,17 +21,20 @@ Pure Python, no GTK: the command-line tool and the tests use it too.
 from __future__ import annotations
 
 import bisect
+import re
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
 
 from ..slides import reveal as _reveal
+from ..slides.agenda import agenda_lines
 from ..slides.frontmatter import (extract_slide_directives, frontmatter_span,
                                   parse_frontmatter, strip_slide_directives)
 from ..slides.image_attrs import extract_images_with_attrs
 from ..slides.rehearsal import slide_key
 from ..slides.script import Timing, slide_timing
-from ..slides.splitter import (_SLIDE_SEP, extract_speaker_notes,
-                               infer_slide_title, is_title_slide, open_matches)
+from ..slides.splitter import (_SLIDE_SEP, _strip_inline_markdown,
+                               extract_speaker_notes, infer_slide_title,
+                               is_title_slide, open_matches)
 
 
 # What a slide says depends on nothing but its own text, and the editor reads
@@ -47,6 +50,34 @@ def _notes_split(source: str) -> "tuple[str, str]":
 @lru_cache(maxsize=4096)
 def _title_of(body: str, index: int) -> str:
     return infer_slide_title(body, fallback=f"Slide {index + 1}")
+
+
+# A heading line.
+_HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$")
+
+
+@lru_cache(maxsize=4096)
+def _section_of(body: str) -> "str | None":
+    """
+    The section a slide opens: the text of its first heading when that is a
+    single ``#``, or None.  Headings inside code do not count, and neither
+    does a slide whose first heading is ``##`` or deeper.
+    """
+    lines = body.splitlines()
+    for ln in _reveal.open_lines(body):
+        if ln >= len(lines):
+            continue
+        m = _HEADING_RE.match(lines[ln])
+        if m:
+            if len(m.group(1)) != 1:
+                return None
+            return _strip_inline_markdown(m.group(2).strip()) or None
+    return None
+
+
+@lru_cache(maxsize=4096)
+def _agenda_in(body: str) -> "tuple[int, ...]":
+    return agenda_lines(body)
 
 
 @lru_cache(maxsize=4096)
@@ -173,6 +204,16 @@ class Slide:
         return is_title_slide(self.body, self.index)
 
     @property
+    def section(self) -> "str | None":
+        """The section this slide opens (a single-``#`` first heading), or None."""
+        return _section_of(self.body)
+
+    @property
+    def has_agenda(self) -> bool:
+        """Whether the slide asks for an agenda with ``<!-- agenda -->``."""
+        return bool(_agenda_in(self.body))
+
+    @property
     def step_marker_lines(self) -> "tuple[int, ...]":
         """The document lines holding a ``+++`` that this slide acts on."""
         if self.start_line is None:
@@ -291,6 +332,16 @@ class Deck:
     def step_marker_lines(self) -> "frozenset[int]":
         """Every document line holding a ``+++`` that a slide acts on."""
         return frozenset(ln for s in self.slides for ln in s.step_marker_lines)
+
+    @cached_property
+    def sections(self) -> "tuple[str, ...]":
+        """
+        The titles an agenda lists, in order: every slide whose first heading
+        is a single ``#``, except the cover and the slides that hold an
+        agenda themselves (an "# Agenda" heading is not a section).
+        """
+        return tuple(s.section for s in self.slides
+                     if s.section and not s.is_title and not s.has_agenda)
 
     @property
     def has_steps(self) -> bool:

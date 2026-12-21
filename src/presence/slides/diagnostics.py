@@ -117,6 +117,23 @@ def background_warning(slide_info: list[dict]) -> str | None:
             f"theme's: {_join(bad)}.")
 
 
+def agenda_warning(slide_info: list[dict]) -> str | None:
+    """
+    One sentence when an agenda has nothing to list.
+
+    The slide comes out with its heading and an empty space, which looks
+    like a slide still being written, so the reason has to be said.
+    """
+    empty = [i + 1 for i, info in enumerate(slide_info)
+             if info.get("empty_agenda")]
+    if not empty:
+        return None
+    where = (f"slide {empty[0]}" if len(empty) == 1
+             else "slides " + _join([str(n) for n in empty]))
+    return (f"The agenda on {where} is empty: no slide after the cover "
+            f"starts with a single # heading.")
+
+
 def build_warnings(slide_info: list[dict],
                    theme_warning: str | None = None) -> list[str]:
     """
@@ -129,7 +146,8 @@ def build_warnings(slide_info: list[dict],
                         overflow_warning(slide_info),
                         missing_image_warning(slide_info),
                         blocked_image_warning(slide_info),
-                        background_warning(slide_info)) if w]
+                        background_warning(slide_info),
+                        agenda_warning(slide_info)) if w]
 
 
 # ── A build that did not finish ───────────────────────────────────────────────

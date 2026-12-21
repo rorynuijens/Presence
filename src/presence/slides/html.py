@@ -165,6 +165,7 @@ from .sources     import (SourcePolicy, wants_remote_images,
 from .            import colours
 import re as _re
 from .            import reveal as _reveal
+from .            import agenda as _agenda
 
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:                # the renderer reads a deck; it never makes one
@@ -336,6 +337,10 @@ def deck_to_html(
         # The step markers and directives are already out of this text, and
         # the lines the steps begin on are numbered within it.
         cleaned_md, step_lines = slide.cleaned, list(slide.steps)
+        # An agenda's marker becomes a placeholder on the same line, filled
+        # with the deck's sections once the slide is rendered (agenda.py).
+        if slide.has_agenda:
+            cleaned_md = _agenda.mark(cleaned_md)
 
         slide_info.append({
             "title": slide.title,
@@ -350,6 +355,11 @@ def deck_to_html(
             "outside_images": outside,
             "remote_images":  remote,
         })
+        # Recorded before the skip too: an agenda with nothing to list is a
+        # fact about the deck, and the banner says so whichever slide is
+        # being redrawn.
+        if slide.has_agenda and not deck.sections:
+            slide_info[i]["empty_agenda"] = True
 
         page_num = i if first_is_title else i + 1
         line_offset = slide.start_line
@@ -442,6 +452,8 @@ def deck_to_html(
         # content overflows its box makes WeasyPrint emit a continuation
         # page, so a PDF page number is not a slide number; this is what
         # lets the build say which page each slide actually starts on.
+        if slide.has_agenda:
+            html_frag = _agenda.fill(html_frag, deck.sections)
         stamped = _stamp_slide_index(_stamp_layout(html_frag, plan), i)
 
         # The writer's variants and the deck's footer.  A cover carries no

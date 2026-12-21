@@ -1,0 +1,909 @@
+
+
+
+:root {
+    --p-bg:           #ffffff;
+    --p-fg:           #1a1a2e;
+    --p-accent:       #ba5d00;
+    --p-accent2:      #ba5d00;
+    --p-heading:      #ba5d00;
+    --p-code-bg:      #f0f4f8;
+    --p-title-bg:     #1a1a2e;
+    --p-title-fg:     #ffffff;
+    --p-title-accent: #ba5d00;
+    --p-body-font:    'IBM Plex Sans', 'Liberation Sans', 'Cantarell', Arial, sans-serif;
+    --p-heading-font: 'IBM Plex Sans', 'Liberation Sans', 'Cantarell', Arial, sans-serif;
+    --p-mono-font:    'Fira Code', 'Liberation Mono', 'Courier New', monospace;
+}
+
+@page {
+    size: 1280px 720px;
+    margin: 0;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--p-body-font);
+    background: var(--p-bg);
+    color: var(--p-fg);
+}
+
+/* ── Base slide ────────────────────────────────────────────────────────── */
+
+.slide {
+    width: 1280px;
+    height: 720px;
+    padding: 57px 102px;
+    padding-bottom: 79px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: var(--p-bg);
+    page-break-after: always;
+    overflow: hidden;
+    position: relative;
+}
+
+.slide:last-child {
+    page-break-after: auto;
+}
+
+/* ── Not yet revealed ──────────────────────────────────────────────────────
+   A slide with reveal steps is laid out once and written out once per step,
+   with the blocks that have not arrived yet carrying this class.  Hidden
+   rather than removed, so nothing above them moves as they arrive — and a
+   theme may say otherwise: `.slide .not-yet { opacity: .15 }` dims the
+   rest of the slide instead of hiding it, and is a house style's to make. */
+
+.slide .not-yet {
+    visibility: hidden;
+}
+
+/* ── Progress bar ──────────────────────────────────────────────────────── */
+
+.progress-bar-track {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: #ba5d0033;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    width: var(--p-progress, 0%);
+    background: var(--p-accent);
+}
+
+/* ── Logo watermark ────────────────────────────────────────────────────── */
+
+
+
+/* ── Title slide ───────────────────────────────────────────────────────── */
+
+.slide.title-slide {
+    background: var(--p-title-bg);
+    color: var(--p-title-fg);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 72px 153px;
+}
+
+.slide.title-slide h1 {
+    font-family: var(--p-heading-font);
+    font-size: 79px;
+    color: var(--p-title-accent);
+    margin-bottom: 28px;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+}
+
+.slide.title-slide p,
+.slide.title-slide h2,
+.slide.title-slide h3 {
+    color: var(--p-title-fg);
+    opacity: 0.75;
+    font-size: 27px;
+    font-weight: 400;
+    margin-bottom: 10px;
+}
+
+.slide.title-slide .slide-number,
+.slide.title-slide .progress-bar-track {
+    display: none;
+}
+
+.slide.title-slide .title-meta {
+    margin-top: 36px;
+    font-size: 20px;
+    opacity: 0.5;
+    color: var(--p-title-fg);
+}
+
+/* ── Per-slide appearance override ─────────────────────────────────────── */
+
+.slide[data-p-theme="dark"] {
+    background: #1a1a2e;
+    color: #ffffff;
+}
+
+.slide[data-p-theme="light"] {
+    background: #ffffff;
+    color: #1a1a2e;
+}
+
+/* ── Typography ────────────────────────────────────────────────────────── */
+
+h1 {
+    font-family: var(--p-heading-font);
+    font-size: 54px;
+    color: var(--p-heading);
+    margin-bottom: 21px;
+    line-height: 1.1;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+}
+
+h2 {
+    font-family: var(--p-heading-font);
+    font-size: 39px;
+    color: var(--p-heading);
+    margin-bottom: 18px;
+    line-height: 1.2;
+    font-weight: 900;
+}
+
+h3 {
+    font-family: var(--p-heading-font);
+    font-size: 30px;
+    color: var(--p-heading);
+    margin-bottom: 14px;
+    font-weight: 800;
+}
+
+p {
+    font-size: 34px;
+    line-height: 1.6;
+    margin-bottom: 14px;
+}
+
+ul, ol {
+    font-size: 31px;
+    padding-left: 51px;
+    margin-bottom: 14px;
+    line-height: 1.7;
+}
+
+li {
+    margin-bottom: 5px;
+}
+
+/* ── Two-column layout ─────────────────────────────────────────────────── */
+
+.two-col {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+}
+
+.two-col > .col {
+    flex: 1;
+    min-width: 0;
+}
+
+.two-col > .col:first-child {
+    margin-right: 51px;
+}
+
+/* ── Code ──────────────────────────────────────────────────────────────── */
+
+code {
+    font-family: var(--p-mono-font);
+    font-size: 0.9em;
+    background: var(--p-code-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 3px;
+}
+
+pre {
+    background: var(--p-code-bg);
+    padding: 18px 38px;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 10px 0;
+}
+
+pre code {
+    font-size: 20px;
+    background: none;
+    padding: 0;
+    line-height: 1.5;
+    display: block;
+}
+
+.highlight {
+    background: var(--p-code-bg);
+    padding: 18px 38px;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 10px 0;
+}
+
+.highlight pre {
+    background: none;
+    padding: 0;
+    border: none;
+    margin: 0;
+    border-radius: 0;
+}
+
+.highlight pre code,
+.highlight code {
+    font-size: 20px;
+    background: none;
+    padding: 0;
+    line-height: 1.5;
+    display: block;
+    border-radius: 0;
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f0f0f0; }
+.highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #007020 } /* Comment.Preproc */
+.highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #F00 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #00A000 } /* Generic.Inserted */
+.highlight .go { color: #888 } /* Generic.Output */
+.highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #902000 } /* Keyword.Type */
+.highlight .m { color: #40A070 } /* Literal.Number */
+.highlight .s { color: #4070A0 } /* Literal.String */
+.highlight .na { color: #4070A0 } /* Name.Attribute */
+.highlight .nb { color: #007020 } /* Name.Builtin */
+.highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.highlight .no { color: #60ADD5 } /* Name.Constant */
+.highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #007020 } /* Name.Exception */
+.highlight .nf { color: #06287E } /* Name.Function */
+.highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #BB60D5 } /* Name.Variable */
+.highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.highlight .sr { color: #235388 } /* Literal.String.Regex */
+.highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #06287E } /* Name.Function.Magic */
+.highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+
+/* ── Callout boxes ─────────────────────────────────────────────────────── */
+
+
+    .callout-tip {
+        background: #e6f4ea;
+        border-left: 7px solid #52b788;
+        border-radius: 0 6px 6px 0;
+        padding: 12px 32px;
+        margin: 10px 0;
+        position: relative;
+    }
+    .callout-tip::before {
+        content: '✓';
+        position: absolute;
+        left: -18px;
+        top: 50%;
+        margin-top: -15px;
+        background: #52b788;
+        color: #e6f4ea;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 30px;
+        text-align: center;
+    }
+    .callout-tip p {
+        color: #2d6a4f;
+        margin: 0;
+        font-size: 21px;
+    }
+    .callout-tip strong {
+        color: #2d6a4f;
+    }
+
+    .callout-info {
+        background: #e8f0fe;
+        border-left: 7px solid #3b82f6;
+        border-radius: 0 6px 6px 0;
+        padding: 12px 32px;
+        margin: 10px 0;
+        position: relative;
+    }
+    .callout-info::before {
+        content: 'i';
+        position: absolute;
+        left: -18px;
+        top: 50%;
+        margin-top: -15px;
+        background: #3b82f6;
+        color: #e8f0fe;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 30px;
+        text-align: center;
+    }
+    .callout-info p {
+        color: #1a56db;
+        margin: 0;
+        font-size: 21px;
+    }
+    .callout-info strong {
+        color: #1a56db;
+    }
+
+    .callout-warning {
+        background: #fff8e1;
+        border-left: 7px solid #f59e0b;
+        border-radius: 0 6px 6px 0;
+        padding: 12px 32px;
+        margin: 10px 0;
+        position: relative;
+    }
+    .callout-warning::before {
+        content: '!';
+        position: absolute;
+        left: -18px;
+        top: 50%;
+        margin-top: -15px;
+        background: #f59e0b;
+        color: #fff8e1;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 30px;
+        text-align: center;
+    }
+    .callout-warning p {
+        color: #b45309;
+        margin: 0;
+        font-size: 21px;
+    }
+    .callout-warning strong {
+        color: #b45309;
+    }
+
+    .callout-danger {
+        background: #fdecea;
+        border-left: 7px solid #ef4444;
+        border-radius: 0 6px 6px 0;
+        padding: 12px 32px;
+        margin: 10px 0;
+        position: relative;
+    }
+    .callout-danger::before {
+        content: '✕';
+        position: absolute;
+        left: -18px;
+        top: 50%;
+        margin-top: -15px;
+        background: #ef4444;
+        color: #fdecea;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 30px;
+        text-align: center;
+    }
+    .callout-danger p {
+        color: #b91c1c;
+        margin: 0;
+        font-size: 21px;
+    }
+    .callout-danger strong {
+        color: #b91c1c;
+    }
+
+/* ── Misc ──────────────────────────────────────────────────────────────── */
+
+blockquote {
+    padding-left: 38px;
+    font-style: italic;
+    opacity: 0.85;
+    margin: 10px 0;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 21px;
+    margin: 10px 0;
+}
+
+th {
+    background: var(--p-accent);
+    color: var(--p-bg);
+    padding: 8px 25px;
+    text-align: left;
+}
+
+td {
+    padding: 7px 25px;
+}
+
+strong {
+    color: var(--p-accent);
+    font-weight: 700;
+}
+
+a {
+    color: var(--p-accent);
+    text-decoration: none;
+}
+
+.slide-number {
+    position: absolute;
+    bottom: 18px;
+    right: 51px;
+    font-size: 15px;
+    opacity: 0.4;
+}
+
+/* ── Image slide layout ────────────────────────────────────────────────── */
+/*
+ * Layout is driven by data attributes on .slide.has-image:
+ *   data-img-pos   : left | right | top | bottom | background
+ *   data-img-fit   : contain  (omitted = cover, the default)
+ *   data-img-focal : focal-top | focal-center | focal-bottom
+ *
+ * The panel's geometry is here, keyed on data-img-pos.  html.py passes in only
+ * the width layout.py measured, as --p-img-size, with --p-img-pad the matching
+ * clearance for the text beside it — a percentage on the horizontal axis, and
+ * pixels on the vertical, because a vertical padding percentage resolves
+ * against the container's width rather than its height.
+ *
+ * Which is to say: a theme can rearrange any of this by overriding these
+ * rules, and could not when they were inline styles.
+ *
+ * A picture used to carry a gradient of the theme's background across its
+ * edge, to keep a caption legible on top of it.  Captions are gone and the
+ * picture sits beside the words, so the edge is left hard.
+ */
+
+/* ── Image panel ── */
+
+.slide.has-image .slide-image {
+    position: absolute;
+    overflow: hidden;
+    z-index: 0;
+    transform: translateZ(0);
+}
+
+/* ── Panel geometry, from the size layout.py chose ── */
+
+.slide.has-image[data-img-pos="background"] .slide-image {
+    top: 0; left: 0; right: 0; bottom: 0;
+    width: 100%; height: 100%;
+}
+
+.slide.has-image[data-img-pos="right"] .slide-image {
+    top: 0; right: 0; bottom: 0;
+    width: var(--p-img-size, 50%); height: 100%;
+}
+
+.slide.has-image[data-img-pos="left"] .slide-image {
+    top: 0; left: 0; bottom: 0;
+    width: var(--p-img-size, 50%); height: 100%;
+}
+
+.slide.has-image[data-img-pos="top"] .slide-image {
+    top: 0; left: 0; right: 0;
+    width: 100%; height: var(--p-img-size, 50%);
+}
+
+.slide.has-image[data-img-pos="bottom"] .slide-image {
+    bottom: 0; left: 0; right: 0;
+    width: 100%; height: var(--p-img-size, 50%);
+}
+
+.slide.has-image[data-img-pos="right"]  .slide-text { padding-right:  var(--p-img-pad, 0); }
+.slide.has-image[data-img-pos="left"]   .slide-text { padding-left:   var(--p-img-pad, 0); }
+.slide.has-image[data-img-pos="top"]    .slide-text { padding-top:    var(--p-img-pad, 0); }
+.slide.has-image[data-img-pos="bottom"] .slide-text { padding-bottom: var(--p-img-pad, 0); }
+
+.slide.has-image .slide-image img {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    opacity: var(--p-img-opacity, 1);
+}
+
+/* ── Fit mode: contain — image letterboxes instead of cropping ── */
+
+.slide.has-image[data-img-fit="contain"] .slide-image img {
+    object-fit: contain;
+}
+
+/* ── Alignment — which part of a cropped picture survives the crop.
+ *
+ * Spelled `align-*` in the document and stored as `focal-*`, because that
+ * is the attribute these rules have always been keyed on.  Only cover mode
+ * has anything to shift: a letterboxed picture is entirely visible.
+ */
+
+.slide.has-image[data-img-focal="focal-top"]    .slide-image img { object-position: top; }
+.slide.has-image[data-img-focal="focal-bottom"] .slide-image img { object-position: bottom; }
+.slide.has-image[data-img-focal="focal-left"]   .slide-image img { object-position: left; }
+.slide.has-image[data-img-focal="focal-right"]  .slide-image img { object-position: right; }
+.slide.has-image[data-img-focal="focal-center"] .slide-image img { object-position: center; }
+
+/* The same two questions on the flanking pair and on a gallery cell, keyed
+ * on the same names so a theme writes one rule rather than three.
+ */
+
+.slide.has-two-images [data-img-fit="contain"] img { object-fit: contain; }
+.slide.has-two-images [data-img-focal="focal-top"]    img { object-position: top; }
+.slide.has-two-images [data-img-focal="focal-bottom"] img { object-position: bottom; }
+.slide.has-two-images [data-img-focal="focal-left"]   img { object-position: left; }
+.slide.has-two-images [data-img-focal="focal-right"]  img { object-position: right; }
+
+.slide.has-gallery .gallery-cell[data-img-focal="focal-top"]    img { object-position: top; }
+.slide.has-gallery .gallery-cell[data-img-focal="focal-bottom"] img { object-position: bottom; }
+.slide.has-gallery .gallery-cell[data-img-focal="focal-left"]   img { object-position: left; }
+.slide.has-gallery .gallery-cell[data-img-focal="focal-right"]  img { object-position: right; }
+
+/* ── Text container ── */
+
+.slide.has-image .slide-text {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+
+/* ── Image slide — responsive text alignment ──────────────────────────────── */
+/*
+ * Text aligns away from the image so the composition has visual logic:
+ *
+ *  left image  → text pulls to the right (text-align: right, flex-end)
+ *  right image → text pulls to the left  (text-align: left,  flex-start)
+ *  top image   → text sits at the top of its strip, away from the image
+ *                (justify-content: flex-start so text doesn't float in the
+ *                middle of a large empty bottom zone)
+ *  bottom image → text sits at the bottom of its strip, close to the image
+ *                (justify-content: flex-end)
+ *
+ * align-items controls the cross-axis (horizontal for a column flex container).
+ * WeasyPrint's flex support is partial; text-align is the reliable fallback,
+ * and WeasyPrint is what lays out the strip, the room and the PDF alike.
+ *
+ * Headings, paragraphs and list items inherit text-align from their container
+ * via the explicit rules below (some theme CSS sets text-align on h1/p directly
+ * which would otherwise override the container's value).
+ */
+
+/* ── LEFT image: text aligns right ── */
+
+.slide.has-image[data-img-pos="left"] .slide-text {
+    align-items: flex-end;
+    text-align: right;
+}
+
+.slide.has-image[data-img-pos="left"] .slide-text h1,
+.slide.has-image[data-img-pos="left"] .slide-text h2,
+.slide.has-image[data-img-pos="left"] .slide-text h3,
+.slide.has-image[data-img-pos="left"] .slide-text h4,
+.slide.has-image[data-img-pos="left"] .slide-text p,
+.slide.has-image[data-img-pos="left"] .slide-text li,
+.slide.has-image[data-img-pos="left"] .slide-text blockquote {
+    text-align: right;
+}
+
+/* ── RIGHT image: text aligns left (default, stated explicitly for clarity) ── */
+
+.slide.has-image[data-img-pos="right"] .slide-text {
+    align-items: flex-start;
+    text-align: left;
+}
+
+.slide.has-image[data-img-pos="right"] .slide-text h1,
+.slide.has-image[data-img-pos="right"] .slide-text h2,
+.slide.has-image[data-img-pos="right"] .slide-text h3,
+.slide.has-image[data-img-pos="right"] .slide-text h4,
+.slide.has-image[data-img-pos="right"] .slide-text p,
+.slide.has-image[data-img-pos="right"] .slide-text li,
+.slide.has-image[data-img-pos="right"] .slide-text blockquote {
+    text-align: left;
+}
+
+/* ── TOP image: text centred in the bottom half ── */
+
+.slide.has-image[data-img-pos="top"] .slide-text {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.slide.has-image[data-img-pos="top"] .slide-text h1,
+.slide.has-image[data-img-pos="top"] .slide-text h2,
+.slide.has-image[data-img-pos="top"] .slide-text h3,
+.slide.has-image[data-img-pos="top"] .slide-text h4,
+.slide.has-image[data-img-pos="top"] .slide-text p,
+.slide.has-image[data-img-pos="top"] .slide-text li,
+.slide.has-image[data-img-pos="top"] .slide-text blockquote {
+    text-align: center;
+}
+
+/* ── BOTTOM image: text centred in the top half ── */
+
+.slide.has-image[data-img-pos="bottom"] .slide-text {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+}
+
+.slide.has-image[data-img-pos="bottom"] .slide-text h1,
+.slide.has-image[data-img-pos="bottom"] .slide-text h2,
+.slide.has-image[data-img-pos="bottom"] .slide-text h3,
+.slide.has-image[data-img-pos="bottom"] .slide-text h4,
+.slide.has-image[data-img-pos="bottom"] .slide-text p,
+.slide.has-image[data-img-pos="bottom"] .slide-text li,
+.slide.has-image[data-img-pos="bottom"] .slide-text blockquote {
+    text-align: center;
+}
+
+/* ── Two-image horizontal split: text centred in the middle strip ── */
+
+.slide.has-two-images[data-split="h"] .slide-text {
+    align-items: center;
+    text-align: center;
+}
+
+.slide.has-two-images[data-split="h"] .slide-text h1,
+.slide.has-two-images[data-split="h"] .slide-text h2,
+.slide.has-two-images[data-split="h"] .slide-text h3,
+.slide.has-two-images[data-split="h"] .slide-text p,
+.slide.has-two-images[data-split="h"] .slide-text li {
+    text-align: center;
+}
+
+/* ── Two-image vertical split: text centred in the middle band ── */
+
+.slide.has-two-images[data-split="v"] .slide-text {
+    align-items: center;
+    text-align: center;
+}
+
+.slide.has-two-images[data-split="v"] .slide-text h1,
+.slide.has-two-images[data-split="v"] .slide-text h2,
+.slide.has-two-images[data-split="v"] .slide-text h3,
+.slide.has-two-images[data-split="v"] .slide-text p,
+.slide.has-two-images[data-split="v"] .slide-text li {
+    text-align: center;
+}
+
+/* ── Two-image slide layout ────────────────────────────────────────────────── */
+/*
+ * .slide.has-two-images uses data-split="h" (horizontal: left+right) or
+ * data-split="v" (vertical: top+bottom).
+ *
+ * data-size-a / data-size-b : 30 | 50 | 70  (each image's share)
+ *
+ * All percentages are literal so WeasyPrint needs no CSS custom properties.
+ */
+
+/* ── Shared: image panels absolutely positioned, text in normal flow ── */
+
+.slide.has-two-images .slide-image-a,
+.slide.has-two-images .slide-image-b {
+    position: absolute;
+    overflow: hidden;
+    z-index: 0;
+}
+
+/* ── Panel geometry, from the sizes html.py passed in ── */
+
+.slide.has-two-images[data-split="h"] .slide-image-a {
+    top: 0; left: 0; bottom: 0;
+    width: var(--p-img-size, 30%); height: 100%;
+}
+
+.slide.has-two-images[data-split="h"] .slide-image-b {
+    top: 0; right: 0; bottom: 0;
+    width: var(--p-img-size, 30%); height: 100%;
+}
+
+.slide.has-two-images[data-split="v"] .slide-image-a {
+    top: 0; left: 0; right: 0;
+    width: 100%; height: var(--p-img-size, 30%);
+}
+
+.slide.has-two-images[data-split="v"] .slide-image-b {
+    bottom: 0; left: 0; right: 0;
+    width: 100%; height: var(--p-img-size, 30%);
+}
+
+.slide.has-two-images[data-split="h"] .slide-text {
+    padding-left:  var(--p-img-pad-a, 0);
+    padding-right: var(--p-img-pad-b, 0);
+}
+
+.slide.has-two-images[data-split="v"] .slide-text {
+    padding-top:    var(--p-img-pad-a, 0);
+    padding-bottom: var(--p-img-pad-b, 0);
+}
+
+.slide.has-two-images .slide-image-a img,
+.slide.has-two-images .slide-image-b img {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    opacity: var(--p-img-opacity, 1);
+}
+
+.slide.has-two-images .slide-text {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 100%;
+}
+
+/* ── Gallery: any number of images the writer did not arrange ──────────── */
+
+/* Row height is set inline, in pixels, by the renderer.  A percentage or a
+   flex basis leaves the rows indefinite, and an image at height:100% inside an
+   indefinite row collapses — the whole grid renders empty.  WeasyPrint lays
+   out everything the writer, the room and the reader see, so this is not a
+   workaround for a second engine: it is the grid's real requirement. */
+.slide.has-gallery .gallery {
+    display: grid;
+    gap: 18px;
+    width: 100%;
+    grid-template-columns: var(--p-gallery-columns, repeat(2, 1fr));
+    /* The row height must end up definite: an image at height:100% inside an
+       indefinite row collapses, and WeasyPrint then renders the whole grid
+       empty.  html.py measures it; overriding it with anything intrinsic
+       (auto, min-content) empties the grid. */
+    grid-auto-rows: var(--p-gallery-row, 200px);
+}
+
+/* Cells share the space equally and crop rather than distort: a grid of
+   pictures at different aspect ratios is unreadable if each one letterboxes
+   itself. */
+.slide.has-gallery .gallery-cell {
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+}
+
+.slide.has-gallery .gallery-cell img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: var(--p-img-opacity, 1);
+}
+
+/* A picture whose shape disagrees badly with its cell keeps its bars rather
+   than losing most of itself to the crop; cell_fit() decides which, and says
+   so on the cell. */
+.slide.has-gallery .gallery-cell[data-fit="contain"] img {
+    object-fit: contain;
+}
+
+.slide.has-gallery .gallery-cell[data-span="2"] {
+    grid-column: span 2;
+}
+
+/* Text above the pictures, and only as much room as it needs. */
+.slide.has-gallery .gallery-text {
+    flex: 0 0 auto;
+    margin-bottom: 21px;
+}
+
+.slide.has-gallery .gallery-text > *:last-child {
+    margin-bottom: 0;
+}
+
+/* ── Slide variants ────────────────────────────────────────────────────────
+   `<!-- background: … -->` on one slide.  The colour is a measurement, so it
+   arrives as --p-slide-bg; painting it is this rule's.  Last, so it outranks
+   the cover's background and the per-slide theme override, and a theme's
+   own stylesheet still comes after it.  `<!-- class: … -->` arrives as
+   data-class, which is for a theme to key rules on; nothing here does. */
+
+.slide[data-background] {
+    background: var(--p-slide-bg);
+}
+
+/* ── Footer ────────────────────────────────────────────────────────────────
+   The frontmatter's `footer:`, on every slide but the cover, in the lower
+   padding beside the slide number and as quiet as it. */
+
+.slide-footer {
+    position: absolute;
+    bottom: 18px;
+    left: 256px;
+    right: 256px;
+    text-align: center;
+    font-size: 15px;
+    opacity: 0.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
