@@ -120,6 +120,10 @@ for a stylesheet that wants to stay in step with the theme's own colours:
 --p-body-font  --p-heading-font  --p-mono-font
 ```
 
+One more arrives on a single slide rather than on `:root`: `--p-slide-bg`,
+the colour a writer gave that slide with `<!-- background: … -->` (see
+"Slide variants" below).
+
 ---
 
 ## 3. The DOM you are styling
@@ -131,10 +135,13 @@ with the aspect ratio; `base_size` and paddings scale with it).
 div.slide[data-slide-index]              ← every slide, always
         [data-layout][data-text][data-images][data-shapes]
         [data-step][data-steps]          ← only a slide that reveals in steps
+        [data-class]                     ← only a slide that names a variant
+        [data-background]                ← only a slide given a background
     …the slide's blocks, each with data-src-line…
         .not-yet                         ← a block this step has not reached
-    div.slide-number
+    div.slide-number                     ← not on a slide with number: off
     div.progress-bar-track > div.progress-bar-fill
+    div.slide-footer                     ← only when the deck has a footer
 ```
 
 ### What the engine measured
@@ -181,6 +188,22 @@ Also emitted on the slide div, conditionally: `data-img-fit` when the fit is not
 `data-img-focal` when the focal point is not centred, `data-span="2"` on the
 gallery cell that spans two columns (the third of three images), and
 `data-p-theme="light"` or `"dark"` on a slide pinned to one of those.
+
+### Slide variants
+
+A writer can name a variant on one slide, and a theme decides what it looks
+like. Presence styles none of them.
+
+| The writer puts | The slide div gets | For |
+|---|---|---|
+| `<!-- class: quote -->` | `data-class="quote"` | a theme's own rules: `.slide[data-class~="quote"] blockquote { … }`. Several names may be given, space-separated; anything that is not a plain name (a letter, then letters, digits, `-` and `_`) is left out. |
+| `<!-- background: #0a3d62 -->` | `data-background` and `style="--p-slide-bg:#0a3d62"` | one slide's colour. The value is checked by `slides/colours.py` (hex, `rgb()`/`rgba()`, a CSS colour name or `transparent`); anything else is left out, the slide keeps the theme's background and the build says so. The generated stylesheet paints it with `.slide[data-background] { background: var(--p-slide-bg) }`, placed after the cover's and `data-p-theme`'s rules so it outranks both, and before your `theme.css`. A dark background usually wants `<!-- theme: dark -->` beside it for the text. |
+| `<!-- number: off -->` | no `div.slide-number` | a slide that should not show its number. The others keep counting as if it had one, and its progress bar stays. |
+
+The deck's `footer:` frontmatter key puts `div.slide-footer` (the text,
+escaped) as the last child of every slide but the cover, in the lower padding
+between the logo and the slide number, at the number's size and opacity.
+Long text is cut with an ellipsis rather than wrapped onto a second line.
 
 Blocks carry `data-src-line` — the line in the source document they came from.
 It is how a layout measurement names the line that overflowed. Do not rely on

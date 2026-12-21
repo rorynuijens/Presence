@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.7.0" date="2026-12-21">
+      <description>
+        <p>For theme authors. Slides can name a variant or a background of their own, decks can carry a footer, and editing a theme keeps everything in it.</p>
+        <ul>
+          <li>Put &lt;!-- class: quote --&gt; on a slide to name a variant your theme can style, or &lt;!-- background: #0a3d62 --&gt; to give one slide its own colour. A background that is not a colour is ignored, and Presence says so.</li>
+          <li>Add footer: to your deck's settings to show a line of text along the bottom of every slide after the cover. &lt;!-- number: off --&gt; hides one slide's number.</li>
+          <li>Saving an edited theme keeps its pictures, fonts and other files, and renaming a theme no longer leaves a second copy of it behind.</li>
+          <li>Theme previews and colours update as soon as a theme changes, including a theme edited outside Presence.</li>
+          <li>Colours are read the same way everywhere, so colour names such as navy now get a contrast check, and a picked colour no longer drifts darker.</li>
+          <li>presence-cli: --theme and --ratio now override the deck's own settings, as the help says, and --install-theme prints the folder the theme was installed into.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.6.0" date="2026-12-21">
       <description>
         <p>Instant typing. Spelling is checked as you write, slides move with the keyboard, and the editor keeps up with fast typing in long decks.</p>
