@@ -24,7 +24,8 @@ log = logging.getLogger(__name__)
 _safe_colour = colours.safe
 
 
-def build_css(theme, width: int, height: int, logo_b64: str | None) -> str:
+def build_css(theme, width: int, height: int, logo_b64: str | None,
+              logo_scale: float = 1.0) -> str:
     """
     Build the complete CSS string for a slide deck.
 
@@ -38,7 +39,7 @@ def build_css(theme, width: int, height: int, logo_b64: str | None) -> str:
 
     font_face   = t._font_face_css or ""
     pygments    = get_pygments_css(t.pygments_style)
-    logo_css    = _logo_css(height, width) if logo_b64 else ""
+    logo_css    = _logo_css(height, width, logo_scale) if logo_b64 else ""
 
     # Icons come from the theme instance (fixes #99 — now per-theme)
     icons = t.callout_icons
@@ -833,13 +834,19 @@ def _resolve(theme) -> Theme:
     return t
 
 
-def _logo_css(height: int, width: int) -> str:
+LOGO_SCALE_MIN, LOGO_SCALE_MAX = 0.5, 2.0
+
+
+def _logo_css(height: int, width: int, scale: float = 1.0) -> str:
+    # The logo's height is the one size a writer sets (the panel's slider);
+    # its width follows the picture's own shape.
+    scale = max(LOGO_SCALE_MIN, min(LOGO_SCALE_MAX, float(scale)))
     return f"""
     .slide-logo {{
         position: absolute;
         bottom: {int(height * 0.03)}px;
         left: {int(width * 0.04)}px;
-        height: {int(height * 0.06)}px;
+        height: {int(height * 0.06 * scale)}px;
         width: auto;
         opacity: 0.7;
         object-fit: contain;

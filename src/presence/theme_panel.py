@@ -62,6 +62,8 @@ class ThemePanel(Gtk.Box):
         self.set_size_request(self._WIDTH, -1)
 
         self._thumb_cancelled: list[bool] = [False]
+        # Asked first about every logo change; see set_document_logo_handler.
+        self._document_logo = None
         self._converter  = None
         self._window     = None
         self._all_themes: dict = {}
@@ -517,7 +519,7 @@ class ThemePanel(Gtk.Box):
         # Logo
         self._update_logo_ui(c.logo_path)
         # Restore size slider value if logo_scale is set
-        logo_scale = getattr(c, 'logo_scale', 1.0)
+        logo_scale = c.logo_scale
         try:
             self._logo_scale.handler_block_by_func(self._on_logo_size_changed)
             self._logo_scale.set_value(logo_scale)
@@ -572,10 +574,7 @@ class ThemePanel(Gtk.Box):
             return False
         if self._converter is None:
             return False
-        self._converter.logo_path = path
-        self._update_logo_ui(path)
-        self._save_editor_prefs()
-        self.emit("rebuild-needed")
+        self._set_logo(path)
         return True
 
     def _on_logo_drop_enter(self, target, x, y) -> Gdk.DragAction:
@@ -586,7 +585,7 @@ class ThemePanel(Gtk.Box):
         self._logo_row.remove_css_class("accent")
 
     def _on_logo_size_changed(self, scale: Gtk.Scale) -> None:
-        """Logo size multiplier — stored on converter and triggers rebuild."""
+        """Logo size multiplier: the converter draws the logo at it."""
         val = round(scale.get_value(), 1)
         self._logo_size_val.set_label(f"{val:.1f}×")
         if self._converter is not None:
@@ -622,21 +621,40 @@ class ThemePanel(Gtk.Box):
         path = Path(path_str)
         if not path.is_file():
             return
-        try:
-            from .session import persist_logo
-            path = persist_logo(path)
-        except OSError:
-            pass
-        self._converter.logo_path = path
-        self._update_logo_ui(path)
-        self._save_editor_prefs()
-        self.emit("rebuild-needed")
+        self._set_logo(path)
 
     def _on_clear_logo(self, *_) -> None:
         if self._converter is None:
             return
-        self._converter.logo_path = None
-        self._update_logo_ui(None)
+        self._set_logo(None)
+
+    def set_document_logo_handler(self, handler) -> None:
+        """
+        *handler(path)* is asked first whenever the writer chooses, drops or
+        removes a logo (*path* None).  It returns True when the document
+        names its own logo and has taken the change; the panel then leaves
+        the app's logo alone.  The window sets it, because only the window
+        can write into the document.
+        """
+        self._document_logo = handler
+
+    def show_logo(self, path: "Path | None") -> None:
+        """Show *path* as the logo, without changing anything (display only)."""
+        self._update_logo_ui(path)
+
+    def _set_logo(self, path: "Path | None") -> None:
+        """The writer chose *path* as the logo, or removed it (None)."""
+        if self._document_logo is not None and self._document_logo(path):
+            self.emit("rebuild-needed")
+            return
+        if path is not None:
+            try:
+                from .session import persist_logo
+                path = persist_logo(path)
+            except OSError:
+                pass
+        self._converter.logo_path = path
+        self._update_logo_ui(path)
         self._save_editor_prefs()
         self.emit("rebuild-needed")
 
@@ -650,6 +668,7 @@ class ThemePanel(Gtk.Box):
             "theme":     self._converter.theme,
             "ratio":     self._converter.ratio,
             "logo":      str(self._converter.logo_path or ""),
+            "logo_scale": self._converter.logo_scale,
             "font_size": self._window.editor.get_font_size(),
         })
 

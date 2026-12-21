@@ -95,11 +95,15 @@ class Converter(GObject.Object):
         theme:     str       = "light",
         ratio:     str       = "16:9",
         logo_path: Path | None = None,
+        logo_scale: float = 1.0,
     ) -> None:
         super().__init__()
         self.theme     = theme
         self.ratio     = ratio
         self.logo_path = logo_path
+        # How tall the logo is drawn, as a multiple of the theme's height
+        # for it (the panel's size slider).
+        self.logo_scale = logo_scale
 
         self._lock:         threading.Lock    = threading.Lock()
         self._converting:   bool             = False
@@ -314,13 +318,15 @@ class Converter(GObject.Object):
         theme_name = meta.get("theme", self.theme)
         ratio      = meta.get("ratio", self.ratio)
 
-        # Logo from frontmatter: restrict to the document directory to
-        # prevent an untrusted .md file from exfiltrating arbitrary files.
         logo_path = self.logo_path
-        if not logo_path and meta.get("logo") and base_dir is not None:
-            safe = safe_subpath(base_dir, meta["logo"])
-            if safe:
-                logo_path = safe
+        if "logo" in meta:
+            # A deck that names its logo decides, as it does its theme and
+            # ratio; an empty `logo:` means none.  The app's own logo is for
+            # decks that say nothing.  Read only from the deck's own folder,
+            # so an untrusted .md file cannot exfiltrate arbitrary files.
+            logo_path = None
+            if meta.get("logo") and base_dir is not None:
+                logo_path = safe_subpath(base_dir, str(meta["logo"])) or None
 
         extra_css = None
         if meta.get("custom_css") and base_dir is not None:
@@ -354,6 +360,7 @@ class Converter(GObject.Object):
                theme_fingerprint(theme),
                str(logo_path) if logo_path else None,
                file_state(logo_path) if logo_path else (),
+               self.logo_scale,
                str(extra_css) if extra_css else None,
                file_state(extra_css) if extra_css else (),
                str(base_dir))
@@ -391,7 +398,8 @@ class Converter(GObject.Object):
             # build_css() inlines the custom stylesheet into the returned
             # string, so the temp file is not needed once it returns.
             ctx = RenderContext(
-                css=build_css(theme, width, height, logo_b64),
+                css=build_css(theme, width, height, logo_b64,
+                              logo_scale=self.logo_scale),
                 width=width,
                 height=height,
                 theme_bg=theme.bg,

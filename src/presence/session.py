@@ -103,6 +103,7 @@ _EDITOR_KEY_MAP: dict[str, str] = {
     "theme":            "editor_theme",
     "ratio":            "editor_ratio",
     "logo":             "editor_logo",
+    "logo_scale":       "editor_logo_scale",
     "font_size":        "editor_font_size",
     "syntax_highlight": "editor_syntax_highlight",
     "line_numbers":     "editor_line_numbers",
@@ -125,6 +126,7 @@ def load_editor_prefs() -> dict:
             "theme":            str(data.get("editor_theme",            "light")),
             "ratio":            str(data.get("editor_ratio",            "16:9")),
             "logo":             str(data.get("editor_logo",             "")),
+            "logo_scale":       float(data.get("editor_logo_scale",     1.0)),
             "font_size":        int(data.get("editor_font_size",        13)),
             # line_length must be in the try branch too — omitting it here
             # caused the saved value to be ignored whenever the session file
@@ -139,7 +141,8 @@ def load_editor_prefs() -> dict:
         }
     except (OSError, json.JSONDecodeError, TypeError, ValueError):
         return {
-            "theme": "light", "ratio": "16:9", "logo": "", "font_size": 13,
+            "theme": "light", "ratio": "16:9", "logo": "", "logo_scale": 1.0,
+            "font_size": 13,
             "syntax_highlight": True, "line_numbers": True,
             "highlight_line": True, "auto_indent": True, "spaces_tabs": True,
             "line_length": 64, "focus_mode": False,

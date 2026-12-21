@@ -35,7 +35,8 @@ from .rehearsals import DeckRehearsals
 from .session    import prune_recovery_files
 from .model import Deck
 from .slides import slide_ops
-from .slides.frontmatter import set_frontmatter_value
+from .slides.frontmatter import parse_frontmatter, set_frontmatter_string
+from .slides.utils import safe_subpath
 from .slides.thumbnails_render import rasterizer_available
 from .slides.starters import STARTERS, DEFAULT as DEFAULT_STARTER, starter
 
@@ -128,6 +129,9 @@ class MainWindow(Adw.ApplicationWindow):
         # changes neither does not restart its thumbnail render.
         self._panel_shown_theme: str = ""
         self._panel_shown_ratio: str = ""
+        # The logo the panel shows, so a settle that did not move it does
+        # not redraw the row.  A sentinel, because None means "no logo".
+        self._panel_shown_logo: "Path | None | object" = object()
         # Which line the inspector's image context was opened on, so the
         # panel writes back to the picture it is showing rather than to
         # whichever one the cursor has since wandered onto.
@@ -148,6 +152,7 @@ class MainWindow(Adw.ApplicationWindow):
             theme=prefs.get("theme", "light"),
             ratio=prefs.get("ratio", "16:9"),
             logo_path=Path(prefs["logo"]) if prefs.get("logo") else None,
+            logo_scale=prefs.get("logo_scale", 1.0),
         )
         self.converter.connect("conversion-started",  self.builds.on_started)
         self.converter.connect("conversion-complete", self.builds.on_complete)
@@ -278,6 +283,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._theme_panel.connect("rebuild-needed",   self._on_theme_panel_rebuild)
         self._theme_panel.connect("theme-changed",    self._on_panel_theme_changed)
         self._theme_panel.connect("ratio-changed",    self._on_panel_ratio_changed)
+        self._theme_panel.set_document_logo_handler(self._on_panel_logo)
         self._image_panel.connect("attrs-changed",    self._on_image_attrs_changed)
         self.editor.set_image_context_callback(self._on_image_context)
 
@@ -833,6 +839,48 @@ class MainWindow(Adw.ApplicationWindow):
             self._panel_shown_ratio = ratio
             self._theme_panel.select_ratio(ratio)
 
+        # The logo the document renders with, by the converter's rule: the
+        # deck's own when it has a `logo:` key, the app's when it does not.
+        logo = (self._document_logo(meta) if "logo" in meta
+                else self.converter.logo_path)
+        if logo != self._panel_shown_logo:
+            self._panel_shown_logo = logo
+            self._theme_panel.show_logo(logo)
+
+    def _document_logo(self, meta: dict) -> "Path | None":
+        """The picture a deck's `logo:` names, if it is in the deck's folder."""
+        base = self.documents.base_dir
+        if not meta.get("logo") or base is None:
+            return None
+        return safe_subpath(base, str(meta["logo"])) or None
+
+    def _on_panel_logo(self, path: "Path | None") -> bool:
+        """
+        The writer chose a logo in the panel, or removed it (*path* None).
+
+        A deck with a `logo:` key renders that and nothing else, so the
+        choice goes into the key, as the theme and ratio do: the picture is
+        copied into the deck's `assets/` folder, the only place the key may
+        point.  Returns False for a deck without the key, which leaves the
+        choice to the panel as the app's own logo.
+        """
+        meta, _body = parse_frontmatter(self.editor.get_text())
+        if "logo" not in meta:
+            return False
+        if path is None:
+            value = ""
+        else:
+            value = self.editor.copy_into_assets(path)
+            if value is None:
+                self.show_toast("Save the deck first, so its logo has a "
+                                "folder to go in")
+                return True
+        self._sync_frontmatter_key("logo", value)
+        meta, _body = parse_frontmatter(self.editor.get_text())
+        self._panel_shown_logo = self._document_logo(meta)
+        self._theme_panel.show_logo(self._panel_shown_logo)
+        return True
+
     # ── The live slide ────────────────────────────────────────────────────────
 
     def _apply_sidebar_width(self) -> None:
@@ -1105,7 +1153,7 @@ class MainWindow(Adw.ApplicationWindow):
         already applies, and adding keys nobody asked for would be worse.
         Only the value changes; every other character stays where it was.
         """
-        new_text = set_frontmatter_value(self.editor.get_text(), key, value)
+        new_text = set_frontmatter_string(self.editor.get_text(), key, value)
         if new_text is None:
             return
 
