@@ -73,3 +73,57 @@ def test_a_build_releases_once_its_document_is_let_go(
     assert left_alive == [], "released while the build still held its document"
     assert threads != [threading.main_thread()]
     conv.discard_html_output()
+
+
+@pytest.mark.parametrize("deck, fails", [
+    ("# One\n\nWords.\n", False),
+    ("", True),
+])
+def test_the_one_page_per_slide_export_releases_too(tmp_path, monkeypatch,
+                                                    deck, fails):
+    # It lays the whole deck out again on its own thread, so it leaves as
+    # much behind as a build does.
+    pytest.importorskip("gi")
+    pytest.importorskip("weasyprint")
+    import presence.converter as converter
+    from gi.repository import GLib
+
+    monkeypatch.setattr(converter.GLib, "get_user_cache_dir",
+                        lambda: str(tmp_path / "cache"))
+    documents, left_alive, threads = [], [], []
+    released = threading.Event()
+
+    lay_out = converter.Converter._lay_out
+
+    def recording_lay_out(self, *args, **kwargs):
+        result = lay_out(self, *args, **kwargs)
+        documents.append(weakref.ref(result[-1]))
+        return result
+
+    def recording_release():
+        memory.release_unused()
+        left_alive.extend(ref for ref in documents if ref() is not None)
+        threads.append(threading.current_thread())
+        released.set()
+
+    monkeypatch.setattr(converter.Converter, "_lay_out", recording_lay_out)
+    monkeypatch.setattr(converter, "release_unused", recording_release)
+
+    conv, loop, errors = converter.Converter(theme="light"), GLib.MainLoop(), []
+    dest = tmp_path / "slides.pdf"
+
+    def done(error):
+        errors.append(error)
+        loop.quit()
+
+    conv.export_slides_pdf_async(deck, tmp_path, dest, done)
+    timeout = GLib.timeout_add_seconds(60, loop.quit)
+    loop.run()
+    GLib.source_remove(timeout)
+
+    assert len(errors) == 1
+    assert (errors[0] is not None) == fails
+    assert dest.exists() != fails
+    assert released.wait(10)
+    assert left_alive == [], "released while the export still held its document"
+    assert threads and threads[0] is not threading.main_thread()

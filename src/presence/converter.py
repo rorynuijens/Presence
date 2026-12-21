@@ -520,7 +520,7 @@ class Converter(GObject.Object):
         build's state.  *callback(error)* runs on the main thread, with None
         when the file was written.
         """
-        def _work() -> None:
+        def _export() -> None:
             try:
                 _ctx, n_slides, _html, _info, document = self._lay_out(
                     text, base_dir, reveal=False)
@@ -529,6 +529,12 @@ class Converter(GObject.Object):
             except Exception as exc:              # reported to the writer
                 log.exception("One-page-per-slide export failed")
                 GLib.idle_add(callback, exc)
+
+        def _work() -> None:
+            _export()
+            # After _export() returns, as with a build: its locals hold the
+            # laid-out document, a whole deck's worth.
+            release_unused()
 
         threading.Thread(target=_work, daemon=True).start()
 
