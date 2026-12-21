@@ -9,7 +9,7 @@ This file has no dependency on weasyprint or any PDF machinery.
 import html as _html
 from pathlib import Path
 
-from .css import _safe_colour   # reuse the colour allowlist validator
+from .colours import safe as _safe_colour
 
 
 def build_thumbnail_index(
