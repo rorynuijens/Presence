@@ -83,7 +83,8 @@ tagging, check that the Pages repository serves both refs:
   `PresentationPrefs` dataclass with one owner and extend
   `test_host_protocols.py` to cover the dialogs.
 - ~~**#15** Folds are wrong when slide text also appears in the frontmatter.~~
-  Dropped: refactor Phase 2 (`parse_deck()` owns slide offsets).
+  Moved to refactor Phase 2 (`parse_deck()` owns slide offsets), and fixed
+  there, along with the same search in the two-column split.
 
 ## v1.6 — Instant typing
 
@@ -111,10 +112,11 @@ tagging, check that the Pages repository serves both refs:
   test unplugs a monitor from a fake list and closes the window with the
   signals still connected. The crash itself was fixed earlier, by not
   re-seating the slideshow on hotplug (`_on_monitors_changed`).
-- ~~**#17** The editor's slide bands disagree with the deck.~~ Dropped:
-  refactor Phase 2 (one definition of a slide).
-- ~~**#18** Dragging one slide rewrites every slide.~~ Dropped: refactor
-  Phase 2 (slide offsets from the model).
+- ~~**#17** The editor's slide bands disagree with the deck.~~ Moved to
+  refactor Phase 2 (one definition of a slide), and fixed there.
+- ~~**#18** Dragging one slide rewrites every slide.~~ Moved to refactor
+  Phase 2 (slide offsets from the model), and fixed there, for the strip's
+  add button too.
 
 ## v1.7 — For theme authors
 
@@ -252,19 +254,15 @@ Things to keep in mind when this starts:
 
 ## Found, not scheduled
 
-Everything found so far is scheduled except two, which wait on something else.
+Everything found so far is scheduled.
 
-- `Editor._get_line_text` reads a truly empty line as the *next* line's text
-  (GTK's `forward_to_line_end()` moves on from an empty line). The slide-band
-  scan, the tint ranges and the separator tagging were all built on it, so the
-  blank line above a `---` is tagged with it. Fix #16 preserves this on
-  purpose. It belongs with refactor Phase 2 (one definition of a slide), since
-  a fix has to change the band scan and the tags together.
-- Spell checking needs `libspelling` and a dictionary at run time. It falls
-  back to no underlines without them. Whether the GNOME 50 runtime ships
-  libspelling has not been checked against a Flatpak build; do that before
-  tagging v1.6.0, and add a libspelling module to the manifest if it is
-  missing.
+- ~~`Editor._get_line_text` reads a truly empty line as the *next* line's
+  text, so the blank line above a `---` is tagged with it.~~ Fixed by refactor
+  Phase 2: the bands and the divider tags come from the model's line numbers,
+  and the line reader is gone.
+- ~~Spell checking needs `libspelling` at run time, and whether the GNOME 50
+  runtime ships it had not been checked.~~ It does not; the Flatpak builds it
+  since 1.6.0.
 
 ## Relation to the refactor plan
 
