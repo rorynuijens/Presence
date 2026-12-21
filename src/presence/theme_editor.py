@@ -1432,6 +1432,22 @@ class ThemeEditor(Adw.Dialog):
         if self._preview_tmp_css is not None:
             Path(self._preview_tmp_css).unlink(missing_ok=True)
             self._preview_tmp_css = None
+        self._drop_webview()
+
+    def _drop_webview(self) -> None:
+        """
+        End the preview's web process.
+
+        A closed dialog is not freed while the app runs, and the web view in
+        it kept a process of its own alive, one more for every time the
+        editor was opened.
+        """
+        if not self._has_webkit:
+            return
+        self._has_webkit = False        # a late preview has nowhere to go
+        webview, self._webview = self._webview, None
+        webview.terminate_web_process()
+        webview.get_parent().remove(webview)
 
 
 # ── Colour row widget ─────────────────────────────────────────────────────────
