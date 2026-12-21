@@ -99,6 +99,24 @@ def blocked_image_warning(slide_info: list[dict]) -> str | None:
     return " ".join(parts) or None
 
 
+def background_warning(slide_info: list[dict]) -> str | None:
+    """
+    One sentence naming the slides whose ``background:`` is not a colour.
+
+    The slide keeps the theme's background, which looks deliberate, so the
+    typo has to be said out loud.
+    """
+    bad = [f"{info['bad_background']} (slide {i + 1})"
+           for i, info in enumerate(slide_info) if info.get("bad_background")]
+    if not bad:
+        return None
+    if len(bad) == 1:
+        return (f"Background is not a colour, so the slide keeps its "
+                f"theme's: {bad[0]}.")
+    return (f"Backgrounds are not colours, so those slides keep their "
+            f"theme's: {_join(bad)}.")
+
+
 def build_warnings(slide_info: list[dict],
                    theme_warning: str | None = None) -> list[str]:
     """
@@ -110,7 +128,8 @@ def build_warnings(slide_info: list[dict],
     return [w for w in (theme_warning,
                         overflow_warning(slide_info),
                         missing_image_warning(slide_info),
-                        blocked_image_warning(slide_info)) if w]
+                        blocked_image_warning(slide_info),
+                        background_warning(slide_info)) if w]
 
 
 # ── A build that did not finish ───────────────────────────────────────────────

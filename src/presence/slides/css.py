@@ -732,6 +732,34 @@ a {{
 .slide.has-gallery .gallery-text > *:last-child {{
     margin-bottom: 0;
 }}
+
+/* ── Slide variants ────────────────────────────────────────────────────────
+   `<!-- background: … -->` on one slide.  The colour is a measurement, so it
+   arrives as --p-slide-bg; painting it is this rule's.  Last, so it outranks
+   the cover's background and the per-slide theme override, and a theme's
+   own stylesheet still comes after it.  `<!-- class: … -->` arrives as
+   data-class, which is for a theme to key rules on; nothing here does. */
+
+.slide[data-background] {{
+    background: var(--p-slide-bg);
+}}
+
+/* ── Footer ────────────────────────────────────────────────────────────────
+   The frontmatter's `footer:`, on every slide but the cover, in the lower
+   padding beside the slide number and as quiet as it. */
+
+.slide-footer {{
+    position: absolute;
+    bottom: {int(height * 0.025)}px;
+    left: {int(width * 0.2)}px;
+    right: {int(width * 0.2)}px;
+    text-align: center;
+    font-size: {int(height * 0.022)}px;
+    opacity: 0.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}}
 """
 
     if t.custom_css_path:

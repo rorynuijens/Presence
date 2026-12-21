@@ -163,6 +163,7 @@ from .utils       import image_aspect
 from .sources     import (SourcePolicy, wants_remote_images,
                           INLINE, LOCAL, REMOTE, REMOTE_OFF, UNSAFE)
 from .            import colours
+import re as _re
 from .            import reveal as _reveal
 
 from typing import TYPE_CHECKING
@@ -210,6 +211,55 @@ def _stamp_layout(html_frag: str, plan) -> str:
     if plan.shapes:
         attrs += f' data-shapes="{_html.escape(" ".join(plan.shapes))}"'
     return _stamp_slide_attrs(html_frag, attrs)
+
+
+_CLASS_TOKEN_RE = _re.compile(r"[A-Za-z][\w-]*")
+_NUMBER_RE = _re.compile(r'<div class="slide-number">[^<]*</div>')
+
+
+def _variant_attrs(directives: dict) -> tuple[str, str | None]:
+    """
+    The slide div's attributes for ``<!-- class: … -->`` and
+    ``<!-- background: … -->``, and the background that was refused, if one
+    was.
+
+    A class is one or more names a theme can key rules on (``data-class``);
+    anything that is not a plain name is left out.  A background is a
+    colour, checked by slides/colours.py, and arrives as ``--p-slide-bg``
+    for the stylesheet's rule to paint.
+    """
+    attrs, refused = "", None
+    names = [t for t in directives.get("class", "").split()
+             if _CLASS_TOKEN_RE.fullmatch(t)]
+    if names:
+        attrs += f' data-class="{_html.escape(" ".join(names))}"'
+    background = directives.get("background", "")
+    if background:
+        if colours.is_colour(background):
+            attrs += (f' data-background'
+                      f' style="--p-slide-bg:{colours.safe(background)}"')
+        else:
+            refused = background
+    return attrs, refused
+
+
+def _furnish(html_frag: str, footer: str, number: bool) -> str:
+    """
+    Put the deck's footer on the slide, and take its number off if asked.
+
+    Done here, on the finished fragment, for the same reason the stamps are:
+    a layout cannot be added that forgets either.  The footer goes in as the
+    slide div's last child, so it sits with the number and the progress bar.
+    """
+    if not number:
+        html_frag = _NUMBER_RE.sub("", html_frag, count=1)
+    if footer:
+        end = html_frag.rfind("</div>")
+        if end != -1:
+            html_frag = (html_frag[:end]
+                         + f'<div class="slide-footer">{_html.escape(footer)}</div>'
+                         + html_frag[end:])
+    return html_frag
 
 
 def _stamp_step(html_frag: str, step: int, steps: int) -> str:
@@ -268,6 +318,7 @@ def deck_to_html(
 
     first_is_title = deck.first_is_title
     total_numbered = len(deck) - (1 if first_is_title else 0)
+    footer = str(meta.get("footer") or "").strip()
 
     bg = _safe_bg(theme_bg)
 
@@ -392,6 +443,18 @@ def deck_to_html(
         # page, so a PDF page number is not a slide number; this is what
         # lets the build say which page each slide actually starts on.
         stamped = _stamp_slide_index(_stamp_layout(html_frag, plan), i)
+
+        # The writer's variants and the deck's footer.  A cover carries no
+        # footer and no number already.
+        variant, refused = _variant_attrs(slide.directives)
+        if variant:
+            stamped = _stamp_slide_attrs(stamped, variant)
+        if refused:
+            slide_info[i]["bad_background"] = refused
+        if not title_slide:
+            stamped = _furnish(
+                stamped, footer,
+                number=slide.directives.get("number", "").lower() != "off")
 
         # One copy per step, each hiding what has not been reached yet.  The
         # boundaries are moved into the document's own line numbering, which
