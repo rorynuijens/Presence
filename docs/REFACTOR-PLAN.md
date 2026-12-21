@@ -95,14 +95,16 @@ def parse_deck(text: str, base_dir: Path | None) -> Deck: ...
 ```
 
 **Tasks**
-- [ ] Create `src/presence/model/` with `Deck`, `Slide`, `Image` and `parse_deck()`. Build it on top of the existing `splitter`, `frontmatter`, `reveal`, `script`, `layout` and `image_attrs` modules. Wrap them; don't rewrite them yet.
-- [ ] Add `tests/test_model_no_gtk.py`: import `presence.model` with `gi` blocked in `sys.modules`.
-- [ ] `slides/html.py` and `slides/css.py` take a `Deck` instead of loose `(text, meta, …)` arguments.
-- [ ] `SettleClock` publishes a `Deck` (one immutable snapshot per settled text) instead of separate words and pictures. This keeps its current invariant (words and picture published together) but makes it a type.
-- [ ] Slide strip, inspector, header chip and word count read from the published `Deck` and stop calling the parsers themselves. Delete the parser imports from `window.py`.
-- [ ] Update the controller tests' fake windows. They should shrink further or disappear.
+- [x] Create `src/presence/model/` with `Deck`, `Slide`, `Image` and `parse_deck()`. Build it on top of the existing `splitter`, `frontmatter`, `reveal`, `script`, `layout` and `image_attrs` modules. Wrap them; don't rewrite them yet.
+- [x] Add `tests/test_model_no_gtk.py`: import `presence.model` with `gi` blocked in `sys.modules`.
+- [x] `slides/html.py` takes a `Deck` (`deck_to_html()`). `slides/css.py` does not: its inputs are the theme and page size, which the render context resolves from the deck's settings and the app's own (decision 0017).
+- [x] `SettleClock` publishes a `Deck` (one immutable snapshot per settled text) instead of separate words and pictures. This keeps its current invariant (words and picture published together) but makes it a type.
+- [x] Slide strip, inspector and word count read from the published `Deck`; the header chip still compares the built text with the editor's, which is the question it answers and stop calling the parsers themselves. Delete the parser imports from `window.py`.
+- [x] Update the controller tests' fake windows. The fake strips take a `Deck`; the fake windows did not shrink, because none of them held parsed state.
 
 **Exit criteria:** golden tests unchanged, `grep -n "split_slides\|parse_frontmatter" src/presence/*.py` returns only `model/` and `slides/`, and `window.py` is at least 300 lines shorter.
+
+**Result (21 Dec 2026):** the golden tests are unchanged and the grep is clean. `window.py` is 38 lines shorter (1447 → 1409), not 300: the target was set before the window–controller decoupling, and by v1.6 the window held about 60 lines of parsing. The rest of its length is layout and action handlers, which is Phase 5. Fixes #15, #17 and #18 and the empty-line quirk went in with this phase, as the roadmap scheduled.
 
 ---
 
