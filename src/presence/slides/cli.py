@@ -53,7 +53,8 @@ def main() -> None:
         _watch(args, theme_dir)
     else:
         print(f"Converting '{args.input}' → '{args.output}'"
-              f"  [theme={args.theme}, ratio={args.ratio}]")
+              f"  [theme={args.theme or 'from the deck'}, "
+              f"ratio={args.ratio or 'from the deck'}]")
         try:
             convert(args.input, args.output, args.theme, args.ratio,
                     args.logo, args.thumbnails, theme_dir=theme_dir)
@@ -79,12 +80,14 @@ def _parse_args() -> argparse.Namespace:
                         help="Output .pdf file "
                              "(default: the input file with a .pdf suffix)")
     parser.add_argument(
-        "--theme", default="light",
-        help="Theme slug (default: light; overridden by frontmatter)",
+        "--theme", default=None,
+        help="Theme slug (default: the deck's own, or light); "
+             "overrides the frontmatter",
     )
     parser.add_argument(
-        "--ratio", choices=list(ASPECT_RATIOS), default="16:9",
-        help="Slide aspect ratio (default: 16:9; overridden by frontmatter)",
+        "--ratio", choices=list(ASPECT_RATIOS), default=None,
+        help="Slide aspect ratio (default: the deck's own, or 16:9); "
+             "overrides the frontmatter",
     )
     parser.add_argument(
         "--logo", type=Path, default=None,
@@ -138,7 +141,9 @@ def _install_theme_cmd(args: argparse.Namespace) -> None:
         t = install_theme(source, replace=args.replace)
         print(f"Installed theme '{t.name}' (slug: {t.slug})")
         print(f"  Author: {t.author}")
-        print(f"  Location: {user_themes_dir() / source.name}")
+        # Where it went: a zip, a renamed folder or a replaced theme all land
+        # somewhere other than the source's own name.
+        print(f"  Location: {t.source_dir}")
     except ThemeExistsError as exc:
         sys.exit(f"{exc} Pass --replace to replace it.")
     except (ValueError, OSError) as exc:
@@ -151,7 +156,8 @@ def _run_convert(args: argparse.Namespace, theme_dir: Path | None) -> None:
     with _convert_lock:
         try:
             print(f"\n[{timestamp()}] Converting '{args.input}' → '{args.output}'"
-                  f"  [theme={args.theme}, ratio={args.ratio}]")
+                  f"  [theme={args.theme or 'from the deck'}, "
+                  f"ratio={args.ratio or 'from the deck'}]")
             convert(args.input, args.output, args.theme, args.ratio,
                     args.logo, args.thumbnails, theme_dir=theme_dir)
             print("Done ✓")

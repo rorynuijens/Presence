@@ -132,7 +132,7 @@ def render_deck(md: Path, out: Path) -> None:
     logging.getLogger("presence").addHandler(recorder)
     pdf_path = out / "deck.pdf"
     try:
-        convert_mod.convert(md, pdf_path, "light", "16:9", None, False)
+        convert_mod.convert(md, pdf_path, None, None, None, False)
     finally:
         convert_mod.deck_to_html = real_html
         convert_mod.page_the_deck = real_page

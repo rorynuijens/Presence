@@ -54,7 +54,7 @@ def test_the_cli_writes_only_the_pdf(tmp_path):
     mine = folder / "talk.html"
     mine.write_text("mine", encoding="utf-8")
 
-    convert(source, folder / "talk.pdf", "light", "16:9", None, False)
+    convert(source, folder / "talk.pdf", None, None, None, False)
 
     assert (folder / "talk.pdf").is_file()
     assert mine.read_text(encoding="utf-8") == "mine"

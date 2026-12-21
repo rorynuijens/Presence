@@ -274,7 +274,7 @@ def test_the_cli_renders_a_carried_theme_without_a_warning(
     md = folder / "talk.md"
     md.write_text("---\ntheme: harbour\n---\n\n# Hi\n")
     with caplog.at_level("WARNING"):
-        convert(md, folder / "talk.pdf", "light", "16:9", None, False)
+        convert(md, folder / "talk.pdf", None, None, None, False)
     assert (folder / "talk.pdf").is_file()
     assert not [r for r in caplog.records if "not installed" in r.getMessage()]
 

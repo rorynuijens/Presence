@@ -28,14 +28,19 @@ from .utils        import encode_logo, safe_subpath
 def convert(
     input_path:  Path,
     output_path: Path,
-    theme_name:  str,
-    ratio:       str,
+    theme_name:  str | None,
+    ratio:       str | None,
     logo_path:   Path | None,
     thumbnails:  bool,
     theme_dir:   Path | None = None,
 ) -> None:
     """
     Convert *input_path* (Markdown) to *output_path* (PDF).
+
+    *theme_name* and *ratio* are what the caller asked for; None means it
+    asked for nothing, and the deck's frontmatter decides, then the
+    defaults (``light``, ``16:9``).  A value that was asked for wins over
+    the frontmatter, whatever it is.
 
     Raises ValueError for invalid arguments, ImportError for missing
     dependencies, and OSError for I/O failures.
@@ -50,10 +55,10 @@ def convert(
     deck = parse_deck(raw_text)
     meta = deck.meta
 
-    if meta.get("theme") and theme_name == "light":
-        theme_name = meta["theme"]
-    if meta.get("ratio") and ratio == "16:9":
-        ratio = meta["ratio"]
+    if theme_name is None:
+        theme_name = str(meta.get("theme") or "light")
+    if ratio is None:
+        ratio = str(meta.get("ratio") or "16:9")
     # Logo from frontmatter: restrict to paths within the document directory.
     # Absolute paths are rejected to prevent exfiltrating arbitrary files
     # (e.g. ~/.ssh/id_rsa) into the generated PDF.

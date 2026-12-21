@@ -32,7 +32,7 @@ def test_every_starter_builds_without_a_warning(st, tmp_path, caplog):
     src = tmp_path / f"{st.key}.md"
     src.write_text(st.text)
     with caplog.at_level(logging.WARNING):
-        convert(src, tmp_path / f"{st.key}.pdf", "light", "16:9", None, False)
+        convert(src, tmp_path / f"{st.key}.pdf", None, None, None, False)
 
     assert (tmp_path / f"{st.key}.pdf").stat().st_size > 0
     # Presence's own warnings: overflow, missing pictures, unknown theme.
