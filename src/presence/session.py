@@ -297,14 +297,18 @@ def list_untitled_recoveries() -> list[Path]:
         return []
     found = []
     for entry in entries:
+        # Each file is read once, here: a draft can be deleted by another
+        # window between this loop and the sort, and the sort must not ask.
         try:
-            if (entry.is_file() and is_untitled_recovery(entry)
-                    and entry.stat().st_size > 0):
-                found.append(entry)
+            if not (entry.is_file() and is_untitled_recovery(entry)):
+                continue
+            st = entry.stat()
         except OSError:
             continue
-    found.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-    return found
+        if st.st_size > 0:
+            found.append((st.st_mtime, entry))
+    found.sort(key=lambda item: item[0], reverse=True)
+    return [entry for _mtime, entry in found]
 
 
 def delete_untitled_recovery(token: str) -> None:
