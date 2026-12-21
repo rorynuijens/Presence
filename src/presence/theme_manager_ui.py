@@ -27,6 +27,7 @@ from .slides.theme_loader import (load_all_themes, install_theme,
                                         ThemeExistsError)
 from .slides.themes import BUILTIN_THEMES, Theme
 
+from .memory import release_unused
 from .slides.colours import contrast_ratio as _contrast_ratio
 from .theme_editor import ThemeEditor, CONTRAST_AA
 
@@ -44,6 +45,10 @@ class ThumbCache:
         from gi.repository import GLib as _GLib
         self._dir = Path(_GLib.get_user_cache_dir()) / "presence" / "theme-thumbs"
         self._dir.mkdir(parents=True, exist_ok=True)
+        # One picture is drawn at a time.  The chooser asks for every theme
+        # at once, and laying them all out side by side held a font map and
+        # a document for each; it was slower than taking turns as well.
+        self._render_lock = threading.Lock()
         # Pictures named after the slug alone are from before the names
         # carried a digest, and nothing will read them again.
         for stale in self._dir.glob("*.png"):
@@ -93,14 +98,25 @@ class ThumbCache:
             GLib.idle_add(callback, None)
             return
         cache_file = self._dir / self.file_name(theme.slug, css, ratio)
+        png = self._read(cache_file)
+        if png is None:
+            with self._render_lock:
+                # Another request may have drawn it while this one waited.
+                png = self._read(cache_file)
+                if png is None:
+                    self._render(theme, css, cache_file, callback)
+                    # After _render() returns: its locals hold the document.
+                    release_unused()
+                    return
+        GLib.idle_add(callback, png)
+
+    @staticmethod
+    def _read(cache_file: Path) -> bytes | None:
+        """The picture already on disk, or None when there is none."""
         try:
-            png = cache_file.read_bytes()
+            return cache_file.read_bytes() or None
         except OSError:
-            png = None
-        if png:
-            GLib.idle_add(callback, png)
-            return
-        self._render(theme, css, cache_file, callback)
+            return None
 
     def _render(self, theme: Theme, css: str,
                 cache_file: Path, callback) -> None:
