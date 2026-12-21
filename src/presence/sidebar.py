@@ -282,6 +282,8 @@ class Sidebar(Gtk.Box):
         # text update can time a slide without the window handing it over on
         # every keystroke; Settings pushes changes in via set_speaking_rate().
         self._wpm: int = 110
+        # The index of the row being dragged out of this strip, or None.
+        self._dragging_from: "int | None" = None
         # Asked for the rehearsed time of each slide, as (key, title) pairs;
         # the window owns the rehearsal and sets this (set_rehearsal_source).
         self._rehearsed_for = lambda slides: [None] * len(slides)
@@ -701,6 +703,7 @@ class _SlideRow(Gtk.ListBoxRow):
         drag_source.set_actions(Gdk.DragAction.MOVE)
         drag_source.connect("prepare",    self._on_drag_prepare)
         drag_source.connect("drag-begin", self._on_drag_begin)
+        drag_source.connect("drag-end",   self._on_drag_end)
         outer.add_controller(drag_source)
 
         drop_target = Gtk.DropTarget.new(GObject.TYPE_INT, Gdk.DragAction.MOVE)
@@ -862,6 +865,9 @@ class _SlideRow(Gtk.ListBoxRow):
         return Gdk.ContentProvider.new_for_value(value)
 
     def _on_drag_begin(self, source, drag) -> None:
+        # The strip remembers which of its own rows is being dragged, so a
+        # drop can tell a drag that began here from any other integer.
+        self._sidebar._dragging_from = self.index
         if self._png_bytes:
             texture = png_bytes_to_texture(self._png_bytes)
             if texture is not None:
@@ -871,8 +877,17 @@ class _SlideRow(Gtk.ListBoxRow):
             Gtk.Label(label=self._title_label.get_label())
         )
 
+    def _on_drag_end(self, source, drag, delete_data) -> None:
+        self._sidebar._dragging_from = None
+
     def _on_drop(self, target, value, x, y) -> bool:
         from_index = int(value)
+        # A row offers its index as a plain integer, and any integer is
+        # accepted by this target: one dragged from another window's strip
+        # would otherwise move a slide here by that window's numbering.
+        if self._sidebar._dragging_from != from_index:
+            self._remove_highlight()
+            return False
         # Look up self.index via the live list to guard against stale cache
         # (fixes #6 — self.index could be stale if a prior reorder didn't
         # complete its renumber before another drag started).
