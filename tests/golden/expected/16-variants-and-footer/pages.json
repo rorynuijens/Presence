@@ -1,0 +1,30 @@
+{
+  "steps": [
+    [
+      0
+    ],
+    [
+      1
+    ],
+    [
+      2
+    ],
+    [
+      3
+    ],
+    [
+      4
+    ]
+  ],
+  "folds": [
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "fragmented": [],
+  "warnings": [
+    "Background is not a colour, so the slide keeps its theme's: bleu (slide 5)."
+  ]
+}
