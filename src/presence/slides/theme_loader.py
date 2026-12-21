@@ -86,24 +86,67 @@ def theme_roots(extra_dir: Path | None = None) -> list[Path]:
     return [r for r in roots if r is not None]
 
 
-# ── Theme cache (#39) ─────────────────────────────────────────────────────────
-# Cache the result of load_all_themes() keyed by (extra_dir, user_dir_mtime).
-# Invalidated automatically when the user themes directory is modified (e.g.
-# after install/uninstall).  The lock makes it safe for concurrent background
-# threads (converter, thumbnail renderer) to call load_all_themes() in parallel.
+# ── Theme cache ───────────────────────────────────────────────────────────────
+# load_all_themes() is cached on what the theme folders hold: every theme
+# folder's name and the state of the files a theme is read from (see
+# _folders_signature).  A folder's own modification time is not enough,
+# because rewriting a file inside a theme folder does not change it.  The
+# lock lets the converter's and the thumbnail renderer's threads call
+# load_all_themes() at the same time.
 
 _cache_lock    = threading.Lock()
 _cached_result: dict | None = None
-_cached_mtime:  float       = -1.0
+_cached_signature: tuple       = ()
 _cached_extra:  Path | None = None
 
 
-def _user_dir_mtime() -> float:
-    """Return the mtime of the user themes directory (0.0 if absent)."""
+def file_state(path: Path) -> tuple:
+    """When *path* last changed and how big it is; () when it is absent."""
     try:
-        return user_themes_dir().stat().st_mtime
+        st = path.stat()
     except OSError:
-        return 0.0
+        return ()
+    return (st.st_mtime_ns, st.st_size)
+
+
+def theme_fingerprint(theme: Theme) -> tuple:
+    """
+    The state of every file *theme* is read from: its theme.json, its
+    theme.css and each of its fonts.  It changes whenever one of them does,
+    so a cache keyed on it never serves a theme as it was before an edit.
+    A built-in theme has no files and its fingerprint is ().
+    """
+    if not theme.source_dir:
+        return ()
+    folder = Path(theme.source_dir)
+    parts = [("theme.json", file_state(folder / "theme.json")),
+             ("theme.css", file_state(folder / "theme.css"))]
+    fonts = folder / "fonts"
+    try:
+        names = sorted(f.name for f in fonts.iterdir())
+    except OSError:
+        names = []
+    parts += [(f"fonts/{n}", file_state(fonts / n)) for n in names]
+    return tuple(parts)
+
+
+def _folders_signature(*roots: Path | None) -> tuple:
+    """What the theme folders under *roots* hold, as far as loading goes."""
+    sig = []
+    for root in roots:
+        if root is None:
+            continue
+        try:
+            children = sorted(root.iterdir())
+        except OSError:
+            continue
+        for child in children:
+            if child.is_dir():
+                sig.append((str(child),
+                            file_state(child / "theme.json"),
+                            file_state(child / "theme.css"),
+                            file_state(child / "fonts")))
+    return tuple(sig)
 
 
 def invalidate_theme_cache() -> None:
@@ -122,8 +165,8 @@ def load_all_themes(extra_dir: Path | None = None) -> dict[str, Theme]:
     """
     Return a merged dict of all available themes, keyed by slug.
 
-    Results are cached and only re-scanned when the user themes directory
-    mtime changes or extra_dir changes (fixes #39).  Each returned value is
+    Results are cached, and scanned again whenever a file a theme is read
+    from changes, a theme folder comes or goes, or extra_dir changes.  Each returned value is
     a distinct Theme instance (via dataclasses.replace) so callers may
     safely mutate it without affecting BUILTIN_THEMES or the cache.
 
@@ -133,15 +176,16 @@ def load_all_themes(extra_dir: Path | None = None) -> dict[str, Theme]:
     missed the cache simultaneously, only one scan result is kept and neither
     is discarded silently.
     """
-    global _cached_result, _cached_mtime, _cached_extra
+    global _cached_result, _cached_signature, _cached_extra
 
-    current_mtime = _user_dir_mtime()
+    current_signature = _folders_signature(user_themes_dir(),
+                                       _flatpak_host_themes_dir(), extra_dir)
 
     # Fast path: return cached copies if still valid
     with _cache_lock:
         if (
             _cached_result is not None
-            and _cached_mtime == current_mtime
+            and _cached_signature == current_signature
             and _cached_extra == extra_dir
         ):
             return {
@@ -189,11 +233,11 @@ def load_all_themes(extra_dir: Path | None = None) -> dict[str, Theme]:
         # Re-check: another thread may have written a fresher result already
         if (
             _cached_result is None
-            or _cached_mtime != current_mtime
+            or _cached_signature != current_signature
             or _cached_extra != extra_dir
         ):
             _cached_result = result
-            _cached_mtime  = current_mtime
+            _cached_signature  = current_signature
             _cached_extra  = extra_dir
         else:
             # A concurrent scan finished first; use its (identical) result
