@@ -46,6 +46,8 @@ from .slides.themes import ASPECT_RATIOS
 from .slides.theme_loader import (file_state, load_all_themes, theme_fingerprint,
                                   theme_roots, with_deck_theme)
 from .slides.sources import SourcePolicy, wants_remote_images
+from .slides.self_contained import self_contained
+from .slides.frontmatter import parse_frontmatter
 from .slides.utils import encode_logo, safe_subpath
 from .slides.pagination import measure_folds, page_the_deck
 from .slides.diagnostics import build_warnings
@@ -547,6 +549,18 @@ class Converter(GObject.Object):
         threading.Thread(target=_work, daemon=True).start()
 
     # ── Where things may be read from, and written to ─────────────────────────
+
+    def self_contained_html(self, html_path: Path, text: str,
+                            base_dir: "Path | None") -> "tuple[str, list[str]]":
+        """
+        The built page at *html_path* with its pictures and fonts inside it,
+        read under the same policy the build of *text* used, and the
+        addresses that had to stay addresses (see slides/self_contained.py).
+        """
+        meta, _body = parse_frontmatter(text)
+        page = Path(html_path).read_text(encoding="utf-8")
+        return self_contained(page, self._sources(meta, base_dir),
+                              _base_url(base_dir))
 
     def _sources(self, meta: dict, base_dir: "Path | None") -> SourcePolicy:
         """What this document may load: its folder, the themes, maybe the web."""
