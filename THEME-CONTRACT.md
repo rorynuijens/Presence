@@ -139,6 +139,7 @@ div.slide[data-slide-index]              ← every slide, always
         [data-background]                ← only a slide given a background
     …the slide's blocks, each with data-src-line…
         .not-yet                         ← a block this step has not reached
+        ol.agenda > li                   ← where the slide says <!-- agenda -->
     div.slide-number                     ← not on a slide with number: off
     div.progress-bar-track > div.progress-bar-fill
     div.slide-footer                     ← only when the deck has a footer
@@ -204,6 +205,14 @@ The deck's `footer:` frontmatter key puts `div.slide-footer` (the text,
 escaped) as the last child of every slide but the cover, in the lower padding
 between the logo and the slide number, at the number's size and opacity.
 Long text is cut with an ellipsis rather than wrapped onto a second line.
+
+`<!-- agenda -->` on a line of its own becomes `ol.agenda`, one `li` per
+section in the deck: each slide whose first heading is a single `#`, except
+the cover and the agenda slide itself. The list is built on every build, so it
+follows the deck as headings are renamed, added or moved. The generated
+stylesheet gives it nothing beyond an ordinary `ol`, so it looks like the
+theme's numbered lists until a theme says otherwise (`ol.agenda { … }`). An
+agenda with no sections to list is left empty and the build says so.
 
 Blocks carry `data-src-line` — the line in the source document they came from.
 It is how a layout measurement names the line that overflowed. Do not rely on
