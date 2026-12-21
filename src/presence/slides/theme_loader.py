@@ -309,6 +309,8 @@ def load_theme_from_dir(theme_dir: Path) -> Theme:
         callout_icon_danger= data.get("callout_icon_danger",  Theme.callout_icon_danger),
     )
 
+    theme.source_dir = str(theme_dir.resolve())
+
     css_path = theme_dir / "theme.css"
     if css_path.exists():
         theme.custom_css_path = str(css_path.resolve())
@@ -375,6 +377,118 @@ def install_theme(source: Path, themes_dir: Path | None = None,
 
     invalidate_theme_cache()
     return load_theme_from_dir(dest)
+
+
+FONT_SUFFIXES = (".woff2", ".woff", ".ttf", ".otf")
+
+
+def theme_fonts(theme: Theme) -> list[Path]:
+    """The font files in *theme*'s own ``fonts/`` folder, by name."""
+    if not theme.source_dir:
+        return []
+    fonts_dir = Path(theme.source_dir) / "fonts"
+    if not fonts_dir.is_dir():
+        return []
+    return sorted(f for f in fonts_dir.iterdir()
+                  if f.is_file() and f.suffix.lower() in FONT_SUFFIXES)
+
+
+def stage_theme(dest: Path, data: dict, css: str, fonts: list[Path],
+                base: Path | None = None) -> None:
+    """
+    Write a theme package into *dest*, a folder that does not exist yet.
+
+    *base* is the folder the theme was edited from.  The package starts as a
+    copy of it, so pictures, licences and anything else a theme author put
+    there are kept, and so are any ``theme.json`` keys the editor does not
+    know about.  Then *data* is written over ``theme.json``, *css* becomes
+    ``theme.css`` (no file when it is blank), and ``fonts/`` holds exactly
+    the files in *fonts*.
+    """
+    if base is not None and base.is_dir():
+        shutil.copytree(base, dest, symlinks=True)
+    else:
+        dest.mkdir(parents=True)
+
+    json_path = dest / "theme.json"
+    merged: dict = {}
+    if json_path.exists():
+        try:
+            old = json.loads(json_path.read_text(encoding="utf-8"))
+            if isinstance(old, dict):
+                merged = old
+        except json.JSONDecodeError:
+            pass
+    merged.update(data)
+    json_path.write_text(json.dumps(merged, indent=2, ensure_ascii=False),
+                         encoding="utf-8")
+
+    css_path = dest / "theme.css"
+    if css.strip():
+        css_path.write_text(css, encoding="utf-8")
+    else:
+        css_path.unlink(missing_ok=True)
+
+    fonts_dir = dest / "fonts"
+    wanted = {f.name for f in fonts}
+    if fonts_dir.is_dir():
+        for f in fonts_dir.iterdir():
+            if f.suffix.lower() in FONT_SUFFIXES and f.name not in wanted:
+                f.unlink()
+    for src in fonts:
+        target = fonts_dir / src.name
+        if src.exists() and src.resolve() != target.resolve():
+            fonts_dir.mkdir(exist_ok=True)
+            shutil.copy2(src, target)
+    if fonts_dir.is_dir() and not any(fonts_dir.iterdir()):
+        fonts_dir.rmdir()
+
+
+def save_theme(data: dict, css: str, fonts: list[Path],
+               edited: Theme | None = None,
+               themes_dir: Path | None = None) -> Theme:
+    """
+    Install the theme the editor describes, and return it as loaded.
+
+    *edited* is the installed theme the editor opened, if any.  When it is
+    one of the user's own themes and still the theme in its folder, the
+    result goes back into that folder, whatever the identifier is now: a
+    renamed theme replaces itself rather than appearing beside the old one.
+    Otherwise (a new theme, a copy, a built-in or a theme carried by a deck)
+    it is installed like any other, starting from the edited theme's folder
+    when there is one.  The caller checks first that the identifier is not
+    another theme's.
+    """
+    if themes_dir is None:
+        themes_dir = user_themes_dir()
+    themes_dir.mkdir(parents=True, exist_ok=True)
+    base = Path(edited.source_dir) if edited and edited.source_dir else None
+
+    in_place = None
+    if base is not None and base.parent.resolve() == themes_dir.resolve():
+        try:
+            if load_theme_from_dir(base).slug == edited.slug:
+                in_place = base
+        except ValueError:
+            pass
+
+    staging = Path(tempfile.mkdtemp(prefix=".theme-save-",
+                                    dir=themes_dir.parent))
+    try:
+        slug = _slugify(str(data.get("slug") or "theme"))
+        staged = staging / (in_place.name if in_place else slug)
+        stage_theme(staged, data, css, fonts, base)
+        if in_place is None:
+            return install_theme(staged, themes_dir, replace=True)
+        # Swap the folders, so the theme is never missing from the themes
+        # folder for longer than one rename.
+        old = staging / ".previous"
+        in_place.replace(old)
+        staged.replace(in_place)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    invalidate_theme_cache()
+    return load_theme_from_dir(in_place)
 
 
 def uninstall_theme(slug: str, themes_dir: Path | None = None) -> None:

@@ -64,6 +64,11 @@ class Theme:
     # ── Custom CSS ────────────────────────────────────────────────────────────
     custom_css_path: str = ""
 
+    # ── Where the theme was loaded from ──────────────────────────────────────
+    # The theme's own folder, or "" for a built-in.  Saving an edit starts
+    # from a copy of it, so whatever else the folder holds is kept.
+    source_dir: str = field(default="", repr=False, compare=False)
+
     # ── Internal: resolved font-face CSS (injected by theme_loader) ──────────
     _font_face_css: str = field(default="", repr=False)
 
