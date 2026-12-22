@@ -76,6 +76,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.8.1" date="2026-12-22" type="stable" urgency="high">
+      <description>
+        <p>A security update. A picture in a deck can no longer run a program on your computer.</p>
+        <ul>
+          <li>A file that claimed to be a picture but was really a PostScript program could be handed to Ghostscript, where one is installed, when a deck using it was built. Presence now opens only real pictures: PNG, JPEG, GIF, WebP, BMP, TIFF and SVG.</li>
+          <li>Presence now uses WeasyPrint 70, which closes the same hole on its side and fixes two other security problems.</li>
+          <li>Themes can now use box-shadow, vw and vh, inset, and the logical margin, padding and border properties.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.8.0" date="2026-12-21">
       <description>
         <p>Richer slides. A deck can list its own sections, and an exported HTML deck now works on any computer.</p>
