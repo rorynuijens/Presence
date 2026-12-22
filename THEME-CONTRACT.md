@@ -342,24 +342,36 @@ guarded by either never applies, so a stylesheet that wraps a fallback in
 Two properties do what they say and change the size of the box around them
 as well. Neither produces a warning.
 
-**A fractional negative `letter-spacing` on a flex item doubles its height.**
-Every slide is a flex column, so this is every heading. One line of text
-gets a box two lines tall. And where the slide does not stretch its items
-(`align-items: center` on the cover, or `flex-start`), the item's width
-comes out too narrow, so a short title breaks onto a second line it does not
-need. Measured: `-0.005em`, `-0.02em`, `-0.03em` and `-1.68px` all trigger
-it, while `-2px`, `0` and `0.01em` do not. The font makes no difference.
-Either of these is enough to avoid it:
+**A negative `letter-spacing` that resolves to an awkward fraction of a
+pixel doubles a flex item's height.** Every slide is a flex column, so this
+is every heading. One line of text gets a box two lines tall. And where the
+slide does not stretch its items (`align-items: center` on the cover, or
+`flex-start` beside a picture), the item comes out too narrow, so a short
+title breaks onto a second line it does not need.
 
-- a letter-spacing of `0` or a positive one (of the negative values
-  measured, only a whole `-2px` was clean, which is too little to rely on);
-- `width: 100%` on the heading.
+What matters is the value in pixels once it is resolved, not the unit it was
+written in. Each value below was set on 480 headings — five fonts, six sizes
+from 40px to 90px, eight titles, stretched and centred:
 
-**The generated stylesheet triggers this itself.** Its `h1` has
-`letter-spacing: -0.02em` and the cover's `-0.03em`, so under the built-in
-light theme the box around "Base camp" is 118.8px for a 59.4px line, and the
-cover title "A cover title" breaks after "cover". Every theme that does not
-override those two values inherits the extra space and the early wrap.
+| Resolves to | Doubled or wrapped |
+|---|---|
+| `-1px`, `-2px`, `-3px`, `-0.5px`, `-1.5px`, `0` | none |
+| `-0.025em` and `-0.05em` at 40px (`-1px`, `-2px`) | none |
+| `-1.08px`, `-2.37px` | all 480 |
+| `-0.02em`, `-0.03em` at every size | all 480 |
+
+So write negative tracking in whole pixels. An `em` value is safe only at a
+size where it happens to come out whole, which is what makes it look fine on
+one slide and not on the next. Giving the heading `width: 100%` also avoids
+it, but a full-width heading carries its borders with it, so a rule under a
+centred cover title then runs the width of the slide.
+
+The generated stylesheet writes its own heading tracking this way:
+`-0.02em` for `h1` and `-0.03em` for the cover title, each rounded to a
+whole pixel at the slide's size. Until 2026-12-22 it wrote them in `em`,
+and every deck had the bug: under the built-in light theme the box around
+"Base camp" was 118.8px for a 59.4px line, and the cover title "A cover
+title" broke after "cover".
 
 **Under a line-height below 1, the text hangs out of its line.** WeasyPrint
 starts each text box at the top of its line, at the font's full height:
@@ -453,8 +465,8 @@ gone; this document is what replaced it.
 
 On 2026-12-22 section 5 gained what building the Contour theme turned up:
 double-position colour stops drop a gradient (now a probe in
-`build-aux/css_support.py`), a fractional negative `letter-spacing` doubles
-a flex item's height and narrows its width (the generated `h1` and cover
-title are affected), and a text box under a line-height below 1 hangs past
-its line, far enough to trip the fold. None of the three produces a
-warning.
+`build-aux/css_support.py`), a negative `letter-spacing` that resolves to a
+fraction of a pixel doubles a flex item's height and narrows its width, and
+a text box under a line-height below 1 hangs past its line, far enough to
+trip the fold. None of the three produces a warning. The generated `h1` and
+cover title had the second; their tracking is now written in whole pixels.

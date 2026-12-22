@@ -57,6 +57,18 @@ def build_css(theme, width: int, height: int, logo_b64: str | None,
     font_scale = height / 720
     body_px    = int(t.base_size * font_scale)
 
+    # Headings are tracked in, by -0.02em (h1) and -0.03em (the cover h1),
+    # written as whole pixels.  WeasyPrint 70 underestimates the width of a
+    # line whose letter-spacing resolves to an awkward fraction of a pixel
+    # (-1.08px, -2.37px), and a flex item is sized from that estimate: every
+    # such heading came out a line taller than its text, and a centred cover
+    # title wrapped a word early.  Whole pixels were clean in every case
+    # measured; THEME-CONTRACT.md section 5 has the numbers.
+    h1_px          = int(height * 0.075)
+    title_h1_px    = int(height * 0.11)
+    h1_tracking    = _whole_px(h1_px * -0.02)
+    title_tracking = _whole_px(title_h1_px * -0.03)
+
     css = f"""
 {font_face}
 
@@ -157,11 +169,11 @@ body {{
 
 .slide.title-slide h1 {{
     font-family: var(--p-heading-font);
-    font-size: {int(height * 0.11)}px;
+    font-size: {title_h1_px}px;
     color: var(--p-title-accent);
     margin-bottom: {int(height * 0.04)}px;
     line-height: 1.05;
-    letter-spacing: -0.03em;
+    letter-spacing: {title_tracking};
 }}
 
 .slide.title-slide p,
@@ -202,12 +214,12 @@ body {{
 
 h1 {{
     font-family: var(--p-heading-font);
-    font-size: {int(height * 0.075)}px;
+    font-size: {h1_px}px;
     color: var(--p-heading);
     margin-bottom: {int(height * 0.03)}px;
     line-height: 1.1;
     font-weight: 900;
-    letter-spacing: -0.02em;
+    letter-spacing: {h1_tracking};
 }}
 
 h2 {{
@@ -835,6 +847,11 @@ def _resolve(theme) -> Theme:
 
 
 LOGO_SCALE_MIN, LOGO_SCALE_MAX = 0.5, 2.0
+
+
+def _whole_px(value: float) -> str:
+    """*value* in pixels, rounded to a whole pixel, as a CSS length."""
+    return f"{round(value)}px"
 
 
 def _logo_css(height: int, width: int, scale: float = 1.0) -> str:

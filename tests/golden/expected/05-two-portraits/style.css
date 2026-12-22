@@ -102,7 +102,7 @@ body {
     color: var(--p-title-accent);
     margin-bottom: 28px;
     line-height: 1.05;
-    letter-spacing: -0.03em;
+    letter-spacing: -2px;
 }
 
 .slide.title-slide p,
@@ -148,7 +148,7 @@ h1 {
     margin-bottom: 21px;
     line-height: 1.1;
     font-weight: 900;
-    letter-spacing: -0.02em;
+    letter-spacing: -1px;
 }
 
 h2 {
