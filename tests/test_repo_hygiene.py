@@ -50,19 +50,30 @@ def test_the_pages_upload_keeps_hidden_files():
     assert "include-hidden-files: true" in step
 
 
+def _check_ignore(path: str) -> subprocess.CompletedProcess:
+    """Ask git whether *path* is ignored: 0 yes, 1 no, anything else an error.
+
+    CI runs as root in a container over a checkout the runner's user owns,
+    and git refuses such a repository as "dubious ownership" (exit 128)
+    unless told to trust it — so this one command is told to.
+    """
+    return subprocess.run(
+        ["git", "-c", f"safe.directory={ROOT}",
+         "check-ignore", "--no-index", "-q", path],
+        cwd=ROOT, capture_output=True, text=True)
+
+
 @pytest.mark.skipif(shutil.which("git") is None or not (ROOT / ".git").exists(),
                     reason="needs a git checkout")
 @pytest.mark.parametrize("path", ["build-aux/new-script.sh", "release.sh"])
 def test_a_new_shell_script_is_not_ignored(path):
-    result = subprocess.run(["git", "check-ignore", "--no-index", "-q", path],
-                            cwd=ROOT)
-    assert result.returncode == 1, f"{path} would be left out of a commit"
+    result = _check_ignore(path)
+    assert result.returncode == 1, f"{path} would be left out of a commit {result.stderr}"
 
 
 @pytest.mark.skipif(shutil.which("git") is None or not (ROOT / ".git").exists(),
                     reason="needs a git checkout")
 @pytest.mark.parametrize("path", ["src/presence/__pycache__/x.pyc", "deck.autosave"])
 def test_generated_files_are_still_ignored(path):
-    result = subprocess.run(["git", "check-ignore", "--no-index", "-q", path],
-                            cwd=ROOT)
-    assert result.returncode == 0, path
+    result = _check_ignore(path)
+    assert result.returncode == 0, f"{path} {result.stderr}"
