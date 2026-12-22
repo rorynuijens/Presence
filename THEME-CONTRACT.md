@@ -259,7 +259,9 @@ app quietly wrong.
    content box's bottom edge — 641px on a 720px slide, not 720px — because the
    reserved strip belongs to the slide number and the progress bar. Enlarge that
    padding and you warn earlier; remove it and text will collide with the
-   furniture before anything says so.
+   furniture before anything says so. "Content" means the text boxes, which
+   under a line-height below 1 reach further down than the line they sit on;
+   section 5 says by how much.
 
 ---
 
@@ -288,8 +290,10 @@ has almost no interest in effects. Nothing animates: a deck is a PDF.
 
 **Paint** — colours in every modern notation (`rgb()` with slash alpha, `hsl()`,
 `oklch()`, `#rgba`), `background-color`, `background-image` with
-`linear-gradient`, `radial-gradient` and the `repeating-` forms,
-`background-size` / `-position` / `-repeat` / `-clip`, `opacity`,
+`linear-gradient`, `radial-gradient` and the `repeating-` forms — with one
+position per colour stop (`transparent 0, transparent 26px`, never
+`transparent 0 26px`; see below) — `background-size` / `-position` /
+`-repeat` / `-clip`, `opacity`,
 `currentColor`, `visibility: hidden` — which keeps the box, paints nothing of
 it including list markers and images, and leaves the text out of the PDF
 altogether, and is what a reveal step is built on.
@@ -317,6 +321,7 @@ slide: `50vw` is half its width.
 |---|---|
 | `text-shadow` | no text shadows; `box-shadow` works |
 | `filter`, `backdrop-filter` | no blur, no saturate — see below |
+| Double-position colour stops, e.g. `linear-gradient(#f00 0 50%, #00f 50% 100%)` | the whole gradient is dropped, without a warning; write each stop twice, `#f00 0, #f00 50%` |
 | `mix-blend-mode`, `background-blend-mode`, `mask-image`, `clip-path` | no compositing — see below |
 | `aspect-ratio` | set a height, or a padding-box ratio |
 | `writing-mode`, `text-wrap: balance` | |
@@ -331,6 +336,41 @@ slide: `50vw` is half its width.
 The two rows to read twice are `@supports` and feature-query `@media`: a rule
 guarded by either never applies, so a stylesheet that wraps a fallback in
 `@supports` ships only the fallback's absence.
+
+### Supported, but not laid out as a browser would
+
+Two properties do what they say and change the size of the box around them
+as well. Neither produces a warning.
+
+**A fractional negative `letter-spacing` on a flex item doubles its height.**
+Every slide is a flex column, so this is every heading. One line of text
+gets a box two lines tall. And where the slide does not stretch its items
+(`align-items: center` on the cover, or `flex-start`), the item's width
+comes out too narrow, so a short title breaks onto a second line it does not
+need. Measured: `-0.005em`, `-0.02em`, `-0.03em` and `-1.68px` all trigger
+it, while `-2px`, `0` and `0.01em` do not. The font makes no difference.
+Either of these is enough to avoid it:
+
+- a letter-spacing of `0` or a positive one (of the negative values
+  measured, only a whole `-2px` was clean, which is too little to rely on);
+- `width: 100%` on the heading.
+
+**The generated stylesheet triggers this itself.** Its `h1` has
+`letter-spacing: -0.02em` and the cover's `-0.03em`, so under the built-in
+light theme the box around "Base camp" is 118.8px for a 59.4px line, and the
+cover title "A cover title" breaks after "cover". Every theme that does not
+override those two values inherits the extra space and the early wrap.
+
+**Under a line-height below 1, the text hangs out of its line.** WeasyPrint
+starts each text box at the top of its line, at the font's full height:
+its ascent plus descent, which measured `1.2em` for Barlow Condensed. So at
+`line-height: 0.9` the text box runs `0.3em` past the bottom of its line
+box, and past the bottom of the heading. That matters because the fold is
+measured on text boxes (invariant 5 in section 4). A tightly leaded heading
+sitting on the slide's bottom edge, such as a section title pushed down with
+`justify-content: flex-end`, then warns that it overflows when it visibly
+fits. A `margin-bottom` of at least the difference (`1.2em` minus the
+line-height, so `0.3em` at `0.9`) keeps the warning honest.
 
 ### Why a picture's colour is not yours to restyle
 
@@ -375,8 +415,13 @@ The line number is into the *generated* sheet, not your file, but the
 declaration is quoted verbatim — grep your `theme.css` for it.
 
 A silent render is not proof the theme is right: an `@supports` block, a
-feature-query `@media` block, or a `transition` all vanish without a word. So
-does a rule aimed at an element whose inline style outranks it.
+feature-query `@media` block, a `transition`, or a gradient written with
+double-position stops all vanish without a word. So does a rule aimed at an
+element whose inline style outranks it. And the two layout effects in
+section 5 change no declaration at all, so there is nothing to warn about:
+when a heading wraps early or leaves a gap beneath it, outline its box
+(`.slide > * { outline: 1px solid red }`) before suspecting the theme's
+spacing.
 
 Two habits worth having. Render your theme against a deck that touches
 everything — a cover, headings, a blockquote, a code block, a table, a
@@ -405,3 +450,11 @@ borders and zebra striping, and the divider between two columns — after the
 theme's own stylesheet, specifically so it would win. Twenty-five of the
 twenty-seven installed themes wrote rules that block silently discarded. It is
 gone; this document is what replaced it.
+
+On 2026-12-22 section 5 gained what building the Contour theme turned up:
+double-position colour stops drop a gradient (now a probe in
+`build-aux/css_support.py`), a fractional negative `letter-spacing` doubles
+a flex item's height and narrows its width (the generated `h1` and cover
+title are affected), and a text box under a line-height below 1 hangs past
+its line, far enough to trip the fold. None of the three produces a
+warning.

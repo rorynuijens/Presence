@@ -56,6 +56,11 @@ PROBES: dict[str, tuple[str, str, str]] = {
     "background-blend-mode": (BOX, ".box { background: linear-gradient(#f00, #00f), #2a6 }",
                               ".box { background: linear-gradient(#f00, #00f), #2a6;"
                               " background-blend-mode: difference }"),
+    # Two positions on one stop.  The single-position spelling of the same
+    # gradient always draws; this one is dropped whole, without a warning.
+    "double-position colour stops": (BOX, "",
+                                     ".box { background-image: linear-gradient("
+                                     "to right, #f00 0 50%, #00f 50% 100%) }"),
     "mask-image": (BOX, "", ".box { mask-image: linear-gradient(transparent, #000) }"),
     "clip-path": (BOX, "", ".box { clip-path: circle(20px) }"),
     "aspect-ratio": ('<div class="box" style="height:auto">x</div>',
