@@ -15,6 +15,7 @@ from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GObject, Pango
 
 log = logging.getLogger(__name__)
 
+from .i18n import _, ngettext
 from .app_utils import png_bytes_to_texture
 
 from .slides.script import (
@@ -156,7 +157,7 @@ class SlideshowWindow(Adw.Window):
                  pdf: "PdfPages | None" = None,
                  crossfade: bool = False, **kwargs) -> None:
         super().__init__(**kwargs)
-        self.set_title("Slideshow")
+        self.set_title(_("Slideshow"))
         self.set_default_size(1280, 720)
         # Not transient — a transient window is constrained to its parent's
         # output on some compositors, which prevents multi-monitor placement.
@@ -211,7 +212,7 @@ class SlideshowWindow(Adw.Window):
         self._stack.set_transition_duration(CROSSFADE_MS)
         self._stack.set_hexpand(True)
         self._stack.set_vexpand(True)
-        for _ in range(2):
+        for _i in range(2):
             picture = Gtk.Picture()
             picture.set_can_shrink(True)
             picture.set_content_fit(Gtk.ContentFit.CONTAIN)
@@ -236,8 +237,8 @@ class SlideshowWindow(Adw.Window):
         # to drag.  Fullscreen, there is nothing to show but the slide.
         self._windowed = False
         self._fullscreen_btn = Gtk.Button.new_from_icon_name("view-fullscreen-symbolic")
-        self._fullscreen_btn.set_tooltip_text("Fullscreen (F11)")
-        self._fullscreen_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Fullscreen"])
+        self._fullscreen_btn.set_tooltip_text(_("Fullscreen (F11)"))
+        self._fullscreen_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Fullscreen")])
         self._fullscreen_btn.connect("clicked", lambda *_: self.toggle_fullscreen())
         bar = Adw.HeaderBar()
         bar.pack_end(self._fullscreen_btn)
@@ -717,7 +718,7 @@ class PresenterWindow(Adw.Window):
         # talk the same way; only a rehearsal hands the times back.
         self._rehearsing = rehearse
         self._on_rehearsed = on_rehearsed
-        self.set_title("Rehearsal" if rehearse else "Presenter")
+        self.set_title(_("Rehearsal") if rehearse else _("Presenter"))
         self.set_default_size(1280, 800)
         self.set_transient_for(parent_window)
 
@@ -830,7 +831,7 @@ class PresenterWindow(Adw.Window):
             return
         try:
             self._inhibit_cookie = app.inhibit(
-                self, Gtk.ApplicationInhibitFlags.IDLE, "Presenting a slideshow"
+                self, Gtk.ApplicationInhibitFlags.IDLE, _("Presenting a slideshow")
             )
         except Exception as e:                       # no session manager
             log.debug("could not inhibit idle: %s", e)
@@ -982,8 +983,8 @@ class PresenterWindow(Adw.Window):
         prev_btn = Gtk.Button()
         prev_btn.set_child(Gtk.Image.new_from_icon_name("go-previous-symbolic"))
         prev_btn.add_css_class("flat")
-        prev_btn.set_tooltip_text("Previous slide (←)")
-        prev_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Previous slide"])
+        prev_btn.set_tooltip_text(_("Previous slide (←)"))
+        prev_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Previous slide")])
         prev_btn.connect("clicked", lambda *_: self._prev())
         nav.append(prev_btn)
 
@@ -996,22 +997,22 @@ class PresenterWindow(Adw.Window):
         next_btn = Gtk.Button()
         next_btn.set_child(Gtk.Image.new_from_icon_name("go-next-symbolic"))
         next_btn.add_css_class("flat")
-        next_btn.set_tooltip_text("Next slide (→)")
-        next_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Next slide"])
+        next_btn.set_tooltip_text(_("Next slide (→)"))
+        next_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Next slide")])
         next_btn.connect("clicked", lambda *_: self._next())
         nav.append(next_btn)
         header.pack_start(nav)
 
         self._monitor_icon = Gtk.Image.new_from_icon_name("video-display-symbolic")
-        self._monitor_icon.set_tooltip_text("Checking for second monitor…")
+        self._monitor_icon.set_tooltip_text(_("Checking for second monitor…"))
         self._monitor_icon.set_margin_start(8)
         header.pack_start(self._monitor_icon)
 
         overview_btn = Gtk.Button()
         overview_btn.set_child(Gtk.Image.new_from_icon_name("view-grid-symbolic"))
         overview_btn.add_css_class("flat")
-        overview_btn.set_tooltip_text("All slides (G)")
-        overview_btn.update_property([Gtk.AccessibleProperty.LABEL], ["All slides"])
+        overview_btn.set_tooltip_text(_("All slides (G)"))
+        overview_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("All slides")])
         overview_btn.connect("clicked", lambda *_: self._toggle_overview())
         header.pack_start(overview_btn)
 
@@ -1023,17 +1024,17 @@ class PresenterWindow(Adw.Window):
         self._time_of_day_label.add_css_class("dim-label")
         self._time_of_day_label.add_css_class("monospace")
         self._time_of_day_label.set_margin_start(8)
-        self._time_of_day_label.set_tooltip_text("Time of day")
+        self._time_of_day_label.set_tooltip_text(_("Time of day"))
         header.pack_start(self._time_of_day_label)
 
         # Said in the header, because a rehearsal looks like a talk with the
         # audience screen missing, and nothing else here would explain that.
         if self._rehearsing:
-            rehearsing = Gtk.Label(label="Rehearsal")
+            rehearsing = Gtk.Label(label=_("Rehearsal"))
             rehearsing.add_css_class("rehearsal-label")
             rehearsing.set_margin_start(12)
             rehearsing.set_tooltip_text(
-                "Timing every slide. End to keep the times.")
+                _("Timing every slide. End to keep the times."))
             header.pack_start(rehearsing)
 
         # Title zone: the clock, and underneath it whether the clock is the
@@ -1061,7 +1062,7 @@ class PresenterWindow(Adw.Window):
         self._pace_label.add_css_class("monospace")
         self._pace_label.add_css_class("caption")
         self._pace_label.set_tooltip_text(
-            "How your elapsed time compares with the script up to this slide"
+            _("How your elapsed time compares with the script up to this slide")
         )
 
         # Beside it, how long this slide has been up: the pace says whether
@@ -1070,7 +1071,7 @@ class PresenterWindow(Adw.Window):
         self._on_slide_label.add_css_class("pace-label")
         self._on_slide_label.add_css_class("monospace")
         self._on_slide_label.add_css_class("caption")
-        self._on_slide_label.set_tooltip_text("Time on this slide")
+        self._on_slide_label.set_tooltip_text(_("Time on this slide"))
 
         pace_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         pace_row.set_halign(Gtk.Align.CENTER)
@@ -1087,9 +1088,9 @@ class PresenterWindow(Adw.Window):
         blank_btn.set_child(
             Gtk.Image.new_from_icon_name("display-projector-symbolic")
         )
-        blank_btn.set_tooltip_text("Blank audience screen (B)")
+        blank_btn.set_tooltip_text(_("Blank audience screen (B)"))
         blank_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Blank audience screen"]
+            [Gtk.AccessibleProperty.LABEL], [_("Blank audience screen")]
         )
         blank_btn.add_css_class("flat")
         blank_btn.connect("clicked", lambda *_: self._toggle_blank("black"))
@@ -1100,9 +1101,9 @@ class PresenterWindow(Adw.Window):
         swap_btn.set_child(
             Gtk.Image.new_from_icon_name("video-joined-displays-symbolic")
         )
-        swap_btn.set_tooltip_text("Move slideshow to other screen")
+        swap_btn.set_tooltip_text(_("Move slideshow to other screen"))
         swap_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Move slideshow to other screen"]
+            [Gtk.AccessibleProperty.LABEL], [_("Move slideshow to other screen")]
         )
         swap_btn.add_css_class("flat")
         swap_btn.connect("clicked", lambda *_: self._swap_screens())
@@ -1110,8 +1111,8 @@ class PresenterWindow(Adw.Window):
 
         reset_btn = Gtk.Button()
         reset_btn.set_child(Gtk.Image.new_from_icon_name("view-refresh-symbolic"))
-        reset_btn.set_tooltip_text("Reset timer")
-        reset_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Reset timer"])
+        reset_btn.set_tooltip_text(_("Reset timer"))
+        reset_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Reset timer")])
         reset_btn.add_css_class("flat")
         reset_btn.connect("clicked", self._reset_timer)
         header.pack_end(reset_btn)
@@ -1126,9 +1127,9 @@ class PresenterWindow(Adw.Window):
         font_up_btn.set_child(
             Gtk.Image.new_from_icon_name("zoom-in-symbolic")
         )
-        font_up_btn.set_tooltip_text("Increase notes font size")
+        font_up_btn.set_tooltip_text(_("Increase notes font size"))
         font_up_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Increase notes font size"]
+            [Gtk.AccessibleProperty.LABEL], [_("Increase notes font size")]
         )
         font_up_btn.add_css_class("flat")
         font_up_btn.connect("clicked", self._on_font_increase)
@@ -1138,9 +1139,9 @@ class PresenterWindow(Adw.Window):
         font_down_btn.set_child(
             Gtk.Image.new_from_icon_name("zoom-out-symbolic")
         )
-        font_down_btn.set_tooltip_text("Decrease notes font size")
+        font_down_btn.set_tooltip_text(_("Decrease notes font size"))
         font_down_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Decrease notes font size"]
+            [Gtk.AccessibleProperty.LABEL], [_("Decrease notes font size")]
         )
         font_down_btn.add_css_class("flat")
         font_down_btn.connect("clicked", self._on_font_decrease)
@@ -1149,10 +1150,10 @@ class PresenterWindow(Adw.Window):
         # Not destructive-action.  That styling is a warning that something
         # will be lost, and ending a talk loses nothing — the deck, the file
         # and the window behind it are all still there.
-        close_btn = Gtk.Button(label="End")
-        close_btn.set_tooltip_text("End presentation (Escape)")
+        close_btn = Gtk.Button(label=_("End"))
+        close_btn.set_tooltip_text(_("End presentation (Escape)"))
         close_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["End presentation"]
+            [Gtk.AccessibleProperty.LABEL], [_("End presentation")]
         )
         close_btn.connect("clicked", lambda *_: self.close())
         header.pack_end(close_btn)
@@ -1172,7 +1173,7 @@ class PresenterWindow(Adw.Window):
         self._progress_bar.set_content_height(20)
         self._progress_bar.set_hexpand(True)
         self._progress_bar.set_valign(Gtk.Align.CENTER)
-        self._progress_bar.set_tooltip_text("Slide progress")
+        self._progress_bar.set_tooltip_text(_("Slide progress"))
         self._progress_bar.set_draw_func(self._draw_progress)
         progress_row.append(self._progress_bar)
         root.add_top_bar(progress_row)
@@ -1210,7 +1211,7 @@ class PresenterWindow(Adw.Window):
         body.set_start_child(left)
 
         # Current slide thumbnail
-        cur_lbl = Gtk.Label(label="Current slide")
+        cur_lbl = Gtk.Label(label=_("Current slide"))
         cur_lbl.add_css_class("thumb-label")
         cur_lbl.set_xalign(0)
         cur_lbl.set_margin_top(12)
@@ -1244,7 +1245,7 @@ class PresenterWindow(Adw.Window):
         # what this pane shows is the next *step* of the slide already on the
         # screen, and calling that the next slide would be a lie the speaker
         # reads mid-sentence.
-        self._next_label = Gtk.Label(label="Next slide")
+        self._next_label = Gtk.Label(label=_("Next slide"))
         self._next_label.add_css_class("thumb-label")
         self._next_label.set_xalign(0)
         self._next_label.set_margin_top(12)
@@ -1353,12 +1354,14 @@ class PresenterWindow(Adw.Window):
         if n >= 2:
             self._monitor_icon.set_from_icon_name("video-display-symbolic")
             self._monitor_icon.set_tooltip_text(
-                f"Slideshow on second monitor ({n} screens detected)"
+                ngettext("Slideshow on second monitor ({count} screen detected)",
+                         "Slideshow on second monitor ({count} screens detected)", n)
+                .format(count=n)
             )
         else:
             self._monitor_icon.set_from_icon_name("dialog-warning-symbolic")
             self._monitor_icon.set_tooltip_text(
-                "No second monitor detected — slideshow window is on the same screen"
+                _("No second monitor detected — slideshow window is on the same screen")
             )
         return GLib.SOURCE_REMOVE
 
@@ -1391,8 +1394,8 @@ class PresenterWindow(Adw.Window):
         self._set_thumbnail(self._next_picture, self._picture_for(pos + 1))
         coming = (self._stops[pos + 1][0] if pos + 1 < len(self._stops)
                   else None)
-        self._next_label.set_label("Next step" if coming == index
-                                   else "Next slide")
+        self._next_label.set_label(_("Next step") if coming == index
+                                   else _("Next slide"))
 
         # Slide title above the script — the section heading says the same
         # thing, but it scrolls away and this does not.
@@ -1867,11 +1870,11 @@ class PresenterWindow(Adw.Window):
         # Paused before the talk starts is not paused: the clock has simply
         # not been started yet, and the button should offer to pause it.
         paused = not self._clock.running and self._timer_src is not None
-        icon, label = (("media-playback-start-symbolic", "Resume timer")
+        icon, label = (("media-playback-start-symbolic", _("Resume timer"))
                        if paused else
-                       ("media-playback-pause-symbolic", "Pause timer"))
+                       ("media-playback-pause-symbolic", _("Pause timer")))
         self._pause_btn.set_icon_name(icon)
-        self._pause_btn.set_tooltip_text(f"{label} (P)")
+        self._pause_btn.set_tooltip_text(_("{label} (P)").format(label=label))
         self._pause_btn.update_property([Gtk.AccessibleProperty.LABEL], [label])
         if paused:
             self._timer_label.add_css_class("timer-paused")
@@ -1925,7 +1928,7 @@ class PresenterWindow(Adw.Window):
         grid.set_valign(Gtk.Align.START)
         for side in ("top", "bottom", "start", "end"):
             getattr(grid, f"set_margin_{side}")(24)
-        grid.update_property([Gtk.AccessibleProperty.LABEL], ["All slides"])
+        grid.update_property([Gtk.AccessibleProperty.LABEL], [_("All slides")])
 
         self._overview_children: list[Gtk.FlowBoxChild] = []
         for index, info in enumerate(self._slide_info):
@@ -1956,7 +1959,7 @@ class PresenterWindow(Adw.Window):
             child = Gtk.FlowBoxChild()
             child.set_child(cell)
             child.update_property([Gtk.AccessibleProperty.LABEL],
-                                  [f"Slide {index + 1}: {title}"])
+                                  [_("Slide {number}: {title}").format(number=index + 1, title=title)])
             grid.append(child)
             self._overview_children.append(child)
 

@@ -121,6 +121,7 @@ _IMAGE_RE = re.compile(
     r'\)',
 )
 
+from .i18n import _, ngettext
 from .model import Deck, parse_deck
 from .slides.reveal import STEP_MARKER
 from .slides.spellscope import language_of, unchecked_ranges
@@ -147,6 +148,17 @@ def _same_file(a: Path, b: Path) -> bool:
 # a fresh one would skip the repaint that clears the previous marking.
 _NO_BLOCK: tuple[int, int] = (-1, -1)
 
+
+
+def _name_list(names: list[str], shown: int = 3) -> str:
+    """The first few *names*, and how many more there are."""
+    listed = ", ".join(names[:shown])
+    rest = len(names) - shown
+    if rest <= 0:
+        return listed
+    # Translators: "a.png, b.png, c.png and 2 more".
+    return ngettext("{names} and {count} more", "{names} and {count} more",
+                    rest).format(names=listed, count=rest)
 
 class _TableInsertPopover(Gtk.Popover):
     """
@@ -176,7 +188,7 @@ class _TableInsertPopover(Gtk.Popover):
         root.set_margin_start(10)
         root.set_margin_end(10)
 
-        self._size_label = Gtk.Label(label="Insert table")
+        self._size_label = Gtk.Label(label=_("Insert table"))
         self._size_label.add_css_class("caption")
         self._size_label.add_css_class("dim-label")
         root.append(self._size_label)
@@ -238,14 +250,14 @@ class _TableInsertPopover(Gtk.Popover):
             self._hover_col = col
             self._hover_row = row
             self._size_label.set_label(
-                f"{col} × {row} table" if col > 0 and row > 0 else "Insert table"
+                _("{col} × {row} table").format(col=col, row=row) if col > 0 and row > 0 else _("Insert table")
             )
             self._drawing.queue_draw()
 
     def _on_leave(self, ctrl) -> None:
         self._hover_col = 0
         self._hover_row = 0
-        self._size_label.set_label("Insert table")
+        self._size_label.set_label(_("Insert table"))
         self._drawing.queue_draw()
 
     def _on_click(self, ctrl, n_press, x, y) -> None:
@@ -813,7 +825,7 @@ class Editor(Gtk.Box):
 
         self._search_entry = Gtk.SearchEntry()
         self._search_entry.set_hexpand(True)
-        self._search_entry.set_placeholder_text("Find…")
+        self._search_entry.set_placeholder_text(_("Find…"))
         self._search_entry.connect("search-changed", self._on_search_changed)
         self._search_entry.connect("activate", self._find_next)
         search_row.append(self._search_entry)
@@ -832,22 +844,22 @@ class Editor(Gtk.Box):
             b.connect("clicked", cb)
             return b
 
-        search_row.append(_nav_btn("go-up-symbolic",   "Previous match", self._find_prev))
-        search_row.append(_nav_btn("go-down-symbolic",  "Next match",     self._find_next))
+        search_row.append(_nav_btn("go-up-symbolic",   _("Previous match"), self._find_prev))
+        search_row.append(_nav_btn("go-down-symbolic",  _("Next match"),     self._find_next))
 
         self._case_btn = Gtk.ToggleButton()
-        self._case_btn.set_label("Aa")
-        self._case_btn.set_tooltip_text("Match case")
-        self._case_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Match case"])
+        self._case_btn.set_label(_("Aa"))
+        self._case_btn.set_tooltip_text(_("Match case"))
+        self._case_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Match case")])
         self._case_btn.add_css_class("flat")
         self._case_btn.connect("toggled", self._on_case_toggled)
         search_row.append(self._case_btn)
 
         self._regex_btn = Gtk.ToggleButton()
         self._regex_btn.set_label(".*")
-        self._regex_btn.set_tooltip_text("Regular expression")
+        self._regex_btn.set_tooltip_text(_("Regular expression"))
         self._regex_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Regular expression"])
+            [Gtk.AccessibleProperty.LABEL], [_("Regular expression")])
         self._regex_btn.add_css_class("flat")
         self._regex_btn.connect("toggled", self._on_regex_toggled)
         search_row.append(self._regex_btn)
@@ -855,8 +867,8 @@ class Editor(Gtk.Box):
         close_btn = Gtk.Button()
         close_btn.set_child(
             Gtk.Image.new_from_icon_name("window-close-symbolic"))
-        close_btn.set_tooltip_text("Close find bar (Escape)")
-        close_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Close find bar"])
+        close_btn.set_tooltip_text(_("Close find bar (Escape)"))
+        close_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Close find bar")])
         close_btn.add_css_class("flat")
         close_btn.connect("clicked", lambda *_: self.hide_find())
         search_row.append(close_btn)
@@ -875,12 +887,12 @@ class Editor(Gtk.Box):
 
         self._replace_entry = Gtk.Entry()
         self._replace_entry.set_hexpand(True)
-        self._replace_entry.set_placeholder_text("Replace with…")
+        self._replace_entry.set_placeholder_text(_("Replace with…"))
         self._replace_entry.connect("activate", self._replace_one)
         self._replace_row.append(self._replace_entry)
 
         for label, cb in (("Replace", self._replace_one),
-                           ("Replace all", self._replace_all)):
+                           (_("Replace all"), self._replace_all)):
             b = Gtk.Button(label=label)
             b.add_css_class("flat")
             b.connect("clicked", cb)
@@ -931,7 +943,7 @@ class Editor(Gtk.Box):
             self._view.scroll_to_iter(start, 0.1, True, 0.5, 0.5)
         self._update_match_label()
 
-    def _replace_one(self, *_):
+    def _replace_one(self, *_args):
         if not self._has_search:
             return
         replacement = self._replace_entry.get_text()
@@ -941,7 +953,7 @@ class Editor(Gtk.Box):
             try:
                 self._search_context.replace(start, end, replacement, -1)
             except Exception:
-                self._match_label.set_text("Replace failed")
+                self._match_label.set_text(_("Replace failed"))
                 return
         self._find_next()
 
@@ -962,7 +974,7 @@ class Editor(Gtk.Box):
         if not self._search_settings.get_search_text():
             self._match_label.set_text("")
         elif count == 0:
-            self._match_label.set_text("No results")
+            self._match_label.set_text(_("No results"))
         elif count == -1:
             self._match_label.set_text("…")
         else:
@@ -984,23 +996,23 @@ class Editor(Gtk.Box):
     # text view's context menu, so the two can never drift apart.
     def _editor_action_specs(self) -> list[tuple[str, str, object]]:
         return [
-            ("heading-1",     "Heading 1",        lambda: self._heading(1)),
-            ("heading-2",     "Heading 2",        lambda: self._heading(2)),
-            ("heading-3",     "Heading 3",        lambda: self._heading(3)),
+            ("heading-1",     _("Heading 1"),        lambda: self._heading(1)),
+            ("heading-2",     _("Heading 2"),        lambda: self._heading(2)),
+            ("heading-3",     _("Heading 3"),        lambda: self._heading(3)),
             ("bold",          "Bold",             self.bold),
             ("italic",        "Italic",           self.italic),
             ("strikethrough", "Strikethrough",
              lambda: self._wrap("~~", "~~", "text")),
-            ("inline-code",   "Inline code",
+            ("inline-code",   _("Inline code"),
              lambda: self._wrap("`", "`", "code")),
-            ("code-block",    "Code block",       self._code_block),
+            ("code-block",    _("Code block"),       self._code_block),
             ("blockquote",    "Blockquote",       lambda: self._line_prefix("> ")),
-            ("bullet-list",   "Bullet list",      lambda: self._line_prefix("- ")),
-            ("numbered-list", "Numbered list",    lambda: self._line_prefix("1. ")),
-            ("link",          "Link…",            self._link),
-            ("comment",       "Slide comment",    self.insert_comment),
-            ("find",          "Find…",            self.show_find),
-            ("find-replace",  "Find and replace…", self.show_find_replace),
+            ("bullet-list",   _("Bullet list"),      lambda: self._line_prefix("- ")),
+            ("numbered-list", _("Numbered list"),    lambda: self._line_prefix("1. ")),
+            ("link",          _("Link…"),            self._link),
+            ("comment",       _("Slide comment"),    self.insert_comment),
+            ("find",          _("Find…"),            self.show_find),
+            ("find-replace",  _("Find and replace…"), self.show_find_replace),
         ]
 
     def _install_action_group(self) -> None:
@@ -1022,7 +1034,7 @@ class Editor(Gtk.Box):
 
     def _build_overflow_menu(self) -> Gio.Menu:
         """Everything that is not a slide-structure insert."""
-        labels = {name: label for name, label, _ in self._editor_action_specs()}
+        labels = {name: label for name, label, _accels in self._editor_action_specs()}
 
         def section(*names) -> Gio.Menu:
             m = Gio.Menu()
@@ -1047,7 +1059,7 @@ class Editor(Gtk.Box):
         This is where a selection-based action belongs: the pointer is already
         on the text, and GNOME users look here for what applies to a selection.
         """
-        labels = {name: label for name, label, _ in self._editor_action_specs()}
+        labels = {name: label for name, label, _accels in self._editor_action_specs()}
 
         fmt = Gio.Menu()
         for name in ("bold", "italic", "strikethrough", "inline-code", "link"):
@@ -1057,7 +1069,7 @@ class Editor(Gtk.Box):
         if self._spell is not None:
             # Suggestions and "Add to dictionary", for the word under the pointer.
             menu.append_section(None, self._spell.get_menu_model())
-        menu.append_submenu("Format", fmt)
+        menu.append_submenu(_("Format"), fmt)
         return menu
 
     def _build_toolbar(self) -> Gtk.Box:
@@ -1097,24 +1109,24 @@ class Editor(Gtk.Box):
 
         # Slide structure — the separators that turn prose into slides.
         bar.append(icon_btn("list-add-symbolic",
-                            "New slide (---)", lambda *_: self._new_slide()))
+                            _("New slide (---)"), lambda *_: self._new_slide()))
         bar.append(icon_btn("view-dual-symbolic",
-                            "Two columns (|||)", lambda *_: self._two_columns()))
+                            _("Two columns (|||)"), lambda *_: self._two_columns()))
         bar.append(icon_btn("go-next-symbolic",
-                            "Reveal step (+++)", lambda *_: self._reveal_step()))
+                            _("Reveal step (+++)"), lambda *_: self._reveal_step()))
         bar.append(icon_btn("document-edit-symbolic",
-                            "Speaker notes (^^^)", lambda *_: self._speaker_notes()))
+                            _("Speaker notes (^^^)"), lambda *_: self._speaker_notes()))
         bar.append(sep())
 
         self._img_toolbar_btn = icon_btn(
-            "insert-image-symbolic", "Insert image",
+            "insert-image-symbolic", _("Insert image"),
             lambda *_: (self._insert_image_cb() if self._insert_image_cb
                         else self._choose_image_to_insert())
         )
         bar.append(self._img_toolbar_btn)
 
         self._tbl_toolbar_btn = icon_btn(
-            "view-grid-symbolic", "Insert table",
+            "view-grid-symbolic", _("Insert table"),
             lambda *_: self._open_table_popover(self._tbl_toolbar_btn)
         )
         bar.append(self._tbl_toolbar_btn)
@@ -1122,9 +1134,9 @@ class Editor(Gtk.Box):
 
         overflow = Gtk.MenuButton()
         overflow.set_icon_name("view-more-symbolic")
-        overflow.set_tooltip_text("Formatting and find")
+        overflow.set_tooltip_text(_("Formatting and find"))
         overflow.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Formatting and find"]
+            [Gtk.AccessibleProperty.LABEL], [_("Formatting and find")]
         )
         overflow.add_css_class("flat")
         overflow.set_menu_model(self._build_overflow_menu())
@@ -1244,8 +1256,8 @@ class Editor(Gtk.Box):
     def _insert_table(self, cols: int, rows: int) -> None:
         """Insert a Markdown table skeleton with *cols* columns and *rows* rows."""
         header = '| ' + ' | '.join(f'Col {c+1}' for c in range(cols)) + ' |'
-        sep    = '|' + '|'.join('-------' for _ in range(cols)) + '|'
-        body   = ('| ' + ' | '.join(' ' * 5 for _ in range(cols)) + ' |\n'
+        sep    = '|' + '|'.join('-------' for _i in range(cols)) + '|'
+        body   = ('| ' + ' | '.join(' ' * 5 for _i in range(cols)) + ' |\n'
                   ) * (rows - 1)   # rows-1 because header is row 1
         self._replace_selection(f'\n{header}\n{sep}\n{body}')
         self._view.grab_focus()
@@ -1263,7 +1275,7 @@ class Editor(Gtk.Box):
         from being right.
         """
         dialog = Gtk.FileDialog.new()
-        dialog.set_title("Choose image")
+        dialog.set_title(_("Choose image"))
         img_filter = Gtk.FileFilter()
         img_filter.set_name("Images")
         for ext in sorted(self._IMAGE_EXTS):
@@ -1340,10 +1352,10 @@ class Editor(Gtk.Box):
     def _cannot_write_beside_document(self) -> str:
         """What to say when assets/ cannot be made next to the document."""
         name = self._base_path.name if self._base_path else "this presentation"
-        return (f"Presence could not create an 'assets' folder next to "
-                f"'{name}', so it has nowhere to put the picture. Move the "
-                f"presentation into Documents, Pictures, Downloads or "
-                f"Desktop, or use Save as to put it there.")
+        return (_("Presence could not create an 'assets' folder next to '{name}', "
+                  "so it has nowhere to put the picture. Move the presentation into "
+                  "Documents, Pictures, Downloads or Desktop, or use Save as to put "
+                  "it there.").format(name=name))
 
     def copy_into_assets(self, src: Path) -> "str | None":
         """
@@ -1401,11 +1413,10 @@ class Editor(Gtk.Box):
                     # is broken by the time the deck is opened again.
                     self.emit(
                         "notify-user",
-                        f"Presence could not copy '{src_path.name}' next to "
-                        f"the presentation, and the picture's own location "
-                        f"is temporary, so a link to it would not survive. "
-                        f"Save the presentation into Documents, Pictures, "
-                        f"Downloads or Desktop and add the picture again."
+                        _("Presence could not copy '{name}' next to the presentation, and "
+                          "the picture's own location is temporary, so a link to it would "
+                          "not survive. Save the presentation into Documents, Pictures, "
+                          "Downloads or Desktop and add the picture again.").format(name=src_path.name)
                     )
                     return
                 if self._UNSAFE_IN_SRC.search(rel_path):
@@ -1414,10 +1425,9 @@ class Editor(Gtk.Box):
                     # nothing is worse than saying why.
                     self.emit(
                         "notify-user",
-                        f"'{src_path.name}' cannot be linked from an unsaved "
-                        f"presentation because of the spaces or brackets in "
-                        f"its name. Save the presentation first and Presence "
-                        f"will copy the picture next to it."
+                        _("'{name}' cannot be linked from an unsaved presentation because "
+                          "of the spaces or brackets in its name. Save the presentation "
+                          "first and Presence will copy the picture next to it.").format(name=src_path.name)
                     )
                     return
         self._replace_selection(f"![{alt}]({rel_path})")
@@ -1611,7 +1621,7 @@ class Editor(Gtk.Box):
             log.warning("Could not read the pasted picture: %s", exc)
             texture = None
         if texture is None:
-            self.emit("notify-user", "The clipboard's picture could not be read.")
+            self.emit("notify-user", _("The clipboard's picture could not be read."))
             return
         self.paste_picture(texture.save_to_png_bytes().get_data())
 
@@ -1645,7 +1655,7 @@ class Editor(Gtk.Box):
             held.write_bytes(png)
         except OSError as exc:
             log.warning("Could not keep the pasted picture: %s", exc)
-            self.emit("notify-user", "The pasted picture could not be saved.")
+            self.emit("notify-user", _("The pasted picture could not be saved."))
             return None
 
         if self._base_path:
@@ -1657,8 +1667,8 @@ class Editor(Gtk.Box):
         elif self._UNSAFE_IN_SRC.search(str(held)):
             held.unlink(missing_ok=True)
             self.emit("notify-user",
-                      "Save the presentation first, then paste the picture "
-                      "again. Presence will put it next to the presentation.")
+                      _("Save the presentation first, then paste the picture "
+                      "again. Presence will put it next to the presentation."))
             return None
         else:
             rel = str(held)
@@ -1728,18 +1738,16 @@ class Editor(Gtk.Box):
         if nowhere:
             self.emit("notify-user", self._cannot_write_beside_document())
         if unreadable:
-            names = ", ".join(unreadable[:3])
-            more  = f" and {len(unreadable) - 3} more" if len(unreadable) > 3 else ""
             self.emit("notify-user",
-                      f"Could not read {names}{more}. Presence may not have "
-                      f"permission to open files in that folder.")
+                      _("Could not read {names}. Presence may not have permission "
+                        "to open files in that folder.").format(
+                          names=_name_list(unreadable)))
         if unsafe:
-            names = ", ".join(unsafe[:3])
-            more  = f" and {len(unsafe) - 3} more" if len(unsafe) > 3 else ""
             self.emit("notify-user",
-                      f"Could not add {names}{more} to an unsaved presentation "
-                      f"because of the spaces or brackets in the name. Save the "
-                      f"presentation first and Presence will copy them next to it.")
+                      _("Could not add {names} to an unsaved presentation because "
+                        "of the spaces or brackets in the name. Save the presentation "
+                        "first and Presence will copy them next to it.").format(
+                          names=_name_list(unsafe)))
         if not inserted:
             return False
 

@@ -38,6 +38,7 @@ from gi.repository import Gtk, Adw, GObject, GLib, Pango, Gdk
 
 log = logging.getLogger(__name__)
 
+from .i18n import _
 from .app_utils import png_bytes_to_texture
 from .slides import colours
 from pathlib import Path
@@ -132,14 +133,14 @@ class ThemePanel(Gtk.Box):
         self._theme_nav: Adw.NavigationView | None = None
 
         slide_group = Adw.PreferencesGroup()
-        slide_group.set_title("Appearance")
+        slide_group.set_title(_("Appearance"))
         slide_group.set_margin_start(12)
         slide_group.set_margin_end(12)
         slide_group.set_margin_top(8)
         slide_group.set_margin_bottom(8)
 
-        self._theme_row = Adw.ActionRow(title="Theme")
-        change_btn = Gtk.Button(label="Change…")
+        self._theme_row = Adw.ActionRow(title=_("Theme"))
+        change_btn = Gtk.Button(label=_("Change…"))
         change_btn.add_css_class("flat")
         change_btn.set_valign(Gtk.Align.CENTER)
         change_btn.connect("clicked", self._on_change_theme)
@@ -149,7 +150,7 @@ class ThemePanel(Gtk.Box):
 
         from .slides.themes import ASPECT_RATIOS
         self._ratios = list(ASPECT_RATIOS.keys())
-        self._ratio_row = Adw.ComboRow(title="Screen ratio")
+        self._ratio_row = Adw.ComboRow(title=_("Screen ratio"))
         self._ratio_row.set_model(Gtk.StringList.new(self._ratios))
         self._ratio_row.connect("notify::selected", self._on_ratio_changed)
         slide_group.add(self._ratio_row)
@@ -165,8 +166,8 @@ class ThemePanel(Gtk.Box):
         # thing; the instruction was teaching the drag-and-drop, which is a
         # secondary affordance and belongs in the tooltip.  Clear is an icon
         # now — the label was the wider half of the pair and said the least.
-        self._logo_row = Adw.ActionRow(title="Logo")
-        self._logo_row.set_subtitle("None")
+        self._logo_row = Adw.ActionRow(title=_("Logo"))
+        self._logo_row.set_subtitle(_("None"))
         # One line each, ellipsized.  A row this narrow cannot wrap a file
         # name without pushing the buttons around; the whole name goes in
         # the tooltip, which is where the row already explains itself.
@@ -177,7 +178,7 @@ class ThemePanel(Gtk.Box):
         logo_btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         logo_btn_box.set_valign(Gtk.Align.CENTER)
 
-        choose_btn = Gtk.Button(label="Choose…")
+        choose_btn = Gtk.Button(label=_("Choose…"))
         choose_btn.add_css_class("flat")
         choose_btn.connect("clicked", self._on_choose_logo)
         logo_btn_box.append(choose_btn)
@@ -186,9 +187,9 @@ class ThemePanel(Gtk.Box):
         self._logo_clear_btn.set_child(
             Gtk.Image.new_from_icon_name("edit-clear-symbolic")
         )
-        self._logo_clear_btn.set_tooltip_text("Remove the logo")
+        self._logo_clear_btn.set_tooltip_text(_("Remove the logo"))
         self._logo_clear_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Remove the logo"]
+            [Gtk.AccessibleProperty.LABEL], [_("Remove the logo")]
         )
         self._logo_clear_btn.add_css_class("flat")
         self._logo_clear_btn.set_sensitive(False)
@@ -199,7 +200,7 @@ class ThemePanel(Gtk.Box):
         slide_group.add(self._logo_row)
 
         # Size slider row — hidden until a logo is chosen
-        self._logo_size_row = Adw.ActionRow(title="Logo size")
+        self._logo_size_row = Adw.ActionRow(title=_("Logo size"))
         self._logo_size_row.set_visible(False)
 
         self._logo_scale = Gtk.Scale.new_with_range(
@@ -251,7 +252,7 @@ class ThemePanel(Gtk.Box):
         syntax_expander.set_margin_top(8)
         syntax_expander.set_margin_bottom(12)
 
-        exp_lbl = Gtk.Label(label="Syntax reference")
+        exp_lbl = Gtk.Label(label=_("Syntax reference"))
         exp_lbl.add_css_class("caption")
         syntax_expander.set_label_widget(exp_lbl)
         syntax_expander.set_expanded(False)
@@ -262,37 +263,37 @@ class ThemePanel(Gtk.Box):
         # Each entry: (display_label, monospace_syntax, tooltip)
         _SYNTAX = [
             # Structure
-            ("New slide",       "---",          "Separate slides with three dashes"),
-            ("Speaker notes",   "^^^",          "Notes below ^^^ are presenter-only"),
-            ("Two columns",     "|||",          "Split slide into two columns"),
+            (_("New slide"),       "---",          _("Separate slides with three dashes")),
+            (_("Speaker notes"),   "^^^",          _("Notes below ^^^ are presenter-only")),
+            (_("Two columns"),     "|||",          _("Split slide into two columns")),
             # Headings
-            ("Title (H1)",      "# Heading",    "Large title — use on cover slides"),
-            ("Section (H2)",    "## Heading",   "Section heading"),
-            ("Slide head (H3)", "### Heading",  "Main slide heading"),
+            (_("Title (H1)"),      "# Heading",    _("Large title — use on cover slides")),
+            (_("Section (H2)"),    "## Heading",   _("Section heading")),
+            (_("Slide head (H3)"), "### Heading",  _("Main slide heading")),
             # Inline
-            ("Bold",            "**text**",     "Bold text"),
-            ("Italic",          "*text*",       "Italic text"),
-            ("Code",            "`code`",       "Inline code"),
-            ("Link",            "[text](url)",  "Hyperlink"),
-            ("Comment",         "<!-- note -->","Hidden comment, not on slide"),
+            (_("Bold"),            "**text**",     _("Bold text")),
+            (_("Italic"),          "*text*",       _("Italic text")),
+            (_("Code"),            "`code`",       _("Inline code")),
+            (_("Link"),            "[text](url)",  _("Hyperlink")),
+            (_("Comment"),         "<!-- note -->",_("Hidden comment, not on slide")),
             # Block
-            ("Bullet",          "- item",       "Unordered list item"),
-            ("Numbered",        "1. item",      "Ordered list item"),
-            ("Quote",           "> text",       "Blockquote"),
-            ("Code block",      "```\ncode\n```", "Fenced code block"),
+            (_("Bullet"),          "- item",       _("Unordered list item")),
+            (_("Numbered"),        "1. item",      _("Ordered list item")),
+            (_("Quote"),           "> text",       _("Blockquote")),
+            (_("Code block"),      "```\ncode\n```", _("Fenced code block")),
             # Images.  These named the retired alt-text tokens for a long
             # time after they stopped doing anything, so the panel was
             # documenting a syntax the renderer ignored.
-            ("Image",           "![description](path)",
-             "The slide decides where it goes"),
-            ("Place it",        "![…](path){left}",
+            (_("Image"),           "![description](path)",
+             _("The slide decides where it goes")),
+            (_("Place it"),        "![…](path){left}",
              "left, right, top, bottom, background, full"),
-            ("Treat it",        "![…](path){sepia}",
+            (_("Treat it"),        "![…](path){sepia}",
              "bw, greyscale, sepia, blur, lighten, darken, tint-navy"),
             # Callouts
-            ("Tip callout",     "> [!tip]\n> text",    "Green tip callout box"),
-            ("Info callout",    "> [!info]\n> text",   "Blue info callout box"),
-            ("Warning",         "> [!warning]\n> text","Yellow warning callout box"),
+            (_("Tip callout"),     "> [!tip]\n> text",    _("Green tip callout box")),
+            (_("Info callout"),    "> [!info]\n> text",   _("Blue info callout box")),
+            (_("Warning"),         "> [!warning]\n> text",_("Yellow warning callout box")),
         ]
 
         for label_text, syntax_text, tooltip in _SYNTAX:
@@ -414,8 +415,8 @@ class ThemePanel(Gtk.Box):
         scroll.set_child(self._swatch_flow)
 
         bar = Adw.HeaderBar()
-        manage_btn = Gtk.Button(label="Manage")
-        manage_btn.set_tooltip_text("Add, edit or remove themes")
+        manage_btn = Gtk.Button(label=_("Manage"))
+        manage_btn.set_tooltip_text(_("Add, edit or remove themes"))
         manage_btn.connect("clicked", self._on_manage_themes)
         bar.pack_end(manage_btn)
 
@@ -425,17 +426,17 @@ class ThemePanel(Gtk.Box):
 
         self._theme_nav = Adw.NavigationView()
         self._theme_nav.add(
-            Adw.NavigationPage(child=toolbar, title="Themes")
+            Adw.NavigationPage(child=toolbar, title=_("Themes"))
         )
 
         dialog = Adw.Dialog()
-        dialog.set_title("Themes")
+        dialog.set_title(_("Themes"))
         dialog.set_content_width(560)
         dialog.set_content_height(640)
         dialog.set_child(self._theme_nav)
         return dialog
 
-    def _on_manage_themes(self, *_) -> None:
+    def _on_manage_themes(self, *_args) -> None:
         """
         Push the manage page.
 
@@ -451,7 +452,7 @@ class ThemePanel(Gtk.Box):
         toolbar.add_top_bar(Adw.HeaderBar())
         toolbar.set_content(page)
         self._theme_nav.push(
-            Adw.NavigationPage(child=toolbar, title="Manage Themes")
+            Adw.NavigationPage(child=toolbar, title=_("Manage Themes"))
         )
 
     def refresh_themes(self) -> None:
@@ -549,12 +550,12 @@ class ThemePanel(Gtk.Box):
         self.emit("rebuild-needed")
 
 
-    _LOGO_HINT = "Choose a picture, or drop one on this row"
+    _LOGO_HINT = _("Choose a picture, or drop one on this row")
 
     def _update_logo_ui(self, path) -> None:
         """Update the logo row subtitle, tooltip and size row visibility."""
         has_logo = path is not None
-        self._logo_row.set_subtitle(path.name if has_logo else "None")
+        self._logo_row.set_subtitle(path.name if has_logo else _("None"))
         # The subtitle is ellipsized to one line, so the tooltip carries the
         # name in full — and the drop hint when there is nothing to name.
         self._logo_row.set_tooltip_text(
@@ -594,14 +595,14 @@ class ThemePanel(Gtk.Box):
             self._save_editor_prefs()
             self.emit("rebuild-needed")
 
-    def _on_choose_logo(self, *_) -> None:
+    def _on_choose_logo(self, *_args) -> None:
         if self._window is None:
             return
         from .app_utils import make_file_filter, make_filter_store
         dialog = Gtk.FileDialog()
-        dialog.set_title("Choose logo image")
+        dialog.set_title(_("Choose logo image"))
         dialog.set_filters(make_filter_store(
-            make_file_filter("Images (PNG, JPEG, SVG)",
+            make_file_filter(_("Images (PNG, JPEG, SVG)"),
                              "*.png", "*.jpg", "*.jpeg", "*.svg")
         ))
         # Keep a strong reference so the GC cannot collect the dialog before

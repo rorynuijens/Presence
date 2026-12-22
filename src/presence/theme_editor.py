@@ -113,6 +113,7 @@ except (ValueError, ImportError):
 _GTK_VERSION      = (Gtk.get_major_version(), Gtk.get_minor_version())
 _HAS_COLOR_DIALOG = _GTK_VERSION >= (4, 10)
 
+from .i18n import _
 from .slides.themes import Theme, BUILTIN_THEMES
 from .slides import colours
 from .slides.theme_loader import (load_all_themes, save_theme, stage_theme,
@@ -151,6 +152,8 @@ Body text with **bold** and *italic* words.
 """
 
 _CALLOUT_KINDS = ("tip", "info", "warning", "danger")
+_CALLOUT_LABELS = {"tip": _("Tip"), "info": _("Info"),
+                   "warning": _("Warning"), "danger": _("Danger")}
 
 # Palette presets — each entry is (label, bg, fg, accent, title_bg, title_fg)
 #
@@ -173,16 +176,16 @@ _PRESETS: list[tuple[str, str, str, str, str, str]] = [
 
 # Font options — (label, body_font CSS stack, sample text)
 _FONTS: list[tuple[str, str, str]] = [
-    ("System sans",  "'Liberation Sans', 'Cantarell', Arial, sans-serif",
-     "Clean and readable"),
+    (_("System sans"),  "'Liberation Sans', 'Cantarell', Arial, sans-serif",
+     _("Clean and readable")),
     ("IBM Plex",     "'IBM Plex Sans', 'Liberation Sans', Arial, sans-serif",
-     "Modern and professional"),
-    ("Serif",        "'Liberation Serif', Georgia, serif",
-     "Traditional and elegant"),
-    ("Rounded",      "'Cantarell', 'Liberation Sans', Arial, sans-serif",
-     "Friendly and approachable"),
-    ("Mono",         "'Fira Code', 'Liberation Mono', monospace",
-     "Technical and precise"),
+     _("Modern and professional")),
+    (_("Serif"),        "'Liberation Serif', Georgia, serif",
+     _("Traditional and elegant")),
+    (_("Rounded"),      "'Cantarell', 'Liberation Sans', Arial, sans-serif",
+     _("Friendly and approachable")),
+    (_("Mono"),         "'Fira Code', 'Liberation Mono', monospace",
+     _("Technical and precise")),
 ]
 
 
@@ -250,7 +253,7 @@ class ThemeEditor(Adw.Dialog):
         self.set_content_width(1040)
         self.set_content_height(700)
         self.set_title(
-            f"Edit theme — {existing_theme.name}" if existing_theme else "New theme"
+            _("Edit theme — {name}").format(name=existing_theme.name) if existing_theme else _("New theme")
         )
 
         self._build_ui()
@@ -272,8 +275,8 @@ class ThemeEditor(Adw.Dialog):
         overwrote the theme they were asked to edit.
         """
         if existing is None:
-            t = Theme(name="New Theme", slug="new-theme", author="")
-            _, bg, fg, accent, title_bg, title_fg = _PRESETS[0]
+            t = Theme(name=_("New Theme"), slug="new-theme", author="")
+            _name, bg, fg, accent, title_bg, title_fg = _PRESETS[0]
             return dataclasses.replace(
                 t, bg=bg, fg=fg, accent=accent,
                 title_bg=title_bg, title_fg=title_fg,
@@ -296,8 +299,8 @@ class ThemeEditor(Adw.Dialog):
 
         if self._is_builtin:
             banner = Adw.Banner(
-                title="Built-in themes are read-only",
-                button_label="Fork as new theme",
+                title=_("Built-in themes are read-only"),
+                button_label=_("Fork as new theme"),
             )
             banner.set_revealed(True)
             banner.connect("button-clicked", self._on_fork)
@@ -326,7 +329,7 @@ class ThemeEditor(Adw.Dialog):
     def _build_header(self) -> Adw.HeaderBar:
         bar = Adw.HeaderBar()
 
-        cancel_btn = Gtk.Button(label="Cancel")
+        cancel_btn = Gtk.Button(label=_("Cancel"))
         cancel_btn.connect("clicked", lambda *_: self.close())
         bar.pack_start(cancel_btn)
         # A dialog's header draws a close button of its own, which beside an
@@ -341,7 +344,7 @@ class ThemeEditor(Adw.Dialog):
             self._install_btn.connect("clicked", self._on_install)
             bar.pack_end(self._install_btn)
 
-            export_btn = Gtk.Button(label="Export as zip…")
+            export_btn = Gtk.Button(label=_("Export as zip…"))
             export_btn.connect("clicked", self._on_export_zip)
             bar.pack_end(export_btn)
 
@@ -362,14 +365,14 @@ class ThemeEditor(Adw.Dialog):
 
     def _build_identity_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Identity",
-            description="Shown in the theme list and when sharing the theme",
+            title=_("Identity"),
+            description=_("Shown in the theme list and when sharing the theme"),
         )
 
-        self._name_row   = Adw.EntryRow(title="Name",        text=self._theme.name)
-        self._slug_row   = Adw.EntryRow(title="Identifier",  text=self._theme.slug)
-        self._author_row = Adw.EntryRow(title="Author",      text=self._theme.author)
-        self._desc_row   = Adw.EntryRow(title="Description", text=self._theme.description)
+        self._name_row   = Adw.EntryRow(title=_("Name"),        text=self._theme.name)
+        self._slug_row   = Adw.EntryRow(title=_("Identifier"),  text=self._theme.slug)
+        self._author_row = Adw.EntryRow(title=_("Author"),      text=self._theme.author)
+        self._desc_row   = Adw.EntryRow(title=_("Description"), text=self._theme.description)
 
         self._name_row.connect("changed",   self._on_name_changed)
         self._slug_row.connect("changed",   self._on_slug_changed)
@@ -383,41 +386,41 @@ class ThemeEditor(Adw.Dialog):
 
     def _build_palette_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Palette",
-            description="Pick a preset to fill everything in, then adjust",
+            title=_("Palette"),
+            description=_("Pick a preset to fill everything in, then adjust"),
         )
         group.add(self._preset_row())
 
         self._bg_row = _ColourRow(
             "Background", self._theme.bg,
             callback=lambda v: self._on_colour_changed("bg", v),
-            description="The main slide background colour",
+            description=_("The main slide background colour"),
         )
         self._fg_row = _ColourRow(
             "Text", self._theme.fg,
             callback=lambda v: self._on_colour_changed("fg", v),
-            description="Body text, bullets, and captions",
+            description=_("Body text, bullets, and captions"),
         )
         self._accent_row = _ColourRow(
             "Accent", self._theme.accent,
             callback=lambda v: self._on_colour_changed("accent", v),
-            description="Headings, links, and highlighted elements",
+            description=_("Headings, links, and highlighted elements"),
         )
         for row in (self._bg_row, self._fg_row, self._accent_row):
             group.add(row)
 
         more = Adw.ExpanderRow(
-            title="More colours",
-            subtitle="Second accent, heading colour, code background",
+            title=_("More colours"),
+            subtitle=_("Second accent, heading colour, code background"),
         )
         self._extra_rows: dict[str, _ColourRow] = {}
         for field, label, hint, nullable in (
-            ("accent2",       "Accent 2",
-             "Optional second accent — leave blank to use the accent", True),
+            ("accent2",       _("Accent 2"),
+             _("Optional second accent — leave blank to use the accent"), True),
             ("heading_color", "Heading",
-             "Overrides the accent for headings — leave blank to use it", True),
-            ("code_bg",       "Code background",
-             "Behind inline code and fenced code blocks", False),
+             _("Overrides the accent for headings — leave blank to use it"), True),
+            ("code_bg",       _("Code background"),
+             _("Behind inline code and fenced code blocks"), False),
         ):
             row = _ColourRow(
                 label, getattr(self._theme, field, "") or "",
@@ -452,9 +455,9 @@ class ThemeEditor(Adw.Dialog):
         for i, (label, bg, fg, accent, _tbg, _tfg) in enumerate(_PRESETS):
             btn = Gtk.Button()
             btn.add_css_class("flat")
-            btn.set_tooltip_text(f"Apply the {label} palette")
+            btn.set_tooltip_text(_("Apply the {label} palette").format(label=label))
             btn.update_property(
-                [Gtk.AccessibleProperty.LABEL], [f"Apply the {label} palette"]
+                [Gtk.AccessibleProperty.LABEL], [_("Apply the {label} palette").format(label=label)]
             )
 
             btn_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
@@ -489,8 +492,8 @@ class ThemeEditor(Adw.Dialog):
 
     def _build_title_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Title slide",
-            description="The cover — usually the deck's name and yours",
+            title=_("Title slide"),
+            description=_("The cover — usually the deck's name and yours"),
         )
         group.add(self._title_shortcut_row())
 
@@ -519,21 +522,21 @@ class ThemeEditor(Adw.Dialog):
         visible in the colour rows directly beneath them.
         """
         row = Adw.ActionRow(
-            title="Derive from the palette",
-            subtitle="Fill the three colours below from the slide palette",
+            title=_("Derive from the palette"),
+            subtitle=_("Fill the three colours below from the slide palette"),
         )
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         box.set_valign(Gtk.Align.CENTER)
 
-        match_btn = Gtk.Button(label="Match slides")
+        match_btn = Gtk.Button(label=_("Match slides"))
         match_btn.set_tooltip_text(
-            "Use the slide background and text colours for the cover"
+            _("Use the slide background and text colours for the cover")
         )
         match_btn.connect("clicked", lambda *_: self._apply_title_style(False))
 
-        invert_btn = Gtk.Button(label="Invert")
+        invert_btn = Gtk.Button(label=_("Invert"))
         invert_btn.set_tooltip_text(
-            "Swap the slide background and text colours for the cover"
+            _("Swap the slide background and text colours for the cover")
         )
         invert_btn.connect("clicked", lambda *_: self._apply_title_style(True))
 
@@ -544,16 +547,16 @@ class ThemeEditor(Adw.Dialog):
 
     def _build_typography_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Typography",
-            description="One font carries the whole deck unless you say otherwise",
+            title=_("Typography"),
+            description=_("One font carries the whole deck unless you say otherwise"),
         )
         group.add(self._font_preset_row())
 
         self._font_rows_by_field: dict[str, Adw.EntryRow] = {}
         for field, title, placeholder in (
-            ("body_font",    "Body font",    ""),
-            ("heading_font", "Heading font", "Same as body font"),
-            ("mono_font",    "Mono font",    ""),
+            ("body_font",    _("Body font"),    ""),
+            ("heading_font", _("Heading font"), _("Same as body font")),
+            ("mono_font",    _("Mono font"),    ""),
         ):
             row = self._font_entry_row(
                 title, getattr(self._theme, field), field, placeholder
@@ -562,14 +565,14 @@ class ThemeEditor(Adw.Dialog):
             group.add(row)
 
         size_row = Adw.ActionRow(
-            title="Base font size",
-            subtitle="Pixels at 1280 × 720 — heading sizes scale from this",
+            title=_("Base font size"),
+            subtitle=_("Pixels at 1280 × 720 — heading sizes scale from this"),
         )
         self._size_spin = Gtk.SpinButton.new_with_range(20, 60, 1)
         self._size_spin.set_value(self._theme.base_size)
         self._size_spin.set_valign(Gtk.Align.CENTER)
         self._size_spin.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Base font size in pixels"]
+            [Gtk.AccessibleProperty.LABEL], [_("Base font size in pixels")]
         )
         self._size_spin.connect(
             "value-changed",
@@ -584,13 +587,13 @@ class ThemeEditor(Adw.Dialog):
             styles = sorted(get_all_styles())
         except Exception:
             styles = ["friendly", "monokai", "vs", "tango"]
-        pgy_row = Adw.ActionRow(title="Code highlighting style")
+        pgy_row = Adw.ActionRow(title=_("Code highlighting style"))
         pgy_drop = Gtk.DropDown(model=Gtk.StringList.new(styles))
         if self._theme.pygments_style in styles:
             pgy_drop.set_selected(styles.index(self._theme.pygments_style))
         pgy_drop.set_valign(Gtk.Align.CENTER)
         pgy_drop.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Code highlighting style"]
+            [Gtk.AccessibleProperty.LABEL], [_("Code highlighting style")]
         )
         pgy_drop.connect(
             "notify::selected",
@@ -618,10 +621,10 @@ class ThemeEditor(Adw.Dialog):
         for i, (label, stack, sample) in enumerate(_FONTS):
             btn = Gtk.Button()
             btn.add_css_class("flat")
-            btn.set_tooltip_text(f"Use {label} for the body font")
+            btn.set_tooltip_text(_("Use {label} for the body font").format(label=label))
             btn.update_property(
                 [Gtk.AccessibleProperty.LABEL],
-                [f"Use {label} for the body font — {sample}"],
+                [_("Use {label} for the body font — {sample}").format(label=label, sample=sample)],
             )
 
             btn_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -666,13 +669,13 @@ class ThemeEditor(Adw.Dialog):
 
     def _build_callouts_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Callout boxes",
-            description="Each callout's three colours and its badge character",
+            title=_("Callout boxes"),
+            description=_("Each callout's three colours and its badge character"),
         )
         self._callout_rows: dict[str, _CalloutRow] = {}
         for kind in _CALLOUT_KINDS:
             row = _CalloutRow(
-                kind.capitalize(),
+                _CALLOUT_LABELS[kind],
                 getattr(self._theme, f"callout_{kind}"),
                 getattr(self._theme, f"callout_icon_{kind}"),
                 on_colours=lambda t, k=kind: self._on_callout_changed(k, t),
@@ -684,16 +687,16 @@ class ThemeEditor(Adw.Dialog):
 
     def _build_fonts_group(self) -> Adw.PreferencesGroup:
         group = Adw.PreferencesGroup(
-            title="Bundled fonts",
-            description="Font files copied into the theme package",
+            title=_("Bundled fonts"),
+            description=_("Font files copied into the theme package"),
         )
         self._fonts_group = group
 
         add_row = Adw.ActionRow(
-            title="Add font file",
-            subtitle="woff2, ttf, otf  ·  name as FamilyName-WeightStyle.woff2",
+            title=_("Add font file"),
+            subtitle=_("woff2, ttf, otf  ·  name as FamilyName-WeightStyle.woff2"),
         )
-        add_btn = Gtk.Button(label="Browse…")
+        add_btn = Gtk.Button(label=_("Browse…"))
         add_btn.add_css_class("flat")
         add_btn.set_valign(Gtk.Align.CENTER)
         add_btn.connect("clicked", self._on_add_font)
@@ -715,10 +718,10 @@ class ThemeEditor(Adw.Dialog):
         the reason a whole second dialog existed.  An ExpanderRow is the
         HIG's answer to "most people don't need this".
         """
-        group = Adw.PreferencesGroup(title="Custom CSS")
+        group = Adw.PreferencesGroup(title=_("Custom CSS"))
         expander = Adw.ExpanderRow(
-            title="Custom CSS",
-            subtitle="Appended after the generated stylesheet",
+            title=_("Custom CSS"),
+            subtitle=_("Appended after the generated stylesheet"),
         )
         expander.set_expanded(bool(self._custom_css.strip()))
 
@@ -764,7 +767,7 @@ class ThemeEditor(Adw.Dialog):
         view.set_right_margin(8)
         view.set_top_margin(8)
         view.set_bottom_margin(8)
-        view.update_property([Gtk.AccessibleProperty.LABEL], ["Custom CSS"])
+        view.update_property([Gtk.AccessibleProperty.LABEL], [_("Custom CSS")])
 
         scroll = Gtk.ScrolledWindow()
         scroll.set_child(view)
@@ -785,9 +788,9 @@ class ThemeEditor(Adw.Dialog):
                     lambda r, f=field: self._on_simple_change(f, r.get_text()))
         pick_btn = Gtk.Button()
         pick_btn.set_child(Gtk.Image.new_from_icon_name("font-select-symbolic"))
-        pick_btn.set_tooltip_text("Browse system fonts")
+        pick_btn.set_tooltip_text(_("Browse system fonts"))
         pick_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Browse system fonts"]
+            [Gtk.AccessibleProperty.LABEL], [_("Browse system fonts")]
         )
         pick_btn.add_css_class("flat")
         pick_btn.set_valign(Gtk.Align.CENTER)
@@ -829,7 +832,7 @@ class ThemeEditor(Adw.Dialog):
         vbox.set_size_request(220, -1)
 
         search = Gtk.SearchEntry()
-        search.set_placeholder_text("Filter fonts…")
+        search.set_placeholder_text(_("Filter fonts…"))
         vbox.append(search)
 
         scroll = Gtk.ScrolledWindow()
@@ -880,18 +883,18 @@ class ThemeEditor(Adw.Dialog):
         header.set_margin_top(8)
         header.set_margin_bottom(8)
 
-        title = Gtk.Label(label="Live preview")
+        title = Gtk.Label(label=_("Live preview"))
         title.add_css_class("heading")
         title.set_xalign(0.0)
         title.set_hexpand(True)
         header.append(title)
 
         self._preview_model = Gtk.StringList.new(
-            ["Content slide", "Title slide", "Callout slide"]
+            [_("Content slide"), _("Title slide"), _("Callout slide")]
         )
         self._preview_slide_drop = Gtk.DropDown(model=self._preview_model)
         self._preview_slide_drop.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Slide shown in the preview"]
+            [Gtk.AccessibleProperty.LABEL], [_("Slide shown in the preview")]
         )
         self._preview_slide_drop.connect("notify::selected", self._schedule_preview)
         header.append(self._preview_slide_drop)
@@ -920,7 +923,7 @@ class ThemeEditor(Adw.Dialog):
             panel.append(self._webview)
             self._has_webkit = True
         else:
-            lbl = Gtk.Label(label="Install WebKitGTK for a live preview.")
+            lbl = Gtk.Label(label=_("Install WebKitGTK for a live preview."))
             lbl.add_css_class("dim-label")
             lbl.set_valign(Gtk.Align.CENTER)
             lbl.set_vexpand(True)
@@ -945,17 +948,17 @@ class ThemeEditor(Adw.Dialog):
         box.set_margin_top(6)
         box.set_margin_bottom(6)
         box.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Contrast check results"]
+            [Gtk.AccessibleProperty.LABEL], [_("Contrast check results")]
         )
 
-        hdr = Gtk.Label(label="Contrast check")
+        hdr = Gtk.Label(label=_("Contrast check"))
         hdr.set_xalign(0.0)
         hdr.add_css_class("caption")
         hdr.add_css_class("dim-label")
         box.append(hdr)
 
         self._contrast_labels: list[Gtk.Label] = []
-        for _ in range(3):
+        for _i in range(3):
             lbl = Gtk.Label()
             lbl.set_xalign(0.0)
             lbl.add_css_class("caption")
@@ -967,9 +970,9 @@ class ThemeEditor(Adw.Dialog):
 
     def _update_contrast_labels(self) -> None:
         checks = [
-            ("Body text on background",   self._theme.fg,       self._theme.bg),
-            ("Accent on background",      self._theme.accent,   self._theme.bg),
-            ("Title text on title slide", self._theme.title_fg, self._theme.title_bg),
+            (_("Body text on background"),   self._theme.fg,       self._theme.bg),
+            (_("Accent on background"),      self._theme.accent,   self._theme.bg),
+            (_("Title text on title slide"), self._theme.title_fg, self._theme.title_bg),
         ]
         for lbl, (name, fg, bg) in zip(self._contrast_labels, checks):
             lbl.remove_css_class("error")
@@ -989,7 +992,7 @@ class ThemeEditor(Adw.Dialog):
                 lbl.set_text(f"{icon}  {name}: {ratio:.1f}:1 ({level})")
                 lbl.update_property(
                     [Gtk.AccessibleProperty.LABEL],
-                    [f"{name}: {ratio:.1f} to 1, {level}"],
+                    [_("{name}: {ratio:.1f} to 1, {level}").format(name=name, ratio=ratio, level=level)],
                 )
             except Exception:
                 lbl.add_css_class("dim-label")
@@ -1086,11 +1089,11 @@ class ThemeEditor(Adw.Dialog):
         )
         self._schedule_preview()
 
-    def _on_add_font(self, *_) -> None:
+    def _on_add_font(self, *_args) -> None:
         dialog = Gtk.FileDialog()
-        dialog.set_title("Add font file")
+        dialog.set_title(_("Add font file"))
         f = Gtk.FileFilter()
-        f.set_name("Font files (woff2, woff, ttf, otf)")
+        f.set_name(_("Font files (woff2, woff, ttf, otf)"))
         for pat in ("*.woff2", "*.woff", "*.ttf", "*.otf"):
             f.add_pattern(pat)
         store = Gio.ListStore.new(Gtk.FileFilter)
@@ -1116,7 +1119,7 @@ class ThemeEditor(Adw.Dialog):
         self._font_files.append(path)
         valid    = "-" in path.stem
         subtitle = (
-            "Will be bundled on export" if valid
+            _("Will be bundled on export") if valid
             else "⚠ Rename to FamilyName-WeightStyle.woff2"
         )
         row = Adw.ActionRow(title=path.name, subtitle=subtitle)
@@ -1125,9 +1128,9 @@ class ThemeEditor(Adw.Dialog):
         remove_btn = Gtk.Button()
         remove_btn.set_child(Gtk.Image.new_from_icon_name("edit-delete-symbolic"))
         remove_btn.add_css_class("flat")
-        remove_btn.set_tooltip_text("Remove from bundle")
+        remove_btn.set_tooltip_text(_("Remove from bundle"))
         remove_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], [f"Remove {path.name}"]
+            [Gtk.AccessibleProperty.LABEL], [_("Remove {name}").format(name=path.name)]
         )
         remove_btn.set_valign(Gtk.Align.CENTER)
         remove_btn.connect(
@@ -1169,7 +1172,7 @@ class ThemeEditor(Adw.Dialog):
                 icon.add_css_class("error")
                 icon.set_tooltip_text(msg)
                 icon.update_property(
-                    [Gtk.AccessibleProperty.LABEL], [f"Error: {msg}"]
+                    [Gtk.AccessibleProperty.LABEL], [_("Error: {message}").format(message=msg)]
                 )
                 self._slug_row.add_suffix(icon)
                 self._slug_error_icon = icon
@@ -1186,10 +1189,10 @@ class ThemeEditor(Adw.Dialog):
             return True
 
         if not slug:
-            return _set_error("The identifier cannot be empty")
+            return _set_error(_("The identifier cannot be empty"))
         if not _SLUG_RE.match(slug):
             return _set_error(
-                "Only lowercase letters, digits, hyphens, and underscores"
+                _("Only lowercase letters, digits, hyphens, and underscores")
             )
         editing_slug = self._editing.slug if self._editing else None
         if slug in load_all_themes() and slug != editing_slug:
@@ -1329,12 +1332,12 @@ class ThemeEditor(Adw.Dialog):
         stage_theme(dest, self._collect_theme_json(), self._custom_css,
                     self._font_files, base)
 
-    def _on_install(self, *_) -> None:
+    def _on_install(self, *_args) -> None:
         slug = self._theme.slug.strip()
         if not self._theme.name.strip():
             self._show_error(
-                "The theme needs a name",
-                "Give the theme a name so it can be told apart from the others.",
+                _("The theme needs a name"),
+                _("Give the theme a name so it can be told apart from the others."),
             )
             return
         if not self._validate_slug(slug):
@@ -1349,20 +1352,20 @@ class ThemeEditor(Adw.Dialog):
             if self._on_installed:
                 self._on_installed(installed)
 
-            self._toast(f"Theme '{installed.name}' installed", 3)
+            self._toast(_("Theme '{name}' installed").format(name=installed.name), 3)
             self.close()
 
         except (ValueError, OSError) as exc:
-            self._show_error("Could not install the theme", str(exc))
+            self._show_error(_("Could not install the theme"), str(exc))
 
-    def _on_export_zip(self, *_) -> None:
+    def _on_export_zip(self, *_args) -> None:
         slug = self._theme.slug.strip() or "theme"
         dialog = Gtk.FileDialog()
-        dialog.set_title("Export theme as zip")
+        dialog.set_title(_("Export theme as zip"))
         dialog.set_initial_name(f"{slug}.zip")
         store = Gio.ListStore.new(Gtk.FileFilter)
         f = Gtk.FileFilter()
-        f.set_name("Zip archives (*.zip)")
+        f.set_name(_("Zip archives (*.zip)"))
         f.add_pattern("*.zip")
         store.append(f)
         dialog.set_filters(store)
@@ -1396,11 +1399,11 @@ class ThemeEditor(Adw.Dialog):
                 GLib.idle_add(_err, str(exc))
 
         def _done():
-            self._toast(f"Exported to {zip_path.name}", 4)
+            self._toast(_("Exported to {name}").format(name=zip_path.name), 4)
             return GLib.SOURCE_REMOVE
 
         def _err(msg):
-            self._show_error("Could not export the theme", msg)
+            self._show_error(_("Could not export the theme"), msg)
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=_do, daemon=True).start()
@@ -1421,7 +1424,7 @@ class ThemeEditor(Adw.Dialog):
         reader only that they are reading an error dialog.
         """
         dialog = Adw.AlertDialog(heading=heading, body=message)
-        dialog.add_response("ok", "OK")
+        dialog.add_response("ok", _("OK"))
         dialog.set_default_response("ok")
         dialog.present(self)
 
@@ -1497,14 +1500,15 @@ class _ColourRow(Adw.ActionRow):
         _ColourRow._ensure_placeholder_css()
 
         self._entry = Gtk.Entry()
-        self._entry.set_placeholder_text("#rrggbb" if not nullable else "inherit")
+        # CSS a person types, the same in every language.
+        self._entry.set_placeholder_text("#rrggbb" if not nullable else "inherit")  # untranslated
         self._entry.set_max_length(7)
         self._entry.set_width_chars(8)
         self._entry.set_hexpand(False)
         self._entry.set_valign(Gtk.Align.CENTER)
         self._entry.set_input_purpose(Gtk.InputPurpose.FREE_FORM)
         self._entry.update_property(
-            [Gtk.AccessibleProperty.LABEL], [f"{title} colour, hex value"]
+            [Gtk.AccessibleProperty.LABEL], [_("{title} colour, hex value").format(title=title)]
         )
         if initial:
             self._entry.set_text(initial)
@@ -1522,9 +1526,9 @@ class _ColourRow(Adw.ActionRow):
             self._picker.connect("color-set", self._on_picker_changed)
 
         self._picker.set_valign(Gtk.Align.CENTER)
-        self._picker.set_tooltip_text(f"Choose {title.lower()} colour")
+        self._picker.set_tooltip_text(_("Choose {name} colour").format(name=title.lower()))
         self._picker.update_property(
-            [Gtk.AccessibleProperty.LABEL], [f"{title} colour"]
+            [Gtk.AccessibleProperty.LABEL], [_("{title} colour").format(title=title)]
         )
 
         if nullable and not initial:
@@ -1624,7 +1628,7 @@ class _CalloutRow(Adw.ExpanderRow):
                 callback=lambda v, idx=i: self._on_changed(idx, v),
             ))
 
-        icon_row = Adw.EntryRow(title="Badge character", text=icon)
+        icon_row = Adw.EntryRow(title=_("Badge character"), text=icon)
         icon_row.connect("changed", lambda r: on_icon(r.get_text()))
         self.add_row(icon_row)
         self._icon_row = icon_row

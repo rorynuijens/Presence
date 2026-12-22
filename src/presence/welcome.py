@@ -20,6 +20,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
+from .i18n import _
 from .app_id import APP_ID
 
 #: How many recent decks the page lists. The menu's Recent files lists
@@ -48,18 +49,18 @@ class WelcomePage(Adw.Bin):
 
         self.status = Adw.StatusPage(
             icon_name=APP_ID,
-            title="Presence",
-            description="Write a talk in Markdown and present it.",
+            title=_("Presence"),
+            description=_("Write a talk in Markdown and present it."),
         )
         self.status.add_css_class("compact")
         self.set_child(self.status)
 
-        self.new_button = Gtk.Button(label="Start new")
+        self.new_button = Gtk.Button(label=_("Start new"))
         self.new_button.add_css_class("pill")
         self.new_button.add_css_class("suggested-action")
         self.new_button.connect("clicked", lambda *_: on_new())
 
-        self.open_button = Gtk.Button(label="Open…")
+        self.open_button = Gtk.Button(label=_("Open…"))
         self.open_button.add_css_class("pill")
         self.open_button.connect("clicked", lambda *_: on_open())
 
@@ -67,12 +68,12 @@ class WelcomePage(Adw.Bin):
         buttons.append(self.new_button)
         buttons.append(self.open_button)
 
-        self._recent_title = Gtk.Label(label="Recent", xalign=0)
+        self._recent_title = Gtk.Label(label=_("Recent"), xalign=0)
         self._recent_title.add_css_class("heading")
         self.recent_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.recent_list.add_css_class("boxed-list")
         self.recent_list.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Recent decks"])
+            [Gtk.AccessibleProperty.LABEL], [_("Recent decks")])
 
         column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         column.append(buttons)

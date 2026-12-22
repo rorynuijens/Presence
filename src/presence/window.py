@@ -11,6 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk
 
+from .i18n import _, ngettext
 from .editor     import Editor
 from .sidebar    import Sidebar, sidebar_width
 from .theme_panel    import ThemePanel
@@ -248,7 +249,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Use Adw.Banner only for persistent app-level messages (#20)
         self.banner = Adw.Banner(title="")
-        self.banner.set_button_label("Close")   # HIG standard label (#23)
+        self.banner.set_button_label(_("Close"))   # HIG standard label (#23)
         self.banner.set_revealed(False)
         self.banner.connect("button-clicked", lambda *_: self.banner.set_revealed(False))
         root.add_top_bar(self.banner)
@@ -367,13 +368,13 @@ class MainWindow(Adw.ApplicationWindow):
 
         menu_btn = Gtk.MenuButton()
         menu_btn.set_icon_name("open-menu-symbolic")
-        menu_btn.set_tooltip_text("Main menu")
+        menu_btn.set_tooltip_text(_("Main menu"))
         menu_btn.set_menu_model(self._build_app_menu())
         bar.pack_start(menu_btn)
 
         self._sidebar_btn = Gtk.ToggleButton()
         self._sidebar_btn.set_icon_name("sidebar-show-symbolic")
-        self._sidebar_btn.set_tooltip_text("Show slide panel (F9)")
+        self._sidebar_btn.set_tooltip_text(_("Show slide panel (F9)"))
         self._sidebar_btn.set_active(True)
         self._sidebar_btn.connect("toggled", self._on_sidebar_toggled)
         bar.pack_start(self._sidebar_btn)
@@ -384,14 +385,14 @@ class MainWindow(Adw.ApplicationWindow):
         # that a newcomer cannot guess a shortcut for.
         open_btn = Gtk.Button()
         open_btn.set_child(Gtk.Image.new_from_icon_name("document-open-symbolic"))
-        open_btn.set_tooltip_text("Open… (Ctrl+O)")
-        open_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Open"])
+        open_btn.set_tooltip_text(_("Open… (Ctrl+O)"))
+        open_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Open")])
         open_btn.add_css_class("flat")
         open_btn.connect("clicked", self._on_open)
         bar.pack_start(open_btn)
         self._open_btn = open_btn
 
-        self._title_label = Adw.WindowTitle(title="Untitled", subtitle="")
+        self._title_label = Adw.WindowTitle(title=_("Untitled"), subtitle="")
         bar.set_title_widget(self._title_label)
 
         self._build_chip = self._build_status_chip()
@@ -399,9 +400,9 @@ class MainWindow(Adw.ApplicationWindow):
         # Theme panel toggle — right sidebar visibility (F10)
         self._theme_panel_btn = Gtk.ToggleButton()
         self._theme_panel_btn.set_icon_name("sidebar-show-right-symbolic")
-        self._theme_panel_btn.set_tooltip_text("Show inspector (F10)")
+        self._theme_panel_btn.set_tooltip_text(_("Show inspector (F10)"))
         self._theme_panel_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Show inspector"]
+            [Gtk.AccessibleProperty.LABEL], [_("Show inspector")]
         )
         self._theme_panel_btn.set_active(False)
         self._theme_panel_btn.add_css_class("flat")
@@ -415,9 +416,9 @@ class MainWindow(Adw.ApplicationWindow):
         # moved to the menu.
         self._share_btn = Gtk.MenuButton()
         self._share_btn.set_icon_name("document-send-symbolic")
-        self._share_btn.set_tooltip_text("Export… (Ctrl+P for PDF)")
+        self._share_btn.set_tooltip_text(_("Export… (Ctrl+P for PDF)"))
         self._share_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Export"]
+            [Gtk.AccessibleProperty.LABEL], [_("Export")]
         )
         self._share_btn.add_css_class("flat")
         self._share_btn.set_popover(self._build_share_popover())
@@ -435,9 +436,9 @@ class MainWindow(Adw.ApplicationWindow):
         self._present_busy = _BusyIndicator(
             self.present_button, "media-playback-start-symbolic"
         )
-        self.present_button.set_tooltip_text("Present (F5)")
+        self.present_button.set_tooltip_text(_("Present (F5)"))
         self.present_button.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Present"]
+            [Gtk.AccessibleProperty.LABEL], [_("Present")]
         )
         self.present_button.add_css_class("suggested-action")
         self.present_button.connect("clicked", self._on_present_clicked)
@@ -466,7 +467,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         # Kept on the window only because the breakpoint hides it at narrow
         # widths; everything it *says* comes from the coordinator.
-        self._chip_label = Gtk.Label(label="Up to date")
+        self._chip_label = Gtk.Label(label=_("Up to date"))
         self._chip_label.add_css_class("caption")
 
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -509,16 +510,16 @@ class MainWindow(Adw.ApplicationWindow):
             row.connect("activated", lambda *_: (popover.popdown(), cb()))
             listbox.append(row)
 
-        _row("document-save-symbolic", "PDF…",
-             "The deck as a PDF file", self.exports.export_pdf)
-        _row("text-x-generic-symbolic", "HTML…",
-             "A self-contained web page", self.exports.export_html)
-        _row("image-x-generic-symbolic", "Images…",
-             "One PNG per slide, into a folder", self.exports.export_images)
-        _row("view-paged-symbolic", "Handout…",
-             "Your slides and script, to read or print", self.exports.export_handout)
-        _row("x-office-document-symbolic", "Script…",
-             "Your speaker notes, as text", self.exports.export_script)
+        _row("document-save-symbolic", _("PDF…"),
+             _("The deck as a PDF file"), self.exports.export_pdf)
+        _row("text-x-generic-symbolic", _("HTML…"),
+             _("A self-contained web page"), self.exports.export_html)
+        _row("image-x-generic-symbolic", _("Images…"),
+             _("One PNG per slide, into a folder"), self.exports.export_images)
+        _row("view-paged-symbolic", _("Handout…"),
+             _("Your slides and script, to read or print"), self.exports.export_handout)
+        _row("x-office-document-symbolic", _("Script…"),
+             _("Your speaker notes, as text"), self.exports.export_script)
 
         popover.set_child(listbox)
         return popover
@@ -539,52 +540,52 @@ class MainWindow(Adw.ApplicationWindow):
         new_menu = Gio.Menu()
         for st in STARTERS:
             new_menu.append(st.label, f"win.new-from::{st.key}")
-        s0.append_submenu("New window", new_menu)
-        s0.append("Open…",       "win.open")
-        s0.append("Save",        "win.save")
-        s0.append("Save as…",    "win.save-as")
+        s0.append_submenu(_("New window"), new_menu)
+        s0.append(_("Open…"),       "win.open")
+        s0.append(_("Save"),        "win.save")
+        s0.append(_("Save as…"),    "win.save-as")
         menu.append_section(None, s0)
 
         s1 = Gio.Menu()
-        s1.append("Undo", "win.undo")
-        s1.append("Redo", "win.redo")
+        s1.append(_("Undo"), "win.undo")
+        s1.append(_("Redo"), "win.redo")
         menu.append_section(None, s1)
 
         # A mode you turn on while writing, not a preference you configure
         # once, so it belongs in the menu rather than in Settings.  The
         # action is stateful, which is what draws this as a check item.
         s1b = Gio.Menu()
-        s1b.append("Focus mode", "win.focus-mode")
+        s1b.append(_("Focus mode"), "win.focus-mode")
         menu.append_section(None, s1b)
 
         export_menu = Gio.Menu()
-        export_menu.append("PDF…",    "win.export")
-        export_menu.append("HTML…",   "win.export-html")
-        export_menu.append("Images…",  "win.export-images")
-        export_menu.append("Handout…", "win.export-handout")
-        export_menu.append("Script…",  "win.export-script")
-        menu.append_submenu("Export", export_menu)
+        export_menu.append(_("PDF…"),    "win.export")
+        export_menu.append(_("HTML…"),   "win.export-html")
+        export_menu.append(_("Images…"),  "win.export-images")
+        export_menu.append(_("Handout…"), "win.export-handout")
+        export_menu.append(_("Script…"),  "win.export-script")
+        menu.append_submenu(_("Export"), export_menu)
 
         # Present is the header's button; Rehearse is the same view without
         # the audience, and is asked for less often, so it is a menu item.
         s2 = Gio.Menu()
-        s2.append("Rehearse", "win.rehearse")
+        s2.append(_("Rehearse"), "win.rehearse")
         menu.append_section(None, s2)
 
         s3 = Gio.Menu()
-        s3.append("Open the built PDF", "win.open-pdf")
-        s3.append("Show output folder", "win.show-output")
-        s3.append("Copy PDF path",      "win.copy-pdf-path")
+        s3.append(_("Open the built PDF"), "win.open-pdf")
+        s3.append(_("Show output folder"), "win.show-output")
+        s3.append(_("Copy PDF path"),      "win.copy-pdf-path")
         menu.append_section(None, s3)
 
         self._recent_menu = Gio.Menu()
         self._rebuild_recent_menu()
-        menu.append_submenu("Recent files", self._recent_menu)
+        menu.append_submenu(_("Recent files"), self._recent_menu)
 
         s4 = Gio.Menu()
-        s4.append("Keyboard shortcuts", "win.shortcuts")
-        s4.append("Settings…",          "app.preferences")
-        s4.append("About Presence",     "app.about")
+        s4.append(_("Keyboard shortcuts"), "win.shortcuts")
+        s4.append(_("Settings…"),          "app.preferences")
+        s4.append(_("About Presence"),     "app.about")
         menu.append_section(None, s4)
         return menu
 
@@ -886,8 +887,8 @@ class MainWindow(Adw.ApplicationWindow):
         else:
             value = self.editor.copy_into_assets(path)
             if value is None:
-                self.show_toast("Save the deck first, so its logo has a "
-                                "folder to go in")
+                self.show_toast(_("Save the deck first, so its logo has a "
+                                "folder to go in"))
                 return True
         self._sync_frontmatter_key("logo", value)
         meta, _body = parse_frontmatter(self.editor.get_text())
@@ -1010,7 +1011,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _on_slide_delete(self, _sidebar, index: int) -> None:
         if self._apply_slide_edit(
                 slide_ops.delete_slide(self.editor.get_text(), index)):
-            self.show_toast("Slide deleted", button="Undo",
+            self.show_toast(_("Slide deleted"), button=_("Undo"),
                             on_button=self.editor.undo)
 
     def _on_present_clicked(self, *_) -> None:
@@ -1050,16 +1051,17 @@ class MainWindow(Adw.ApplicationWindow):
         try:
             launcher.open_containing_folder_finish(result)
         except GLib.Error as e:
-            self.show_error(f"Could not open the PDF: {e.message}. "
-                            f"It is at {self.documents.output_path}")
+            self.show_error(_("Could not open the PDF: {error}. It is at "
+                              "{path}").format(error=e.message,
+                                               path=self.documents.output_path))
 
-    def _on_copy_pdf_path(self, *_) -> None:
+    def _on_copy_pdf_path(self, *_args) -> None:
         """Copy the output PDF path to the clipboard (#72)."""
         if self.documents.output_path:
             display = Gdk.Display.get_default()
             if display:
                 display.get_clipboard().set(str(self.documents.output_path))
-            self.show_toast("PDF path copied to clipboard", timeout=2)
+            self.show_toast(_("PDF path copied to clipboard"), timeout=2)
 
     # ── Build status ──────────────────────────────────────────────────────────
 
@@ -1209,11 +1211,11 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _show_open_dialog(self) -> None:
         dialog = Gtk.FileDialog()
-        dialog.set_title("Open file")
+        dialog.set_title(_("Open file"))
         dialog.set_filters(make_filter_store(
-            make_file_filter("Presence files", "*.pres", "*.md"),
-            make_file_filter("Presence bundle", "*.pres"),
-            make_file_filter("Markdown files", "*.md"),
+            make_file_filter(_("Presence files"), "*.pres", "*.md"),
+            make_file_filter(_("Presence bundle"), "*.pres"),
+            make_file_filter(_("Markdown files"), "*.md"),
         ))
         self.hold_file_dialog(dialog)
         dialog.open(self, None, self._on_open_response)
@@ -1255,9 +1257,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.builds.with_current_build(lambda: self._on_presenter(rehearse=True),
                                        on_wait=self._present_busy)
 
-    def _on_presenter(self, *_, rehearse: bool = False) -> None:
+    def _on_presenter(self, *_args, rehearse: bool = False) -> None:
         if not self.builds.html_uri or not self.builds.slide_info:
-            self.show_error("Convert the presentation first to open presenter mode.")
+            self.show_error(_("Convert the presentation first to open presenter mode."))
             return
         # The text the presenter shows: the build's, not whatever has been
         # typed since — the times it measures belong to these slides.
@@ -1294,9 +1296,11 @@ class MainWindow(Adw.ApplicationWindow):
             self.rehearsals.restore(path, previous)
             self.sidebar.refresh_rehearsal()
 
-        noun = "slide" if timed == 1 else "slides"
-        self.show_toast(f"Rehearsal timings saved for {timed} {noun}",
-                        button="Undo", on_button=undo)
+        self.show_toast(
+            ngettext("Rehearsal timings saved for {count} slide",
+                     "Rehearsal timings saved for {count} slides", timed)
+            .format(count=timed),
+            button=_("Undo"), on_button=undo)
 
     def _on_presenter_timer_tick(self, win, elapsed: int,
                                  target: int) -> None:
@@ -1309,10 +1313,12 @@ class MainWindow(Adw.ApplicationWindow):
             elapsed_str = f"{m:02d}:{s:02d}"
         if target > 0:
             tm, ts = divmod(target, 60)
-            target_str = f" / {tm:02d}:{ts:02d}"
+            # Translators: elapsed time, then the target, "Speaking: 04:10 / 20:00".
+            subtitle = _("Speaking: {elapsed} / {target}").format(
+                elapsed=elapsed_str, target=f"{tm:02d}:{ts:02d}")
         else:
-            target_str = ""
-        self._title_label.set_subtitle(f"Speaking: {elapsed_str}{target_str}")
+            subtitle = _("Speaking: {elapsed}").format(elapsed=elapsed_str)
+        self._title_label.set_subtitle(subtitle)
 
     def _on_presenter_closed(self, win) -> bool:
         """Restore subtitle when presenter window closes."""
@@ -1345,7 +1351,7 @@ class MainWindow(Adw.ApplicationWindow):
     # The four flows live in ExportController; the window keeps only the names
     # the actions are wired to.
 
-    def _on_show_in_file_manager(self, *_) -> None:
+    def _on_show_in_file_manager(self, *_args) -> None:
         """Open the output folder in the system file manager."""
         if self.documents.pres_path:
             folder = Gio.File.new_for_path(str(self.documents.pres_path.parent))
@@ -1355,7 +1361,7 @@ class MainWindow(Adw.ApplicationWindow):
             folder = Gio.File.new_for_path(str(self.documents.file_path.parent))
         else:
             # Transient: user triggered this without a file loaded.
-            self.show_toast("No output folder to open.")
+            self.show_toast(_("No output folder to open."))
             return
         launcher = Gtk.FileLauncher.new(folder)
         launcher.launch(self, None, None)
@@ -1390,9 +1396,16 @@ class MainWindow(Adw.ApplicationWindow):
         timing  = deck.timing(self.prefs.speaking_rate)
         words   = timing.words
         minutes = max(1, round(timing.seconds / 60))
-        time_str = (f"{minutes} min to present" if minutes < 60
-                    else f"{minutes // 60}h {minutes % 60}m")
-        self._title_label.set_subtitle(f"{words} words · ~{time_str}")
+        if minutes < 60:
+            # Translators: "~5 min to present", after the word count.
+            time_str = _("{minutes} min to present").format(minutes=minutes)
+        else:
+            # Translators: hours and minutes, "1h 20m".
+            time_str = _("{hours}h {minutes}m").format(
+                hours=minutes // 60, minutes=minutes % 60)
+        self._title_label.set_subtitle(
+            ngettext("{words} word · ~{time}", "{words} words · ~{time}", words)
+            .format(words=words, time=time_str))
 
     # ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -1445,7 +1458,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._welcome.show_recent(load_recent_files())
         self._pages.set_visible_child_name("welcome")
         self._set_document_controls(False)
-        self.set_title("Presence")
+        self.set_title(_("Presence"))
         self._title_label.set_title("")
         self._welcome.new_button.grab_focus()
 

@@ -16,6 +16,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw
 
+from .i18n import _
 from .session import load_editor_prefs, save_editor_prefs
 from .motion import reduces_motion
 from .prefs import PresentationPrefs
@@ -75,13 +76,13 @@ class SettingsDialog(Adw.PreferencesDialog):
         # setting, one home: the document's own properties are the
         # inspector's, and what is left here is the app's.
         prefs_page = Adw.PreferencesPage()
-        prefs_page.set_title("Presentation")
+        prefs_page.set_title(_("Presentation"))
         prefs_page.set_icon_name("view-paged-symbolic")
         self.add(prefs_page)
 
-        pres_group = Adw.PreferencesGroup(title="Timing")
+        pres_group = Adw.PreferencesGroup(title=_("Timing"))
         pres_group.set_description(
-            "Used by the presenter timer and the strip's per-slide estimates"
+            _("Used by the presenter timer and the strip's per-slide estimates")
         )
         prefs_page.add(pres_group)
 
@@ -95,9 +96,9 @@ class SettingsDialog(Adw.PreferencesDialog):
             ),
             climb_rate=1, digits=0,
         )
-        timer_row.set_title("Target duration")
+        timer_row.set_title(_("Target duration"))
         timer_row.set_subtitle(
-            "Minutes — presenter timer counts down from this target (0 = count up)"
+            _("Minutes — presenter timer counts down from this target (0 = count up)")
         )
         timer_row.connect("notify::value", self._on_timer_target_changed)
         self._timer_spin_row = timer_row
@@ -111,24 +112,24 @@ class SettingsDialog(Adw.PreferencesDialog):
             ),
             climb_rate=1, digits=0,
         )
-        rate_row.set_title('Speaking rate')
-        rate_row.set_subtitle('Words per minute used to estimate presentation time')
+        rate_row.set_title(_('Speaking rate'))
+        rate_row.set_subtitle(_('Words per minute used to estimate presentation time'))
         rate_row.connect('notify::value', self._on_speaking_rate_changed)
         self._rate_spin_row = rate_row
         pres_group.add(rate_row)
 
         # What the room sees between slides.
-        show_group = Adw.PreferencesGroup(title="Slideshow")
+        show_group = Adw.PreferencesGroup(title=_("Slideshow"))
         prefs_page.add(show_group)
         # The subtitle says which way the system is set now, because a
         # switch that is on and does nothing reads as broken.
         fade_row = Adw.SwitchRow(
-            title="Crossfade between slides",
-            subtitle=("Your system is set to reduce motion, so slides cut "
-                      "instead." if reduces_motion() else
-                      "Fade the audience screen from one slide or step to "
+            title=_("Crossfade between slides"),
+            subtitle=(_("Your system is set to reduce motion, so slides cut "
+                      "instead.") if reduces_motion() else
+                      _("Fade the audience screen from one slide or step to "
                       "the next. Slides cut instead while the system "
-                      "reduces motion."),
+                      "reduces motion.")),
         )
         fade_row.set_active(bool(pres_prefs.get("crossfade", False)))
         fade_row.connect("notify::active", self._on_crossfade_toggled)
@@ -137,14 +138,14 @@ class SettingsDialog(Adw.PreferencesDialog):
 
         # ── Page 2: Editor ────────────────────────────────────────────────────
         editor_page = Adw.PreferencesPage()
-        editor_page.set_title("Editor")
+        editor_page.set_title(_("Editor"))
         editor_page.set_icon_name("text-editor-symbolic")
         self.add(editor_page)
 
         # Appearance group
-        appearance_group = Adw.PreferencesGroup(title="Appearance")
+        appearance_group = Adw.PreferencesGroup(title=_("Appearance"))
         appearance_group.set_description(
-            "Visual style of the editor — does not affect generated slides"
+            _("Visual style of the editor — does not affect generated slides")
         )
         editor_page.add(appearance_group)
 
@@ -156,8 +157,8 @@ class SettingsDialog(Adw.PreferencesDialog):
             ),
             climb_rate=1, digits=0,
         )
-        font_row.set_title("Font size")
-        font_row.set_subtitle("Point size, 8–32 pt")
+        font_row.set_title(_("Font size"))
+        font_row.set_subtitle(_("Point size, 8–32 pt"))
         font_row.connect("notify::value", self._on_font_size_spin_row)
         self._font_spin_row = font_row
         appearance_group.add(font_row)
@@ -170,35 +171,35 @@ class SettingsDialog(Adw.PreferencesDialog):
             ),
             climb_rate=1, digits=0,
         )
-        ll_row.set_title('Line length guide')
-        ll_row.set_subtitle('Column ruler in editor — 0 to hide')
+        ll_row.set_title(_('Line length guide'))
+        ll_row.set_subtitle(_('Column ruler in editor — 0 to hide'))
         ll_row.connect('notify::value', self._on_line_length_spin_row)
         self._ll_spin_row = ll_row
         appearance_group.add(ll_row)
 
         # Behaviour group
-        behaviour_group = Adw.PreferencesGroup(title="Behaviour")
+        behaviour_group = Adw.PreferencesGroup(title=_("Behaviour"))
         behaviour_group.set_description(
-            "How the editor responds while you write"
+            _("How the editor responds while you write")
         )
         editor_page.add(behaviour_group)
 
         self._switch_rows: dict[str, Adw.SwitchRow] = {}
         editor_toggles = [
-            ("syntax_highlight", "Syntax highlighting",
-             "Colour-code Markdown as you type",
+            ("syntax_highlight", _("Syntax highlighting"),
+             _("Colour-code Markdown as you type"),
              prefs.get("syntax_highlight", True)),
-            ("line_numbers", "Line numbers",
-             "Show line numbers in the left margin",
+            ("line_numbers", _("Line numbers"),
+             _("Show line numbers in the left margin"),
              prefs.get("line_numbers", True)),
-            ("highlight_line", "Highlight current line",
-             "Subtle background on the line containing the cursor",
+            ("highlight_line", _("Highlight current line"),
+             _("Subtle background on the line containing the cursor"),
              prefs.get("highlight_line", True)),
             ("auto_indent", "Auto-indent",
-             "Match indentation of the previous line on Enter",
+             _("Match indentation of the previous line on Enter"),
              prefs.get("auto_indent", True)),
-            ("spaces_tabs", "Spaces instead of tabs",
-             "Insert spaces when Tab is pressed",
+            ("spaces_tabs", _("Spaces instead of tabs"),
+             _("Insert spaces when Tab is pressed"),
              prefs.get("spaces_tabs", True)),
         ]
         for key, title, subtitle, initial in editor_toggles:
@@ -211,8 +212,8 @@ class SettingsDialog(Adw.PreferencesDialog):
         # Auto-convert on save (not in editor_toggles because it is a
         # presentation setting, owned by PresentationPrefs, not an editor one)
         auto_row = Adw.SwitchRow(
-            title="Convert on save",
-            subtitle="Rebuild the PDF automatically every time the file is saved",
+            title=_("Convert on save"),
+            subtitle=_("Rebuild the PDF automatically every time the file is saved"),
         )
         auto_row.set_active(pres_prefs.get("auto_convert", False))
         auto_row.connect("notify::active", self._on_auto_convert_toggled)

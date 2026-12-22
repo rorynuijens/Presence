@@ -246,6 +246,7 @@
                 "install -Dm644 data/io.github.rorynuijens.Presence.desktop /app/share/applications/io.github.rorynuijens.Presence.desktop",
                 "install -Dm644 data/io.github.rorynuijens.Presence.metainfo.xml /app/share/metainfo/io.github.rorynuijens.Presence.metainfo.xml",
                 "install -Dm644 data/io.github.rorynuijens.Presence.mime.xml /app/share/mime/packages/io.github.rorynuijens.Presence.mime.xml",
+                "sh build-aux/compile-translations.sh /app/share/locale",
                 "fc-cache -f /app/share/fonts"
             ],
             "sources": [

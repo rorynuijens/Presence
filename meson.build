@@ -23,6 +23,14 @@ py.install_sources(
   run_command('find', 'src/presence/slides', '-name', '*.py', check: true).stdout().strip().split('\n'),
   subdir: 'presence/slides'
 )
+py.install_sources(
+  run_command('find', 'src/presence/model', '-name', '*.py', check: true).stdout().strip().split('\n'),
+  subdir: 'presence/model'
+)
+
+# The window's translations: po/LINGUAS names the languages, and
+# build-aux/update-translations.sh is what refreshes po/presence.pot.
+subdir('po')
 
 # Both halves of the editor's colour scheme, plus the frozen original they
 # replaced, which stays installed as the last fallback before Adwaita's own.

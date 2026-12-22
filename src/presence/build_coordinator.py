@@ -46,6 +46,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from .i18n import _
 from .model import parse_deck
 
 if TYPE_CHECKING:                       # imported for the annotations only
@@ -231,27 +232,28 @@ class BuildCoordinator:
         if state == "building":
             self._visual.set_visible_child_name("spinner")
             self._spinner.start()
-            self._label.set_label("Building…")
+            self._label.set_label(_("Building…"))
             self._label.add_css_class("dim-label")
             self._chip.set_sensitive(False)
-            self._chip.set_tooltip_text("Building the PDF…")
+            self._chip.set_tooltip_text(_("Building the PDF…"))
         else:
             self._spinner.stop()
             self._visual.set_visible_child_name("icon")
             self._chip.set_sensitive(True)
-            self._chip.set_tooltip_text("Rebuild now (Ctrl+Return)")
+            self._chip.set_tooltip_text(_("Rebuild now (Ctrl+Return)"))
             if state == "current":
                 self._icon.set_from_icon_name("object-select-symbolic")
-                self._label.set_label("Up to date")
+                self._label.set_label(_("Up to date"))
                 self._label.add_css_class("dim-label")
             else:
                 self._icon.set_from_icon_name("view-refresh-symbolic")
-                self._label.set_label("Rebuild needed")
+                self._label.set_label(_("Rebuild needed"))
                 self._label.remove_css_class("dim-label")
 
         self._chip.update_property(
             [Gtk.AccessibleProperty.LABEL],
-            [f"{self._label.get_label()} — rebuild"],
+            # Translators: the chip's state ("Up to date"), then what clicking does.
+            [_("{state} — rebuild").format(state=self._label.get_label())],
         )
 
     # ── Converter signals ─────────────────────────────────────────────────────

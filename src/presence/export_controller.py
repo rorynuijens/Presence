@@ -28,6 +28,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib
 
+from .i18n import _, ngettext
 from .app_utils import make_file_filter, make_filter_store
 from .model import parse_deck
 from .slides.script_export import MARKDOWN, PLAIN, script_of
@@ -127,7 +128,7 @@ class ExportController:
             if not path.suffix:
                 path = path.with_suffix(suffix)
             if not os.access(path.parent, os.W_OK):
-                message = f"Cannot write to '{path.parent}' — permission denied."
+                message = _("Cannot write to '{parent}' — permission denied.").format(parent=path.parent)
                 if transient:
                     win.show_toast(message)
                 else:
@@ -169,14 +170,14 @@ class ExportController:
 
     def _ask_about_steps(self) -> None:
         dialog = Adw.AlertDialog(
-            heading="Export reveal steps?",
-            body=("Some slides show their content one piece at a time. The "
+            heading=_("Export reveal steps?"),
+            body=(_("Some slides show their content one piece at a time. The "
                   "PDF can have a page for every step, the way you will "
-                  "present it, or show each slide once, complete."),
+                  "present it, or show each slide once, complete.")),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("slides", "One page per slide")
-        dialog.add_response("steps",  "Every step")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("slides", _("One page per slide"))
+        dialog.add_response("steps",  _("Every step"))
         dialog.set_response_appearance("steps", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("steps")
         dialog.set_close_response("cancel")
@@ -191,9 +192,9 @@ class ExportController:
     def _choose_pdf_path(self, with_steps: bool) -> None:
         docs = self._win.documents
         self._ask_save_path(
-            title="Export PDF",
+            title=_("Export PDF"),
             suffix=".pdf",
-            filter_label="PDF files",
+            filter_label=_("PDF files"),
             initial_name=(docs.pres_path.stem + ".pdf") if docs.pres_path else None,
             initial_file=(docs.output_path
                           if not docs.pres_path and docs.output_path else None),
@@ -214,9 +215,9 @@ class ExportController:
         def _done(error) -> bool:
             win.export_busy(False)
             if error is None:
-                win.show_toast(f"PDF exported → {path.name}")
+                win.show_toast(_("PDF exported → {name}").format(name=path.name))
             else:
-                win.show_toast(f"Could not export the PDF: {error}")
+                win.show_toast(_("Could not export the PDF: {error}").format(error=error))
             return GLib.SOURCE_REMOVE
 
         win.converter.export_slides_pdf_async(
@@ -228,19 +229,19 @@ class ExportController:
         win = self._win
         win.documents.output_path = path
         win.builds.build_for_export(
-            lambda: win.show_toast(f"PDF exported → {path.name}")
+            lambda: win.show_toast(_("PDF exported → {name}").format(name=path.name))
         )
 
     # ── HTML ──────────────────────────────────────────────────────────────────
 
-    def export_html(self, *_) -> None:
+    def export_html(self, *_args) -> None:
         """Save a self-contained copy of the generated HTML file."""
         win  = self._win
         docs = win.documents
         self._ask_save_path(
-            title="Export HTML",
+            title=_("Export HTML"),
             suffix=".html",
-            filter_label="HTML files",
+            filter_label=_("HTML files"),
             initial_name=(docs.pres_path.stem + ".html") if docs.pres_path else None,
             initial_file=(docs.output_path.with_suffix(".html")
                           if not docs.pres_path and docs.output_path else None),
@@ -270,13 +271,15 @@ class ExportController:
         def _done(kept: list[str] | None, error: str | None) -> bool:
             win.export_busy(False)
             if error is not None:
-                win.show_toast(f"Could not export HTML: {error}")
+                win.show_toast(_("Could not export HTML: {error}").format(error=error))
             elif kept:
-                win.show_toast(f"HTML exported → {dest.name}, but "
-                               f"{len(kept)} file{'s' if len(kept) != 1 else ''} "
-                               f"could not be included")
+                win.show_toast(
+                    ngettext("HTML exported → {name}, but {count} file could not be included",
+                             "HTML exported → {name}, but {count} files could not be included",
+                             len(kept))
+                    .format(name=dest.name, count=len(kept)))
             else:
-                win.show_toast(f"HTML exported → {dest.name}")
+                win.show_toast(_("HTML exported → {name}").format(name=dest.name))
             return False
 
         def _write() -> None:
@@ -293,11 +296,11 @@ class ExportController:
 
     # ── Images ────────────────────────────────────────────────────────────────
 
-    def export_images(self, *_) -> None:
+    def export_images(self, *_args) -> None:
         """Export each slide as a full-resolution PNG into a chosen folder."""
         win = self._win
         dialog = Gtk.FileDialog()
-        dialog.set_title("Choose export folder")
+        dialog.set_title(_("Choose export folder"))
 
         def _response(dlg, result) -> None:
             win.hold_file_dialog(None)
@@ -323,7 +326,7 @@ class ExportController:
         from .slides.thumbnails_render import render_slides_hires
 
         win = self._win
-        pdf_bytes = self._read_built_pdf("No PDF found — convert first.")
+        pdf_bytes = self._read_built_pdf(_("No PDF found — convert first."))
         if pdf_bytes is None:
             return
 
@@ -351,7 +354,9 @@ class ExportController:
                 except OSError as e:
                     log.warning("Could not write slide PNG: %s", e)
             win.show_toast(
-                f"{saved} image{'s' if saved != 1 else ''} exported → {folder.name}/"
+                ngettext("{count} image exported → {folder}/",
+                         "{count} images exported → {folder}/", saved)
+                .format(count=saved, folder=folder.name)
             )
             win.export_busy(False)
             return GLib.SOURCE_REMOVE
@@ -360,13 +365,13 @@ class ExportController:
 
     # ── Handout ───────────────────────────────────────────────────────────────
 
-    def export_handout(self, *_) -> None:
+    def export_handout(self, *_args) -> None:
         """Export the talk as a document: each slide with its script."""
         win = self._win
         self._ask_save_path(
-            title="Export handout",
+            title=_("Export handout"),
             suffix=".pdf",
-            filter_label="PDF files",
+            filter_label=_("PDF files"),
             initial_name=f"{self._document_stem()}-handout.pdf",
             # A handout is made of slide pictures, so it needs a build that
             # matches the document just as much as any other export does.
@@ -377,7 +382,7 @@ class ExportController:
 
     def write_handout(self, dest: Path) -> None:
         win = self._win
-        pdf_bytes = self._read_built_pdf("No build to make a handout from.")
+        pdf_bytes = self._read_built_pdf(_("No build to make a handout from."))
         if pdf_bytes is None:
             return
 
@@ -411,14 +416,14 @@ class ExportController:
         def _done(data: bytes) -> bool:
             try:
                 dest.write_bytes(data)
-                win.show_toast(f"Handout exported → {dest.name}")
+                win.show_toast(_("Handout exported → {name}").format(name=dest.name))
             except OSError as e:
-                win.show_toast(f"Could not write the handout: {e}")
+                win.show_toast(_("Could not write the handout: {error}").format(error=e))
             win.export_busy(False)
             return GLib.SOURCE_REMOVE
 
         def _failed(message: str) -> bool:
-            win.show_toast(f"Could not build the handout: {message}")
+            win.show_toast(_("Could not build the handout: {message}").format(message=message))
             win.export_busy(False)
             return GLib.SOURCE_REMOVE
 
@@ -426,7 +431,7 @@ class ExportController:
 
     # ── Script ────────────────────────────────────────────────────────────────
 
-    def export_script(self, *_) -> None:
+    def export_script(self, *_args) -> None:
         """
         Export the speaker notes on their own, as Markdown or plain text.
 
@@ -435,14 +440,14 @@ class ExportController:
         decide it by accident.
         """
         dialog = Adw.AlertDialog(
-            heading="Export the script as",
-            body=("Your speaker notes, with each slide's title above them. "
+            heading=_("Export the script as"),
+            body=(_("Your speaker notes, with each slide's title above them. "
                   "Markdown keeps your formatting; plain text takes it out, "
-                  "for apps that do not read Markdown."),
+                  "for apps that do not read Markdown.")),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response(PLAIN, "Plain text")
-        dialog.add_response(MARKDOWN, "Markdown")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response(PLAIN, _("Plain text"))
+        dialog.add_response(MARKDOWN, _("Markdown"))
         dialog.set_response_appearance(MARKDOWN, Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response(MARKDOWN)
         dialog.set_close_response("cancel")
@@ -457,9 +462,9 @@ class ExportController:
     def _choose_script_path(self, form: str) -> None:
         suffix = ".md" if form == MARKDOWN else ".txt"
         self._ask_save_path(
-            title="Export script",
+            title=_("Export script"),
             suffix=suffix,
-            filter_label="Markdown files" if form == MARKDOWN else "Text files",
+            filter_label=_("Markdown files") if form == MARKDOWN else _("Text files"),
             initial_name=f"{self._document_stem()}-script{suffix}",
             on_chosen=lambda dest: self.write_script(dest, form),
         )
@@ -472,9 +477,9 @@ class ExportController:
         try:
             dest.write_text(text, encoding="utf-8")
         except OSError as e:
-            win.show_toast(f"Could not export the script: {e.strerror or e}")
+            win.show_toast(_("Could not export the script: {error}").format(error=e.strerror or e))
             return
-        win.show_toast(f"Script exported → {dest.name}")
+        win.show_toast(_("Script exported → {name}").format(name=dest.name))
 
     # ── Shared ────────────────────────────────────────────────────────────────
 
@@ -503,5 +508,5 @@ class ExportController:
         try:
             return pdf_path.read_bytes()
         except OSError as e:
-            win.show_toast(f"Could not read the built PDF: {e}")
+            win.show_toast(_("Could not read the built PDF: {error}").format(error=e))
             return None
