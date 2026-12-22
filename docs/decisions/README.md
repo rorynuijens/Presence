@@ -14,6 +14,7 @@ is, so a later change can argue with the reason instead of rediscovering it.
 | # | Decision | Date |
 |---|---|---|
 | 0000 | [The application ID](0000-app-id.md) | 2026-11-29 |
+| 0001 | [The rendering engine: stay on WeasyPrint, reviewed yearly](0001-rendering-engine.md) | 2026-12-22 |
 | 0002 | [No AI features](0002-no-ai-features.md) | 2026-08-26 |
 | 0003 | [Image layout is automatic by default, overridable per picture](0003-image-layout.md) | 2026-09-02 |
 | 0004 | [Stay on WeasyPrint; themes own the arrangement](0004-weasyprint-not-webkit.md) | 2026-09-01 |

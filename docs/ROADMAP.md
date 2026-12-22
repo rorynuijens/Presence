@@ -4,7 +4,7 @@ Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
 three fixes. The fixes came from reading all of `src/presence` with four
 questions in mind: security, dead code, efficiency and legibility.
 
-**Status, 21 December 2026:** v1.1 to v1.8 have shipped (plus two point
+**Status, 22 December 2026:** v1.1 to v1.8 have shipped (plus three point
 releases). The train ran about six weeks behind its original dates and has
 now caught up: v1.7 shipped ten days before its own date and v1.8 more than
 three weeks before its own. The decision was **not to
@@ -32,6 +32,7 @@ Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-
 | 1.5.0 | Rehearse | 18 Dec 2026 | Rehearse (Shift+F5) times every slide, shown beside the estimate; one-screen mode opens the audience view beside the presenter; fixes #13–#14, plus `.pres` temp folders no longer left behind. |
 | 1.6.0 | Instant typing | 21 Dec 2026 | Spell checking (libspelling, built into the Flatpak) in the deck's `lang`, skipping code, picture tags and frontmatter; Alt+↑/↓ and a strip menu to move, duplicate and delete a slide as a single range edit (`slides/slide_ops.py`); fixes #16 and #16a. |
 | 1.7.0 | For theme authors | 21 Dec 2026 | Slide variants (`<!-- class: -->`, a checked `<!-- background: -->`), a deck `footer:` and `<!-- number: off -->`; edited themes keep their folder; theme caches keyed on file contents; one colour parser (`slides/colours.py`); CLI options outrank the frontmatter; fixes #19–#21b. |
+| 1.8.1 | — | 22 Dec 2026 | Security: a deck picture can no longer reach Ghostscript (Pillow opens only PNG, JPEG, GIF, WebP, BMP and TIFF, through `utils.open_picture()`); WeasyPrint 68.1 → 70.0 (GHSA-r543-q48m-4c9j, GHSA-jf6q-chmf-3h3v); the theme contract re-measured by `build-aux/css_support.py`. |
 | 1.8.0 | Richer slides | 21 Dec 2026 | The agenda slide (`<!-- agenda -->`, sections are single-`#` headings; `slides/agenda.py`); self-contained HTML export (`slides/self_contained.py`); the deck's logo outranks the app's and the size slider works; build, theme chooser and theme editor memory released; fixes #22–#24b. Maths dropped (decision 0018). |
 
 ---
@@ -258,7 +259,14 @@ Things to keep in mind when this starts:
 
 ## Found, not scheduled
 
-Everything found so far is scheduled.
+- **Headings wrap early under negative `letter-spacing`** *(found 22 Dec, by
+  the Phase 3 spike)*. A WeasyPrint bug, in 68.1 and still in 70.0: in a column flexbox, an item
+  with negative `letter-spacing` is measured one line taller than it is, and
+  when centred, too narrow, so it really does wrap. The built-in cover title
+  and `h1` use negative spacing (`slides/css.py`), as do 15 of the 27
+  installed themes. Every cover title longer than a word or two wraps, and
+  every `h1` has a spare line under it. The fix moves golden snapshots. See
+  `docs/decisions/0001-rendering-engine.md`, point 1.
 
 - ~~`Editor._get_line_text` reads a truly empty line as the *next* line's
   text, so the blank line above a `---` is tagged with it.~~ Fixed by refactor
@@ -279,3 +287,6 @@ Phase 2 was done on 21 Dec 2026 (PR #11). **v1.7 comes next.** Phase 3 is a
 spike that merges nothing to `main`, so it runs alongside the train rather
 than in front of it; only Phase 4, which acts on its decision, competes with
 a release for the same code.
+Phase 3 was done on 22 Dec 2026 (`docs/decisions/0001-rendering-engine.md`).
+Rory chose to stay on WeasyPrint and to evaluate the engine once a year, next in
+December 2027. Phase 4 is now the cache work that note describes.
