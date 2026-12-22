@@ -651,10 +651,7 @@ class SlideshowWindow(Adw.Window):
     def _apply_surround(self, colour: str) -> None:
         """Set the colour behind (and, when blanked, instead of) the slide."""
         style = f"box {{ background-color: {colour}; }}"
-        try:
-            self._surround_css.load_from_string(style)
-        except AttributeError:
-            self._surround_css.load_from_data(style.encode())
+        self._surround_css.load_from_string(style)
 
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -963,10 +960,7 @@ class PresenterWindow(Adw.Window):
             "#presenter-window .overview-grid flowboxchild.current .thumb-label "
             "  { color: #ffffff; font-weight: bold; }"
         )
-        try:
-            self._window_css.load_from_string(_dark)
-        except AttributeError:
-            self._window_css.load_from_data(_dark.encode())
+        self._window_css.load_from_string(_dark)
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), self._window_css,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
@@ -1537,10 +1531,7 @@ class PresenterWindow(Adw.Window):
             f"  background-color: #111111; color: #e8e8e8;"
             f"  font-size: {self._notes_font_size}px; }}"
         )
-        try:
-            self._script_css.load_from_string(css)
-        except AttributeError:
-            self._script_css.load_from_data(css.encode())
+        self._script_css.load_from_string(css)
 
     def _build_script_tags(self) -> None:
         """
