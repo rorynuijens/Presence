@@ -1,27 +1,21 @@
 """
 test_recovery.py — Autosave is a promise; this is what keeps it.
 
-Three things were wrong with recovery, and all three are about a file being
-written that nothing would ever read back:
+Three things keep it:
 
-*  **A draft that was never named had nowhere to be found.**
-   ``recovery_path_for()`` keys on the document's path, and a document that
-   has never been saved has none, so every unsaved draft in every window
-   autosaved to one shared ``untitled.md``.  Nothing looked for that name —
-   ``Application._check_recovery`` only ever asks about ``load_last_file()``
-   — and the next unsaved draft overwrote it.  The writer was toasted
-   "Autosaved" every thirty seconds over a file that was unreachable and
-   about to be destroyed.
-*  **Only one document was ever checked.**  A file opened from the file
-   manager, the command line, Open… or the recent list got no check at all.
-*  **The directory was never swept.**  ``delete_recovery_file()`` unlinks
-   only the name the current hashing scheme produces, so drafts written
-   under the older scheme, or belonging to a document since renamed or
-   deleted, stayed on disk for good.
+*  **A draft that was never named has a file of its own.**  A recovery file
+   is keyed by the document's path, and a draft has none, so each draft
+   autosaves under a token its window holds (``untitled_recovery_path()``),
+   and the window offers an abandoned one back once per launch.
+*  **Every document opened is checked.**  When a file is opened from
+   anywhere — the welcome page, the file manager, the command line, Open…
+   or the recent list — a newer autosave of it is offered back.
+*  **The directory is swept.**  Recovery files older than 30 days go, so
+   drafts for documents since renamed or deleted do not stay on disk for
+   good.
 
-``application.py`` owns the one door recovery came through, and the missing
-halves live in ``DocumentController`` and ``MainWindow``.  The session-level
-checks are here too, rather than in ``tests/test_session.py``.
+The checks on the session functions are here too, rather than in
+``tests/test_session.py``.
 """
 
 import os
@@ -338,12 +332,9 @@ def test_nothing_is_offered_when_the_open_did_not_land(tmp_path, dialogs):
     assert dialogs == []
 
 
-def test_the_document_application_py_checks_is_not_asked_about_twice(
+def test_every_opened_document_is_checked_for_a_newer_autosave(
         tmp_path, monkeypatch, dialogs):
-    """
-    ``Application._on_activate`` opens ``load_last_file()`` and then checks it
-    itself.  Checking here as well would put two identical dialogs on screen.
-    """
+    """A file from the welcome page, the file manager, Open… or the recent list."""
     import presence.document_controller as dc
     scheduled = []
     monkeypatch.setattr(dc.GLib, "idle_add",
@@ -351,32 +342,15 @@ def test_the_document_application_py_checks_is_not_asked_about_twice(
 
     src = tmp_path / "talk.md"
     src.write_text("# Talk\n")
+    # Even the deck an older Presence recorded as the last one open.
+    import presence.session as session
+    session._update({"last_file": str(src.resolve())})
     doc, win = controller()
-    monkeypatch.setattr(dc, "load_last_file", lambda: src)
 
     doc.open_file(src)
 
-    # ``==`` and not ``is``: two bound methods of the same function on the
-    # same instance are equal but never identical, so ``is`` here would pass
-    # no matter what open_file() scheduled.
-    assert not any(fn == doc._check_recovery_after_open for fn, _ in scheduled)
-
-
-def test_a_document_application_py_ignores_is_checked_here(
-        tmp_path, monkeypatch, dialogs):
-    """A file from the file manager, Open… or the recent list."""
-    import presence.document_controller as dc
-    scheduled = []
-    monkeypatch.setattr(dc.GLib, "idle_add",
-                        lambda fn, *args: scheduled.append((fn, args)))
-
-    src = tmp_path / "talk.md"
-    src.write_text("# Talk\n")
-    doc, win = controller()
-    monkeypatch.setattr(dc, "load_last_file", lambda: tmp_path / "something-else.md")
-
-    doc.open_file(src)
-
+    # ``in`` compares with ``==``: two bound methods of the same function on
+    # the same instance are equal but never identical.
     assert (doc._check_recovery_after_open, (src.resolve(),)) in scheduled
 
 

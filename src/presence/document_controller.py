@@ -47,7 +47,7 @@ from .slides.archive import (ArchiveRefused, PRES_MAX_BYTES,
                              PRES_MAX_ENTRIES, safe_extract)
 from .slides.theme_loader import (deck_theme, install_theme,
                                   load_all_themes, ThemeExistsError)
-from .session import (save_last_file, load_last_file, save_recent_file,
+from .session import (save_recent_file,
                       delete_recovery_file, recovery_path_for, recovery_dir,
                       untitled_recovery_path, list_untitled_recoveries,
                       delete_untitled_recovery)
@@ -359,13 +359,6 @@ class DocumentController:
 
         is_pres = path.suffix.lower() == ".pres"
 
-        # Read before the load, which overwrites it.  application.py checks
-        # for a newer autosave of exactly one document — load_last_file()'s,
-        # and only when it opens the window itself.  A file from the file
-        # manager, the command line, Open… or the recent list got no check at
-        # all, so this covers those without asking about the same file twice.
-        app_will_check = (path == load_last_file())
-
         if self._already_open_elsewhere(path, is_pres):
             self._ask_open_anyway(path, is_pres)
             return
@@ -375,8 +368,9 @@ class DocumentController:
         else:
             self.load_into_editor(path)
 
-        if not app_will_check:
-            GLib.idle_add(self._check_recovery_after_open, path)
+        # A newer autosave of this file means the last session ended before
+        # it was saved.  Asked on idle, once the document is on screen.
+        GLib.idle_add(self._check_recovery_after_open, path)
 
     def _already_open_elsewhere(self, path: Path, is_pres: bool) -> bool:
         """True when another window of this app already holds *path* (#88)."""
@@ -445,7 +439,6 @@ class DocumentController:
         self._remember_disk()
         display = self.pres_path or path        # known: file_path is *path*
         win.set_document_title(display.name)
-        save_last_file(display)
         save_recent_file(display)
         win.refresh_recent_actions()
 
@@ -655,7 +648,6 @@ class DocumentController:
             self.modified = False
             display = self.pres_path or path
             win.set_document_title(display.name)
-            save_last_file(display)
             # Delete any orphaned recovery file (fixes #59)
             delete_recovery_file(display)
             # The draft has a home now, so the nameless copy of it is not a

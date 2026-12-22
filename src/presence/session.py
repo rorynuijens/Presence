@@ -50,23 +50,6 @@ def _session_file() -> Path:
 _MAX_RECENT = 10   # maximum number of recent files to persist
 
 
-# ── Last file ─────────────────────────────────────────────────────────────────
-
-def save_last_file(path: Path) -> None:
-    _update({"last_file": str(path.resolve())})
-
-
-def load_last_file() -> Path | None:
-    try:
-        raw = _load_raw().get("last_file")
-        if not raw:
-            return None
-        path = Path(raw)
-        return path if (path.is_absolute() and path.exists() and path.is_file()) else None
-    except (OSError, json.JSONDecodeError, TypeError):
-        return None
-
-
 # ── Window state ──────────────────────────────────────────────────────────────
 
 def save_window_state(state: dict) -> None:
