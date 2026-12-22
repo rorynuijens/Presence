@@ -426,6 +426,12 @@ class DocumentController:
         # draft it was autosaving is not coming back here.
         delete_untitled_recovery(self._untitled_token)
 
+        # A file from outside the unpacked bundle is a document of its own,
+        # so the bundle is let go.  Kept, it would have the next build pack
+        # this file's folder into the old .pres.
+        if self.pres_temp_dir and not self._in_bundle(path):
+            self.cleanup_pres_temp()
+
         self.file_path   = path
         self.output_path = path.with_suffix(".pdf")
         win.editor.set_base_path(path)
@@ -839,6 +845,15 @@ class DocumentController:
         win.refresh_themes()
         win.show_toast(f"Theme “{theme.name}” installed")
 
+    def _in_bundle(self, path: Path) -> bool:
+        """True when *path* is inside the unpacked bundle's working folder."""
+        if not self.pres_temp_dir:
+            return False
+        try:
+            return path.resolve().is_relative_to(self.pres_temp_dir.resolve())
+        except (OSError, RuntimeError):
+            return False
+
     def pack_pres(self, overwrite: bool = False) -> None:
         """
         Re-pack the working folder into the .pres file.
@@ -853,6 +868,13 @@ class DocumentController:
         has already asked, may write over it (*overwrite*).
         """
         if not self.pres_path or not self.file_path:
+            return
+        # Only the bundle's own working folder is ever packed.  Any other
+        # folder is somewhere the writer keeps other files, and packing it
+        # would put all of them in the bundle, in place of the deck.
+        if not self._in_bundle(self.file_path):
+            log.warning("Not re-packing %s: %s is not inside its working folder",
+                        self.pres_path.name, self.file_path)
             return
         if not overwrite and self.changed_on_disk() \
                 and self._stamp_of(self.pres_path) is not None:
