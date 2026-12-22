@@ -1,17 +1,18 @@
 """
 export_controller.py — Handing a deck to someone else.
 
-Four formats leave the app: PDF, HTML, a folder of images, and a handout.
-They differ only in what they write; the way they ask where to write it is
+Five formats leave the app: PDF, HTML, a folder of images, a handout, and
+the script on its own.  They differ only in what they write; the way they ask where to write it is
 the same five steps every time — put up a file dialog, take the answer,
 default the suffix, refuse a directory that cannot be written, then act.
 ``_ask_save_path`` is those five steps, once, so each format is left saying
 only the thing that makes it different.
 
-The one real asymmetry is kept: exporting a PDF re-points the build at the
-chosen path and converts, because the PDF *is* the build's own output.  The
-other three consume a build that already matches the document, which is what
-``BuildCoordinator.with_current_build()`` guarantees.
+Exporting a PDF re-points the build at the chosen path and converts, because
+the PDF *is* the build's own output.  HTML, images and the handout are made
+from a build that already matches the document, which is what
+``BuildCoordinator.with_current_build()`` guarantees.  The script needs no
+build at all: it is read straight off the text being edited.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from gi.repository import Gtk, Adw, Gio, GLib
 
 from .app_utils import make_file_filter, make_filter_store
 from .model import parse_deck
+from .slides.script_export import MARKDOWN, PLAIN, script_of
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .build_coordinator import BuildCoordinator
@@ -68,7 +70,7 @@ HANDOUT_IMAGE_WIDTH = 1000
 
 
 class ExportController:
-    """Owns the four export flows on behalf of :class:`MainWindow`."""
+    """Owns the five export flows on behalf of :class:`MainWindow`."""
 
     def __init__(self, window: ExportHost) -> None:
         self._win = window
@@ -421,6 +423,58 @@ class ExportController:
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=_render, daemon=True).start()
+
+    # ── Script ────────────────────────────────────────────────────────────────
+
+    def export_script(self, *_) -> None:
+        """
+        Export the speaker notes on their own, as Markdown or plain text.
+
+        Asks which first: the file chooser cannot say which file type the
+        writer picked, and a name typed without its ending would otherwise
+        decide it by accident.
+        """
+        dialog = Adw.AlertDialog(
+            heading="Export the script as",
+            body=("Your speaker notes, with each slide's title above them. "
+                  "Markdown keeps your formatting; plain text takes it out, "
+                  "for apps that do not read Markdown."),
+        )
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response(PLAIN, "Plain text")
+        dialog.add_response(MARKDOWN, "Markdown")
+        dialog.set_response_appearance(MARKDOWN, Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_default_response(MARKDOWN)
+        dialog.set_close_response("cancel")
+
+        def _on_response(_dlg, response: str) -> None:
+            if response in (MARKDOWN, PLAIN):
+                self._choose_script_path(response)
+
+        dialog.connect("response", _on_response)
+        dialog.present(self._win)
+
+    def _choose_script_path(self, form: str) -> None:
+        suffix = ".md" if form == MARKDOWN else ".txt"
+        self._ask_save_path(
+            title="Export script",
+            suffix=suffix,
+            filter_label="Markdown files" if form == MARKDOWN else "Text files",
+            initial_name=f"{self._document_stem()}-script{suffix}",
+            on_chosen=lambda dest: self.write_script(dest, form),
+        )
+
+    def write_script(self, dest: Path, form: str) -> None:
+        """Write the script of the text in the editor to *dest*."""
+        win = self._win
+        deck = parse_deck(win.editor.get_text())
+        text = script_of(deck, form, fallback_title=self._document_stem("Script"))
+        try:
+            dest.write_text(text, encoding="utf-8")
+        except OSError as e:
+            win.show_toast(f"Could not export the script: {e.strerror or e}")
+            return
+        win.show_toast(f"Script exported → {dest.name}")
 
     # ── Shared ────────────────────────────────────────────────────────────────
 

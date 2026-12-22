@@ -470,7 +470,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _build_share_popover(self) -> Gtk.Popover:
         """
-        Build the Export popover: the three formats, and nothing else.
+        Build the Export popover: the formats, and nothing else.
 
         A boxed list of Adw.ActionRows.  These rows were hand-built out of
         flat Gtk.Buttons carrying an icon and two stacked labels, in the
@@ -505,6 +505,8 @@ class MainWindow(Adw.ApplicationWindow):
              "One PNG per slide, into a folder", self.exports.export_images)
         _row("view-paged-symbolic", "Handout…",
              "Your slides and script, to read or print", self.exports.export_handout)
+        _row("x-office-document-symbolic", "Script…",
+             "Your speaker notes, as text", self.exports.export_script)
 
         popover.set_child(listbox)
         return popover
@@ -548,6 +550,7 @@ class MainWindow(Adw.ApplicationWindow):
         export_menu.append("HTML…",   "win.export-html")
         export_menu.append("Images…",  "win.export-images")
         export_menu.append("Handout…", "win.export-handout")
+        export_menu.append("Script…",  "win.export-script")
         menu.append_submenu("Export", export_menu)
 
         # Present is the header's button; Rehearse is the same view without
@@ -609,6 +612,7 @@ class MainWindow(Adw.ApplicationWindow):
             ("export-html",   self.exports.export_html,                       None),
             ("export-images", self.exports.export_images,                     None),
             ("export-handout", self.exports.export_handout,                    None),
+            ("export-script",  self.exports.export_script,                     None),
             ("open-pdf",      self._on_open_pdf_clicked,                  None),
             ("show-output",   self._on_show_in_file_manager,              None),
             ("copy-pdf-path", self._on_copy_pdf_path,                     None),

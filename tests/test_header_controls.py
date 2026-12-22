@@ -108,11 +108,11 @@ def _rows(popover):
     return out
 
 
-def test_the_export_popover_offers_the_four_formats(window):
+def test_the_export_popover_offers_the_five_formats(window):
     _app, win = window
     rows = _rows(win._share_btn.get_popover())
     assert [r.get_title() for r in rows] == [
-        "PDF…", "HTML…", "Images…", "Handout…"
+        "PDF…", "HTML…", "Images…", "Handout…", "Script…"
     ]
     assert all(r.get_subtitle() for r in rows)
 
