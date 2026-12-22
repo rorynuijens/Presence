@@ -76,6 +76,14 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.8.2" date="2026-12-22" type="stable" urgency="high">
+      <description>
+        <p>A fix for a hang that could fill the disk.</p>
+        <ul>
+          <li>Opening a Markdown file in a window that had a .pres bundle open no longer freezes the window. Presence was writing every file in the Markdown file's folder into the bundle, without end, and could have replaced the bundle with them. Bundles are now only ever written from their own files.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.8.1" date="2026-12-22" type="stable" urgency="high">
       <description>
         <p>A security update. A picture in a deck can no longer run a program on your computer.</p>
