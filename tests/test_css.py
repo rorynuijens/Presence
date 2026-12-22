@@ -87,3 +87,21 @@ def test_css_legacy_dict_accepted():
     css = build_css(d, 1280, 720, None)
     assert isinstance(css, str)
     assert "#fff" in css
+
+
+def test_heading_tracking_is_whole_pixels():
+    """WeasyPrint 70 sizes a flex item wrongly when its letter-spacing
+    resolves to a fraction of a pixel: every heading came out a line taller
+    than its text, and a short cover title wrapped (THEME-CONTRACT.md,
+    section 5).  So the generated sheet writes its tracking in whole pixels,
+    at every slide size."""
+    import re
+    from presence.slides.themes import ASPECT_RATIOS
+
+    for width, height in ASPECT_RATIOS.values():
+        css = _css(width=width, height=height)
+        values = re.findall(r"letter-spacing:\s*([^;]+);", css)
+        assert values, "the generated sheet tracks its headings"
+        for value in values:
+            assert re.fullmatch(r"-?\d+px", value.strip()), (
+                f"letter-spacing {value!r} at {width}x{height}")
