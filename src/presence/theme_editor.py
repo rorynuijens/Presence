@@ -1551,10 +1551,7 @@ class _ColourRow(Adw.ActionRow):
         if cls._PLACEHOLDER_CSS_LOADED:
             return
         provider = Gtk.CssProvider()
-        try:
-            provider.load_from_string(cls._PLACEHOLDER_CSS)
-        except AttributeError:
-            provider.load_from_data(cls._PLACEHOLDER_CSS.encode())
+        provider.load_from_string(cls._PLACEHOLDER_CSS)
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
@@ -1644,10 +1641,7 @@ def _apply_swatch_colour(widget: Gtk.Widget, colour: str) -> None:
     # The value is typed by the writer or read from a theme.json, and goes
     # into a stylesheet: only an accepted colour is written.
     rule = f"box {{ background-color: {colours.safe(colour, '#808080')}; }}"
-    try:
-        provider.load_from_string(rule)
-    except AttributeError:
-        provider.load_from_data(rule.encode())
+    provider.load_from_string(rule)
     widget.get_style_context().add_provider(
         provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
     )

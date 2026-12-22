@@ -88,70 +88,34 @@ class SettingsDialog(Adw.PreferencesDialog):
         pres_prefs = self._prefs.as_dict()
 
         # Target duration — 0 means no target (count-up only)
-        try:
-            timer_row = Adw.SpinRow.new(
-                Gtk.Adjustment(
-                    value=float(pres_prefs.get("timer_minutes", 0)),
-                    lower=0, upper=180, step_increment=1, page_increment=5,
-                ),
-                climb_rate=1, digits=0,
-            )
-            timer_row.set_title("Target duration")
-            timer_row.set_subtitle(
-                "Minutes — presenter timer counts down from this target (0 = count up)"
-            )
-            timer_row.connect("notify::value", self._on_timer_target_changed)
-            self._timer_spin_row = timer_row
-            self._timer_spin_btn = None
-            pres_group.add(timer_row)
-        except AttributeError:
-            timer_row = Adw.ActionRow(
-                title="Target duration",
-                subtitle="Minutes for this presentation (0 = count up only)",
-            )
-            adj = Gtk.Adjustment(
+        timer_row = Adw.SpinRow.new(
+            Gtk.Adjustment(
                 value=float(pres_prefs.get("timer_minutes", 0)),
                 lower=0, upper=180, step_increment=1, page_increment=5,
-            )
-            spin = Gtk.SpinButton(adjustment=adj, climb_rate=1, digits=0)
-            spin.set_valign(Gtk.Align.CENTER)
-            spin.connect("value-changed", self._on_timer_target_changed_spin)
-            timer_row.add_suffix(spin)
-            self._timer_spin_row = None
-            self._timer_spin_btn = spin
-            pres_group.add(timer_row)
+            ),
+            climb_rate=1, digits=0,
+        )
+        timer_row.set_title("Target duration")
+        timer_row.set_subtitle(
+            "Minutes — presenter timer counts down from this target (0 = count up)"
+        )
+        timer_row.connect("notify::value", self._on_timer_target_changed)
+        self._timer_spin_row = timer_row
+        pres_group.add(timer_row)
 
         # Speaking rate SpinRow
-        try:
-            rate_row = Adw.SpinRow.new(
-                Gtk.Adjustment(
-                    value=float(pres_prefs.get('speaking_rate', 110)),
-                    lower=60, upper=250, step_increment=5, page_increment=20,
-                ),
-                climb_rate=1, digits=0,
-            )
-            rate_row.set_title('Speaking rate')
-            rate_row.set_subtitle('Words per minute used to estimate presentation time')
-            rate_row.connect('notify::value', self._on_speaking_rate_changed)
-            self._rate_spin_row = rate_row
-            self._rate_spin_btn = None
-            pres_group.add(rate_row)
-        except AttributeError:
-            rate_row = Adw.ActionRow(
-                title='Speaking rate',
-                subtitle='Words per minute',
-            )
-            adj = Gtk.Adjustment(
+        rate_row = Adw.SpinRow.new(
+            Gtk.Adjustment(
                 value=float(pres_prefs.get('speaking_rate', 110)),
                 lower=60, upper=250, step_increment=5, page_increment=20,
-            )
-            spin = Gtk.SpinButton(adjustment=adj, climb_rate=1, digits=0)
-            spin.set_valign(Gtk.Align.CENTER)
-            spin.connect('value-changed', self._on_speaking_rate_changed_spin)
-            rate_row.add_suffix(spin)
-            self._rate_spin_row = None
-            self._rate_spin_btn = spin
-            pres_group.add(rate_row)
+            ),
+            climb_rate=1, digits=0,
+        )
+        rate_row.set_title('Speaking rate')
+        rate_row.set_subtitle('Words per minute used to estimate presentation time')
+        rate_row.connect('notify::value', self._on_speaking_rate_changed)
+        self._rate_spin_row = rate_row
+        pres_group.add(rate_row)
 
         # What the room sees between slides.
         show_group = Adw.PreferencesGroup(title="Slideshow")
@@ -184,67 +148,33 @@ class SettingsDialog(Adw.PreferencesDialog):
         )
         editor_page.add(appearance_group)
 
-        # Font size — Adw.SpinRow (libadwaita ≥ 1.4) with fallback to ActionRow
-        try:
-            font_row = Adw.SpinRow.new(
-                Gtk.Adjustment(
-                    value=parent.editor.get_font_size(),
-                    lower=8, upper=32, step_increment=1, page_increment=2,
-                ),
-                climb_rate=1, digits=0,
-            )
-            font_row.set_title("Font size")
-            font_row.set_subtitle("Point size, 8–32 pt")
-            font_row.connect("notify::value", self._on_font_size_spin_row)
-            self._font_spin_row = font_row
-            self._font_spin_btn = None
-            appearance_group.add(font_row)
-        except AttributeError:
-            # Fallback for older libadwaita: bare ActionRow + SpinButton
-            font_row = Adw.ActionRow(
-                title="Font size",
-                subtitle="Point size, 8–32 pt",
-            )
-            adj = Gtk.Adjustment(
+        # Font size
+        font_row = Adw.SpinRow.new(
+            Gtk.Adjustment(
                 value=parent.editor.get_font_size(),
                 lower=8, upper=32, step_increment=1, page_increment=2,
-            )
-            spin = Gtk.SpinButton(adjustment=adj, climb_rate=1, digits=0)
-            spin.set_valign(Gtk.Align.CENTER)
-            spin.connect("value-changed", self._on_font_size_changed)
-            font_row.add_suffix(spin)
-            self._font_spin_row = None
-            self._font_spin_btn = spin
-            appearance_group.add(font_row)
+            ),
+            climb_rate=1, digits=0,
+        )
+        font_row.set_title("Font size")
+        font_row.set_subtitle("Point size, 8–32 pt")
+        font_row.connect("notify::value", self._on_font_size_spin_row)
+        self._font_spin_row = font_row
+        appearance_group.add(font_row)
 
         # Line length guide
-        try:
-            ll_row = Adw.SpinRow.new(
-                Gtk.Adjustment(
-                    value=float(prefs.get('line_length', 64)),
-                    lower=0, upper=120, step_increment=1, page_increment=10,
-                ),
-                climb_rate=1, digits=0,
-            )
-            ll_row.set_title('Line length guide')
-            ll_row.set_subtitle('Column ruler in editor — 0 to hide')
-            ll_row.connect('notify::value', self._on_line_length_spin_row)
-            self._ll_spin_row = ll_row
-            self._ll_spin_btn = None
-            appearance_group.add(ll_row)
-        except AttributeError:
-            ll_row = Adw.ActionRow(title='Line length guide',
-                                   subtitle='Column ruler — 0 to hide')
-            adj = Gtk.Adjustment(value=float(prefs.get('line_length', 64)),
-                                  lower=0, upper=120,
-                                  step_increment=1, page_increment=10)
-            spin = Gtk.SpinButton(adjustment=adj, climb_rate=1, digits=0)
-            spin.set_valign(Gtk.Align.CENTER)
-            spin.connect('value-changed', self._on_line_length_changed)
-            ll_row.add_suffix(spin)
-            self._ll_spin_row = None
-            self._ll_spin_btn = spin
-            appearance_group.add(ll_row)
+        ll_row = Adw.SpinRow.new(
+            Gtk.Adjustment(
+                value=float(prefs.get('line_length', 64)),
+                lower=0, upper=120, step_increment=1, page_increment=10,
+            ),
+            climb_rate=1, digits=0,
+        )
+        ll_row.set_title('Line length guide')
+        ll_row.set_subtitle('Column ruler in editor — 0 to hide')
+        ll_row.connect('notify::value', self._on_line_length_spin_row)
+        self._ll_spin_row = ll_row
+        appearance_group.add(ll_row)
 
         # Behaviour group
         behaviour_group = Adw.PreferencesGroup(title="Behaviour")
@@ -296,10 +226,6 @@ class SettingsDialog(Adw.PreferencesDialog):
     def _on_timer_target_changed(self, row: "Adw.SpinRow", _param) -> None:
         self._prefs.update(timer_minutes=int(row.get_value()))
 
-    def _on_timer_target_changed_spin(self, spin: Gtk.SpinButton) -> None:
-        """Fallback SpinButton handler."""
-        self._prefs.update(timer_minutes=int(spin.get_value()))
-
     def _on_auto_convert_toggled(self, row: Adw.SwitchRow, _param) -> None:
         self._prefs.update(auto_convert=row.get_active())
 
@@ -309,28 +235,13 @@ class SettingsDialog(Adw.PreferencesDialog):
     def _on_speaking_rate_changed(self, row: "Adw.SpinRow", _param) -> None:
         self._prefs.update(speaking_rate=int(row.get_value()))
 
-    def _on_speaking_rate_changed_spin(self, spin: Gtk.SpinButton) -> None:
-        self._prefs.update(speaking_rate=int(spin.get_value()))
-
     def _on_font_size_spin_row(self, row: "Adw.SpinRow", _param) -> None:
-        """Handler for Adw.SpinRow (libadwaita ≥ 1.4)."""
         pt = int(row.get_value())
-        self._parent.editor.set_font_size(pt)
-        self._save_prefs()
-
-    def _on_font_size_changed(self, spin: Gtk.SpinButton) -> None:
-        """Fallback handler for plain Gtk.SpinButton."""
-        pt = int(spin.get_value())
         self._parent.editor.set_font_size(pt)
         self._save_prefs()
 
     def _on_line_length_spin_row(self, row: "Adw.SpinRow", _param) -> None:
         cols = int(row.get_value())
-        self._parent.editor.set_line_length(cols)
-        self._save_prefs()
-
-    def _on_line_length_changed(self, spin: Gtk.SpinButton) -> None:
-        cols = int(spin.get_value())
         self._parent.editor.set_line_length(cols)
         self._save_prefs()
 

@@ -740,10 +740,7 @@ def _apply_bg(widget: Gtk.Widget, colour: str) -> None:
     if colour not in _bg_provider_cache:
         css = Gtk.CssProvider()
         rule = f"box {{ background: {colour}; }}"
-        try:
-            css.load_from_string(rule)
-        except AttributeError:
-            css.load_from_data(rule.encode())
+        css.load_from_string(rule)
         _bg_provider_cache[colour] = css
     widget.get_style_context().add_provider(
         _bg_provider_cache[colour],

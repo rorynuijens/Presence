@@ -1,30 +1,25 @@
 """
-app/logging_setup.py — Centralised logging configuration for Presence.
+app_logging.py — Where the window's log messages go.
 
-Call configure_logging() once from application.py before anything else.
-All other modules obtain their logger via:
+main() calls configure_logging() once, before the application starts.
+Every other module gets its logger the usual way:
 
     import logging
     log = logging.getLogger(__name__)
 """
 
 import logging
+import os
 import sys
-from pathlib import Path
 
 
 def configure_logging(debug: bool = False) -> None:
     """
-    Configure the root logger for the application.
-
-    In debug mode (--debug flag or PRESENCE_DEBUG env var) all log records
-    go to stderr at DEBUG level.  In normal mode only WARNING and above are
-    shown.  Critical errors always go to stderr.
+    Send log messages to stderr: warnings and worse normally, everything
+    when *debug* is true or the PRESENCE_DEBUG environment variable is set.
     """
-    import os
     if os.environ.get("PRESENCE_DEBUG"):
         debug = True
-
     level = logging.DEBUG if debug else logging.WARNING
 
     handler = logging.StreamHandler(sys.stderr)
@@ -35,6 +30,6 @@ def configure_logging(debug: bool = False) -> None:
 
     root = logging.getLogger()
     root.setLevel(level)
-    # Avoid adding duplicate handlers on repeated calls (e.g. in tests)
+    # A second call (from a test, say) must not print every message twice.
     if not root.handlers:
         root.addHandler(handler)

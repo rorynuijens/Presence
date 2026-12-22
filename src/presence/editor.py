@@ -570,10 +570,7 @@ class Editor(Gtk.Box):
         """Apply the current font size via CSS."""
         size = str(self._font_size)
         css = "textview { font-family: Monospace; font-size: " + size + "pt; }"
-        try:
-            self._css_provider.load_from_string(css)
-        except AttributeError:
-            self._css_provider.load_from_data(css.encode())
+        self._css_provider.load_from_string(css)
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -754,24 +751,23 @@ class Editor(Gtk.Box):
 
 
     def set_syntax_highlight(self, enabled: bool) -> None:
-        if _GTKSOURCE_AVAILABLE and hasattr(self._buffer, "set_highlight_syntax"):
+        if _GTKSOURCE_AVAILABLE:
             self._buffer.set_highlight_syntax(enabled)
 
     def set_line_numbers(self, enabled: bool) -> None:
-        if _GTKSOURCE_AVAILABLE and hasattr(self._view, "set_show_line_numbers"):
+        if _GTKSOURCE_AVAILABLE:
             self._view.set_show_line_numbers(enabled)
 
     def set_highlight_current_line(self, enabled: bool) -> None:
-        if _GTKSOURCE_AVAILABLE and hasattr(self._view, "set_highlight_current_line"):
+        if _GTKSOURCE_AVAILABLE:
             self._view.set_highlight_current_line(enabled)
 
     def set_auto_indent(self, enabled: bool) -> None:
-        if _GTKSOURCE_AVAILABLE and hasattr(self._view, "set_auto_indent"):
+        if _GTKSOURCE_AVAILABLE:
             self._view.set_auto_indent(enabled)
 
     def set_spaces_instead_of_tabs(self, enabled: bool) -> None:
-        if _GTKSOURCE_AVAILABLE and hasattr(self._view,
-                                            "set_insert_spaces_instead_of_tabs"):
+        if _GTKSOURCE_AVAILABLE:
             self._view.set_insert_spaces_instead_of_tabs(enabled)
 
     def choose_image_to_insert(self) -> None:

@@ -159,20 +159,12 @@ def _ensure_css_provider(display) -> None:
     if _css_provider_registered:
         return
     css = Gtk.CssProvider()
-    try:
-        css.load_from_string(
-            ".drop-target-highlight {"
-            "  background: alpha(@accent_bg_color, 0.2);"
-            "  border-top: 2px solid @accent_color;"
-            "}"
-        )
-    except AttributeError:
-        css.load_from_data(
-            b".drop-target-highlight {"
-            b"  background: alpha(@accent_bg_color, 0.2);"
-            b"  border-top: 2px solid @accent_color;"
-            b"}"
-        )
+    css.load_from_string(
+        ".drop-target-highlight {"
+        "  background: alpha(@accent_bg_color, 0.2);"
+        "  border-top: 2px solid @accent_color;"
+        "}"
+    )
     Gtk.StyleContext.add_provider_for_display(
         display,
         css,

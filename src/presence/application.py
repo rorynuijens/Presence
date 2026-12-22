@@ -14,6 +14,7 @@ from .window  import MainWindow
 from .slides.version import app_version
 from .session import load_last_file, save_last_file, recovery_path_for
 from .app_id import APP_ID
+from .app_logging import configure_logging
 from .prefs import PresentationPrefs
 
 
@@ -176,5 +177,6 @@ class Application(Adw.Application):
 
 
 def main() -> int:
+    configure_logging()
     app = Application()
     return app.run(sys.argv)
