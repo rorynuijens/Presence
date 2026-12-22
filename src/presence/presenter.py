@@ -88,8 +88,7 @@ class PresenterHost(Protocol):
     """
     What both windows of a talk need from the main window behind them.
 
-    The settings come separately, as a ``PresentationPrefs``; the presenter
-    used to read them off the main window's private fields.
+    The settings come separately, as a ``PresentationPrefs``.
     ``test_host_protocols.py`` holds both windows to this list.
     """
 
@@ -130,15 +129,12 @@ class SlideshowWindow(Adw.Window):
     `Gtk.Window.fullscreen_on_monitor()` is the one call that works, on
     both backends, and it is the only way this class ever fullscreens.
 
-    This file used to assert the opposite — that `fullscreen_on_monitor()`
-    was "X11-only and silently does nothing on Wayland" — and fenced it
-    behind an `is_x11` check, so on Wayland the placement was a
-    `set_default_size()` to the target monitor's dimensions followed by
-    `fullscreen()`.  That sets a size, not a position, and the compositor
-    re-seated the window where it already was.  The swap button had the
-    same hole: unfullscreen, wait, `fullscreen()` again, on the belief that
-    GNOME Shell cycles outputs on each such cycle.  It does not, and the
-    button did nothing.
+    A bare `fullscreen()` does not do it: it passes no output, which tells
+    the compositor to choose, and it chooses the screen the window is
+    already on.  Sizing the window to the target monitor first does not
+    help either, because a client can set its size and not its position.
+    Nor does unfullscreening and fullscreening again move it to the next
+    output; GNOME Shell does not cycle outputs that way.
 
     Which output is the target
     --------------------------
@@ -342,9 +338,9 @@ class SlideshowWindow(Adw.Window):
         Re-fullscreening a window whose output has just changed underneath it
         races with the compositor's surface teardown — this was the root cause
         of the hotplug crashes (LibreOffice Impress has the same bug, see
-        RHBZ #1386948/#1390607).  The window now draws a plain texture rather
-        than hosting a browser, which removes the GPU subprocess from that
-        race, but re-seating on hotplug is still not worth the risk.
+        RHBZ #1386948/#1390607).  The window draws a plain texture, so no
+        GPU subprocess takes part in that race, but re-seating on hotplug is
+        still not worth the risk.
 
         What we do instead:
           - Connect GdkMonitor::invalidate on any newly added monitors.
@@ -634,9 +630,8 @@ class SlideshowWindow(Adw.Window):
         """
         Blank the audience screen to *colour*, or restore the slide.
 
-        Passing None puts the current slide back.  This replaced injecting
-        JavaScript into the page: there is no page any more, just a picture
-        to take down and a background to leave showing.
+        Passing None puts the current slide back.  There is no page here,
+        just a picture to take down and a background to leave showing.
         """
         if self._closing:
             return
@@ -683,7 +678,7 @@ class SlideshowWindow(Adw.Window):
         if self._closing:
             return False   # presenter is driving the close — allow destroy
         # User closed via taskbar: hide instead of destroying so the
-        # presenter can still drive the slideshow (fixes #70).
+        # presenter can still drive the slideshow.
         self.hide()
         return True
 
@@ -744,20 +739,19 @@ class PresenterWindow(Adw.Window):
         # are wanted; the per-slide thumbnails cannot answer for a step.
         self._step_pngs: dict[int, bytes] = {}
         # The built PDF, parsed once for the whole talk and shared with the
-        # audience screen.  Each picture used to parse the deck again.
+        # audience screen, so no picture parses the deck again.
         self._pdf: "PdfPages | None" = (PdfPages.from_path(pdf_path)
                                         if pdf_path else None)
         # The grid of every slide, built the first time G is pressed.
         self._overview: "Gtk.FlowBox | None" = None
         self._timer_src   = None
-        self._blank_color: str = ""   # "" = not blanked, "black" or "white" (#91)
+        self._blank_color: str = ""   # "" = not blanked, "black" or "white"
         self._monitors_handler = None
         self._monitors_model   = None
         # Set when the window starts to close, so a callback that was queued
         # before that and runs after it leaves the window alone.
         self._closing = False
-        # The app's presentation settings (prefs.py), handed in rather than
-        # read off the main window's private fields as they used to be.
+        # The app's presentation settings (prefs.py), handed in.
         self._prefs = prefs if prefs is not None else PresentationPrefs()
         # Target duration in minutes (0 = count-up only)
         self._target_secs: int = self._prefs.timer_minutes * 60
@@ -911,25 +905,20 @@ class PresenterWindow(Adw.Window):
         view, not a document window, which is the one thing here that does
         not follow the system style.
 
-        The controls used to live in a plain Gtk.Box, and this window had no
-        header bar at all: no title, no close button, nothing to drag, and no
-        way out but the End button or Escape.  They are in an Adw.HeaderBar
-        now, so the window has the controls every window is supposed to have,
-        and the dark stylesheet below is extended to cover it rather than
-        leaving a light strip pasted across the top.
+        The controls are in an Adw.HeaderBar, so the window has a title, a
+        close button and somewhere to drag, like every window.  The dark
+        stylesheet below covers the header bar too, so no light strip runs
+        across the top.
         """
         # ── Force dark colours on this window only ───────────────────────────
         # Installed for the whole display, with every selector scoped under
         # #presenter-window so nothing outside this window can match.
         #
-        # It used to be added to the window's own style context, which is
-        # why every class rule below was dead: in GTK 4 a provider on a
-        # widget's style context styles that widget and not its children, so
-        # only the #presenter-window rule ever applied.  The window looked
-        # right anyway — its background covers everything and its colour is
-        # inherited — which is what hid it.  Verified by asking the widgets:
-        # the counter, the thumbnail captions and the pace readout all
-        # reported the inherited #e8e8e8 rather than their own greys.
+        # Not on the window's own style context: in GTK 4 a provider there
+        # styles that widget and not its children, so only the
+        # #presenter-window rule would apply.  The window would look right
+        # anyway, since its background covers everything and its colour is
+        # inherited; asking a child widget for its colour is how to check.
         self.set_name("presenter-window")
         self._window_css = Gtk.CssProvider()
         _dark = (
@@ -1289,12 +1278,10 @@ class PresenterWindow(Adw.Window):
 
         notes_area.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
 
-        # The script — a GtkTextView rather than the browser view this pane
-        # used to be.  A teleprompter has to scroll itself to the section
-        # being spoken and take the contrast out of the rest, and a WebView
-        # can do neither without JavaScript, which the app switches off
-        # everywhere it renders the user's own document.  A text buffer does
-        # both natively: a mark to scroll to, and a tag to dim with.
+        # The script, in a GtkTextView.  A teleprompter has to scroll itself
+        # to the section being spoken and take the contrast out of the rest.
+        # A text buffer does both natively: a mark to scroll to, and a tag
+        # to dim with.
         self._script_scroll = Gtk.ScrolledWindow()
         self._script_scroll.set_vexpand(True)
         self._script_scroll.set_hexpand(True)
@@ -1752,7 +1739,7 @@ class PresenterWindow(Adw.Window):
                     else self._current)
 
     def _toggle_blank(self, color: str) -> None:
-        """Toggle a solid black or white screen on the slideshow (#91).
+        """Toggle a solid black or white screen on the slideshow.
 
         Pressing B blanks to black, W to white; pressing the same key again
         restores the slide.  The slideshow window shows the blank; the
@@ -2049,7 +2036,7 @@ class PresenterWindow(Adw.Window):
         if keyval in (Gdk.KEY_p, Gdk.KEY_P):
             self._toggle_pause()
             return True
-        # Blank screen toggle: B = black, W = white (#91)
+        # Blank screen toggle: B = black, W = white
         if keyval in (Gdk.KEY_b, Gdk.KEY_B):
             self._toggle_blank("black")
             return True

@@ -15,9 +15,9 @@ What differs is only how much of the document each pass covers:
 
 Both take the document as *text*, and both share the theme/CSS resolution
 in ``_render_context()``, which is cached so no pass rebuilds a stylesheet it
-already has.  ``convert()`` used to take a path and read it, which meant every
-build had to put the buffer on disk first — so Present and the exports saved
-the writer's document without being asked.
+already has.  Taking text means no build has to put the buffer on disk
+first, so Present and the exports never save the writer's document without
+being asked.
 """
 from __future__ import annotations
 
@@ -374,7 +374,7 @@ class Converter(GObject.Object):
         logo_b64 = encode_logo(logo_path) if logo_path else None
 
         # Per-presentation custom CSS — copy theme before mutating to
-        # avoid corrupting the cached Theme object (fixes #31).
+        # avoid corrupting the cached Theme object.
         tmp_css_path: str | None = None
         if extra_css is not None:
             if extra_css.exists():
@@ -624,7 +624,7 @@ class Converter(GObject.Object):
         self.emit("conversion-failed", message)
 
         # Run the queued conversion even after failure so watch mode recovers
-        # automatically on the next save (fixes #76).
+        # automatically on the next save.
         # pending_base may be None: that is an unsaved draft, not a mistake.
         if pending and pending_text is not None and pending_out:
             self.convert(pending_text, pending_base, pending_out)

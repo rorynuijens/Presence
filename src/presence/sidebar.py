@@ -21,7 +21,7 @@ from .slides.script import Timing
 
 # How wide a thumbnail may be drawn, and where the slider starts.
 #
-# There is no separate slide canvas any more: the strip is where a slide is
+# There is no separate slide canvas: the strip is where a slide is
 # looked at, so how much room that deserves is the writer's call and not a
 # constant.  Below MIN a slide is a colour swatch; above MAX the strip is
 # eating the text it exists to describe.
@@ -188,7 +188,7 @@ class Sidebar(Gtk.Box):
     __gsignals__ = {
         "slide-selected":      (GObject.SignalFlags.RUN_FIRST, None, (int,)),
         "slides-reordered":    (GObject.SignalFlags.RUN_FIRST, None, (int, int)),
-        # Emitted when the user requests a new slide after *index* (#90)
+        # Emitted when the user requests a new slide after *index*
         "slide-insert-after":  (GObject.SignalFlags.RUN_FIRST, None, (int,)),
         # From a row's context menu: move it one place (index, -1 or +1),
         # copy it in after itself, or take it out of the deck.
@@ -203,7 +203,7 @@ class Sidebar(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.set_size_request(sidebar_width(THUMBNAIL_DEFAULT), -1)
 
-        # ── Toolbar with "add slide" button (#90) ─────────────────────────────
+        # ── Toolbar with "add slide" button ─────────────────────────────
         toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         toolbar.add_css_class("toolbar")
         toolbar.set_margin_start(6)
@@ -240,7 +240,7 @@ class Sidebar(Gtk.Box):
         self.append(toolbar)
         self.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
 
-        # ── Stack: empty state vs. list (#54) ────────────────────────────────
+        # ── Stack: empty state vs. list ────────────────────────────────
         self._stack = Gtk.Stack()
         self._stack.set_vexpand(True)
 
@@ -268,7 +268,7 @@ class Sidebar(Gtk.Box):
         self.append(self._stack)
 
         self._rows: list[_SlideRow] = []
-        self._converting: bool = False   # tracks thumbnail-load state (#71)
+        self._converting: bool = False   # tracks thumbnail-load state
         # The document the rows were last read from, so a settings change can
         # re-time them without the window handing the text over again.
         self._deck: Deck = parse_deck("")
@@ -338,8 +338,8 @@ class Sidebar(Gtk.Box):
         """
         Re-say every row's timing line from the document already read.
 
-        Re-timing at a new speaking rate used to pass the row its timing
-        alone, which dropped the reveal count off every row that had one.
+        Each row gets its reveal count and rehearsed time as well as its
+        timing, so a new speaking rate does not drop them.
         """
         facts = slide_facts(self._deck, self._wpm)
         rehearsed = self._rehearsed_times(facts)
@@ -354,9 +354,9 @@ class Sidebar(Gtk.Box):
         """
         Spin the rows a build is actually going to change.
 
-        Every row used to spin, which said that a build was running but not
-        what it was for.  A slide that has not moved since the last build is
-        not waiting for anything, and its picture is already right.
+        A slide that has not moved since the last build is not waiting for
+        anything, and its picture is already right, so only the rows that
+        will change say a build is coming.
         """
         self._converting = converting
         for row in self._rows:
@@ -463,7 +463,7 @@ class Sidebar(Gtk.Box):
     # ── Private ───────────────────────────────────────────────────────────────
 
     def _update_stack(self) -> None:
-        """Switch between empty state and list depending on row count (#54)."""
+        """Switch between empty state and list depending on row count."""
         self._stack.set_visible_child_name("list" if self._rows else "empty")
 
     def _row_states(self) -> list:
@@ -530,7 +530,7 @@ class Sidebar(Gtk.Box):
         row.set_converting(False)
 
     def _on_add_slide_clicked(self, *_) -> None:
-        """Emit slide-insert-after with the currently selected index (#90)."""
+        """Emit slide-insert-after with the currently selected index."""
         self.emit("slide-insert-after", self.selected_index())
 
     def _on_row_activated(self, listbox, row) -> None:
@@ -543,7 +543,7 @@ class Sidebar(Gtk.Box):
         and the Gtk.ListBox widget.
 
         Uses a full rebuild of the ListBox order rather than partial removes
-        to ensure the widget order always matches self._rows (fixes #8).
+        to ensure the widget order always matches self._rows.
         """
         if from_index == to_index:
             return
@@ -596,7 +596,7 @@ class _SlideRow(Gtk.ListBoxRow):
         outer.set_margin_start(8)
         outer.set_margin_end(8)
 
-        # Overlay: picture behind, spinner on top during conversion (#71)
+        # Overlay: picture behind, spinner on top during conversion
         self._overlay = overlay = Gtk.Overlay()
         overlay.set_size_request(THUMBNAIL_DEFAULT,
                                  thumbnail_height(THUMBNAIL_DEFAULT))
@@ -851,7 +851,7 @@ class _SlideRow(Gtk.ListBoxRow):
         self._no_notes_icon.set_visible(not has_notes)
 
     def set_converting(self, converting: bool) -> None:
-        """Show/hide spinner overlay to indicate thumbnail is being rebuilt (#71)."""
+        """Show/hide spinner overlay to indicate thumbnail is being rebuilt."""
         if converting:
             self._spinner.set_visible(True)
             self._spinner.start()
@@ -891,9 +891,8 @@ class _SlideRow(Gtk.ListBoxRow):
         if self._sidebar._dragging_from != from_index:
             self._remove_highlight()
             return False
-        # Look up self.index via the live list to guard against stale cache
-        # (fixes #6 — self.index could be stale if a prior reorder didn't
-        # complete its renumber before another drag started).
+        # Look up this row's place in the live list: self.index can be stale
+        # if a reorder had not finished renumbering when another drag began.
         try:
             to_index = self._sidebar._rows.index(self)
         except ValueError:

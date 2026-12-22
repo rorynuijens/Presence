@@ -9,14 +9,11 @@ Three things are worth keeping in view while reading this:
 
 *  **This owns where the document is.**  ``file_path``, ``output_path``,
    ``pres_path``, ``pres_temp_dir`` and ``modified`` live here, not on the
-   window.  They used to be window attributes that this class reached in and
-   wrote, which meant the window and both other controllers could each move
-   the document and none of them owned it.  The window asks
-   (``self._documents.file_path``); nothing writes these but this class.
+   window, so exactly one class can move the document.  The window asks
+   (``self.documents.file_path``); nothing writes these but this class.
 *  **Save never builds.**  Writing the file and producing a PDF are separate
-   verbs, and conflating them is what used to put seconds between Ctrl+S and
-   being able to type again.  ``save()`` converts afterwards only when the
-   writer has asked for that in Settings.
+   verbs; a build takes seconds, and Ctrl+S must not.  ``save()`` converts
+   afterwards only when the writer has asked for that in Settings.
 *  **A .pres bundle is a directory pretending to be a file.**  ``file_path``
    is always the Markdown inside it, ``pres_path`` the bundle the writer
    thinks they are editing; the title, the recent list and the recovery key
@@ -116,9 +113,8 @@ class DocumentController:
         self.modified:      bool        = False
 
         # This draft's own name in the recovery directory, for as long as it
-        # has no name of its own on disk.  Every unsaved document used to
-        # share one file, so two windows overwrote each other every thirty
-        # seconds — see session.untitled_recovery_path().
+        # has no name of its own on disk, so two windows' drafts never share
+        # a file — see session.untitled_recovery_path().
         self._untitled_token = uuid4().hex[:12]
 
         # Set while a Save As chooser is open: what to run once the document
@@ -326,7 +322,7 @@ class DocumentController:
         dialog.add_response("save",    _("Save"))
         dialog.set_response_appearance("discard", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_response_appearance("save",    Adw.ResponseAppearance.SUGGESTED)
-        # HIG: default to the safe (least destructive) action (#21)
+        # HIG: default to the safe (least destructive) action.
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
 
@@ -374,7 +370,7 @@ class DocumentController:
         GLib.idle_add(self._check_recovery_after_open, path)
 
     def _already_open_elsewhere(self, path: Path, is_pres: bool) -> bool:
-        """True when another window of this app already holds *path* (#88)."""
+        """True when another window of this app already holds *path*."""
         win = self._win
         for other in win.get_application().get_windows():
             if other is win or not isinstance(other, type(win)):
@@ -445,7 +441,7 @@ class DocumentController:
         win.refresh_recent_actions()
 
         # Defer the initial conversion by one idle cycle so the window is
-        # fully realised before WeasyPrint starts (#25 / #69).
+        # fully realised before WeasyPrint starts.
         if self._initial_convert_source is not None:
             GLib.source_remove(self._initial_convert_source)
         self._initial_convert_source = GLib.idle_add(self._deferred_initial_convert)
@@ -466,13 +462,11 @@ class DocumentController:
 
     # ── Recovery ──────────────────────────────────────────────────────────────
     #
-    # Autosave is a promise, and it used to be kept for only some documents.
-    # A named document's recovery file is offered back by application.py, but
-    # only the one that was open at the last exit, and only when the app is
-    # launched with no file.  A document that was never named was offered
-    # back by nothing at all: recovery_path_for() keys on a path and a draft
-    # has none, so the toast said "Autosaved" over a file no code would read.
-    # Both gaps are closed here rather than in application.py.
+    # Autosave is a promise kept for every document.  A file's newer
+    # autosave is offered back whenever the file is opened, from anywhere
+    # (_check_recovery_after_open).  A draft that was never named has no path
+    # to key on, so it autosaves under this controller's token, and the
+    # window offers an abandoned one back once per launch.
 
     def _check_recovery_after_open(self, path: Path) -> bool:
         """Offer an autosave of the document that just opened, if it is newer."""
@@ -601,10 +595,9 @@ class DocumentController:
         """
         Write the document, and rebuild only if asked to on every save.
 
-        Saving used to always run a full PDF build, which put seconds between
-        Ctrl+S and being able to type again.  The strip already shows the
-        slide, and the status chip says when the PDF has fallen behind,
-        so the build is now something you ask for — from the chip, Ctrl+Return,
+        A build takes seconds, and Ctrl+S must not.  The strip already shows
+        the slide, and the status chip says when the PDF has fallen behind,
+        so the build is something you ask for — from the chip, Ctrl+Return,
         Present, or an export.
 
         *on_done* runs once the document is on disk, which is **not** always
@@ -653,11 +646,11 @@ class DocumentController:
             self.modified = False
             display = self.pres_path or path
             win.set_document_title(display.name)
-            # Delete any orphaned recovery file (fixes #59)
+            # The saved file is newer than any autosave of it.
             delete_recovery_file(display)
             # The draft has a home now, so the nameless copy of it is not a
-            # safety net any more — it is a duplicate waiting to be offered
-            # back as if it were lost.
+            # safety net; it is a duplicate that would be offered back as if
+            # it were lost.
             delete_untitled_recovery(self._untitled_token)
             self._remember_disk()
         except OSError as e:
@@ -951,9 +944,7 @@ class DocumentController:
 
         A document that has a path is keyed by it.  One that does not is
         keyed by this controller's own token, because there is nothing else
-        to key it by — and because the single shared ``untitled.md`` that
-        used to serve every draft was both unreadable (nothing looked for it)
-        and self-destroying (the next draft overwrote it).
+        to key it by, and two drafts must never share a file.
         """
         win = self._win
         if self.modified and win.editor.get_text():
@@ -964,7 +955,7 @@ class DocumentController:
                 rp = (recovery_path_for(display) if display
                       else untitled_recovery_path(self._untitled_token))
                 rp.write_text(win.editor.get_text(), encoding="utf-8")
-                # Brief toast so users know their work is protected (#29)
+                # A brief toast, so the writer knows the work is safe.
                 win.show_toast(_("Autosaved"), timeout=2)
             except OSError as e:
                 log.warning("Autosave failed: %s", e)

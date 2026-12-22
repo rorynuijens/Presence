@@ -6,7 +6,7 @@ Stores a JSON file at:
 
 All writes are atomic (write to tempfile → os.replace) and protected by a
 per-process lock so that multiple windows cannot corrupt each other's
-session data (fixes #95 / #96).
+session data.
 """
 
 import json
@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 # Process-level lock for all session reads and writes.
 # This serialises concurrent access from multiple MainWindow instances
-# within the same process, eliminating the TOCTOU race (fixes #95).
+# within the same process, eliminating the TOCTOU race.
 _session_lock = threading.Lock()
 
 
@@ -216,7 +216,7 @@ def recovery_path_for(original: Path) -> Path:
     """
     Return a collision-resistant recovery path for *original*.
 
-    Uses SHA-256 (truncated) instead of SHA-1 (fixes #66).
+    Uses SHA-256 (truncated) instead of SHA-1.
     """
     import hashlib
     digest = hashlib.sha256(str(original.resolve()).encode()).hexdigest()[:16]
@@ -229,7 +229,7 @@ def delete_recovery_file(original: Path) -> None:
     Delete the recovery file for *original* if it exists.
 
     Called by _save() after a successful write so orphaned recovery files
-    do not accumulate on disk (fixes #59).
+    do not accumulate on disk.
     """
     try:
         recovery_path_for(original).unlink(missing_ok=True)
@@ -253,10 +253,9 @@ def untitled_recovery_path(token: str) -> Path:
     """
     Where a document that has no path of its own autosaves.
 
-    *token* belongs to the draft for as long as it is open, so two windows
-    with two unsaved drafts no longer overwrite each other every thirty
-    seconds, and a new draft no longer destroys the one the last session
-    lost.
+    *token* belongs to the draft for as long as it is open, so two windows'
+    unsaved drafts never overwrite each other, and a new draft never
+    replaces the one the last session left behind.
     """
     return recovery_dir() / f"{_UNTITLED_STEM}-{token}.md"
 

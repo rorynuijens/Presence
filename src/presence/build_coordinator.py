@@ -7,15 +7,12 @@ Settings, and a build never saves — and this module owns the second one:
 what starts a build, what the header chip says about it, and what runs once
 it lands.
 
-Four things live here that used to be spread through the window:
+Four things live here:
 
 *  **The build's state.**  ``built_text``, ``building_text``, ``converting``,
    ``slide_info``, ``thumbnails``, ``html_uri``, the deck's pixel size and
-   the scratch PDF an unsaved deck builds to are all owned here.  They were
-   window attributes this class reached in and wrote — so the window, this
-   class and the export controller could each move them, and none of them
-   owned them.  The window asks (``self._builds.html_uri``); nothing writes
-   these but this class.
+   the scratch PDF an unsaved deck builds to are all owned here.  The window
+   asks (``self.builds.html_uri``); nothing writes these but this class.
 *  **Whether the build still matches the document.**  Compared by text rather
    than by a modified flag, so undoing back to the built state correctly reads
    as up to date again.
@@ -63,10 +60,10 @@ class BuildHost(Protocol):
     """
     What this class needs from the window it belongs to.  Seven names.
 
-    Written down so it can be checked, and so it cannot quietly grow: the
-    controllers used to take an untyped ``window`` and reach for whatever
-    they liked on it, which is how forty-seven private attributes ended up
-    being this seam.  Also a Gtk.Window, since dialogs are parented on it.
+    Written down so it can be checked, and so it cannot quietly grow: an
+    untyped ``window`` lets a controller reach for anything on it, one
+    reasonable attribute at a time.  Also a Gtk.Window, since dialogs are
+    parented on it.
     """
 
     editor:         Editor
@@ -269,7 +266,7 @@ class BuildCoordinator:
         win.present_button.set_sensitive(False)
         win.banner.set_revealed(False)
         self.update_chip()
-        # Show per-thumbnail spinners so users know thumbnails are updating (#71)
+        # Show per-thumbnail spinners so users know thumbnails are updating
         win.sidebar.set_converting(True)
 
     def _newer_build_queued(self) -> bool:
@@ -311,7 +308,7 @@ class BuildCoordinator:
             [info.get("fold_line") for info in converter.slide_info]
         )
 
-        # Stop thumbnail spinners before replacing content (#71)
+        # Stop thumbnail spinners before replacing content
         win.sidebar.set_converting(False)
         # Shown against the text this build was made from, not the text being
         # typed now, so every picture lands beside the words it was rendered
@@ -361,7 +358,7 @@ class BuildCoordinator:
         holding = self._newer_build_queued()
         if not holding:
             self._after_build = None
-        # Stop thumbnail spinners on failure too (#71)
+        # Stop thumbnail spinners on failure too
         win.sidebar.set_converting(False)
         # The converter has already said why, in words (diagnostics.py).
         win.banner.set_title(message)

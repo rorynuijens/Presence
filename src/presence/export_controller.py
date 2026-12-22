@@ -93,7 +93,7 @@ class ExportController:
 
         *suffix* is appended when the writer did not type one.  A destination
         whose directory cannot be written is reported and *on_chosen* is not
-        called — better to say so now than to fail after a build (#67).
+        called — better to say so now than to fail after a build.
 
         *transient* picks how that refusal is reported: PDF export surfaces it
         in the error banner because the export is the build, while the others

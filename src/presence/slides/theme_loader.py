@@ -371,7 +371,7 @@ def load_theme_from_dir(theme_dir: Path) -> Theme:
         callout_info=   _callout("callout_info",    Theme.callout_info),
         callout_warning=_callout("callout_warning", Theme.callout_warning),
         callout_danger= _callout("callout_danger",  Theme.callout_danger),
-        # Per-theme callout icons (fixes #99)
+        # Per-theme callout icons
         callout_icon_tip=    data.get("callout_icon_tip",     Theme.callout_icon_tip),
         callout_icon_info=   data.get("callout_icon_info",    Theme.callout_icon_info),
         callout_icon_warning=data.get("callout_icon_warning", Theme.callout_icon_warning),
@@ -655,7 +655,7 @@ def _build_font_face_css(fonts_dir: Path) -> str:
     File naming: FontName-WeightStyle.ext  e.g. MyFont-BoldItalic.woff2
     Combined variant names like "BoldItalic" are parsed by checking for
     known substrings (longest-match first) rather than splitting on
-    whitespace, fixing the silent weight=400/style=normal bug (#58).
+    whitespace, which would read every one as weight 400, normal style.
     """
     # Check for known substrings longest-first to handle combined names
     # like "BoldItalic", "SemiBold", "ExtraLight", etc.
@@ -691,7 +691,7 @@ def _build_font_face_css(fonts_dir: Path) -> str:
         weight = 400
         style  = "normal"
 
-        # Longest-match substring search (fixes #58)
+        # Longest-match substring search
         for token, w in _WEIGHT_TOKENS:
             if token in variant:
                 weight = w

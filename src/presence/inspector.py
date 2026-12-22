@@ -1,10 +1,9 @@
 """
 inspector.py — Right panel holding the deck's settings, and one picture's.
 
-The panel used to be a permanent theme browser: 27 swatches occupying the
-window's third column whether or not you were choosing a theme.  Theme
-browsing moved to a chooser dialog, which is where a once-per-deck task
-belongs, and the panel became the slide's own settings.
+Choosing a theme happens in a chooser dialog, which is where a
+once-per-deck task belongs, so the panel is the deck's own settings and the
+picture's.
 
 It carries two contexts, and the stack that switches between them is why
 this class exists rather than the pages being packed directly.  "Deck" is

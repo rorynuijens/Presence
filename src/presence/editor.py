@@ -56,9 +56,8 @@ log = logging.getLogger(__name__)
 # ── The editor's own colours ──────────────────────────────────────────────────
 #
 # One scheme per system style, picked in _apply_style() and re-picked on
-# Adw.StyleManager's notify::dark.  There used to be one scheme, pinned to a
-# white background, so a writer in GNOME's dark style got dark chrome around a
-# white sheet with no preference anywhere to change it.
+# Adw.StyleManager's notify::dark, so a writer in GNOME's dark style gets a
+# dark sheet as well as dark chrome.
 #
 # The chains end in GtkSourceView's own Adwaita pair, which every install has.
 # `presence-markdown` is the frozen original: it is still installed,
@@ -302,9 +301,8 @@ class Editor(Gtk.Box):
     Signals:
         changed (text: str)  — emitted on every buffer change, undebounced.
             How long an edit is worth waiting for is not this widget's to
-            decide: it used to hold two timers of its own, and whoever was
-            listening held more behind them.  :class:`settle_clock.SettleClock`
-            owns that now, and this says only that the text moved.
+            decide.  :class:`settle_clock.SettleClock` owns that; this says
+            only that the text moved.
     """
 
     __gsignals__ = {
@@ -401,7 +399,7 @@ class Editor(Gtk.Box):
         self._init_spelling()
         self._view.set_extra_menu(self._build_context_menu())
 
-        # Find bar inside a Revealer for slide-down animation (#53)
+        # Find bar inside a Revealer, so it slides down into view.
         self._find_revealer = Gtk.Revealer()
         self._find_revealer.set_transition_type(
             Gtk.RevealerTransitionType.SLIDE_DOWN
@@ -431,9 +429,8 @@ class Editor(Gtk.Box):
 
         # Toolbar: wrap in a ScrolledWindow(EXTERNAL, NEVER) so that GTK's
         # C-level EXTERNAL-policy measure() reports minimum=0 to the parent,
-        # keeping the bar from setting the window's minimum width.  It used to
-        # also hide six unreachable buttons; the bar is now six controls wide
-        # and this is only insurance for extreme window sizes.
+        # keeping the bar from setting the window's minimum width.  The bar
+        # is six controls wide, so this matters only at extreme window sizes.
         toolbar_scroll = Gtk.ScrolledWindow()
         toolbar_scroll.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.NEVER)
         toolbar_scroll.set_child(self._build_toolbar())
@@ -590,10 +587,9 @@ class Editor(Gtk.Box):
         """
         The whole buffer, read once per edit however many callers ask.
 
-        One keystroke used to be read back in full by the change signal, the
-        band scan and the image-tag scan separately.  Every edit moves
-        ``_edit_rev``, so a cached copy is only ever handed out for the text
-        it was read from.
+        The change signal, the band scan and the image-tag scan all ask for
+        it on the same keystroke.  Every edit moves ``_edit_rev``, so a cached
+        copy is only ever handed out for the text it was read from.
         """
         cached = self._text_cache
         if cached is not None and cached[0] == self._edit_rev:
@@ -706,10 +702,9 @@ class Editor(Gtk.Box):
         ok, start_it = self._buffer.get_iter_at_line(target_line)
         if not ok:
             return
-        # Place the cursor rather than selecting the slide.  A selection was
-        # how you used to see which slide you were on, but it is a poor sign
-        # for it — one keystroke replaces the lot — and the wash now says it
-        # without putting the text at risk.
+        # Place the cursor rather than selecting the slide.  A selection
+        # would show which slide you are on, but one keystroke would replace
+        # the lot; the wash shows it without putting the text at risk.
         self._buffer.place_cursor(start_it)
         self._view.scroll_to_iter(start_it, 0.05, True, 0.0, 0.0)
         self._view.grab_focus()
@@ -989,11 +984,9 @@ class Editor(Gtk.Box):
 
     # ── Toolbar ───────────────────────────────────────────────────────────────
 
-    # ── Toolbar ───────────────────────────────────────────────────────────────
-
-    # Everything the toolbar used to show as its own button.  Each entry is
-    # (action name, label, callback) and feeds both the overflow menu and the
-    # text view's context menu, so the two can never drift apart.
+    # The formatting and find actions.  Each entry is (action name, label,
+    # callback) and feeds both the overflow menu and the text view's context
+    # menu, so the two can never drift apart.
     def _editor_action_specs(self) -> list[tuple[str, str, object]]:
         return [
             ("heading-1",     _("Heading 1"),        lambda: self._heading(1)),
@@ -1076,14 +1069,11 @@ class Editor(Gtk.Box):
         """
         Slide structure only, plus an overflow menu.
 
-        The bar used to carry twenty buttons and a comment conceding that it
-        clipped; with the slide canvas that used to take half the window it
-        clipped six of
-        them off with no scrollbar to reach them.  What stays is the work that
-        has no keystroke and no equivalent anywhere else — the separators that
-        make a Markdown file a deck, and the two inserts that open a popover.
-        Formatting moved to the overflow menu and the text context menu, both
-        driven by the same action group.
+        The bar holds the work that has no keystroke and no equivalent
+        anywhere else: the separators that make a Markdown file a deck, and
+        the two inserts that open a popover.  Formatting is in the overflow
+        menu and the text context menu, both driven by the same action group,
+        so the bar stays narrow enough never to clip.
         """
         bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=2)
         bar.set_margin_start(6)
@@ -1266,9 +1256,9 @@ class Editor(Gtk.Box):
         """
         Ask for an image file and insert it at the cursor.
 
-        There is nothing to configure on the way in any more — the slide
-        arranges the picture from its own content — so the button opens the
-        file chooser directly instead of a popover of layout controls.
+        There is nothing to configure on the way in — the slide arranges the
+        picture from its own content — so the button opens the file chooser
+        directly.
 
         The file's own name becomes the description. It is a guess, but a
         better starting point than an empty alt, and it is one word away
@@ -1332,10 +1322,10 @@ class Editor(Gtk.Box):
         Which half of the copy is impossible: reading it, or writing it.
 
         Worth asking separately because the two have opposite remedies and
-        the wrong one wastes the writer's time.  The message used to blame
-        the picture's folder for every failure, including the common one
-        where the picture is perfectly readable and the *document* sits
-        somewhere the assets folder cannot be created.
+        the wrong one wastes the writer's time.  The common case is that the
+        picture is perfectly readable and the *document* sits somewhere the
+        assets folder cannot be created, which is not the picture's folder's
+        fault.
         """
         if not self._base_path:
             return "unsaved"
@@ -1714,12 +1704,11 @@ class Editor(Gtk.Box):
             if self._base_path:
                 rel = self._copy_into_assets(src)
                 if rel is None:
-                    # Two different failures used to be reported as one, and
-                    # the one it named was the rarer.  Under Flatpak the
-                    # usual cause is not the picture at all: it is that the
-                    # document sits somewhere an assets folder cannot be
-                    # created, so every picture fails and the message sends
-                    # the writer to look at the wrong folder.
+                    # Two different failures, with different remedies.
+                    # Under Flatpak the usual cause is not the picture at
+                    # all: the document sits somewhere an assets folder
+                    # cannot be created, so every picture fails, and the
+                    # message must send the writer to that folder.
                     if self._why_copy_failed(src) == "document":
                         nowhere = True
                     else:
@@ -1907,9 +1896,9 @@ class Editor(Gtk.Box):
         Draw a rule at each slide boundary, naming the slide it opens.
 
         The separators are the document's real structure, and as bare "---"
-        in a monospace stream they were its faintest signal.  Drawn this way
-        the source scrolls like a deck, and the slide numbers no longer need
-        a second home in the gutter.
+        in a monospace stream they would be its faintest signal.  Drawn this
+        way the source scrolls like a deck, and the slide numbers need no
+        second home in the gutter.
         """
         if not (self._sep_bands or self._step_bands) \
                 or not self._view.get_realized():
@@ -2138,12 +2127,9 @@ class Editor(Gtk.Box):
         should read as one quiet block, not as dimmer highlighting that still
         asks to be parsed.
 
-        Two greys, one per system style.  This used to be a single grey, on
-        the grounds that the editor's background was pinned to #ffffff
-        whatever the system was set to and so the system's answer did not
-        describe this widget.  It follows the system now, so the answer does
-        describe it, and one grey would be either invisible on a dark sheet
-        or too dark to read as quiet on a light one.
+        Two greys, one per system style, because the sheet follows the
+        system: one grey would be either invisible on a dark sheet or too
+        dark to read as quiet on a light one.
         """
         table = self._buffer.get_tag_table()
         tag = table.lookup("presence-unfocused")

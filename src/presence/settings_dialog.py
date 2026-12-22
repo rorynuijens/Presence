@@ -32,9 +32,8 @@ class SettingsHost(Protocol):
     What the Preferences dialog needs from the window it opens over.
 
     The presentation settings are not here: they are handed in as a
-    ``PresentationPrefs``, which owns them.  The dialog used to write them
-    onto the window's private fields, which changed them for that window
-    alone.  ``test_host_protocols.py`` holds the dialog to this list.
+    ``PresentationPrefs``, which owns them, so a change reaches every
+    window.  ``test_host_protocols.py`` holds the dialog to this list.
     """
 
     editor:    "Editor"
@@ -68,13 +67,11 @@ class SettingsDialog(Adw.PreferencesDialog):
         prefs = load_editor_prefs()
 
         # ── Page 1: Presentation ──────────────────────────────────────────────
-        # Theme, aspect ratio and logo used to live here as well as in the
-        # inspector.  They belong to the document — the inspector writes them
-        # into its frontmatter — and a second copy in Preferences could only
-        # set this machine's default, so on any deck that pinned `theme:` the
-        # grid moved, a build ran, and the slides came back unchanged.  One
-        # setting, one home: the document's own properties are the
-        # inspector's, and what is left here is the app's.
+        # Theme, aspect ratio and logo are not here.  They belong to the
+        # document — the inspector writes them into its frontmatter — and a
+        # copy here could only set this machine's default, which a deck that
+        # pins `theme:` ignores.  One setting, one home: the document's own
+        # properties are the inspector's, and what is here is the app's.
         prefs_page = Adw.PreferencesPage()
         prefs_page.set_title(_("Presentation"))
         prefs_page.set_icon_name("view-paged-symbolic")

@@ -10,13 +10,12 @@ overrule one part of the decision::
 
 Three things about the shape of that syntax are load-bearing.
 
-**It is not the alt text.** Layout used to be a token string inside the
+**It is not the alt text.** The retired syntax put layout tokens inside the
 description — ``![a red barn|background|opacity70](barn.jpg)`` — and
 ``splitter.parse_image_layout()`` still parses exactly that. Nothing here
-reads its answer and nothing
-downstream does either, so an old document goes on laying itself out
-automatically and its alt text goes on being read aloud as a description.
-The two syntaxes do not meet.
+reads its answer and nothing downstream does either, so an old document
+lays itself out automatically and its alt text is read aloud as a
+description. The two syntaxes do not meet.
 
 **It must stay on the image's own line.** ``renderer.py`` stamps every block
 with ``data-src-line`` and ``pagination.measure_folds()`` reads those stamps
