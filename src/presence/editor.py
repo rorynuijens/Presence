@@ -366,6 +366,9 @@ class Editor(Gtk.Box):
         # the lines it touched and not the document.  _edit_rev counts every
         # edit and is what the text cache is keyed on.
         self._dirty:      tuple[int, int] | None = None
+        # The same range, handed from the re-tag to the slide wash, which
+        # runs after it on the same change and repaints only those lines.
+        self._edited_lines: tuple[int, int] | None = None
         self._edit_rev:   int = 0
         self._text_cache: tuple[int, str] | None = None
 
@@ -1868,9 +1871,11 @@ class Editor(Gtk.Box):
 
         if getattr(self, "_sep_draw", None) is not None:
             self._sep_draw.queue_draw()
-        # Boundaries may have moved under the cursor.
-        self._tinted_block = _NO_BLOCK
-        self._update_current_slide_tint()
+        # The lines the edit touched may have lost their wash or gained one,
+        # so they are repainted even when the block itself has not moved.
+        # With no edit to go on, the whole buffer is.
+        touched, self._edited_lines = getattr(self, "_edited_lines", None), None
+        self._update_current_slide_tint(touched=touched)
         return GLib.SOURCE_REMOVE
 
     # ── Slide bands ───────────────────────────────────────────────────────────
@@ -2198,17 +2203,20 @@ class Editor(Gtk.Box):
             return (0, bands[0][1] - 1)
         return self._current_slide_block(line_no)
 
-    def _update_current_slide_tint(self, *_) -> None:
+    def _update_current_slide_tint(self, *_, touched=None) -> None:
         """
-        Mark the block the cursor is in; a no-op while it stays put.
+        Mark the block the cursor is in.
 
         Two ways of saying the same thing, and only ever one at a time: the
         wash tints the block you are in, focus mode takes the contrast out
         of every other one.  Painting both would say it twice.
+
+        When the block is where it was, nothing is repainted, except the
+        lines in *touched* (a first and last line) that an edit just
+        rewrote.  Only when the block moves is the whole buffer repainted.
         """
         table = self._buffer.get_tag_table()
-        tag = table.lookup("presence-current-slide")
-        if tag is None:
+        if table.lookup("presence-current-slide") is None:
             return
 
         cursor = self._buffer.get_iter_at_mark(self._buffer.get_insert())
@@ -2216,13 +2224,13 @@ class Editor(Gtk.Box):
         block  = (self._focus_block(line) if self._focus_mode
                   else self._current_slide_block(line))
         if block == self._tinted_block:
+            if touched is not None:
+                self._paint_block_tags(block, *touched)
             return
         self._tinted_block = block
         self._focus_range = block if self._focus_mode else None
 
-        self._buffer.remove_tag(tag, self._buffer.get_start_iter(),
-                                self._buffer.get_end_iter())
-        self._update_focus_dim(block)
+        self._paint_block_tags(block, 0, self._buffer.get_line_count() - 1)
         # The bands and fold rules fade with the text they annotate, so they
         # have to be redrawn whenever the lit block moves.
         for area in (getattr(self, "_sep_draw", None),
@@ -2230,52 +2238,58 @@ class Editor(Gtk.Box):
             if area is not None:
                 area.queue_draw()
 
-        if block is None or self._focus_mode:
-            return
-        ok1, start = self._buffer.get_iter_at_line(block[0])
-        if not ok1:
-            return
-        # End at the start of the divider's line rather than at the end of the
-        # block's own: forward_to_line_end() jumps to the *next* line when the
-        # iter already sits at one — which an empty line always does — and a
-        # zero-length range on a trailing blank line paints nothing at all,
-        # leaving a gap above the divider.
-        last_line = self._buffer.get_line_count() - 1
-        if block[1] < last_line:
-            ok2, end = self._buffer.get_iter_at_line(block[1] + 1)
-            if not ok2:
-                return
-        else:
-            end = self._buffer.get_end_iter()
-        self._buffer.apply_tag(tag, start, end)
+    def _paint_block_tags(self, block: "tuple[int, int] | None",
+                          first: int, last: int) -> None:
+        """
+        Paint the wash or the focus dim on lines *first* to *last* only.
 
-    def _update_focus_dim(self, block: "tuple[int, int] | None") -> None:
-        """Grey out everything outside *block*; clear it when focus is off."""
+        The wash covers the block's lines; the dim covers every line outside
+        them.  Each covers whole lines, newline included, so a range ends at
+        the start of the line after it.  A range on a trailing empty line
+        that ended at that line's own end would be empty and paint nothing.
+        """
         table = self._buffer.get_tag_table()
-        tag = table.lookup("presence-unfocused")
-        if tag is None:
+        wash = table.lookup("presence-current-slide")
+        dim = table.lookup("presence-unfocused")
+        last_line = self._buffer.get_line_count() - 1
+        first = max(0, first)
+        last = min(last, last_line)
+        if first > last:
             return
 
-        self._buffer.remove_tag(tag, self._buffer.get_start_iter(),
-                                self._buffer.get_end_iter())
-        if not self._focus_mode or block is None:
+        def iters(lo: int, hi: int):
+            _ok, start = self._buffer.get_iter_at_line(lo)
+            if hi < last_line:
+                _ok, end = self._buffer.get_iter_at_line(hi + 1)
+            else:
+                end = self._buffer.get_end_iter()
+            return start, end
+
+        start, end = iters(first, last)
+        if wash is not None:
+            self._buffer.remove_tag(wash, start, end)
+        if dim is not None:
+            self._buffer.remove_tag(dim, start, end)
+        if block is None:
             return
 
+        if not self._focus_mode:
+            lo, hi = max(first, block[0]), min(last, block[1])
+            if wash is not None and lo <= hi:
+                self._buffer.apply_tag(wash, *iters(lo, hi))
+            return
+
+        if dim is None:
+            return
         # Syntax highlighting colours the same characters, and between two
         # tags the higher priority wins rather than the one applied last.
         # GtkSourceView creates its tags as it highlights, so the table
         # grows behind us and the top has to be re-taken every time.
-        tag.set_priority(table.get_size() - 1)
-
-        ok, top = self._buffer.get_iter_at_line(block[0])
-        if ok:
-            self._buffer.apply_tag(tag, self._buffer.get_start_iter(), top)
-
-        last_line = self._buffer.get_line_count() - 1
-        if block[1] < last_line:
-            ok2, bottom = self._buffer.get_iter_at_line(block[1] + 1)
-            if ok2:
-                self._buffer.apply_tag(tag, bottom, self._buffer.get_end_iter())
+        dim.set_priority(table.get_size() - 1)
+        if first < block[0]:
+            self._buffer.apply_tag(dim, *iters(first, min(last, block[0] - 1)))
+        if last > block[1]:
+            self._buffer.apply_tag(dim, *iters(max(first, block[1] + 1), last))
 
     def set_focus_mode(self, enabled: bool) -> None:
         """
@@ -2491,6 +2505,11 @@ class Editor(Gtk.Box):
         or took away, and only the lines that differ are re-tagged.
         """
         dirty, self._dirty = self._dirty, None
+        # The slide wash runs on this same signal, after this handler, and
+        # repaints just these lines when the slide under the cursor is the
+        # one it already washed.  An edit nobody described gets all of them.
+        self._edited_lines = (dirty if dirty is not None
+                              else (0, self._buffer.get_line_count() - 1))
         if dirty is None:
             self._retag_range(0, None)      # nobody said what: all of it
             return

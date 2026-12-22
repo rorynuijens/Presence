@@ -33,7 +33,7 @@ class FakeEditor:
     _update_badge_starts  = Editor._update_badge_starts
     _current_slide_block  = Editor._current_slide_block
     _focus_block          = Editor._focus_block
-    _update_focus_dim     = Editor._update_focus_dim
+    _paint_block_tags     = Editor._paint_block_tags
     _update_current_slide_tint = Editor._update_current_slide_tint
 
     def __init__(self, text: str) -> None:
