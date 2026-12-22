@@ -201,6 +201,19 @@ def raw_frontmatter(text: str) -> str:
     return text[span[0]:span[1]]
 
 
+@functools.lru_cache(maxsize=32)
+def _key_line_re(key: str) -> "re.Pattern[str]":
+    """
+    The pattern for *key*'s line in a settings block, in three parts: up to
+    the value, the value, and the spaces and line ending after it.  A deck
+    has few keys, so each pattern is made once.
+    """
+    return re.compile(
+        rf"^([ \t]*{re.escape(key)}[ \t]*:[ \t]*)([^\r\n]*?)([ \t]*\r?)$",
+        re.MULTILINE,
+    )
+
+
 def set_frontmatter_value(text: str, key: str, value: str) -> str | None:
     """
     *text* with the frontmatter's *key* set to *value*, or None for no change.
@@ -216,11 +229,7 @@ def set_frontmatter_value(text: str, key: str, value: str) -> str | None:
     start, end = span
     block = text[start:end]
 
-    pattern = re.compile(
-        rf"^([ \t]*{re.escape(key)}[ \t]*:[ \t]*)([^\r\n]*?)([ \t]*\r?)$",
-        re.MULTILINE,
-    )
-    m = pattern.search(block)
+    m = _key_line_re(key).search(block)
     if m is None:
         return None
     old = m.group(2)

@@ -52,11 +52,35 @@ def _user_data_dir() -> Path:
     return Path(GLib.get_user_data_dir())
 
 
+# The themes folders this process has already made, so asking for the folder
+# again costs nothing.  Kept by path because tests point XDG_DATA_HOME
+# somewhere new.
+_made_dirs: set[Path] = set()
+
+
 def user_themes_dir() -> Path:
-    """Return $XDG_DATA_HOME/presence/themes/, creating it if needed."""
+    """
+    Return $XDG_DATA_HOME/presence/themes/, making it the first time.
+
+    Every render asks for this folder, so it is made once per process rather
+    than checked on every call.  Code that writes into it makes it again
+    first, in case it was deleted since.
+    """
     d = _user_data_dir() / "presence" / "themes"
-    d.mkdir(parents=True, exist_ok=True)
+    if d not in _made_dirs:
+        d.mkdir(parents=True, exist_ok=True)
+        _made_dirs.add(d)
     return d
+
+
+def _subfolders(root: Path | None) -> list[Path]:
+    """The folders directly inside *root*; none when it is not there."""
+    if root is None:
+        return []
+    try:
+        return [d for d in root.iterdir() if d.is_dir()]
+    except OSError:
+        return []
 
 
 def _flatpak_host_themes_dir() -> Path | None:
@@ -198,20 +222,21 @@ def load_all_themes(extra_dir: Path | None = None) -> dict[str, Theme]:
         slug: dataclasses.replace(t) for slug, t in BUILTIN_THEMES.items()
     }
 
-    for theme_dir in user_themes_dir().iterdir():
-        if theme_dir.is_dir():
-            try:
-                t = load_theme_from_dir(theme_dir)
-                result[t.slug] = t
-            except Exception as exc:
-                log.warning("Theme loader: skipping '%s': %s", theme_dir.name, exc)
+    user_dirs = _subfolders(user_themes_dir())
+    for theme_dir in user_dirs:
+        try:
+            t = load_theme_from_dir(theme_dir)
+            result[t.slug] = t
+        except Exception as exc:
+            log.warning("Theme loader: skipping '%s': %s", theme_dir.name, exc)
 
+    # A host theme with the same folder name as one of the user's is the
+    # same theme seen twice (see _flatpak_host_themes_dir), so it is skipped.
+    user_names = {d.name for d in user_dirs}
     host_themes = _flatpak_host_themes_dir()
     if host_themes:
-        for theme_dir in host_themes.iterdir():
-            if theme_dir.is_dir() and theme_dir.name not in {
-                d.name for d in user_themes_dir().iterdir() if d.is_dir()
-            }:
+        for theme_dir in _subfolders(host_themes):
+            if theme_dir.name not in user_names:
                 try:
                     t = load_theme_from_dir(theme_dir)
                     if t.slug not in result:
@@ -543,9 +568,7 @@ def uninstall_theme(slug: str, themes_dir: Path | None = None) -> None:
     if themes_dir is None:
         themes_dir = user_themes_dir()
 
-    for theme_dir in themes_dir.iterdir():
-        if not theme_dir.is_dir():
-            continue
+    for theme_dir in _subfolders(themes_dir):
         try:
             t = load_theme_from_dir(theme_dir)
             if t.slug == slug:
@@ -563,9 +586,7 @@ def uninstall_theme(slug: str, themes_dir: Path | None = None) -> None:
 def _installed_slugs(themes_dir: Path) -> dict[str, tuple[Path, str]]:
     """Every theme in *themes_dir*, as slug → (its folder, its name)."""
     found: dict[str, tuple[Path, str]] = {}
-    for theme_dir in themes_dir.iterdir():
-        if not theme_dir.is_dir():
-            continue
+    for theme_dir in _subfolders(themes_dir):
         try:
             t = load_theme_from_dir(theme_dir)
         except Exception:

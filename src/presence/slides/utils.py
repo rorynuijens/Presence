@@ -185,10 +185,11 @@ def image_aspect(src: str, base_url: "str | None") -> "float | None":
     """
     Width / height of *src*, or None when it cannot be determined.
 
-    Pillow reads only the header for .size, and the result is cached against
-    the file's mtime, so this stays cheap enough for the live render — which
-    re-renders on a 150 ms debounce and would otherwise reopen every image on
-    every keystroke.
+    Pillow reads only the header for .size, and the answer is kept against
+    the file's modification time and size.  The live render asks on every
+    pause in typing, so the file is looked at once (one stat) and opened
+    only when it has changed.  The path is not resolved first: stat()
+    follows links itself, and resolving would look at every folder above.
     """
     if not src or src.startswith("data:"):
         return None
@@ -197,7 +198,7 @@ def image_aspect(src: str, base_url: "str | None") -> "float | None":
         return None      # not worth a network round trip mid-render
     try:
         path = Path(src) if Path(src).is_absolute() else (
-            (Path(base_url) / src).resolve() if base_url else Path(src)
+            Path(base_url) / src if base_url else Path(src)
         )
         stat = path.stat()
         size = _size_for(str(path), stat.st_mtime, stat.st_size)
