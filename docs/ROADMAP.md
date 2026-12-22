@@ -4,10 +4,10 @@ Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
 three fixes. The fixes came from reading all of `src/presence` with four
 questions in mind: security, dead code, efficiency and legibility.
 
-**Status, 22 December 2026:** v1.1 to v1.8 have shipped (plus four point
+**Status, 22 December 2026:** v1.1 to v1.9 have shipped (plus four point
 releases). The train ran about six weeks behind its original dates and has
-now caught up: v1.7 shipped ten days before its own date and v1.8 more than
-three weeks before its own. The decision was **not to
+now caught up: v1.7 shipped ten days before its own date, v1.8 more than
+three weeks before its own, and v1.9 more than five weeks before its own. The decision was **not to
 replan**, so the dates below are still the original ones.
 
 Fix numbers are permanent. Dropped fixes keep their number so that references
@@ -32,6 +32,7 @@ Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-
 | 1.5.0 | Rehearse | 18 Dec 2026 | Rehearse (Shift+F5) times every slide, shown beside the estimate; one-screen mode opens the audience view beside the presenter; fixes #13–#14, plus `.pres` temp folders no longer left behind. |
 | 1.6.0 | Instant typing | 21 Dec 2026 | Spell checking (libspelling, built into the Flatpak) in the deck's `lang`, skipping code, picture tags and frontmatter; Alt+↑/↓ and a strip menu to move, duplicate and delete a slide as a single range edit (`slides/slide_ops.py`); fixes #16 and #16a. |
 | 1.7.0 | For theme authors | 21 Dec 2026 | Slide variants (`<!-- class: -->`, a checked `<!-- background: -->`), a deck `footer:` and `<!-- number: off -->`; edited themes keep their folder; theme caches keyed on file contents; one colour parser (`slides/colours.py`); CLI options outrank the frontmatter; fixes #19–#21b. |
+| 1.9.0 | Leaner | 22 Dec 2026 | Export › Script… writes the speaker notes as Markdown or plain text (`slides/script_export.py`); an optional crossfade between stops on the audience screen, vetoed by reduced motion (`motion.py`); fixes #25, #25a and #25b. |
 | 1.8.2 | — | 22 Dec 2026 | Opening a Markdown file in a window that had a `.pres` open no longer packs that file's folder into the bundle (the window hung while a `.pres~` grew without end). |
 | 1.8.1 | — | 22 Dec 2026 | Security: a deck picture can no longer reach Ghostscript (Pillow opens only PNG, JPEG, GIF, WebP, BMP and TIFF, through `utils.open_picture()`); WeasyPrint 68.1 → 70.0 (GHSA-r543-q48m-4c9j, GHSA-jf6q-chmf-3h3v); the theme contract re-measured by `build-aux/css_support.py`. |
 | 1.8.0 | Richer slides | 21 Dec 2026 | The agenda slide (`<!-- agenda -->`, sections are single-`#` headings; `slides/agenda.py`); self-contained HTML export (`slides/self_contained.py`); the deck's logo outranks the app's and the size slider works; build, theme chooser and theme editor memory released; fixes #22–#24b. Maths dropped (decision 0018). |
@@ -179,7 +180,7 @@ tagging, check that the Pages repository serves both refs:
 
 ## v1.9 — Leaner
 
-*Originally due Fri 29 Jan 2027.*
+*Originally due Fri 29 Jan 2027. **Shipped 22 Dec 2026** as 1.9.0 (PR #21).*
 
 **Features**
 - **Transitions.** An optional crossfade between stops in the audience window,
