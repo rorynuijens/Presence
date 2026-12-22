@@ -76,6 +76,17 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.10.0" date="2026-12-22">
+      <description>
+        <p>Hand-off. Presence opens on a welcome page, and its window speaks Dutch as well as English.</p>
+        <ul>
+          <li>Starting Presence without a file shows a welcome page: start a new deck, open one, or pick one of your five most recent decks. Presence no longer reopens whatever you had open last.</li>
+          <li>The whole window can now be translated, and a Dutch translation comes with it. Presence follows your system language; slides, the starter decks and the command-line tool stay in English.</li>
+          <li>Every file you open is checked for a newer autosave, however you open it.</li>
+          <li>Setting PRESENCE_DEBUG now gives a detailed log, as it was meant to.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.9.0" date="2026-12-22">
       <description>
         <p>Leaner. The script can leave Presence on its own, slides can fade into each other, and typing and the live preview do less work.</p>
