@@ -13,6 +13,7 @@ from gi.repository import Gtk, Adw, GObject, GLib, Gdk, Pango, Gio
 
 log = logging.getLogger(__name__)
 
+from .i18n import _, ngettext
 from .app_utils import png_bytes_to_texture
 from .model import Deck, parse_deck
 from .slides.script import Timing
@@ -146,9 +147,11 @@ def slide_facts(deck: Deck, wpm: int = 110) -> "list[_SlideFacts]":
 def _strip_time(seconds: int) -> str:
     """``45s``, ``1m 05s`` — how the strip quotes a time, estimated or rehearsed."""
     if seconds < 60:
-        return f"{seconds}s"
+        # Translators: a short time on the slide strip, "45s".
+        return _("{seconds}s").format(seconds=seconds)
     m, s = divmod(seconds, 60)
-    return f"{m}m {s:02d}s"
+    # Translators: a short time on the slide strip, "1m 05s".
+    return _("{minutes}m {seconds:02d}s").format(minutes=m, seconds=s)
 
 
 _css_provider_registered = False
@@ -210,8 +213,8 @@ class Sidebar(Gtk.Box):
 
         add_btn = Gtk.Button()
         add_btn.set_child(Gtk.Image.new_from_icon_name("list-add-symbolic"))
-        add_btn.set_tooltip_text("Insert slide after selected")
-        add_btn.update_property([Gtk.AccessibleProperty.LABEL], ["Insert slide after selected"])
+        add_btn.set_tooltip_text(_("Insert slide after selected"))
+        add_btn.update_property([Gtk.AccessibleProperty.LABEL], [_("Insert slide after selected")])
         add_btn.add_css_class("flat")
         add_btn.connect("clicked", self._on_add_slide_clicked)
         toolbar.append(add_btn)
@@ -226,9 +229,9 @@ class Sidebar(Gtk.Box):
         self._size_slider.set_draw_value(False)
         self._size_slider.set_hexpand(True)
         self._size_slider.set_value(THUMBNAIL_DEFAULT)
-        self._size_slider.set_tooltip_text("Thumbnail size")
+        self._size_slider.set_tooltip_text(_("Thumbnail size"))
         self._size_slider.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Thumbnail size"]
+            [Gtk.AccessibleProperty.LABEL], [_("Thumbnail size")]
         )
         self._size_slider.set_margin_start(6)
         self._size_slider.connect("value-changed", self._on_size_slider)
@@ -244,8 +247,8 @@ class Sidebar(Gtk.Box):
         # Empty state — shown when no slides exist yet
         empty_page = Adw.StatusPage()
         empty_page.set_icon_name("document-edit-symbolic")
-        empty_page.set_title("No slides yet")
-        empty_page.set_description("Start writing to see your slides here.")
+        empty_page.set_title(_("No slides yet"))
+        empty_page.set_description(_("Start writing to see your slides here."))
         empty_page.add_css_class("compact")
         self._stack.add_named(empty_page, "empty")
 
@@ -622,7 +625,7 @@ class _SlideRow(Gtk.ListBoxRow):
         self._no_notes_icon.set_valign(Gtk.Align.END)
         self._no_notes_icon.set_margin_end(4)
         self._no_notes_icon.set_margin_bottom(4)
-        self._no_notes_icon.set_tooltip_text('No speaker notes')
+        self._no_notes_icon.set_tooltip_text(_('No speaker notes'))
         self._no_notes_icon.set_visible(False)
         # Tint yellow so it's noticeable but not alarming
         self._no_notes_icon.add_css_class('warning')
@@ -631,7 +634,7 @@ class _SlideRow(Gtk.ListBoxRow):
         # Overflow badge — shown when a slide has too much text.
         # Uses the "error" CSS class so the colour follows Adwaita's semantic
         # destructive palette in both light and dark mode and high-contrast.
-        self._overflow_badge = Gtk.Label(label="FULL")
+        self._overflow_badge = Gtk.Label(label=_("FULL"))
         self._overflow_badge.add_css_class("caption")
         self._overflow_badge.add_css_class("error")
         self._overflow_badge.set_halign(Gtk.Align.START)
@@ -639,7 +642,7 @@ class _SlideRow(Gtk.ListBoxRow):
         self._overflow_badge.set_margin_start(4)
         self._overflow_badge.set_margin_top(4)
         self._overflow_badge.set_tooltip_text(
-            "This slide may have too much text — content could be clipped in the PDF"
+            _("This slide may have too much text — content could be clipped in the PDF")
         )
         self._overflow_badge.set_visible(False)
         overlay.add_overlay(self._overflow_badge)
@@ -655,7 +658,7 @@ class _SlideRow(Gtk.ListBoxRow):
         self._stale_icon.set_valign(Gtk.Align.START)
         self._stale_icon.set_margin_end(4)
         self._stale_icon.set_margin_top(4)
-        self._stale_icon.set_tooltip_text("Edited since the last build")
+        self._stale_icon.set_tooltip_text(_("Edited since the last build"))
         self._stale_icon.add_css_class("dim-label")
         self._stale_icon.set_visible(False)
         overlay.add_overlay(self._stale_icon)
@@ -726,12 +729,12 @@ class _SlideRow(Gtk.ListBoxRow):
 
         menu = Gio.Menu()
         order = Gio.Menu()
-        order.append("Move up", "slide.move-up")
-        order.append("Move down", "slide.move-down")
+        order.append(_("Move up"), "slide.move-up")
+        order.append(_("Move down"), "slide.move-down")
         menu.append_section(None, order)
         edit = Gio.Menu()
-        edit.append("Duplicate", "slide.duplicate")
-        edit.append("Delete", "slide.delete")
+        edit.append(_("Duplicate"), "slide.duplicate")
+        edit.append(_("Delete"), "slide.delete")
         menu.append_section(None, edit)
 
         self._context_menu = Gtk.PopoverMenu.new_from_model(menu)
@@ -821,19 +824,27 @@ class _SlideRow(Gtk.ListBoxRow):
         looks like every other row will be presented in three presses and
         nothing else on the strip would say so.
         """
-        reveals = f" · {steps} steps" if steps > 1 else ""
+        parts = []
+        if timing.words:
+            time_str = _strip_time(timing.seconds)
+            if timing.from_script:
+                parts.append(ngettext("{count} script word · ~{time}",
+                                      "{count} script words · ~{time}",
+                                      timing.words)
+                             .format(count=timing.words, time=time_str))
+            else:
+                parts.append(ngettext("{count} word · ~{time}",
+                                      "{count} words · ~{time}", timing.words)
+                             .format(count=timing.words, time=time_str))
         # What the last rehearsal measured, beside the estimate.
         if rehearsed is not None:
-            reveals = f" · {_strip_time(round(rehearsed))} rehearsed" + reveals
-        if timing.words == 0:
-            self._stats_label.set_label(reveals.lstrip(" ·").strip())
-            self._stats_label.set_visible(bool(reveals))
-            return
-        time_str = _strip_time(timing.seconds)
-        noun = "script words" if timing.from_script else "words"
-        self._stats_label.set_label(
-            f"{timing.words} {noun} · ~{time_str}{reveals}")
-        self._stats_label.set_visible(True)
+            parts.append(_("{time} rehearsed").format(
+                time=_strip_time(round(rehearsed))))
+        if steps > 1:
+            parts.append(ngettext("{count} step", "{count} steps", steps)
+                         .format(count=steps))
+        self._stats_label.set_label(" · ".join(parts))
+        self._stats_label.set_visible(bool(parts))
 
     def set_has_notes(self, has_notes: bool) -> None:
         """Show/hide the no-notes warning indicator."""

@@ -1,0 +1,196 @@
+"""
+i18n_scan.py — Find the interface text in the window's code that is not marked
+for translation.
+
+Used by test_translatable.py.  A string counts as interface text when it is
+handed to something that shows it to a person: a title, label, tooltip,
+subtitle, description, heading, body, placeholder, an alert's response, a menu
+item, a toast or an error.  It counts as marked when it is the argument of
+``_()``, ``N_()`` or ``ngettext()``, or is built from one with ``.format()``.
+A line that ends ``# untranslated`` holds text that is the same in every
+language, such as a CSS value for a person to type.
+
+Only the GTK frontend is scanned.  ``slides/`` and ``model/`` stay English on
+purpose: the CLI shares their sentences, and the CLI and the window must say
+the same thing about the same deck.
+"""
+
+from __future__ import annotations
+
+import ast
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FRONTEND = ROOT / "src" / "presence"
+
+#: Keyword arguments that carry interface text.
+TEXT_KEYWORDS = {
+    "title", "subtitle", "label", "tooltip_text", "heading", "body",
+    "description", "placeholder_text", "accessible_name", "button_label",
+    "accept_label", "message", "button",
+}
+
+#: Methods whose first argument is interface text.
+TEXT_SETTERS = {
+    "set_title", "set_subtitle", "set_tooltip_text", "set_label",
+    "set_heading", "set_body", "set_description", "set_placeholder_text",
+    "set_button_label", "set_accept_label", "show_toast", "show_error",
+    "new_with_label", "new_with_mnemonic", "set_tooltip_markup",
+    "set_markup", "add_titled", "set_suffix", "set_prefix",
+    # Presence's own: a toast or an error in the theme editor, a file
+    # chooser's filter.
+    "_toast", "_show_error", "make_file_filter",
+}
+
+#: Methods and the index of the argument that is interface text.
+TEXT_POSITIONS = {
+    "add_response": 1,          # Adw.AlertDialog: (id, label)
+    "append": 0,                # Gio.Menu: (label, action)
+    "append_submenu": 0,
+    "append_section": 0,
+    "insert": 1,                # Gio.Menu: (position, label, action)
+    "add_titled": 2,            # Gtk.Stack: (child, name, title)
+    "set_response_label": 1,
+}
+
+#: Calls whose argument is interface text by construction.
+TEXT_CONSTRUCTORS = {"Toast", "Label", "WindowTitle", "StatusPage"}
+
+MARKERS = {"_", "N_", "ngettext", "C_", "pgettext"}
+
+#: Files that show nothing to a person.
+SKIP = {"__init__.py", "__main__.py", "app_id.py", "app_logging.py",
+        "i18n.py", "motion.py", "memory.py"}
+
+
+@dataclass(frozen=True)
+class Unmarked:
+    path: Path
+    line: int
+    text: str
+
+    def __str__(self) -> str:
+        return f"{self.path.relative_to(ROOT)}:{self.line}  {self.text!r}"
+
+
+def _name(func: ast.expr) -> str | None:
+    if isinstance(func, ast.Name):
+        return func.id
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return None
+
+
+def _is_marked(node: ast.expr) -> bool:
+    if isinstance(node, ast.Call):
+        name = _name(node.func)
+        if name in MARKERS:
+            return True
+        # _("… {n} …").format(n=…)
+        if name == "format" and isinstance(node.func, ast.Attribute):
+            return _is_marked(node.func.value)
+    return False
+
+
+def _has_words(text: str) -> bool:
+    """A string a person reads: it has a letter, and is not an identifier."""
+    if not any(c.isalpha() for c in text):
+        return False
+    stripped = text.strip()
+    if stripped.startswith("<"):
+        return False                # XML or markup being put together
+    # Action names, icon names, CSS classes, ids: no spaces, has - . : _ only.
+    # Tested on the text as written: "Error: " has a space, "win.open" none.
+    if not any(c.isspace() for c in text) and any(c in text for c in "-.:_/"):
+        return False
+    return True
+
+
+def _text_of(node: ast.expr) -> str | None:
+    """The literal text *node* shows, or None when it is not literal text."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):
+        parts = [v.value for v in node.values
+                 if isinstance(v, ast.Constant) and isinstance(v.value, str)]
+        return "{…}".join(parts) if parts else None
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
+        left = _text_of(node.left)
+        if left is not None:
+            return left
+        return _text_of(node.right)
+    if isinstance(node, ast.IfExp):
+        return _text_of(node.body) or _text_of(node.orelse)
+    if isinstance(node, (ast.List, ast.Tuple)):
+        for elt in node.elts:
+            t = _text_of(elt)
+            if t is not None:
+                return t
+    return None
+
+
+def _candidates(call: ast.Call):
+    name = _name(call.func)
+    for kw in call.keywords:
+        if kw.arg in TEXT_KEYWORDS:
+            yield kw.value
+    if name in TEXT_SETTERS and call.args:
+        yield call.args[0]
+    if name in TEXT_POSITIONS and len(call.args) > TEXT_POSITIONS[name]:
+        yield call.args[TEXT_POSITIONS[name]]
+    if name in TEXT_CONSTRUCTORS and call.args:
+        yield call.args[0]
+    if (name == "emit" and len(call.args) >= 2
+            and isinstance(call.args[0], ast.Constant)
+            and call.args[0].value == "notify-user"):
+        yield call.args[1]          # the editor's message for the window
+    if name == "_show_error" and len(call.args) >= 2:
+        yield call.args[1]
+    if name == "update_property" and len(call.args) == 2:
+        # update_property([Gtk.AccessibleProperty.LABEL], ["Open"])
+        yield call.args[1]
+
+
+def unmarked_in(path: Path) -> list[Unmarked]:
+    source = path.read_text(encoding="utf-8")
+    tree = ast.parse(source, str(path))
+    lines = source.splitlines()
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        for value in _candidates(node):
+            items = value.elts if isinstance(value, (ast.List, ast.Tuple)) else [value]
+            for item in items:
+                if isinstance(item, ast.IfExp):
+                    items_ = [item.body, item.orelse]
+                else:
+                    items_ = [item]
+                for one in items_:
+                    if _is_marked(one):
+                        continue
+                    text = _text_of(one)
+                    # "# untranslated" on the line: text that is the same
+                    # in every language, like a CSS value to type.
+                    if "# untranslated" in lines[one.lineno - 1]:
+                        continue
+                    if text is not None and _has_words(text):
+                        found.append(Unmarked(path, one.lineno, text))
+    return found
+
+
+def frontend_files() -> list[Path]:
+    return sorted(p for p in FRONTEND.glob("*.py") if p.name not in SKIP)
+
+
+def all_unmarked() -> list[Unmarked]:
+    out: list[Unmarked] = []
+    for path in frontend_files():
+        out.extend(unmarked_in(path))
+    return out
+
+
+if __name__ == "__main__":
+    for u in all_unmarked():
+        print(u)

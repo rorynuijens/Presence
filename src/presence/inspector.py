@@ -25,6 +25,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from .i18n import _
+
 log = logging.getLogger(__name__)
 
 
@@ -44,7 +46,7 @@ class Inspector(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.set_size_request(self._WIDTH, -1)
 
-        self._title = Gtk.Label(label="Deck")
+        self._title = Gtk.Label(label=_("Deck"))
         self._title.add_css_class("heading")
         self._title.set_xalign(0)
         self._title.set_hexpand(True)
@@ -84,7 +86,7 @@ class Inspector(Gtk.Box):
         """Go back to the deck's own settings."""
         if self.context != "slide":
             self._stack.set_visible_child_name("slide")
-        self._title.set_label("Deck")
+        self._title.set_label(_("Deck"))
 
     def show_image_context(self, attrs: dict, description: str) -> None:
         """
@@ -100,4 +102,4 @@ class Inspector(Gtk.Box):
         self._image_page.select_attrs(attrs, description)
         if self.context != "image":
             self._stack.set_visible_child_name("image")
-        self._title.set_label("Image")
+        self._title.set_label(_("Image"))

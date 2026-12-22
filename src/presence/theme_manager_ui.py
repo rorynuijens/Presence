@@ -22,6 +22,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GLib, GdkPixbuf, Gdk, Gio
 
+from .i18n import _
 from .slides.theme_loader import (load_all_themes, install_theme,
                                         uninstall_theme, user_themes_dir,
                                         ThemeExistsError)
@@ -180,20 +181,20 @@ def build_themes_page(parent_window, converter,
     changes, so the chooser's swatches follow.
     """
     page = Adw.PreferencesPage()
-    page.set_title("Manage themes")
+    page.set_title(_("Manage themes"))
     page.set_icon_name("preferences-desktop-appearance-symbolic")
 
     # ── Install group ─────────────────────────────────────────────────────────
-    install_group = Adw.PreferencesGroup(title="Install a theme")
+    install_group = Adw.PreferencesGroup(title=_("Install a theme"))
     install_group.set_description(
-        "Themes are folders or .zip files containing a theme.json file"
+        _("Themes are folders or .zip files containing a theme.json file")
     )
 
     new_theme_row = Adw.ActionRow(
-        title="Create new theme",
-        subtitle="Design a theme with the visual editor",
+        title=_("Create new theme"),
+        subtitle=_("Design a theme with the visual editor"),
     )
-    new_theme_btn = Gtk.Button(label="New theme…")
+    new_theme_btn = Gtk.Button(label=_("New theme…"))
     new_theme_btn.add_css_class("flat")
     new_theme_btn.set_valign(Gtk.Align.CENTER)
     new_theme_btn.connect(
@@ -207,10 +208,10 @@ def build_themes_page(parent_window, converter,
     install_group.add(new_theme_row)
 
     install_row = Adw.ActionRow(
-        title="Install from file",
-        subtitle="Choose a .zip or folder",
+        title=_("Install from file"),
+        subtitle=_("Choose a .zip or folder"),
     )
-    install_btn = Gtk.Button(label="Install…")
+    install_btn = Gtk.Button(label=_("Install…"))
     install_btn.add_css_class("flat")
     install_btn.set_valign(Gtk.Align.CENTER)
     install_btn.connect("clicked", lambda *_: _on_install(parent_window,
@@ -219,7 +220,7 @@ def build_themes_page(parent_window, converter,
     install_group.add(install_row)
 
     folder_row = Adw.ActionRow(
-        title="Open themes folder",
+        title=_("Open themes folder"),
         subtitle=str(user_themes_dir()),
     )
     folder_btn = Gtk.Button()
@@ -227,7 +228,7 @@ def build_themes_page(parent_window, converter,
         Gtk.Image.new_from_icon_name("folder-open-symbolic")
     )
     folder_btn.update_property(
-        [Gtk.AccessibleProperty.LABEL], ["Open themes folder"]
+        [Gtk.AccessibleProperty.LABEL], [_("Open themes folder")]
     )
     folder_btn.add_css_class("flat")
     folder_btn.set_valign(Gtk.Align.CENTER)
@@ -238,8 +239,8 @@ def build_themes_page(parent_window, converter,
     page.add(install_group)
 
     # ── Installed themes list ─────────────────────────────────────────────────
-    themes_group = Adw.PreferencesGroup(title="Installed themes")
-    themes_group.set_description("Built-in themes cannot be removed")
+    themes_group = Adw.PreferencesGroup(title=_("Installed themes"))
+    themes_group.set_description(_("Built-in themes cannot be removed"))
     themes_group._presence_rows = []
     page.add(themes_group)
 
@@ -275,7 +276,7 @@ def _build_theme_row(theme: Theme, parent_window, converter,
                      is_builtin: bool, refresher=None) -> Adw.ExpanderRow:
     row = Adw.ExpanderRow(
         title=theme.name,
-        subtitle=f"{theme.author}  ·  v{theme.version}",
+        subtitle=_("{author}  ·  v{version}").format(author=theme.author, version=theme.version),
     )
 
     # A theme whose accent cannot be read says so on its own row.  The
@@ -289,19 +290,19 @@ def _build_theme_row(theme: Theme, parent_window, converter,
     except Exception:
         ratio = None
     if ratio is not None and ratio < CONTRAST_AA:
-        warning = (
-            f"Headings, bold text and links sit at {ratio:.1f}:1 on this "
-            f"theme's background — below the {CONTRAST_AA}:1 minimum."
-        )
+        warning = _(
+            "Headings, bold text and links sit at {ratio:.1f}:1 on this "
+            "theme's background — below the {minimum}:1 minimum."
+        ).format(ratio=ratio, minimum=CONTRAST_AA)
         icon = Gtk.Image.new_from_icon_name("dialog-warning-symbolic")
         icon.add_css_class("warning")
         icon.set_tooltip_text(warning)
         icon.update_property(
-            [Gtk.AccessibleProperty.LABEL], [f"Low contrast: {warning}"]
+            [Gtk.AccessibleProperty.LABEL], [_("Low contrast: {warning}").format(warning=warning)]
         )
         row.add_prefix(icon)
 
-        warn_row = Adw.ActionRow(title="Low contrast", subtitle=warning)
+        warn_row = Adw.ActionRow(title=_("Low contrast"), subtitle=warning)
         warn_row.add_css_class("warning")
         warn_row.set_activatable(False)
         row.add_row(warn_row)
@@ -326,7 +327,7 @@ def _build_theme_row(theme: Theme, parent_window, converter,
     stack.set_margin_start(12)
     stack.set_margin_end(12)
 
-    thumb_row = Adw.ActionRow(title="Preview")
+    thumb_row = Adw.ActionRow(title=_("Preview"))
     thumb_row.add_suffix(stack)
 
     def _on_thumb(png_bytes):
@@ -356,7 +357,7 @@ def _build_theme_row(theme: Theme, parent_window, converter,
     if not is_builtin:
         actions_row = Adw.ActionRow()
 
-        edit_btn = Gtk.Button(label="Edit…")
+        edit_btn = Gtk.Button(label=_("Edit…"))
         edit_btn.add_css_class("flat")
         edit_btn.set_valign(Gtk.Align.CENTER)
         edit_btn.connect(
@@ -371,7 +372,7 @@ def _build_theme_row(theme: Theme, parent_window, converter,
         )
         actions_row.add_suffix(edit_btn)
 
-        del_btn = Gtk.Button(label="Uninstall")
+        del_btn = Gtk.Button(label=_("Uninstall"))
         del_btn.add_css_class("destructive-action")
         del_btn.add_css_class("flat")
         del_btn.set_valign(Gtk.Align.CENTER)
@@ -390,9 +391,9 @@ def _build_theme_row(theme: Theme, parent_window, converter,
 def _on_install(parent_window, page, converter) -> None:
     from .app_utils import make_file_filter, make_filter_store
     dialog = Gtk.FileDialog()
-    dialog.set_title("Choose theme package")
+    dialog.set_title(_("Choose theme package"))
     dialog.set_filters(make_filter_store(
-        make_file_filter("Theme packages (folder or .zip)", "*.zip")
+        make_file_filter(_("Theme packages (folder or .zip)"), "*.zip")
     ))
     # Store on page to prevent GC from collecting the dialog before the
     # async callback fires. Cleared in _on_install_response.
@@ -429,7 +430,7 @@ def _install_in_background(source: Path, page, converter,
             # Use the settings dialog as parent if it is still open;
             # fall back to the main window if it has been closed.
             parent = page._parent_window
-            GLib.idle_add(_show_error, "Failed to install theme",
+            GLib.idle_add(_show_error, _("Failed to install theme"),
                           str(exc), parent)
 
     threading.Thread(target=_do_install, daemon=True).start()
@@ -439,12 +440,12 @@ def _ask_replace(exc: ThemeExistsError, source: Path, page,
                  converter) -> bool:
     """Ask before a new theme replaces an installed one of the same name."""
     dialog = Adw.AlertDialog(
-        heading=f"Replace “{exc.name}”?",
-        body=("A theme with the same name is already installed. "
-              "Replacing it changes every deck that uses it."),
+        heading=_("Replace “{name}”?").format(name=exc.name),
+        body=(_("A theme with the same name is already installed. "
+              "Replacing it changes every deck that uses it.")),
     )
-    dialog.add_response("cancel",  "Cancel")
-    dialog.add_response("replace", "Replace")
+    dialog.add_response("cancel",  _("Cancel"))
+    dialog.add_response("replace", _("Replace"))
     dialog.set_response_appearance("replace",
                                    Adw.ResponseAppearance.DESTRUCTIVE)
     dialog.set_default_response("cancel")
@@ -470,7 +471,7 @@ def _on_installed(theme: Theme, page, converter) -> bool:
     _after_change(page._themes_group, page._parent_window, converter,
                   page._refresher)
     # Show a toast via the window's toast overlay (fixes #2)
-    toast = Adw.Toast(title=f"Theme '{theme.name}' installed")
+    toast = Adw.Toast(title=_("Theme '{name}' installed").format(name=theme.name))
     toast.set_timeout(3)
     w = page._parent_window
     if hasattr(w, "_toast_overlay"):
@@ -484,7 +485,7 @@ def _show_error(heading: str, message: str, parent_window) -> bool:
         heading=heading,
         body=message,
     )
-    dialog.add_response("ok", "OK")
+    dialog.add_response("ok", _("OK"))
     dialog.set_default_response("ok")
     dialog.present(parent_window)
     return GLib.SOURCE_REMOVE
@@ -498,11 +499,11 @@ def _on_uninstall(slug: str, parent_window, group, converter,
     display_name = all_themes.get(slug, type("T", (), {"name": slug})()).name
 
     dialog = Adw.AlertDialog(
-        heading="Uninstall theme?",
-        body=f"'{display_name}' will be removed from your themes folder.",
+        heading=_("Uninstall theme?"),
+        body=_("'{display_name}' will be removed from your themes folder.").format(display_name=display_name),
     )
-    dialog.add_response("cancel", "Cancel")
-    dialog.add_response("remove", "Uninstall")
+    dialog.add_response("cancel", _("Cancel"))
+    dialog.add_response("remove", _("Uninstall"))
     dialog.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
     dialog.set_default_response("cancel")
     dialog.set_close_response("cancel")
@@ -515,7 +516,7 @@ def _on_uninstall(slug: str, parent_window, group, converter,
                 # The list this row is in, and the swatches elsewhere.
                 _after_change(group, parent_window, converter, refresher)
             except (ValueError, OSError) as exc:
-                _show_error("Could not uninstall the theme", str(exc),
+                _show_error(_("Could not uninstall the theme"), str(exc),
                             parent_window)
 
     dialog.connect("response", _on_response)

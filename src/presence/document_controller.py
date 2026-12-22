@@ -41,6 +41,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib
 
+from .i18n import _
 from .app_utils import make_file_filter, make_filter_store
 from .slides import bundle
 from .slides.archive import (ArchiveRefused, PRES_MAX_BYTES,
@@ -61,7 +62,7 @@ if TYPE_CHECKING:                       # imported for the annotations only
 log = logging.getLogger(__name__)
 
 # The name a document has before it has been saved anywhere.
-UNTITLED = "Untitled"
+UNTITLED = _("Untitled")
 
 
 class DocumentHost(Protocol):
@@ -239,7 +240,7 @@ class DocumentController:
         self.check_disk()
         return GLib.SOURCE_REMOVE
 
-    def check_disk(self, *_) -> None:
+    def check_disk(self, *_args) -> None:
         """
         Look at the file on disk, and act if another program changed it.
 
@@ -258,7 +259,7 @@ class DocumentController:
         else:
             # Nothing here would be lost, so just show the newer version.
             self.reload_from_disk()
-            self._win.show_toast(f"“{name}” was changed by another program")
+            self._win.show_toast(_("“{name}” was changed by another program").format(name=name))
 
     def _set_disk_banner(self, title: str | None, button: str = "") -> None:
         banner = self._disk_banner
@@ -294,7 +295,7 @@ class DocumentController:
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as e:
-            win.show_error(f"Could not reload: {e}")
+            win.show_error(_("Could not reload: {error}").format(error=e))
             return
         cursor = win.editor.get_cursor_offset()
         win.editor.set_text_as_user_action(text)
@@ -317,12 +318,12 @@ class DocumentController:
     def show_unsaved_dialog(self, on_save, on_discard) -> None:
         win = self._win
         dialog = Adw.AlertDialog(
-            heading=f'Save changes to "{self.display_name}"?',
-            body="Your changes will be lost if you don't save them.",
+            heading=_('Save changes to "{display_name}"?').format(display_name=self.display_name),
+            body=_("Your changes will be lost if you don't save them."),
         )
-        dialog.add_response("cancel",  "Cancel")
-        dialog.add_response("discard", "Discard")
-        dialog.add_response("save",    "Save")
+        dialog.add_response("cancel",  _("Cancel"))
+        dialog.add_response("discard", _("Discard"))
+        dialog.add_response("save",    _("Save"))
         dialog.set_response_appearance("discard", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_response_appearance("save",    Adw.ResponseAppearance.SUGGESTED)
         # HIG: default to the safe (least destructive) action (#21)
@@ -354,7 +355,7 @@ class DocumentController:
         try:
             path = path.resolve(strict=True)
         except (OSError, RuntimeError) as e:
-            win.show_error(f"Cannot open file: {e}")
+            win.show_error(_("Cannot open file: {error}").format(error=e))
             return
 
         is_pres = path.suffix.lower() == ".pres"
@@ -387,12 +388,13 @@ class DocumentController:
     def _ask_open_anyway(self, path: Path, is_pres: bool) -> None:
         win = self._win
         dialog = Adw.AlertDialog(
-            heading="File already open",
-            body=(f"'{path.name}' is already open in another window. "
-                  "Opening it again may cause conflicts if both windows save."),
+            heading=_("File already open"),
+            body=_("'{name}' is already open in another window. Opening it "
+                   "again may cause conflicts if both windows save."
+                   ).format(name=path.name),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("open",   "Open anyway")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("open",   _("Open anyway"))
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
 
@@ -413,7 +415,7 @@ class DocumentController:
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as e:
-            win.show_error(f"Could not open file: {e}")
+            win.show_error(_("Could not open file: {error}").format(error=e))
             return
 
         # This window has moved on to a real document; whatever nameless
@@ -487,15 +489,15 @@ class DocumentController:
             try:
                 self.restore_autosave(recovery.read_text(encoding="utf-8"))
             except OSError as e:
-                self._win.show_error(f"Could not read the autosave: {e}")
+                self._win.show_error(_("Could not read the autosave: {error}").format(error=e))
 
         dialog = Adw.AlertDialog(
-            heading="Restore autosaved version?",
-            body=(f"An autosave of '{path.name}' is newer than the saved "
-                  "file. Restore it to avoid losing work?"),
+            heading=_("Restore autosaved version?"),
+            body=_("An autosave of '{name}' is newer than the saved file. "
+                   "Restore it to avoid losing work?").format(name=path.name),
         )
-        dialog.add_response("cancel",  "Keep saved version")
-        dialog.add_response("restore", "Restore autosave")
+        dialog.add_response("cancel",  _("Keep saved version"))
+        dialog.add_response("restore", _("Restore autosave"))
         dialog.set_response_appearance("restore", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
@@ -535,14 +537,17 @@ class DocumentController:
         except OSError:
             return
         dialog = Adw.AlertDialog(
-            heading="Restore unsaved draft?",
-            body=(f"A draft that was never saved was left behind on "
-                  f"{when.day} {when:%B} at {when:%H:%M}. Restore it, or "
-                  "discard it for good?"),
+            heading=_("Restore unsaved draft?"),
+            # Translators: {day} {month} is a date, "22 December"; {time}
+            # is the time of day, "14:05".
+            body=_("A draft that was never saved was left behind on {day} "
+                   "{month} at {time}. Restore it, or discard it for good?"
+                   ).format(day=when.day, month=f"{when:%B}",
+                            time=f"{when:%H:%M}"),
         )
-        dialog.add_response("later",   "Not now")
-        dialog.add_response("discard", "Discard draft")
-        dialog.add_response("restore", "Restore")
+        dialog.add_response("later",   _("Not now"))
+        dialog.add_response("discard", _("Discard draft"))
+        dialog.add_response("restore", _("Restore"))
         dialog.set_response_appearance("discard", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_response_appearance("restore", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("restore")
@@ -569,7 +574,7 @@ class DocumentController:
         try:
             text = draft.read_text(encoding="utf-8")
         except OSError as e:
-            win.show_error(f"Could not read the draft: {e}")
+            win.show_error(_("Could not read the draft: {error}").format(error=e))
             return
         target = self
         if self.file_path is not None or win.editor.get_text().strip():
@@ -656,7 +661,7 @@ class DocumentController:
             delete_untitled_recovery(self._untitled_token)
             self._remember_disk()
         except OSError as e:
-            win.show_error(f"Could not save: {e}")
+            win.show_error(_("Could not save: {error}").format(error=e))
             return False
         if on_done is not None:
             on_done()
@@ -665,13 +670,13 @@ class DocumentController:
     def _ask_overwrite(self, on_done) -> None:
         """Ask before a save writes over changes another program made."""
         dialog = Adw.AlertDialog(
-            heading=f"Replace the changes to “{self.display_name}”?",
-            body=("Another program changed this file after you opened it. "
-                  "Saving will replace its changes with yours."),
+            heading=_("Replace the changes to “{display_name}”?").format(display_name=self.display_name),
+            body=(_("Another program changed this file after you opened it. "
+                  "Saving will replace its changes with yours.")),
         )
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("reload", "Reload")
-        dialog.add_response("save",   "Save anyway")
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("reload", _("Reload"))
+        dialog.add_response("save",   _("Save anyway"))
         dialog.set_response_appearance("save", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
@@ -688,10 +693,10 @@ class DocumentController:
     def save_as_dialog(self, on_done=None) -> bool:
         win = self._win
         dialog = Gtk.FileDialog()
-        dialog.set_title("Save as")
+        dialog.set_title(_("Save as"))
         dialog.set_filters(make_filter_store(
-            make_file_filter("Presence bundle", "*.pres"),
-            make_file_filter("Markdown files", "*.md"),
+            make_file_filter(_("Presence bundle"), "*.pres"),
+            make_file_filter(_("Markdown files"), "*.md"),
         ))
         if self.pres_path:
             dialog.set_initial_file(Gio.File.new_for_path(str(self.pres_path)))
@@ -719,7 +724,7 @@ class DocumentController:
         if not path.suffix:
             path = path.with_suffix(".pres")
         if not os.access(path.parent, os.W_OK):
-            win.show_error(f"Cannot write to '{path.parent}' — permission denied.")
+            win.show_error(_("Cannot write to '{parent}' — permission denied.").format(parent=path.parent))
             return
 
         if path.suffix.lower() == ".pres":
@@ -786,7 +791,7 @@ class DocumentController:
             tmp_base = "/tmp" if os.environ.get("FLATPAK_ID") else None
             tmp_dir = Path(tempfile.mkdtemp(prefix="presence-", dir=tmp_base))
         except OSError as e:
-            win.show_error(f"Could not create temp directory: {e}")
+            win.show_error(_("Could not create temp directory: {error}").format(error=e))
             return
         self.pres_temp_dir = tmp_dir
         try:
@@ -794,12 +799,12 @@ class DocumentController:
                 safe_extract(zf, tmp_dir, max_bytes=PRES_MAX_BYTES,
                              max_entries=PRES_MAX_ENTRIES)
         except (zipfile.BadZipFile, ArchiveRefused, OSError) as e:
-            win.show_error(f"Could not open '{pres_path.name}': {e}")
+            win.show_error(_("Could not open '{name}': {error}").format(name=pres_path.name, error=e))
             self.cleanup_pres_temp()
             return
         md_path = tmp_dir / "slides.md"
         if not md_path.exists():
-            win.show_error("Invalid .pres file: 'slides.md' not found inside.")
+            win.show_error(_("Invalid .pres file: 'slides.md' not found inside."))
             self.cleanup_pres_temp()
             return
         self.pres_path = pres_path
@@ -820,8 +825,8 @@ class DocumentController:
         if carried is None or carried.slug in load_all_themes():
             return
         self._win.show_toast(
-            f"This deck uses its own theme, “{carried.name}”", timeout=10,
-            button="Install",
+            _("This deck uses its own theme, “{name}”").format(name=carried.name), timeout=10,
+            button=_("Install"),
             on_button=lambda: self._install_carried_theme(folder))
 
     def _install_carried_theme(self, folder: Path) -> None:
@@ -832,10 +837,10 @@ class DocumentController:
             win.show_toast(str(e))
             return
         except (ValueError, OSError) as e:
-            win.show_error(f"Could not install the theme: {e}")
+            win.show_error(_("Could not install the theme: {error}").format(error=e))
             return
         win.refresh_themes()
-        win.show_toast(f"Theme “{theme.name}” installed")
+        win.show_toast(_("Theme “{name}” installed").format(name=theme.name))
 
     def _in_bundle(self, path: Path) -> bool:
         """True when *path* is inside the unpacked bundle's working folder."""
@@ -912,7 +917,7 @@ class DocumentController:
             tmp_base = "/tmp" if os.environ.get("FLATPAK_ID") else None
             tmp_dir = Path(tempfile.mkdtemp(prefix="presence-", dir=tmp_base))
         except OSError as e:
-            win.show_error(f"Could not create temp directory: {e}")
+            win.show_error(_("Could not create temp directory: {error}").format(error=e))
             return
         if old_file_path and old_pres_temp:
             # Bundle to bundle: the old working folder is the deck's, all of it.
@@ -960,7 +965,7 @@ class DocumentController:
                       else untitled_recovery_path(self._untitled_token))
                 rp.write_text(win.editor.get_text(), encoding="utf-8")
                 # Brief toast so users know their work is protected (#29)
-                win.show_toast("Autosaved", timeout=2)
+                win.show_toast(_("Autosaved"), timeout=2)
             except OSError as e:
                 log.warning("Autosave failed: %s", e)
         return GLib.SOURCE_CONTINUE

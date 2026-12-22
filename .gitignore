@@ -11,3 +11,7 @@ build/
 
 # Claude Code: per-machine settings never belong in the repo
 .claude/settings.local.json
+
+# Translations compiled for trying them from a checkout
+_locale/
+*.mo

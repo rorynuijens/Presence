@@ -34,6 +34,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GObject, Gdk
 
+from .i18n import _
 from .slides.image_attrs import IMAGE_ALIGNMENTS, format_attrs
 
 log = logging.getLogger(__name__)
@@ -41,33 +42,38 @@ log = logging.getLogger(__name__)
 # Each row is (token written to the document, label shown to the writer).
 # "" is Automatic — the absence of a token, not a token meaning "auto".
 _PLACEMENTS = [
-    ("",           "Automatic"),
-    ("left",       "Left of the text"),
-    ("right",      "Right of the text"),
-    ("top",        "Above the text"),
-    ("bottom",     "Below the text"),
-    ("background", "Fill slide, behind text"),
-    ("full",       "Fill slide, text hidden"),
+    ("",           _("Automatic")),
+    ("left",       _("Left of the text")),
+    ("right",      _("Right of the text")),
+    ("top",        _("Above the text")),
+    ("bottom",     _("Below the text")),
+    ("background", _("Fill slide, behind text")),
+    ("full",       _("Fill slide, text hidden")),
 ]
 
 _FITS = [
-    ("",        "Automatic"),
-    ("cover",   "Cover"),
-    ("contain", "Contain"),
+    ("",        _("Automatic")),
+    ("cover",   _("Cover")),
+    ("contain", _("Contain")),
 ]
 
-_ALIGNMENTS = [("", "Automatic")] + [
-    (a, a.capitalize()) for a in IMAGE_ALIGNMENTS
+# Spelled out, not made from the token, so each can be translated.
+_ALIGNMENT_LABELS = {
+    "center": _("Center"), "left": _("Left"), "right": _("Right"),
+    "top": _("Top"), "bottom": _("Bottom"),
+}
+_ALIGNMENTS = [("", _("Automatic"))] + [
+    (a, _ALIGNMENT_LABELS.get(a, a.capitalize())) for a in IMAGE_ALIGNMENTS
 ]
 
 _FILTERS = [
-    ("",          "None"),
-    ("bw",        "Black & white"),
-    ("greyscale", "Greyscale"),
-    ("sepia",     "Sepia"),
-    ("blur",      "Blur"),
-    ("lighten",   "Lighten"),
-    ("darken",    "Darken"),
+    ("",          _("None")),
+    ("bw",        _("Black & white")),
+    ("greyscale", _("Greyscale")),
+    ("sepia",     _("Sepia")),
+    ("blur",      _("Blur")),
+    ("lighten",   _("Lighten")),
+    ("darken",    _("Darken")),
 ]
 
 
@@ -135,7 +141,7 @@ class ImagePanel(Gtk.Box):
         self._desc.add_css_class("caption")
         body.append(self._desc)
 
-        place_group = Adw.PreferencesGroup(title="Placement")
+        place_group = Adw.PreferencesGroup(title=_("Placement"))
         # Said once, here, rather than as a subtitle on each row: in a 300px
         # panel a two-line title squeezes the value into "Autom…", which is
         # the half the writer is reading.  It earns the space because
@@ -143,9 +149,9 @@ class ImagePanel(Gtk.Box):
         # a picture can only move along the edge it actually overflows, so
         # Top and Bottom do nothing to a wide picture in a tall frame.
         place_group.set_description(
-            "Cover crops to fill the frame; Contain fits the whole picture. "
+            _("Cover crops to fill the frame; Contain fits the whole picture. "
             "Alignment sets which part is kept, or which edge it rests "
-            "against.")
+            "against."))
         place_group.set_margin_start(12)
         place_group.set_margin_end(12)
         place_group.set_margin_top(8)
@@ -166,7 +172,7 @@ class ImagePanel(Gtk.Box):
         place_group.add(self._align_row)
         body.append(place_group)
 
-        look_group = Adw.PreferencesGroup(title="Appearance")
+        look_group = Adw.PreferencesGroup(title=_("Appearance"))
         look_group.set_margin_start(12)
         look_group.set_margin_end(12)
         look_group.set_margin_top(12)
@@ -177,7 +183,7 @@ class ImagePanel(Gtk.Box):
 
         # Opacity — the "Logo size" row's shape: a scale and its value as the
         # row's suffix, so the number is readable while dragging.
-        self._opacity_row = Adw.ActionRow(title="Opacity")
+        self._opacity_row = Adw.ActionRow(title=_("Opacity"))
         self._opacity = Gtk.Scale.new_with_range(
             Gtk.Orientation.HORIZONTAL, 0, 100, 5)
         self._opacity.set_hexpand(True)
@@ -202,8 +208,8 @@ class ImagePanel(Gtk.Box):
 
         # Tint — the "Logo" row's shape: a chooser and a clear button, since
         # "no tint" has to be reachable in one click once one is set.
-        self._tint_row = Adw.ActionRow(title="Tint")
-        self._tint_row.set_subtitle("None")
+        self._tint_row = Adw.ActionRow(title=_("Tint"))
+        self._tint_row.set_subtitle(_("None"))
         self._tint_btn = Gtk.ColorDialogButton()
         self._tint_btn.set_dialog(Gtk.ColorDialog(with_alpha=False))
         self._tint_btn.set_valign(Gtk.Align.CENTER)
@@ -213,7 +219,7 @@ class ImagePanel(Gtk.Box):
         self._tint_clear = Gtk.Button(icon_name="edit-clear-symbolic")
         self._tint_clear.add_css_class("flat")
         self._tint_clear.set_valign(Gtk.Align.CENTER)
-        self._tint_clear.set_tooltip_text("Remove tint")
+        self._tint_clear.set_tooltip_text(_("Remove tint"))
         self._tint_clear.set_visible(False)
         self._tint_clear.connect("clicked", self._on_tint_cleared)
 
@@ -228,7 +234,7 @@ class ImagePanel(Gtk.Box):
         # One button back to the default, because seven rows individually
         # returned to Automatic is a chore and the writer's actual intent
         # ("never mind") is a single thought.
-        self._reset = Gtk.Button(label="Reset to automatic")
+        self._reset = Gtk.Button(label=_("Reset to automatic"))
         self._reset.add_css_class("flat")
         self._reset.set_margin_start(12)
         self._reset.set_margin_end(12)
@@ -253,7 +259,7 @@ class ImagePanel(Gtk.Box):
         self._attrs = dict(attrs or {})
         self._loading = True
         try:
-            self._desc.set_label(description or "This picture")
+            self._desc.set_label(description or _("This picture"))
 
             self._select(self._pos_row, _PLACEMENTS,
                          self._attrs.get("position", ""))
@@ -306,7 +312,7 @@ class ImagePanel(Gtk.Box):
                 self._tint_btn.handler_unblock_by_func(self._on_tint_picked)
             except TypeError:
                 self._tint_btn.set_rgba(_NO_TINT_SWATCH)
-            self._tint_row.set_subtitle("None")
+            self._tint_row.set_subtitle(_("None"))
             self._tint_clear.set_visible(False)
 
     # ── Choosing ─────────────────────────────────────────────────────────
