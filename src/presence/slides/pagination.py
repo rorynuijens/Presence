@@ -97,8 +97,8 @@ def step_page_indices(document, n_slides: int) -> list[list[int]]:
     if not found:
         return [[i] for i in range(n_slides)]
 
-    # Grouped in one pass.  This used to sort every step of the deck once
-    # per slide, which is quadratic in the length of the talk.
+    # Grouped in one pass; sorting every step once per slide would be
+    # quadratic in the length of the talk.
     by_slide: dict[int, list[tuple[int, int]]] = {}
     for (slide, step), page in found.items():
         by_slide.setdefault(slide, []).append((step, page))

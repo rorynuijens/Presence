@@ -38,8 +38,7 @@ def main() -> None:
 
     # `presence-cli talk.md` is the documented invocation and has exactly one
     # sensible answer, so the output argument is optional and defaults beside
-    # the document.  It used to be optional and undefaulted, which meant the
-    # documented command died on the next line with an AttributeError.
+    # the document.
     if args.output is None:
         args.output = args.input.with_suffix(".pdf")
 
@@ -70,7 +69,7 @@ def _parse_args() -> argparse.Namespace:
         description="Convert Markdown to a PDF slideshow.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    # Version flag (#93)
+    # Version flag
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {app_version()}",
     )

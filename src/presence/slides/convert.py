@@ -105,7 +105,7 @@ def convert(
 
     # ── 4. Per-presentation custom CSS ────────────────────────────────────────
     # Use a local variable for the temp path so cleanup is explicit and
-    # does not rely on `dir()` or `locals()` inspection (fixes #4).
+    # does not rely on `dir()` or `locals()` inspection.
     tmp_css_path: str | None = None
     try:
         if meta.get("custom_css"):
@@ -126,7 +126,7 @@ def convert(
                     # Never mutate the cached Theme object — use a copy (#31, #5)
                     theme = dataclasses.replace(theme, custom_css_path=tmp)
                 else:
-                    # Same: copy instead of mutating the cached object (#31)
+                    # Same: copy instead of mutating the cached object
                     theme = dataclasses.replace(
                         theme, custom_css_path=str(extra_css_path)
                     )
@@ -213,7 +213,7 @@ def convert(
             log.info("Thumbnail index: %s", index_path)
 
     finally:
-        # Clean up any temporary combined CSS file (#4)
+        # Clean up any temporary combined CSS file
         if tmp_css_path is not None:
             try:
                 Path(tmp_css_path).unlink(missing_ok=True)

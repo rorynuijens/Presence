@@ -95,7 +95,7 @@ _COL_SEP   = re.compile(r'\n[ \t]*\|\|\|[ \t]*\n')
 _NOTES_SEP = re.compile(r'\n[ \t]*\^\^\^[ \t]*\n')
 
 # Compiled once at module level so is_title_slide() does not recompile on
-# every call (fixes #78).
+# every call.
 _TITLE_DISQUALIFIERS = re.compile(
     r'^#{4,}'              # h4 or deeper
     r'|^[-*+]\s'           # unordered list
@@ -321,7 +321,7 @@ def infer_slide_title(slide_md: str, fallback: str) -> str:
 def _strip_inline_markdown(text: str) -> str:
     """Remove common inline Markdown markers and HTML comments from *text*."""
     text = re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
-    # Bold+italic combined (***…*** / ___…___) — must precede bold/italic (#61)
+    # Bold+italic combined (***…*** / ___…___) — must precede bold/italic
     text = re.sub(r'\*{3}([^*]+)\*{3}', r'\1', text)
     text = re.sub(r'_{3}([^_]+)_{3}', r'\1', text)
     # Bold/italic
@@ -331,7 +331,7 @@ def _strip_inline_markdown(text: str) -> str:
     text = re.sub(r'`([^`]+)`', r'\1', text)
     # Strikethrough
     text = re.sub(r'~~([^~]+)~~', r'\1', text)
-    # Links: [text](url) and [text][ref]  (fixes #60)
+    # Links: [text](url) and [text][ref] 
     text = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', text)
     text = re.sub(r'\[([^\]]+)\]\[[^\]]*\]', r'\1', text)
     # Custom id attributes {#id}

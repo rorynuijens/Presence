@@ -118,7 +118,7 @@ class MainWindow(Adw.ApplicationWindow):
         # Strong reference to any active Gtk.FileDialog to prevent GC collection
         # before the user completes the async operation. Cleared in each callback.
         self._active_file_dialog = None
-        # Debounce source for window-size saves (#96)
+        # Debounce source for window-size saves.
         self._size_save_source: int | None = None
         # Debounce source for writing the thumbnail size down.  Deferred so
         # dragging the slider stays smooth.  The re-render it also needs is
@@ -203,7 +203,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._autosave_source: int | None = GLib.timeout_add_seconds(30, self.documents.autosave)
         # On idle, so application.py has finished deciding what this window
         # holds, and so the window is mapped first: a dialog presented
-        # before that can end up unparented on Wayland (#47).
+        # before that can end up unparented on Wayland.
         self._untitled_recovery_source: int | None = GLib.idle_add(
             self._check_untitled_recovery)
 
@@ -247,9 +247,9 @@ class MainWindow(Adw.ApplicationWindow):
 
         root.add_top_bar(self._build_header())
 
-        # Use Adw.Banner only for persistent app-level messages (#20)
+        # Adw.Banner is for messages that stay until dealt with.
         self.banner = Adw.Banner(title="")
-        self.banner.set_button_label(_("Close"))   # HIG standard label (#23)
+        self.banner.set_button_label(_("Close"))   # the HIG's label
         self.banner.set_revealed(False)
         self.banner.connect("button-clicked", lambda *_: self.banner.set_revealed(False))
         root.add_top_bar(self.banner)
@@ -329,7 +329,7 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._left_split.set_content(editor_row)
 
-        # Wrap main content in ToastOverlay so theme-install toasts work (#2).
+        # Wrap main content in a ToastOverlay so toasts have somewhere to go.
         # Placed inside ToolbarView's content area (not wrapping the ToolbarView)
         # so toasts appear over the content but not over header bars.
         # The welcome page and the editor take turns in the window.  A
@@ -379,10 +379,10 @@ class MainWindow(Adw.ApplicationWindow):
         self._sidebar_btn.connect("toggled", self._on_sidebar_toggled)
         bar.pack_start(self._sidebar_btn)
 
-        # New, Save, Save as, Undo and Redo used to sit here.  Every one of
-        # them has a universal keystroke and a menu entry, and GNOME does not
-        # want them in the header; opening a document is the one thing here
-        # that a newcomer cannot guess a shortcut for.
+        # No New, Save, Save as, Undo or Redo here.  Each has a universal
+        # keystroke and a menu entry, and GNOME does not want them in the
+        # header; opening a document is the one thing here that a newcomer
+        # cannot guess a shortcut for.
         open_btn = Gtk.Button()
         open_btn.set_child(Gtk.Image.new_from_icon_name("document-open-symbolic"))
         open_btn.set_tooltip_text(_("Open… (Ctrl+O)"))
@@ -595,9 +595,8 @@ class MainWindow(Adw.ApplicationWindow):
         if not recents:
             return
 
-        # load_recent_files() has already left out every file that is no
-        # longer there, so each entry here is one that opens.  A "Missing
-        # files" section used to follow, and could never appear.
+        # load_recent_files() has already left out every file that is gone,
+        # so each entry here is one that opens.
         for i, p in enumerate(recents[:8]):
             self._recent_menu.append(Path(p).name, f"win.open-recent-{i}")
 
@@ -618,9 +617,8 @@ class MainWindow(Adw.ApplicationWindow):
             ("find",         lambda *_: self.editor.show_find(),         ["<primary>f"]),
             ("find-replace", lambda *_: self.editor.show_find_replace(), ["<primary>h"]),
             # Ctrl+P is the system's Print, and a deck printed to a file is
-            # exactly what Export PDF writes; it used to open the presenter,
-            # which left the nearest thing to Print on Ctrl+Shift+E alone.
-            # That binding is kept — it is what this app taught.
+            # exactly what Export PDF writes.  Ctrl+Shift+E does the same,
+            # because it is what this app taught first.
             ("export",       self.exports.export_pdf,          ["<primary>p", "<primary><shift>e"]),
             ("export-html",   self.exports.export_html,                       None),
             ("export-images", self.exports.export_images,                     None),
@@ -629,10 +627,10 @@ class MainWindow(Adw.ApplicationWindow):
             ("open-pdf",      self._on_open_pdf_clicked,                  None),
             ("show-output",   self._on_show_in_file_manager,              None),
             ("copy-pdf-path", self._on_copy_pdf_path,                     None),
-            # Through _on_present_clicked, not _on_presenter: the shortcut
-            # used to open the presenter against whatever the last build
-            # left behind, while the button beside it built first.  F5 is
-            # what every other presentation tool starts a slideshow with.
+            # Through _on_present_clicked, not _on_presenter, so the shortcut
+            # builds first just as the button does, rather than presenting
+            # whatever the last build left behind.  F5 is what every other
+            # presentation tool starts a slideshow with.
             ("presenter",    self._on_present_clicked,                    ["F5"]),
             # Shift+F5 beside it: the same view, alone, timing every slide.
             ("rehearse",     self._on_rehearse_clicked,          ["<shift>F5"]),
@@ -644,7 +642,7 @@ class MainWindow(Adw.ApplicationWindow):
             ("bold",   lambda *_: self.editor.bold(),         ["<primary>b"]),
             ("italic", lambda *_: self.editor.italic(),       ["<primary>i"]),
             ("link",   lambda *_: self.editor.insert_link(),  ["<primary>k"]),
-            # Panel toggles: slides F9, themes F10 (#75)
+            # Panel toggles: slides F9, themes F10.
             ("toggle-sidebar",       self._on_toggle_sidebar,       ["F9"]),
             ("toggle-theme-panel",   self._on_toggle_theme_panel,   ["F10"]),
         ]
@@ -684,8 +682,8 @@ class MainWindow(Adw.ApplicationWindow):
         for i, p in enumerate(recents[:8]):
             path   = Path(p)
             action = Gio.SimpleAction.new(f"open-recent-{i}", None)
-            # Disable the action if the file no longer exists (#55) so the
-            # greyed-out menu item is non-interactive, matching HIG guidance.
+            # A file that has gone is greyed out rather than offered, as the
+            # HIG asks.
             action.set_enabled(path.exists())
             action.connect("activate", lambda *_, p=path: self.documents.check_unsaved(lambda: self.open_file(p)))
             self.add_action(action)
@@ -760,8 +758,7 @@ class MainWindow(Adw.ApplicationWindow):
     # ── File operations ───────────────────────────────────────────────────────
 
     # Public, and named what application.py calls them, so these two names
-    # are fixed; everything else the window used to
-    # forward to a controller is now bound straight to the controller.
+    # are fixed.  Everything else is bound straight to the controller.
 
     def open_file(self, path: Path) -> None:
         self.documents.open_file(path)
@@ -1056,7 +1053,7 @@ class MainWindow(Adw.ApplicationWindow):
                                                path=self.documents.output_path))
 
     def _on_copy_pdf_path(self, *_args) -> None:
-        """Copy the output PDF path to the clipboard (#72)."""
+        """Copy the output PDF path to the clipboard."""
         if self.documents.output_path:
             display = Gdk.Display.get_default()
             if display:
@@ -1246,10 +1243,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.documents.save_as_dialog()
 
     def show_settings(self, *_) -> None:
-        # The window used to hold a reference to the open dialog so that
-        # theme_manager_ui could reach back through it to refresh the
-        # inspector after an uninstall.  That page is no longer in
-        # Preferences, and it is handed the panel to refresh directly.
+        # The window keeps no reference to the dialog: the theme manager,
+        # which refreshes the inspector after an uninstall, is handed the
+        # panel directly.
         SettingsDialog(self, self.prefs).present(self)
 
     def _on_rehearse_clicked(self, *_) -> None:
@@ -1336,10 +1332,8 @@ class MainWindow(Adw.ApplicationWindow):
         """
         Ask the editor for an image and insert it at the cursor.
 
-        This used to anchor a popover of layout controls to the toolbar
-        button, with a bare file dialog as the fallback when that button was
-        unavailable. There are no layout controls now, so both paths were the
-        same file dialog and only one is left.
+        There is nothing to choose about layout on the way in, so this is
+        the file chooser and nothing else.
         """
         self.editor.choose_image_to_insert()
 
@@ -1367,7 +1361,7 @@ class MainWindow(Adw.ApplicationWindow):
         launcher.launch(self, None, None)
 
     def _on_size_changed(self, *_) -> None:
-        # Debounce: only write session after 500 ms of no resize events (#96)
+        # Debounce: only write the session after 500 ms of no resize events.
         self._debounce("_size_save_source", 500, self._flush_window_state)
 
     def _flush_window_state(self) -> bool:

@@ -53,7 +53,7 @@ class Theme:
     callout_warning: tuple = ("#fff8e1", "#b45309", "#f59e0b")
     callout_danger:  tuple = ("#fdecea", "#b91c1c", "#ef4444")
 
-    # ── Callout icons — per-theme overridable (fixes #99) ─────────────────────
+    # ── Callout icons — per-theme overridable ─────────────────────
     # Each value is inserted into a CSS `content: '…'` property, so it must
     # be a single character or short Unicode string without single-quotes.
     callout_icon_tip:     str = "✓"

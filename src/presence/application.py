@@ -44,8 +44,8 @@ class Application(Adw.Application):
         Handle files passed on the command line or via the file manager.
 
         Reuses the active window if it is a fresh, unmodified, untitled window
-        rather than always opening a new one (fixes #77 — avoids blank+file
-        double-window on first launch).
+        rather than always opening a new one, so a first launch with a file
+        does not leave an empty window beside it.
         """
         existing = self.get_active_window()
         for i, gfile in enumerate(files):
@@ -73,9 +73,8 @@ class Application(Adw.Application):
         Close every window, asking about unsaved changes as closing one does.
 
         ``Application.quit()`` ends the main loop with the windows still
-        open, so no ``close-request`` fires and nothing asks: Ctrl+Q used to
-        drop every unsaved word in every window without a question.  The
-        windows are closed one at a time instead, and each document window
+        open, so no ``close-request`` fires and nothing asks about unsaved
+        work.  The windows are closed one at a time instead, and each window
         says when it has really gone.  If the writer cancels — the question,
         or the Save as chooser behind it — that never happens and the quit
         stops there, with that window and the ones after it still open.
@@ -103,7 +102,7 @@ class Application(Adw.Application):
         about_action.connect("activate", self._on_about)
         self.add_action(about_action)
 
-        # Standard GNOME app.preferences action (fixes #68)
+        # Standard GNOME app.preferences action
         prefs_action = Gio.SimpleAction.new("preferences", None)
         prefs_action.connect("activate", self._on_preferences)
         self.add_action(prefs_action)

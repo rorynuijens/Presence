@@ -1,11 +1,9 @@
 """
 layout.py — Decide how a slide should be laid out.
 
-Slides used to be dispatched on image count alone, and only two arrangements
-existed: one image beside text, or two images flanking it. Anything else fell
-back to "first image only", so a slide with three pictures silently showed
-one. This module decides instead, and the decision is a pure function of the
-slide's content so it can be tested without rendering anything.
+Every slide gets an arrangement that shows all its pictures, from one
+beside the text to a gallery of any number. The decision is a pure function
+of the slide's content, so it can be tested without rendering anything.
 
 The rule that governs everything here: **the slide decides, unless it was
 told.** Placement is automatic by default — every picture with nothing
@@ -41,8 +39,7 @@ PAIR_SIZE = "30"
 _SIDES = ("right", "left")
 
 # Below this, a picture is taller than it is wide by enough to want a column
-# rather than a row. Two of them either side of the text is the arrangement
-# that used to need |left| and |right|.
+# rather than a row. Two of them go either side of the text.
 _PORTRAIT_ASPECT = 0.9
 
 # Above this, a picture is wide enough to read as landscape rather than
@@ -179,10 +176,9 @@ def auto_size(word_count: int) -> str:
     How much width an unsized image should take beside *word_count* words.
 
     Half and half is the answer until the words stop fitting in half a
-    slide, at which point the text takes the extra. A short slide used to
-    give the picture 60% — a heading beside a big photograph — but that is
-    the same instinct that used to put the heading *on* the photograph, and
-    it is not what a title and a picture should look like. The steps are
+    slide, at which point the text takes the extra. A short slide does not
+    give the picture more: a heading beside a big photograph is not what a
+    title and a picture should look like. The steps are
     coarse on purpose: layout that shifts with every word typed would be
     worse than one that is merely imperfect.
     """
@@ -302,9 +298,8 @@ def choose_layout(cleaned_md: str, images: list,
         if not cleaned_md.strip():
             return LayoutPlan("bleed", **facts)
         # Everything else goes beside the words rather than behind them.
-        # A heading and a picture used to be laid out as a caption over a
-        # full-bleed image, which is a strong effect to apply to a slide
-        # whose author only wrote a title and dropped in a photograph.
+        # A caption over a full-bleed image is a strong effect to apply to
+        # a slide whose author only wrote a title and dropped in a picture.
         return LayoutPlan("single",
                           size=auto_size(len(cleaned_md.split())),
                           position=single_side(side_ordinal),

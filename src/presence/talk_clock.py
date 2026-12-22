@@ -1,16 +1,15 @@
 """
 How long a talk has been running, read off a clock rather than counted.
 
-The presenter's timer used to add one to a counter every time a one-second
-GLib timeout fired.  A timeout is a request, not a promise: the main loop
-runs it when it gets round to it, GLib coalesces ``timeout_add_seconds`` to
-save power, and a busy frame or a suspended laptop delays it further.  Every
-late callback was a second lost, so the clock ran slow by however long the
-talk had been held up — and that is the number the speaker paces against.
+Counting one-second timeouts would run slow.  A GLib timeout is a request,
+not a promise: the main loop runs it when it gets round to it, GLib
+coalesces ``timeout_add_seconds`` to save power, and a busy frame or a
+suspended laptop delays it further.  Every late callback would be a second
+lost, and the elapsed time is the number the speaker paces against.
 
 A ``TalkClock`` stores when it was started and how much time it had banked
 before its last pause, and works the elapsed time out from a monotonic clock
-whenever it is asked.  How often anyone asks no longer matters.
+whenever it is asked, so how often anyone asks does not matter.
 
 No GTK here, so the tests can hand it a clock of their own.
 """

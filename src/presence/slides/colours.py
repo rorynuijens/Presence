@@ -1,14 +1,10 @@
 """
 colours.py — What a colour is, decided once.
 
-Three places used to answer this, and they disagreed: the stylesheet's
-injection guard, the slide background's and the theme editor's contrast
-check.  The two guards accepted any three to eight hex digits (``#abcde`` is
-not a colour) and any word at all, the first allowed spaces around a value
-and the second did not, and the contrast check read only hex, so a theme
-written with ``navy`` or ``rgb(…)`` could not be graded.  Here the allowlist
-is exactly what :func:`parse` can read, so anything that reaches a
-stylesheet can also be measured.
+The stylesheet's injection guard, the slide background's and the theme
+editor's contrast check all ask this one module.  The allowlist is exactly
+what :func:`parse` can read, so anything that reaches a stylesheet can also
+be measured, and ``#abcde`` or an arbitrary word is never a colour.
 
 Accepted: ``#rgb``, ``#rgba``, ``#rrggbb``, ``#rrggbbaa``; ``rgb(r, g, b)``
 and ``rgba(r, g, b, a)`` with whole-number channels 0–255 and an alpha

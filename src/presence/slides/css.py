@@ -41,7 +41,7 @@ def build_css(theme, width: int, height: int, logo_b64: str | None,
     pygments    = get_pygments_css(t.pygments_style)
     logo_css    = _logo_css(height, width, logo_scale) if logo_b64 else ""
 
-    # Icons come from the theme instance (fixes #99 — now per-theme)
+    # Icons come from the theme instance, so each theme may set its own.
     icons = t.callout_icons
     callouts = "\n".join(
         _callout_css(kind, t, width, height, icons[kind])

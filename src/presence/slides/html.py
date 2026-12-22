@@ -661,11 +661,9 @@ def _render_image_slide(
     zoom      = layout.get("zoom", 100)
 
     fit_attr   = f' data-img-fit="{_html.escape(fit)}"' if fit != "cover" else ""
-    # Alignment applies under both fits, and the `fit == "cover"` this used to
-    # carry was the bug behind "alignment does nothing": under `contain` the
-    # attribute was dropped, so every direction was silently ignored in the
-    # one mode where all four of them always work.  Cropping anchors the crop;
-    # letterboxing puts the picture against that edge of its box.
+    # Alignment applies under both fits, and under `contain` all four
+    # directions always work.  Cropping anchors the crop; letterboxing puts
+    # the picture against that edge of its box.
     focal_attr = (f' data-img-focal="{_html.escape(focal)}"'
                   if focal != "focal-center" else "")
 
@@ -775,8 +773,7 @@ def _render_gallery_slide(
     Render every image in a grid, with any text above it.
 
     This is the only arrangement that can hold an arbitrary number of
-    pictures, and it exists because the alternative was dropping them: a
-    slide with three images used to show one.
+    pictures, so no picture on a slide is ever dropped.
     """
     text = render_slide_content(slide_md, line_offset)
 

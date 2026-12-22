@@ -159,12 +159,10 @@ def describe_failure(exc: BaseException) -> str:
     """
     One sentence saying why a build stopped, from the exception itself.
 
-    The window used to turn every failure it did not recognise into
-    "Conversion failed — check your Markdown for errors", which was wrong
-    in nearly every case it fired: the renderer accepts any text, so a
-    build stops because a file could not be written, a file was missing,
-    memory ran out, or WeasyPrint itself raised.  The writer got a wrong
-    instruction instead of the one fact that would have let them fix it.
+    "Check your Markdown" would be wrong nearly every time: the renderer
+    accepts any text, so a build stops because a file could not be written,
+    a file was missing, memory ran out, or WeasyPrint itself raised.  The
+    writer needs the one fact that lets them fix it.
 
     So: a file problem names the file and the operating system's reason;
     a message the library wrote for people (the ``ValueError`` and

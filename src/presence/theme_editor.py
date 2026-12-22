@@ -8,28 +8,18 @@ directly or exports it as a .zip.
 
 Design
 ------
-One dialog, one class.  There used to be two: a four-step wizard that was the
-only door — including the "Edit" door, for a theme the writer had already
-made — and a full-field ``ThemeEditorAdvanced`` reachable solely through a
-quiet "Skip to advanced editor…" button in the wizard's footer.  Between them
-they implemented ``_on_install``, ``_on_export_zip``, ``_validate_slug``,
-``_render_preview``, ``_collect_theme_json``, ``_write_to_dir`` and
-``_show_error`` twice, and had already drifted: the advanced editor's own
-docstring claimed an entry point that nothing constructed.
+One dialog, one class, for a new theme and an edited one alike.  A wizard
+is for a one-off sequential task; editing a theme is one object with a dozen
+properties, revisited a field at a time.  So the sections are groups on a
+single ``Adw.PreferencesPage``, and the less common fields are behind
+``Adw.ExpanderRow`` disclosures — the progressive disclosure the HIG
+describes.
 
-A wizard is for a one-off sequential task.  Editing a theme is neither: it is
-one object with a dozen properties, revisited a field at a time.  So the
-steps are groups on a single ``Adw.PreferencesPage``, and what the wizard
-kept behind a second dialog is behind ``Adw.ExpanderRow`` disclosures instead
-— the progressive disclosure the HIG actually describes.
-
-The wizard also reset the theme it was asked to edit.  Its presets, fonts and
-title styles were ``Gtk.ToggleButton`` groups whose initial ``set_active``
-fired during construction, so opening "Edit" on a user theme replaced its
-palette with Classic, its font with IBM Plex and its cover with the dark one
-before the writer touched anything.  Presets are plain buttons here — an
-action that fills the fields in, never a mode the dialog is in — so nothing
-is applied that was not clicked.
+Presets, fonts and cover styles are plain buttons — an action that fills the
+fields in, never a mode the dialog is in.  Toggle buttons would fire their
+initial ``set_active`` during construction and overwrite the theme being
+edited before the writer touched anything; a button applies only what was
+clicked.
 
 Layout
 ------
@@ -192,8 +182,7 @@ _FONTS: list[tuple[str, str, str]] = [
 class ThemeEditorHost(Protocol):
     """
     What the theme editor needs from the window it opens over: a way to say
-    a theme was installed.  It used to reach for the window's private toast
-    overlay.  ``test_host_protocols.py`` holds the editor to this list.
+    a theme was installed.  ``test_host_protocols.py`` holds the editor to this list.
     """
 
     def show_toast(self, message: str, timeout: int = 4, **kwargs) -> None: ...
@@ -233,10 +222,9 @@ class ThemeEditor(Adw.Dialog):
         self._custom_css: str = self._load_custom_css(existing_theme)
         # A new theme's identifier follows its name until the writer types
         # one; an existing theme's is left alone, because it names the
-        # directory the theme is installed in.  This used to be a comparison
-        # against the slug the dialog opened with, which stopped following
-        # after the very first keystroke: typing "My Theme" into a new theme
-        # left the identifier at "m".
+        # directory the theme is installed in.  A flag, not a comparison
+        # with the slug the dialog opened with: that comparison would stop
+        # following after the first keystroke.
         self._slug_touched  = existing_theme is not None
         self._syncing_slug  = False
         self._font_files: list[Path] = []
@@ -437,9 +425,9 @@ class ThemeEditor(Adw.Dialog):
         The palette presets, as buttons rather than a selection.
 
         A preset is something you apply, not a mode the theme is in: change
-        one colour afterwards and no preset describes the theme any more.
-        Toggles claimed otherwise, and their initial ``set_active`` fired
-        during construction — which is what overwrote an edited theme.
+        one colour afterwards and no preset describes the theme.  A toggle
+        would claim otherwise, and its initial ``set_active`` would fire
+        during construction and overwrite an edited theme.
         """
         flow = Gtk.FlowBox()
         flow.set_selection_mode(Gtk.SelectionMode.NONE)
@@ -1420,8 +1408,8 @@ class ThemeEditor(Adw.Dialog):
         """
         An alert names what failed.
 
-        Both editors used to head every one of these "Error", which tells the
-        reader only that they are reading an error dialog.
+        A heading of "Error" would tell the reader only that they are
+        reading an error dialog.
         """
         dialog = Adw.AlertDialog(heading=heading, body=message)
         dialog.add_response("ok", _("OK"))
@@ -1604,8 +1592,7 @@ class _CalloutRow(Adw.ExpanderRow):
     """
     One callout's three colours and its badge character, together.
 
-    The icon used to live in a separate "Callout icons" group four rows
-    further down, so setting up a callout meant editing it in two places.
+    Together so that setting up a callout is done in one place.
     """
 
     def __init__(

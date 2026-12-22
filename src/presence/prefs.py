@@ -3,13 +3,10 @@ prefs.py — the app's presentation settings, with one owner.
 
 Target duration, speaking rate, the presenter's notes size and "Convert on
 save" are the app's, not the document's (see "One setting, one home" in
-CLAUDE.md).  They used to live as four loose attributes on every
-``MainWindow`` — two of them private — which the Preferences dialog and the
-presenter wrote into directly.  So a change made in Settings reached the
-window that opened Settings and no other: a second window went on timing
-slides at the old speaking rate until it was closed and opened again.
+CLAUDE.md), so a change made in Settings must reach every window, not just
+the one that opened Settings.
 
-Now there is one ``PresentationPrefs`` per application.  Anything that wants
+There is one ``PresentationPrefs`` per application.  Anything that wants
 a value reads it here; anything that changes one calls :meth:`update`, which
 saves the settings and tells every subscriber, so each window's strip is
 re-timed at once.
@@ -62,8 +59,8 @@ class PresentationPrefs:
         Change one or more settings, save them, and tell every subscriber.
 
         A name that is not a setting raises, rather than becoming a new
-        attribute that nothing reads — which is how a typo in a handler
-        used to look exactly like a setting that did not work.
+        attribute that nothing reads, so a typo in a handler cannot look
+        like a setting that does not work.
         """
         unknown = set(changes) - set(self._names())
         if unknown:

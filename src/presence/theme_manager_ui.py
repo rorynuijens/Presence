@@ -1,13 +1,9 @@
 """
 theme_manager_ui.py — Installing, editing and removing theme packages.
 
-This page used to be the third page of Preferences.  Preferences holds
-settings; a theme library is content, and the project had already moved
-theme *selection* out of here for exactly that reason — leaving the odd
-split where you chose a theme in the inspector and made one two dialogs
-away, under Settings.  ``build_themes_page()`` is now pushed onto the theme
-chooser's own ``Adw.NavigationView``, so every theme action lives beside the
-themes.
+Preferences holds settings; a theme library is content.  So
+``build_themes_page()`` is pushed onto the theme chooser's own
+``Adw.NavigationView``, and every theme action lives beside the themes.
 
 *refresher* is anything with a ``refresh_themes()`` method — in practice the
 ``ThemePanel``, whose swatches have to follow an install or an uninstall.
@@ -39,7 +35,7 @@ class ThumbCache:
     Renders and caches theme preview thumbnails as PNG files on disk.
 
     Both cache reads and renders are performed on background threads so the
-    main thread is never blocked by disk I/O (fixes #63).
+    main thread is never blocked by disk I/O.
     """
 
     def __init__(self) -> None:
@@ -62,7 +58,7 @@ class ThumbCache:
 
         *callback(png_bytes: bytes | None)* is called on the main thread.
         All disk I/O — including reading a cached file — runs on a daemon
-        thread (fixes #63).
+        thread.
         """
         threading.Thread(
             target=self._load_or_render,
@@ -470,7 +466,7 @@ def _after_change(group, parent_window, converter, refresher) -> None:
 def _on_installed(theme: Theme, page, converter) -> bool:
     _after_change(page._themes_group, page._parent_window, converter,
                   page._refresher)
-    # Show a toast via the window's toast overlay (fixes #2)
+    # Show a toast via the window's toast overlay
     toast = Adw.Toast(title=_("Theme '{name}' installed").format(name=theme.name))
     toast.set_timeout(3)
     w = page._parent_window

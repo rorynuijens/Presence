@@ -233,12 +233,10 @@ class ThemePanel(Gtk.Box):
         logo_drop.connect("leave", self._on_logo_drop_leave)
         self._logo_row.add_controller(logo_drop)
 
-        # Target duration and "Convert on save" used to sit here as well as
-        # in Preferences — the same two settings, with a Gtk.Scale and a
-        # Gtk.CheckButton against Preferences' SpinRow and SwitchRow.  Both
-        # are app preferences: they are stored in presentation_prefs, not in
-        # the document, and apply to whatever deck is open.  Preferences is
-        # their one home; what stays here belongs to the document.
+        # Target duration and "Convert on save" are not here: they are app
+        # preferences, stored in presentation_prefs rather than the
+        # document, and Preferences is their one home.  What is here belongs
+        # to the document.
 
         body.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
 
@@ -351,8 +349,8 @@ class ThemePanel(Gtk.Box):
 
         The window calls this with the theme the document will actually
         render at — its frontmatter's, where it pins one, and the app's
-        default otherwise.  A deck carrying `theme: berlin` used to leave
-        this panel showing whatever this machine last chose.
+        default otherwise, so a deck carrying `theme: berlin` shows berlin
+        here whatever this machine last chose.
         """
         self._refresh_preview(slug)
         self._update_swatch_selection(slug)
@@ -404,10 +402,9 @@ class ThemePanel(Gtk.Box):
         One dialog for everything about themes.
 
         Choosing one is the front page; making, installing and removing them
-        is a page pushed onto the same Adw.NavigationView.  That page used to
-        be the third page of Preferences, which is for settings rather than
-        for a library of content — and it meant a writer chose a theme here
-        and made one in a different dialog under a different menu.
+        is a page pushed onto the same Adw.NavigationView.  Preferences is
+        for settings, not a library of content, and a writer should make a
+        theme in the same place they choose one.
         """
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -459,8 +456,7 @@ class ThemePanel(Gtk.Box):
         """
         Told by the manage page whenever the installed set changes.
 
-        The name is the manage page's contract, not this panel's — it used to
-        be answered by the Preferences dialog, which forwarded it here.
+        The name is the manage page's contract, not this panel's.
         """
         self.refresh()
 
