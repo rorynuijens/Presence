@@ -42,6 +42,7 @@ from .memory import release_unused
 from .model import parse_deck
 from .slides.css import build_css
 from .slides.html import deck_to_html
+from .slides.live import LiveRenderer
 from .slides.themes import ASPECT_RATIOS
 from .slides.theme_loader import (file_state, load_all_themes, theme_fingerprint,
                                   theme_roots, with_deck_theme)
@@ -49,9 +50,9 @@ from .slides.sources import SourcePolicy, wants_remote_images
 from .slides.self_contained import self_contained
 from .slides.frontmatter import parse_frontmatter
 from .slides.utils import encode_logo, safe_subpath
-from .slides.pagination import measure_folds, page_the_deck
+from .slides.pagination import page_the_deck
 from .slides.diagnostics import build_warnings
-from .slides.thumbnails_render import render_thumbnails, render_page_png
+from .slides.thumbnails_render import render_thumbnails
 from .slides.diagnostics import describe_failure
 
 log = logging.getLogger(__name__)
@@ -133,6 +134,8 @@ class Converter(GObject.Object):
         self._frame_serial:  int            = 0
         self._frame_pending: tuple | None   = None
         self._frame_busy:    bool           = False
+        # What the live path keeps from one keystroke to the next.
+        self._live = LiveRenderer()
         # The HTML each build writes on its way to the PDF.  It lives in the
         # cache folder, never next to the document, because a file called
         # talk.html beside talk.md belongs to the writer.  One per
@@ -267,30 +270,23 @@ class Converter(GObject.Object):
         ctx = self._render_context(meta, base_dir)
         sources = self._sources(meta, base_dir)
 
-        # Every block is stamped with its document line, which is what turns
-        # the laid-out box tree back into a line the writer can edit.
-        html, _info = deck_to_html(
-            deck, ctx.css, ctx.logo_b64,
-            width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
-            base_url=_base_url(base_dir),
-            only_index=index,
-            sources=sources,
-        )
-
         if _weasyprint is None:
             raise ImportError("WeasyPrint is not installed — cannot render.")
 
-        document = _weasyprint.HTML(
-            string=html, base_url=_base_url(base_dir),
-            url_fetcher=sources.fetcher(),
-        ).render()
-        fold = measure_folds(document, 1)[0]
-
-        png = render_page_png(document.write_pdf(), 0, width_px)
-        if png is None:
-            raise RuntimeError(
-                "Could not rasterize the slide — Poppler or Cairo is missing."
-            )
+        # Every block is stamped with its document line, which is what turns
+        # the laid-out box tree back into a line the writer can edit.  The
+        # stylesheet is left out: the renderer hands it over already parsed.
+        base_url = _base_url(base_dir)
+        html, _info = deck_to_html(
+            deck, "", ctx.logo_b64,
+            width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
+            base_url=base_url,
+            only_index=index,
+            sources=sources,
+        )
+        png, fold = self._live.render(
+            html, ctx.css, base_url, sources,
+            (ctx.width, ctx.height), width_px)
 
         return SlideFrame(
             png=png,
@@ -303,6 +299,7 @@ class Converter(GObject.Object):
 
     def invalidate_render_cache(self) -> None:
         """Drop the cached stylesheet — call after editing a theme on disk."""
+        self._live.forget()
         with self._ctx_lock:
             self._ctx_key = None
             self._ctx_value = None
