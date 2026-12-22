@@ -2,7 +2,8 @@
 
 **Date:** 2026-09-02. **Status:** in force.
 
-**Context.** Measured against WeasyPrint 68.1: `filter`, `backdrop-filter`,
+**Context.** Measured against WeasyPrint 68.1, and again against 70.0 on
+2026-12-22 with the same answer: `filter`, `backdrop-filter`,
 `mix-blend-mode` and `background-blend-mode` are dropped at parse time without
 a warning. `opacity`, `object-fit`, `object-position`, `transform` and
 gradients survive.
