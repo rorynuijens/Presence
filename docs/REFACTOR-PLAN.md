@@ -129,20 +129,20 @@ def parse_deck(text: str, base_dir: Path | None) -> Deck: ...
 
 **Deliverable:** `docs/decisions/0001-rendering-engine.md` with the numbers, the image diffs and a recommendation. **Stop here and wait for Rory's decision.**
 
+**Result (22 Dec 2026):** spike done on `spike/webkit-preview` (scripts and raw numbers in `spike/`). The note recommends **option A**. With the stylesheet parsed once and screen-sized copies of the pictures, WeasyPrint's live render is 73 ms median and 100 ms p95, against 120 / 207 ms today, with identical output. WebKit is faster (27–45 ms), but differs visibly from the PDF in five ways, did not paint on a second output in a nested compositor, and its printed PDF is untagged and six times the size. **Rory decided on 22 Dec 2026: option A, evaluated again once a year** (next in December 2027).
+
 ---
 
 ## Phase 4: Implement the chosen engine (behaviour change: preview speed)
 
-Only after Phase 3 is decided. Outline for option B; adjust for A or C.
+Phase 3 chose option A: WeasyPrint stays, for the screen as well as for paper. This phase is therefore the cache work in `docs/decisions/0001-rendering-engine.md`, not a second engine. (The outline this replaced was written for option B.)
 
-- [ ] Add a `Renderer` protocol in `presence/render/`: `render_slide(deck, index, step) -> Texture | Widget` and `export_pdf(deck) -> bytes`.
-- [ ] `WeasyRenderer`: today's code moved behind the protocol (used by CLI and export).
-- [ ] `WebKitRenderer`: screen preview, strip thumbnails, slideshow.
-- [ ] Add a fidelity test: every golden deck renders through both, with images within tolerance. Theme authors get one contract, so the parts of CSS both engines support become the documented subset in `THEME-CONTRACT.md`.
-- [ ] Simplify `settle_clock.py`. If preview is fast enough, the two fuses (`LIVE_MS` / `SETTLE_MS`) may collapse into one debounce. Delete what's no longer needed rather than keeping it "just in case".
-- [ ] `pagination.py` is then only needed for export. Move it under `render/weasy/`.
+- [ ] Parse the stylesheet once: a `weasyprint.CSS` object and its `FontConfiguration`, built with the deck's `SourcePolicy.fetcher()` and held in the render context. Pass it to `render(stylesheets=…)` and leave the `<style>` out of the live page.
+- [ ] Screen-sized copies of large pictures, for the live path only, cached on the file's state. It changes the strip's pixels, never its layout, and needs a test of its own because the golden tests cover the build.
+- [ ] A per-slide HTML-hash → PNG cache, for cursor moves.
+- [ ] Then see whether `LIVE_MS` can come down from 150 ms. That debounce is the larger share of what the writer waits for.
 
-**Exit criteria:** preview p95 latency meets the target set in the Phase 3 decision, golden HTML/CSS unchanged, and golden images within tolerance.
+**Exit criteria:** keystroke → frame p95 ≤ 100 ms on the spike's 40-slide deck (render only), golden output unchanged, and the live frame identical to today's apart from picture resolution.
 
 ---
 

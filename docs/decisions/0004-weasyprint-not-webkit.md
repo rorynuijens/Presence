@@ -1,7 +1,8 @@
 # 0004 — Stay on WeasyPrint; themes own the arrangement
 
-**Date:** 2026-09-01. **Status:** in force. The refactor plan's Phase 3 (PR #1)
-proposes re-examining it; that spike should start from this note.
+**Date:** 2026-09-01. **Status:** in force. Re-examined with measurements in
+[0001](0001-rendering-engine.md) (2026-12-22), which keeps it and schedules a
+review once a year.
 
 **Context.** The goal was iA Presenter-style themes that own how a slide looks,
 not just its palette and fonts. Switching the render engine to WebKit was
