@@ -228,7 +228,7 @@ def render_slides_hires(
     return results
 
 
-def _render_page_hires(doc, page_index: int, cairo, width_px: int) -> bytes:
+def _render_page_hires(doc, page_index: int, cairo, width_px: int, encode=None) -> bytes:
     """Render one Poppler page to PNG at *width_px* wide."""
     page   = doc.get_page(page_index)
     pw, ph = page.get_size()           # PDF points (72 pt = 1 inch)
@@ -247,6 +247,8 @@ def _render_page_hires(doc, page_index: int, cairo, width_px: int) -> bytes:
     ctx.scale(scale, scale)
     page.render(ctx)
 
+    if encode is not None:
+        return encode(surface)
     buf = io.BytesIO()
     surface.write_to_png(buf)
     return buf.getvalue()
@@ -363,7 +365,28 @@ def render_page_png(
         return None
 
     try:
-        return _render_page_hires(doc, index, cairo, max(1, width_px))
+        return _render_page_hires(doc, index, cairo, max(1, width_px),
+                                  encode=_quick_png)
     except Exception as e:
         log.warning("Page render failed for page %d: %s", index + 1, e)
         return None
+
+
+def _quick_png(surface) -> bytes:
+    """
+    *surface* as a PNG, compressed lightly.
+
+    The live frame is shown once and thrown away, and on a slide with
+    photographs cairo's own PNG writer was a third of the time spent drawing
+    it.  The pixels are the same; the page was painted white first, so there
+    is no transparency to keep.
+    """
+    from PIL import Image
+
+    surface.flush()
+    image = Image.frombuffer(
+        "RGB", (surface.get_width(), surface.get_height()),
+        bytes(surface.get_data()), "raw", "BGRX", surface.get_stride(), 1)
+    buf = io.BytesIO()
+    image.save(buf, "PNG", compress_level=1)
+    return buf.getvalue()

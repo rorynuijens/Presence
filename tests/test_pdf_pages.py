@@ -6,6 +6,7 @@ a talk, where each picture used to parse the whole deck again.  What it draws
 must be exactly what the one-shot renderer draws, and a deck it cannot read
 must draw nothing rather than raise into the talk.
 """
+import io
 import threading
 
 import pytest
@@ -15,6 +16,16 @@ pytest.importorskip("cairo")
 
 from presence.model import Deck  # noqa: E402
 from presence.slides.thumbnails_render import PdfPages, render_page_png  # noqa: E402
+
+
+
+def _pixels(png: bytes):
+    """What a PNG shows, however it was compressed."""
+    from PIL import Image
+
+    image = Image.open(io.BytesIO(png)).convert("RGB")
+    return image.size, image.tobytes()
+
 
 DECK = "\n\n---\n\n".join(f"# Slide {i}\n\nSome words." for i in range(4))
 
@@ -43,7 +54,8 @@ def test_it_draws_what_the_one_shot_renderer_draws(deck_pdf):
         pytest.skip("Poppler is not available")
     assert pages.n_pages == 4
     for index in range(4):
-        assert pages.render(index, 320) == render_page_png(deck_pdf, index, 320)
+        assert (_pixels(pages.render(index, 320))
+                == _pixels(render_page_png(deck_pdf, index, 320)))
 
 
 def test_render_many_follows_the_page_list(deck_pdf):

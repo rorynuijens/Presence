@@ -137,10 +137,15 @@ def parse_deck(text: str, base_dir: Path | None) -> Deck: ...
 
 Phase 3 chose option A: WeasyPrint stays, for the screen as well as for paper. This phase is therefore the cache work in `docs/decisions/0001-rendering-engine.md`, not a second engine. (The outline this replaced was written for option B.)
 
-- [ ] Parse the stylesheet once: a `weasyprint.CSS` object and its `FontConfiguration`, built with the deck's `SourcePolicy.fetcher()` and held in the render context. Pass it to `render(stylesheets=…)` and leave the `<style>` out of the live page.
-- [ ] Screen-sized copies of large pictures, for the live path only, cached on the file's state. It changes the strip's pixels, never its layout, and needs a test of its own because the golden tests cover the build.
-- [ ] A per-slide HTML-hash → PNG cache, for cursor moves.
+- [x] Parse the stylesheet once: a `weasyprint.CSS` object and its `FontConfiguration`, built with the deck's `SourcePolicy.fetcher()` and held in the render context. Pass it to `render(stylesheets=…)` and leave the `<style>` out of the live page.
+- [x] Screen-sized copies of large pictures, for the live path only, cached on the file's state. It changes the strip's pixels, never its layout, and needs a test of its own because the golden tests cover the build.
+- [x] A per-slide HTML-hash → PNG cache, for cursor moves.
 - [ ] Then see whether `LIVE_MS` can come down from 150 ms. That debounce is the larger share of what the writer waits for.
+
+*Status:* the three caches are in. On a two-core cloud machine with a
+stand-in 40-slide deck (the spike's deck is not on `main`), render time went
+from 153 ms median / 346 ms p95 to about 60–70 / 105–140 ms. `LIVE_MS` is
+unchanged until the p95 has been measured on real hardware.
 
 **Exit criteria:** keystroke → frame p95 ≤ 100 ms on the spike's 40-slide deck (render only), golden output unchanged, and the live frame identical to today's apart from picture resolution.
 

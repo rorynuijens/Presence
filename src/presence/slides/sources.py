@@ -179,6 +179,10 @@ class SourcePolicy:
 
     def fetcher(self):
         """A WeasyPrint URL fetcher that refuses anything this policy refuses."""
+        return self.fetcher_class()()
+
+    def fetcher_class(self):
+        """fetcher()'s class, for the live path to add to."""
         from weasyprint.urls import URLFetcher
 
         policy = self
@@ -196,4 +200,4 @@ class SourcePolicy:
                     raise ValueError(f"Refused by Presence: {url}")
                 return super().fetch(url, headers)
 
-        return _ConfinedFetcher()
+        return _ConfinedFetcher
