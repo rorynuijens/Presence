@@ -513,7 +513,8 @@ def _screen_images(images: list, sources: SourcePolicy) -> tuple:
         src = img.get("src", "")
         verdict, path = sources.check(src)
         if verdict == LOCAL:
-            if path is not None and path.is_absolute() and not path.is_file():
+            if (path is not None and path.is_absolute()
+                    and not sources.is_file(path)):
                 missing.append(src)
         elif verdict == REMOTE_OFF:
             remote.append(src)

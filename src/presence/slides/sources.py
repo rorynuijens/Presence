@@ -26,6 +26,8 @@ an SVG cannot sneak a fetch past the checks either.
 from __future__ import annotations
 
 import logging
+import os
+import stat
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 from urllib.request import url2pathname
@@ -76,6 +78,13 @@ class SourcePolicy:
         self.allow_remote = allow_remote
         self.local_anywhere = (self.folder is None if local_anywhere is None
                                else local_anywhere)
+        # What this policy has already learnt from the disk.  A policy lives
+        # for one render, and a deck's pictures mostly sit in one or two
+        # folders, so each folder's real path is worked out once and each
+        # picture is looked at once.  Nothing is kept from one render to the
+        # next, so a file that moves between them is seen to move.
+        self._real_dirs: dict[Path, Path] = {}
+        self._is_file: dict[Path, bool] = {}
 
     @classmethod
     def data_only(cls) -> "SourcePolicy":
@@ -115,10 +124,43 @@ class SourcePolicy:
             path = self.folder / path
 
         try:
-            path = path.resolve()
+            path = self._resolve(path)
         except (OSError, RuntimeError):
             return OUTSIDE, path
         return (LOCAL if self._may_read(path) else OUTSIDE), path
+
+    def is_file(self, path: Path) -> bool:
+        """Whether *path*, as check() returned it, is a file that is there."""
+        known = self._is_file.get(path)
+        return path.is_file() if known is None else known
+
+    def _resolve(self, path: Path) -> Path:
+        """
+        *path* with every link and ``..`` worked out, as Path.resolve() does.
+
+        Resolving looks at each folder on the way down, which is a dozen
+        look-ups for a picture deep in a home folder.  The folder is
+        resolved once per policy; after that the picture itself is looked at
+        once, and only a picture that is itself a link is resolved in full.
+        """
+        if path.name in ("", ".."):
+            return path.resolve()
+        parent = path.parent
+        real_parent = self._real_dirs.get(parent)
+        if real_parent is None:
+            real_parent = self._real_dirs[parent] = parent.resolve()
+        leaf = real_parent / path.name
+        try:
+            mode = os.lstat(leaf).st_mode
+        except OSError:
+            self._is_file[leaf] = False      # not there: nothing to follow
+            return leaf
+        if stat.S_ISLNK(mode):
+            real = leaf.resolve()
+            self._is_file[real] = real.is_file()
+            return real
+        self._is_file[leaf] = stat.S_ISREG(mode)
+        return leaf
 
     def allows_url(self, url: str) -> bool:
         """The same question for an absolute URL WeasyPrint wants to fetch."""

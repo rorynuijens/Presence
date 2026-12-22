@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import html as _html
 import re
+from functools import lru_cache
 
 from markdown_it import MarkdownIt
 
@@ -22,30 +23,40 @@ from markdown_it import MarkdownIt
 try:
     from pygments import highlight as _highlight
     from pygments.formatters import HtmlFormatter as _HtmlFormatter
-    from pygments.lexers import get_lexer_by_name as _get_lexer
+    from pygments.lexers import find_lexer_class_by_name as _find_lexer
     from pygments.lexers import TextLexer as _TextLexer
     _PYGMENTS = True
 except ImportError:
     _PYGMENTS = False
 
 
+@lru_cache(maxsize=1)
+def _style_names() -> frozenset:
+    """
+    Every Pygments style name.  Finding them asks every installed Python
+    package whether it adds one, so it is done once per process.
+    """
+    from pygments.styles import get_all_styles
+    return frozenset(get_all_styles())
+
+
+@lru_cache(maxsize=32)
 def get_pygments_css(style_name: str = "friendly") -> str:
     """
     Return the Pygments CSS for *style_name*.
 
     Called by css.py to embed code-block highlighting in the slide CSS.
-    Returns an empty string if Pygments is not installed.
+    Returns an empty string if Pygments is not installed.  The answer for
+    a name never changes while the app runs, so it is kept.
 
-    *style_name* is validated against the Pygments style registry before use
-    to prevent unexpected file-system resolution via Pygments' plugin discovery
-    mechanism.  Unknown styles fall back to "friendly".
+    The name comes from a theme file, so it is only used if it is one of
+    the installed styles; anything else gets "friendly".  That stops a
+    theme from making Pygments go looking for a style somewhere else.
     """
     if not _PYGMENTS:
         return ""
     try:
-        from pygments.styles import get_all_styles
-        valid_styles = frozenset(get_all_styles())
-        safe_style = style_name if style_name in valid_styles else "friendly"
+        safe_style = style_name if style_name in _style_names() else "friendly"
         return _HtmlFormatter(style=safe_style).get_style_defs(".highlight")
     except Exception:
         try:
@@ -172,34 +183,50 @@ def _transform_callouts(html: str) -> str:
     return _CALLOUT_RE.sub(_replace, html)
 
 
+# A fenced code block with a language, as markdown-it writes it.  The
+# attributes either side of the class are kept: a real build stamps every
+# block with data-src-line.
+_CODE_BLOCK_RE = re.compile(
+    r'<pre><code\b([^>]*?)\bclass="language-([^"]+)"([^>]*)>(.*?)</code></pre>',
+    re.DOTALL,
+)
+
+# One formatter serves every block: it holds only its options.
+_FORMATTER = (_HtmlFormatter(nowrap=True, cssclass="highlight")
+              if _PYGMENTS else None)
+
+
+@lru_cache(maxsize=128)
+def _lexer_class(lang: str):
+    """
+    The Pygments lexer for *lang*, or None when there is none.
+
+    Looking a name up means searching every lexer Pygments knows, and for a
+    name it does not know, asking every installed package for more.  A deck
+    uses the same few languages over and over, so each answer is kept.
+    """
+    try:
+        return _find_lexer(lang)
+    except Exception:
+        return None
+
+
 def _highlight_code_blocks(html: str) -> str:
     """
-    Replace <pre><code class="language-X">...</code></pre> blocks with
-    Pygments-highlighted equivalents.
+    Colour the code in every fenced block that names its language.
 
-    The attributes either side of the class are matched rather than assumed
-    away: a real build stamps every block with ``data-src-line``, and the
-    bare form matched none of them, so no build ever highlighted anything.
-    The stamp moves out to the wrapper, which is the element a fold names
-    and a reveal step hides — background and all, not just the letters.
+    The block's data-src-line stamp moves out to the wrapper div, because
+    that is the element a fold names and a reveal step hides, background
+    and all.  A language Pygments does not know is shown as plain text.
     """
-    # Match <pre><code class="language-LANG">CONTENT</code></pre>
-    pattern = re.compile(
-        r'<pre><code\b([^>]*?)\bclass="language-([^"]+)"([^>]*)>(.*?)</code></pre>',
-        re.DOTALL,
-    )
-
     def _replace(m: "re.Match[str]") -> str:
         lang  = m.group(2)
         stamp = _carried(m.group(1) + m.group(3))
         # markdown-it HTML-escapes the code content; unescape before highlighting
         code = _html.unescape(m.group(4))
-        try:
-            lexer = _get_lexer(lang, stripall=True)
-        except Exception:
-            lexer = _TextLexer()
-        formatter = _HtmlFormatter(nowrap=True, cssclass="highlight")
-        highlighted = _highlight(code, lexer, formatter)
+        found = _lexer_class(lang)
+        lexer = found(stripall=True) if found is not None else _TextLexer()
+        highlighted = _highlight(code, lexer, _FORMATTER)
         safe_lang = _html.escape(lang)
         return (
             f'<div class="highlight"{stamp}>'
@@ -208,4 +235,4 @@ def _highlight_code_blocks(html: str) -> str:
             f"</code></pre></div>"
         )
 
-    return pattern.sub(_replace, html)
+    return _CODE_BLOCK_RE.sub(_replace, html)
