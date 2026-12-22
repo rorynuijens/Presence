@@ -151,12 +151,31 @@ def image_is_missing(src: str, base_url: "str | None") -> bool:
         return True
 
 
+# The picture formats Presence lets Pillow read. Pillow picks a reader from a
+# file's first bytes, not its name, and some readers hand the file to another
+# program: EPS and PostScript go to Ghostscript, which runs the file as a
+# program. A deck from someone else can hold any bytes under a .png name, so
+# Pillow is only ever asked to read these. SVG is not here because Pillow
+# never sees it; WeasyPrint draws SVG itself.
+PICTURE_FORMATS = ("PNG", "JPEG", "GIF", "WEBP", "BMP", "TIFF")
+
+
+def open_picture(path: str):
+    """
+    Open *path* with Pillow, as one of :data:`PICTURE_FORMATS` only.
+
+    Raises what ``Image.open`` raises, including ``UnidentifiedImageError``
+    for a file in any other format, whatever its name says.
+    """
+    from PIL import Image
+    return Image.open(path, formats=PICTURE_FORMATS)
+
+
 @lru_cache(maxsize=512)
 def _size_for(path: str, mtime: float, nbytes: int) -> "tuple[int, int] | None":
     """Cached header read. Keyed on mtime and size so edits are picked up."""
     try:
-        from PIL import Image
-        with Image.open(path) as img:
+        with open_picture(path) as img:
             return img.size
     except Exception:
         return None

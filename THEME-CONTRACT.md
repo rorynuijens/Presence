@@ -22,8 +22,9 @@ way would not be the theme's to decide. Section 3 lists what is published;
 overriding the rules that read it is how a theme arranges a slide differently
 from the way Presence would have.
 
-Everything below was measured against WeasyPrint 68.1, the engine that renders
-every deck, thumbnail, live preview and export.
+Everything below was measured against WeasyPrint 70.0, the engine that renders
+every deck, thumbnail, live preview and export. `build-aux/css_support.py`
+measures section 5 again; run it after every WeasyPrint upgrade.
 
 ---
 
@@ -275,7 +276,8 @@ has almost no interest in effects. Nothing animates: a deck is a PDF.
 `order` / `align-*` / `justify-*`.
 
 **Box** — margins, padding, borders, `border-radius`, `outline`, `box-sizing`,
-`overflow`, `min-*` / `max-*`.
+`overflow`, `min-*` / `max-*`, `box-shadow`, `inset`, and the logical
+`margin-inline`, `padding-block` and `border-block` families.
 
 **Typography** — the `font-*` family including `font-feature-settings` and
 `font-variation-settings`, `line-height`, `letter-spacing`, `word-spacing`,
@@ -306,21 +308,20 @@ selectors with `=` `^=` `*=`, and the `>` `+` `~` combinators. This is the part
 of CSS a theme leans on hardest, and it is complete.
 
 **Values** — `var()` with fallbacks, `calc()`, `min()`, `max()`, `clamp()`,
-and `px em rem % ch ex`.
+and `px em rem % ch ex vw vh`. `vw` and `vh` measure the page, which is the
+slide: `50vw` is half its width.
 
 ### Not supported
 
 | | |
 |---|---|
-| `box-shadow`, `text-shadow` | no shadows of any kind |
+| `text-shadow` | no text shadows; `box-shadow` works |
 | `filter`, `backdrop-filter` | no blur, no saturate — see below |
-| `mix-blend-mode`, `mask-image`, `clip-path` | no compositing — see below |
+| `mix-blend-mode`, `background-blend-mode`, `mask-image`, `clip-path` | no compositing — see below |
 | `aspect-ratio` | set a height, or a padding-box ratio |
-| `vw`, `vh` | use `%`, or px against the known slide size |
 | `writing-mode`, `text-wrap: balance` | |
 | `display: contents`, `position: sticky` | |
 | `place-items`, `place-content` | the longhands work: `align-items`, `justify-items`, `align-content`, `justify-content` |
-| logical properties — `inset`, `padding-block`, `margin-inline`, `border-block` | use the physical longhands |
 | `rotate` / `scale` / `translate` as standalone properties | use the `transform` shorthand |
 | `transform: translateZ()` and other 3-D functions | 2-D only |
 | `@supports`, `@layer`, `@container` | the block is dropped entirely — everything inside is lost |
@@ -367,7 +368,7 @@ Python's last-resort handler puts them on stderr, so the CLI shows them:
 
 ```bash
 presence-cli deck.md /tmp/out.pdf
-# WARNING:weasyprint:Ignored `box-shadow: 0 0 10px red` at 412:5, unknown property.
+# WARNING:weasyprint:Ignored `text-shadow: 0 0 10px red` at 412:5, unknown property.
 ```
 
 The line number is into the *generated* sheet, not your file, but the

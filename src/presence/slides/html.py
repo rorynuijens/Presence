@@ -21,7 +21,7 @@ def _safe_bg(colour: str) -> str:
 
 
 # The filters that have to be baked into the pixels. WeasyPrint drops CSS
-# `filter` at parse time — measured against 68.1, and recorded in
+# `filter` at parse time — measured against 70.0, and recorded in
 # THEME-CONTRACT.md — so there is no stylesheet answer to any of these. The
 # same is true of `mix-blend-mode`, which is why tint is a blend done here
 # rather than an overlay div: an overlay only ever covered the single-image
@@ -108,7 +108,7 @@ def _baked(path: str, mtime: float, nbytes: int,
         return None
 
     try:
-        img = Image.open(path)
+        img = open_picture(path)
         has_alpha = img.mode in ("RGBA", "LA", "PA")
         img = img.convert("RGBA" if has_alpha else "RGB")
 
@@ -159,7 +159,7 @@ from .splitter import right_column_start, split_two_columns
 from .renderer    import render_slide_content
 from .layout      import (AUTO_IMAGE_LAYOUT, PAIR_SIZE, choose_layout,
                           cell_fit, shape_of)
-from .utils       import image_aspect
+from .utils       import image_aspect, open_picture
 from .sources     import (SourcePolicy, wants_remote_images,
                           INLINE, LOCAL, REMOTE, REMOTE_OFF, UNSAFE)
 from .            import colours
