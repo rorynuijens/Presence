@@ -510,7 +510,7 @@ class Converter(GObject.Object):
                 slide_info, thumbnails, warnings,
             )
 
-        except BaseException as exc:
+        except Exception as exc:
             log.exception("Conversion failed")
             # Worded here, off the exception itself: by the time it is a
             # string, a PermissionError and a typo look the same.
