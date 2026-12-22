@@ -218,7 +218,8 @@ def test_a_target_duration_reaches_the_prefs_and_is_saved(settings):
     assert saved["timer_minutes"] == 20
     # Written whole, so a change to one key cannot drop the others.
     assert set(saved) == {"timer_minutes", "auto_convert",
-                          "presenter_notes_font", "speaking_rate"}
+                          "presenter_notes_font", "speaking_rate",
+                          "crossfade"}
 
 
 def test_a_speaking_rate_tells_everyone_who_listens(settings):

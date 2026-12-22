@@ -29,12 +29,15 @@ DEFAULT_SPEAKING_RATE = 110    # words a minute
 
 @dataclass
 class PresentationPrefs:
-    """The four presentation settings, and who to tell when one changes."""
+    """The presentation settings, and who to tell when one changes."""
 
     timer_minutes:        int  = DEFAULT_TIMER_MINUTES
     auto_convert:         bool = False
     presenter_notes_font: int  = DEFAULT_NOTES_FONT
     speaking_rate:        int  = DEFAULT_SPEAKING_RATE
+    # Fade from one stop to the next on the audience screen.  Off: a cut is
+    # what a room expects, and the fade is there for those who want it.
+    crossfade:            bool = False
 
     _listeners: list = field(default_factory=list, repr=False, compare=False)
 

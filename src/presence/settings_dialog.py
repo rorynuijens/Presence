@@ -17,6 +17,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw
 
 from .session import load_editor_prefs, save_editor_prefs
+from .motion import reduces_motion
 from .prefs import PresentationPrefs
 
 from typing import TYPE_CHECKING, Protocol
@@ -152,6 +153,24 @@ class SettingsDialog(Adw.PreferencesDialog):
             self._rate_spin_btn = spin
             pres_group.add(rate_row)
 
+        # What the room sees between slides.
+        show_group = Adw.PreferencesGroup(title="Slideshow")
+        prefs_page.add(show_group)
+        # The subtitle says which way the system is set now, because a
+        # switch that is on and does nothing reads as broken.
+        fade_row = Adw.SwitchRow(
+            title="Crossfade between slides",
+            subtitle=("Your system is set to reduce motion, so slides cut "
+                      "instead." if reduces_motion() else
+                      "Fade the audience screen from one slide or step to "
+                      "the next. Slides cut instead while the system "
+                      "reduces motion."),
+        )
+        fade_row.set_active(bool(pres_prefs.get("crossfade", False)))
+        fade_row.connect("notify::active", self._on_crossfade_toggled)
+        self._crossfade_row = fade_row
+        show_group.add(fade_row)
+
         # ── Page 2: Editor ────────────────────────────────────────────────────
         editor_page = Adw.PreferencesPage()
         editor_page.set_title("Editor")
@@ -283,6 +302,9 @@ class SettingsDialog(Adw.PreferencesDialog):
 
     def _on_auto_convert_toggled(self, row: Adw.SwitchRow, _param) -> None:
         self._prefs.update(auto_convert=row.get_active())
+
+    def _on_crossfade_toggled(self, row: Adw.SwitchRow, _param) -> None:
+        self._prefs.update(crossfade=row.get_active())
 
     def _on_speaking_rate_changed(self, row: "Adw.SpinRow", _param) -> None:
         self._prefs.update(speaking_rate=int(row.get_value()))

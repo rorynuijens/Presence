@@ -25,6 +25,7 @@ from .slides.script import (
 from .slides.thumbnails_render import PdfPages
 from .talk_clock import TalkClock
 from .slides.rehearsal import MIN_SECONDS, format_seconds
+from .motion import reduces_motion
 from .prefs import PresentationPrefs
 
 
@@ -74,6 +75,12 @@ def _twelve_hour() -> bool:
                 .get_string("clock-format") == "12h")
     except Exception:
         return False
+
+
+# How long the audience screen takes to fade from one stop to the next,
+# when the fade is on.  Long enough to read as a fade, short enough that a
+# speaker clicking through a build never waits for it.
+CROSSFADE_MS = 250
 
 
 class PresenterHost(Protocol):
@@ -146,7 +153,8 @@ class SlideshowWindow(Adw.Window):
     def __init__(self, pdf_path, n_steps: int,
                  presenter_window: "PresenterWindow",
                  parent_window, step_pages=None,
-                 pdf: "PdfPages | None" = None, **kwargs) -> None:
+                 pdf: "PdfPages | None" = None,
+                 crossfade: bool = False, **kwargs) -> None:
         super().__init__(**kwargs)
         self.set_title("Slideshow")
         self.set_default_size(1280, 720)
@@ -187,20 +195,36 @@ class SlideshowWindow(Adw.Window):
         )
         self._render_w: int = 1920
         self._blanked: bool = False
+        # Whether a new stop fades in over the last one (see _fades()).
+        self._crossfade: bool = crossfade
+        # The stop on screen, so showing it again is never a transition.
+        self._shown: int | None = None
 
         # The audience sees a picture of the very page the PDF holds, so the
         # room and the handout cannot disagree.  Black surround, because a
         # slide narrower than the screen should fall away into the dark.
-        self._picture = Gtk.Picture()
-        self._picture.set_can_shrink(True)
-        self._picture.set_content_fit(Gtk.ContentFit.CONTAIN)
-        self._picture.set_hexpand(True)
-        self._picture.set_vexpand(True)
+        #
+        # Two pictures in a stack, so that a new stop can fade in over the
+        # one before: the next page goes into the hidden picture, and the
+        # stack crossfades to it.  With the fade off it is a plain cut.
+        self._stack = Gtk.Stack()
+        self._stack.set_transition_duration(CROSSFADE_MS)
+        self._stack.set_hexpand(True)
+        self._stack.set_vexpand(True)
+        for _ in range(2):
+            picture = Gtk.Picture()
+            picture.set_can_shrink(True)
+            picture.set_content_fit(Gtk.ContentFit.CONTAIN)
+            picture.set_hexpand(True)
+            picture.set_vexpand(True)
+            self._stack.add_child(picture)
+        # The picture on screen.
+        self._picture = self._stack.get_visible_child()
 
         self._surround = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self._surround.set_hexpand(True)
         self._surround.set_vexpand(True)
-        self._surround.append(self._picture)
+        self._surround.append(self._stack)
         self._surround_css = Gtk.CssProvider()
         self._apply_surround("#000000")
         self._surround.get_style_context().add_provider(
@@ -565,8 +589,39 @@ class SlideshowWindow(Adw.Window):
         if png is None:
             return
         texture = png_bytes_to_texture(png)
-        if texture is not None:
+        if texture is None:
+            return
+        # Only a move to another stop fades.  The same stop shown again (its
+        # page arriving from the prefetch, or the screen coming back from
+        # blank) is replaced where it stands.
+        moving = self._shown is not None and index != self._shown
+        self._shown = index
+        if moving and self._fades():
+            hidden = next(child for child in self._pictures()
+                          if child is not self._picture)
+            hidden.set_paintable(texture)
+            self._stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+            self._stack.set_visible_child(hidden)
+            self._picture = hidden
+        else:
+            self._stack.set_transition_type(Gtk.StackTransitionType.NONE)
             self._picture.set_paintable(texture)
+
+    def _pictures(self) -> list:
+        child, found = self._stack.get_first_child(), []
+        while child is not None:
+            found.append(child)
+            child = child.get_next_sibling()
+        return found
+
+    def _fades(self) -> bool:
+        """
+        Whether moving to a new stop fades, rather than cuts: only when the
+        writer turned the fade on and the system has not asked for less
+        motion (see motion.py).  Read at each move, so a change to either
+        mid-talk takes effect at the next slide.
+        """
+        return self._crossfade and not reduces_motion()
 
     def _page_for(self, index: int) -> int:
         """The PDF page holding stop *index*."""
@@ -739,6 +794,7 @@ class PresenterWindow(Adw.Window):
             n_steps=len(self._stops),
             presenter_window=self,
             parent_window=parent_window,
+            crossfade=self._prefs.crossfade,
         ))
         self._slideshow.present()
         self._slideshow.load()
