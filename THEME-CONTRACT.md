@@ -322,6 +322,7 @@ slide: `50vw` is half its width.
 | `text-shadow` | no text shadows; `box-shadow` works |
 | `filter`, `backdrop-filter` | no blur, no saturate — see below |
 | Double-position colour stops, e.g. `linear-gradient(#f00 0 50%, #00f 50% 100%)` | the whole gradient is dropped, without a warning; write each stop twice, `#f00 0, #f00 50%` |
+| `background-size` / `background-repeat` on a gradient | the gradient is laid out in the tile, then painted over the whole box; see below |
 | `mix-blend-mode`, `background-blend-mode`, `mask-image`, `clip-path` | no compositing — see below |
 | `aspect-ratio` | set a height, or a padding-box ratio |
 | `writing-mode`, `text-wrap: balance` | |
@@ -339,8 +340,8 @@ guarded by either never applies, so a stylesheet that wraps a fallback in
 
 ### Supported, but not laid out as a browser would
 
-Two properties do what they say and change the size of the box around them
-as well. Neither produces a warning.
+Three things are accepted and come out differently from a browser. None
+produces a warning.
 
 **A negative `letter-spacing` that resolves to an awkward fraction of a
 pixel doubles a flex item's height.** Every slide is a flex column, so this
@@ -383,6 +384,21 @@ sitting on the slide's bottom edge, such as a section title pushed down with
 `justify-content: flex-end`, then warns that it overflows when it visibly
 fits. A `margin-bottom` of at least the difference (`1.2em` minus the
 line-height, so `0.3em` at `0.9`) keeps the warning honest.
+
+**A gradient is never clipped to its tile.** `background-size`,
+`background-position` and `no-repeat` lay a gradient out in a tile as a
+browser would, and WeasyPrint then paints it past the tile, across the whole
+box. So the usual way of drawing a block of colour somewhere on a slide —
+`linear-gradient(red, red)` sized `300px 200px`, positioned, not repeated —
+fills the slide instead, and a stack of them is the bottom layer's colour
+from edge to edge. Two things do work. A gradient that covers the whole box
+with hard stops, so the shape is made of its stops rather than its tile:
+`linear-gradient(to bottom, transparent 0, transparent 556px, #151820 556px)`
+is a horizon. And a picture: a `url()` layer, a data-URI SVG included, is
+sized, placed and clipped exactly, so a composition of blocks, circles or a
+tile pattern belongs in an SVG. Inside that SVG keep to solid fills: a
+`<rect>` filled with an SVG `linearGradient` drew nothing, where the same
+gradient on a `<circle>` drew.
 
 ### Why a picture's colour is not yours to restyle
 
@@ -428,7 +444,8 @@ declaration is quoted verbatim — grep your `theme.css` for it.
 
 A silent render is not proof the theme is right: an `@supports` block, a
 feature-query `@media` block, a `transition`, or a gradient written with
-double-position stops all vanish without a word. So does a rule aimed at an
+double-position stops all vanish without a word, and a gradient given a
+`background-size` quietly fills the box. So does a rule aimed at an
 element whose inline style outranks it. And the two layout effects in
 section 5 change no declaration at all, so there is nothing to warn about:
 when a heading wraps early or leaves a gap beneath it, outline its box
@@ -470,3 +487,6 @@ fraction of a pixel doubles a flex item's height and narrows its width, and
 a text box under a line-height below 1 hangs past its line, far enough to
 trip the fold. None of the three produces a warning. The generated `h1` and
 cover title had the second; their tracking is now written in whole pixels.
+Redesigning the installed themes the same day turned up a fourth: a gradient
+is laid out in its `background-size` tile and painted past it, over the
+whole box. It is now a probe too; compositions went into data-URI SVGs.

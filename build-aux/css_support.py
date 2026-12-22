@@ -61,6 +61,14 @@ PROBES: dict[str, tuple[str, str, str]] = {
     "double-position colour stops": (BOX, "",
                                      ".box { background-image: linear-gradient("
                                      "to right, #f00 0 50%, #00f 50% 100%) }"),
+    # A gradient in a small tile that does not repeat.  WeasyPrint lays the
+    # gradient out in the tile and then paints past it, over the whole box:
+    # one colour, so the only thing the tile could change is the clipping,
+    # and it does not.  A url() picture is clipped as it should be.
+    "background-size on a gradient": (BOX,
+                                      ".box { background: linear-gradient(#f00, #f00) no-repeat }",
+                                      ".box { background: linear-gradient(#f00, #f00) no-repeat;"
+                                      " background-size: 20px 20px }"),
     "mask-image": (BOX, "", ".box { mask-image: linear-gradient(transparent, #000) }"),
     "clip-path": (BOX, "", ".box { clip-path: circle(20px) }"),
     "aspect-ratio": ('<div class="box" style="height:auto">x</div>',
