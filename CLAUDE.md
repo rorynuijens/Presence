@@ -335,41 +335,13 @@ The codebase lives entirely under `src/presence/` and splits into two layers:
 - The theme editor is an `Adw.Dialog`. It was an `Adw.Window` for a taskbar entry, but it was also modal and transient, so it never behaved like the independent window that justified it.
 - `session.py` — persistence: window state, recent files, editor prefs, recovery files.
 
-**Autosave is a promise, and it used to be kept for only some documents.** A
-recovery file is keyed by the path of the document it belongs to
-(`recovery_path_for()`), and a document that has never been saved has no path
-— so every unsaved draft in every window autosaved to one shared
-`untitled.md`, which nothing read back and the next unsaved draft overwrote.
-The writer was toasted "Autosaved" every thirty seconds over a file that was
-unreachable and about to be destroyed. A draft now autosaves under a token of
-its own (`session.untitled_recovery_path()`), held by its `DocumentController`
-for as long as the document has no name, and dropped the moment it gets one.
+- `welcome.py` — **what a window shows before it holds a document.** The app started with no file opens on `WelcomePage`: an `Adw.StatusPage` with Start new (the default starter, in this window), Open… and the five most recent decks. `MainWindow.show_welcome()` puts it up and hides the header controls and disables the actions that act on a document (`_DOCUMENT_ACTIONS`); `set_document_title()`, which every way a document arrives calls, takes it down. A window made any other way — Ctrl+N, a starter, a restored draft — starts on the editor. The app does not reopen the last file of the previous session; `session.py` no longer records one. `test_welcome.py` pins it.
 
-`Application._check_recovery` is the only place that ever *offered* a recovery
-file back, and it asks about exactly one document: `load_last_file()`, and only
-when the app is launched with no file of its own. The two halves it does not
-cover live elsewhere. `MainWindow`'s
-`Startup recovery` section offers an abandoned draft once per launch — from
-`show_open_dialog()` when that is the launch path, so a dialog is never stacked
-on top of a file chooser, and otherwise from an idle in `__init__` that runs
-after `_on_activate` has had its say. A draft that comes back **never replaces
-a document the window is already holding**: it is a second document, so it gets
-a window of its own (`DocumentHost.new_window()`, the one name the seam gained).
-`DocumentController.open_file()` covers the other half — a file from the file
-manager, the command line, Open… or the recent list, none of which were checked
-at all — and skips the one path `application.py` will check itself, so the same
-file is never asked about twice.
+**Autosave keeps every document.** A recovery file is keyed by the path of the document it belongs to (`recovery_path_for()`). A document that has never been saved has no path, so a draft autosaves under a token of its own (`session.untitled_recovery_path()`), held by its `DocumentController` for as long as the document has no name, and dropped the moment it gets one.
 
-Three answers, not two, because a draft with no name has no document to be
-compared against later: **Not now** leaves it for the next launch, **Discard
-draft** is a choice that has to be made, **Restore** brings it back still
-unsaved. And the directory is swept once per launch
-(`session.prune_recovery_files()`, 30 days): `delete_recovery_file()` only ever
-unlinked the name the *current* hashing scheme produces, so drafts written
-under the SHA-1 scheme #66 replaced, drafts belonging to a document since
-renamed or deleted, and every unsaved draft ever written accumulated
-permanently. `test_recovery.py` pins all of it, the session-level checks
-included.
+Two places offer one back. `DocumentController.open_file()` asks about a newer autosave of every file it opens — from the welcome page, the file manager, the command line, Open… or the recent list. `MainWindow`'s `Startup recovery` section offers an abandoned draft once per launch, from an idle in `__init__` that runs once the window is up. A draft that comes back **never replaces a document the window is already holding**: it is a second document, so it gets a window of its own (`DocumentHost.new_window()`). On the welcome page the window holds nothing, so the draft comes back there.
+
+Three answers, not two, because a draft with no name has no document to be compared against later: **Not now** leaves it for the next launch, **Discard draft** is a choice that has to be made, **Restore** brings it back still unsaved. The directory is swept once per launch (`session.prune_recovery_files()`, 30 days), so drafts for documents since renamed or deleted do not stay on disk for good. `test_recovery.py` pins all of it, the session-level checks included.
 
 **Slide bands.** Separator lines are the document's real structure, so the editor draws a rule at each one naming the slide it opens (`_draw_slide_bands`), and the `presence-separator` tag opens the vertical space that rule floats in. **Bands come from the model (#17)**: `Editor.deck()` is the published reading of the buffer, and a band is drawn at each slide's `opening_line`, a divider tag on each of `separator_lines` and a step tag on each `step_marker_lines`. The editor used to keep its own regexes, which did not know about code fences, so a `---` inside a code block, or a longer rule that is not a divider, drew a band for a slide the strip did not have. They also tagged the blank line above a divider as if it were the divider. An edit that opens or closes a fence flips lines far below it, so `_retag_changed()` re-tags every line whose divider or step status changed, not only the lines typed on. The `---` stays visible and editable — hiding it would mean invisible text the cursor can fall into. This replaced the gutter number badges, which said the same thing twice.
 

@@ -1,16 +1,15 @@
 """
-test_application.py — app lifecycle: actions, file opening, crash recovery.
+test_application.py — app lifecycle: actions, launching, file opening.
 
-Nothing here presents a window.  ``_on_activate`` is the one entry point that
-must, so it is left to the app itself; what it delegates to — the recovery
-check, the open-files handler, the action table — is all reachable without it.
+Nothing here presents a window.  What _on_activate and _on_open decide is
+tested with present() replaced.
 
-The recovery path is the reason this file is worth having.  It decides whether
-to offer a writer back work they did not save, on a comparison of two
-timestamps, and it is the only code in the app that can silently discard an
-autosave by getting that comparison the wrong way round.
+A newer autosave of a file is offered when that file is opened, by the
+document controller; test_recovery.py tests that.  The app used to make the
+same offer itself for the last file of the previous session, which it
+reopened at launch.  It opens on the welcome page instead now, so that offer
+is gone and so are its tests.
 """
-import os
 from pathlib import Path
 
 import pytest
@@ -21,59 +20,8 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gio  # noqa: E402
 
-import presence.application as app_mod  # noqa: E402
 from presence.application import APP_ID, Application  # noqa: E402
 from presence.window import MainWindow  # noqa: E402
-
-
-class FakeWindow:
-    """Only what the recovery flow touches."""
-
-    def __init__(self):
-        self.restored = []
-
-    def restore_autosave(self, text):
-        self.restored.append(text)
-
-
-@pytest.fixture
-def bare_app(gtk):
-    """An Application with no registration — enough to call its methods on."""
-    return Application.__new__(Application)
-
-
-@pytest.fixture
-def alert_dialogs(monkeypatch):
-    """Catch every Adw.AlertDialog instead of putting it on screen."""
-    shown = []
-    monkeypatch.setattr(Adw.AlertDialog, "present",
-                        lambda self, parent=None: shown.append(self))
-    return shown
-
-
-@pytest.fixture
-def recovery(tmp_path, monkeypatch):
-    """
-    A document and its autosave, with the mtimes a test asks for.
-
-    Returns (app, original, recovery_file, offers) where *offers* records the
-    calls _check_recovery decides to make.
-    """
-    original = tmp_path / "talk.md"
-    original.write_text("# Saved\n")
-    recovery_file = tmp_path / "talk.md.autosave"
-
-    monkeypatch.setattr(app_mod, "recovery_path_for", lambda p: recovery_file)
-
-    app = Application.__new__(Application)     # see the bare_app fixture
-    offers = []
-    app._offer_recovery = lambda win, o, r: offers.append((o, r))
-    return app, original, recovery_file, offers
-
-
-def _age(path: Path, seconds: float) -> None:
-    """Set *path*'s mtime to a fixed point, so comparisons are not racy."""
-    os.utime(path, (seconds, seconds))
 
 
 # ── Actions ───────────────────────────────────────────────────────────────────
@@ -123,110 +71,6 @@ def test_about_names_the_app(gtk, monkeypatch):
     assert shown[0].get_application_icon() == APP_ID
 
 
-# ── Crash recovery ────────────────────────────────────────────────────────────
-
-def test_no_autosave_means_nothing_to_offer(recovery):
-    app, original, recovery_file, offers = recovery
-    assert not recovery_file.exists()
-    app._check_recovery(FakeWindow(), original)
-    assert offers == []
-
-
-def test_an_autosave_older_than_the_file_is_not_offered(recovery):
-    # The writer saved after the autosave was taken; the autosave is stale
-    # and offering it would be offering to undo the save.
-    app, original, recovery_file, offers = recovery
-    recovery_file.write_text("# Older\n")
-    _age(recovery_file, 1000)
-    _age(original, 2000)
-
-    app._check_recovery(FakeWindow(), original)
-    assert offers == []
-
-
-def test_an_autosave_newer_than_the_file_is_offered(recovery):
-    app, original, recovery_file, offers = recovery
-    recovery_file.write_text("# Newer, unsaved\n")
-    _age(original, 1000)
-    _age(recovery_file, 2000)
-
-    app._check_recovery(FakeWindow(), original)
-    assert offers == [(original, recovery_file)]
-
-
-def test_an_autosave_the_same_age_is_not_offered(recovery):
-    app, original, recovery_file, offers = recovery
-    recovery_file.write_text("# Same\n")
-    _age(original, 1500)
-    _age(recovery_file, 1500)
-
-    app._check_recovery(FakeWindow(), original)
-    assert offers == []
-
-
-def test_a_document_that_has_gone_away_is_not_recovered_over(recovery):
-    app, original, recovery_file, offers = recovery
-    recovery_file.write_text("# Orphan\n")
-    original.unlink()
-
-    app._check_recovery(FakeWindow(), original)
-    assert offers == []
-
-
-# ── Offering it ───────────────────────────────────────────────────────────────
-
-def test_the_offer_names_the_document_and_defaults_to_keeping_the_save(
-        bare_app, tmp_path, alert_dialogs):
-    win = FakeWindow()
-    original = tmp_path / "talk.md"
-    rec      = tmp_path / "talk.md.autosave"
-    rec.write_text("# Unsaved work\n")
-
-    bare_app._offer_recovery(win, original, rec)
-
-    assert len(alert_dialogs) == 1
-    dialog = alert_dialogs[0]
-    assert dialog.get_heading() == "Restore autosaved version?"
-    assert "talk.md" in dialog.get_body()
-    # Destructive by default is the wrong default: keeping the save is safe.
-    assert dialog.get_default_response() == "cancel"
-
-
-def test_restoring_puts_the_autosaved_text_into_the_window(bare_app, tmp_path,
-                                                           alert_dialogs):
-    win = FakeWindow()
-    original = tmp_path / "talk.md"
-    rec      = tmp_path / "talk.md.autosave"
-    rec.write_text("# Unsaved work\n")
-
-    bare_app._offer_recovery(win, original, rec)
-    alert_dialogs[0].emit("response", "restore")
-    assert win.restored == ["# Unsaved work\n"]
-
-
-def test_keeping_the_saved_version_restores_nothing(bare_app, tmp_path,
-                                                    alert_dialogs):
-    win = FakeWindow()
-    original = tmp_path / "talk.md"
-    rec      = tmp_path / "talk.md.autosave"
-    rec.write_text("# Unsaved work\n")
-
-    bare_app._offer_recovery(win, original, rec)
-    alert_dialogs[0].emit("response", "cancel")
-    assert win.restored == []
-
-
-def test_an_autosave_that_cannot_be_read_is_not_forced_on_the_writer(
-        bare_app, tmp_path, alert_dialogs):
-    win = FakeWindow()
-    original = tmp_path / "talk.md"
-    rec      = tmp_path / "gone.autosave"          # never written
-
-    bare_app._offer_recovery(win, original, rec)
-    alert_dialogs[0].emit("response", "restore")
-    assert win.restored == []
-
-
 # ── Opening files from outside the app ────────────────────────────────────────
 
 @pytest.fixture
@@ -236,7 +80,6 @@ def opening(app_factory, monkeypatch):
     monkeypatch.setattr(MainWindow, "open_file",
                         lambda self, path: opened.append((self, path)))
     monkeypatch.setattr(MainWindow, "present", lambda self: None)
-    monkeypatch.setattr(app_mod, "save_last_file", lambda p: None)
     return app_factory(), opened
 
 
@@ -292,15 +135,44 @@ def test_each_further_file_gets_a_window_of_its_own(opening, tmp_path):
     assert len({w for w, _ in opened}) == 3
 
 
-def test_the_last_file_opened_is_remembered(app_factory, monkeypatch, tmp_path):
-    remembered = []
-    monkeypatch.setattr(MainWindow, "open_file", lambda self, path: None)
+
+
+# ── Launching ─────────────────────────────────────────────────────────────────
+
+def test_launching_with_no_file_opens_the_welcome_page(app_factory, monkeypatch):
     monkeypatch.setattr(MainWindow, "present", lambda self: None)
-    monkeypatch.setattr(app_mod, "save_last_file", remembered.append)
-
     app = app_factory()
-    MainWindow(application=app)
-    one, two = tmp_path / "one.md", tmp_path / "two.md"
 
-    app._on_open(app, _gfiles(one, two), 2, "")
-    assert remembered == [one, two]
+    app._on_activate(app)
+
+    (win,) = app.get_windows()
+    assert win.showing_welcome
+    assert win.documents.file_path is None
+
+
+def test_launching_does_not_reopen_the_last_deck(app_factory, monkeypatch, tmp_path):
+    import presence.session as session
+    last = tmp_path / "yesterday.md"
+    last.write_text("# Yesterday\n")
+    # What an older Presence left in the session file.
+    session._update({"last_file": str(last)})
+    opened = []
+    monkeypatch.setattr(MainWindow, "present", lambda self: None)
+    monkeypatch.setattr(MainWindow, "open_file",
+                        lambda self, path: opened.append(path))
+    app = app_factory()
+
+    app._on_activate(app)
+
+    assert opened == []
+
+
+def test_a_file_opened_from_outside_reuses_the_welcome_window(opening, tmp_path):
+    app, opened = opening
+    win = MainWindow(application=app)
+    win.show_welcome()
+    doc = tmp_path / "talk.md"
+
+    app._on_open(app, _gfiles(doc), 1, "")
+
+    assert opened == [(win, doc)]

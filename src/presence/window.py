@@ -26,6 +26,7 @@ from .document_controller import UNTITLED, DocumentController
 from .build_coordinator import BuildCoordinator
 from .settle_clock import SettleClock
 from .presenter  import PresenterWindow
+from .welcome import WelcomePage
 from .shortcuts  import build_shortcuts_window
 from .session    import (load_window_state, save_window_state,
                           load_editor_prefs, save_editor_prefs,
@@ -200,11 +201,8 @@ class MainWindow(Adw.ApplicationWindow):
 
         self._autosave_source: int | None = GLib.timeout_add_seconds(30, self.documents.autosave)
         # On idle, so application.py has finished deciding what this window
-        # holds — it opens the last file synchronously, and may hand the
-        # startup question to show_open_dialog() below, which answers it
-        # first.  Deferred for the same reason the recovery dialog there is
-        # (#47): a dialog presented before the surface is mapped can end up
-        # unparented on Wayland.
+        # holds, and so the window is mapped first: a dialog presented
+        # before that can end up unparented on Wayland (#47).
         self._untitled_recovery_source: int | None = GLib.idle_add(
             self._check_untitled_recovery)
 
@@ -333,8 +331,21 @@ class MainWindow(Adw.ApplicationWindow):
         # Wrap main content in ToastOverlay so theme-install toasts work (#2).
         # Placed inside ToolbarView's content area (not wrapping the ToolbarView)
         # so toasts appear over the content but not over header bars.
+        # The welcome page and the editor take turns in the window.  A
+        # window starts on the editor; application.py asks for the welcome
+        # page only when the app is started with no file (show_welcome()).
+        self._welcome = WelcomePage(
+            on_new=lambda: self._start_new_here(),
+            on_open=lambda: self._show_open_dialog(),
+            on_open_recent=lambda path: self.open_file(path),
+        )
+        self._pages = Gtk.Stack()
+        self._pages.add_named(self._left_split, "editor")
+        self._pages.add_named(self._welcome, "welcome")
+        self._pages.set_visible_child_name("editor")
+
         self._toast_overlay = Adw.ToastOverlay()
-        self._toast_overlay.set_child(self._left_split)
+        self._toast_overlay.set_child(self._pages)
         root.set_content(self._toast_overlay)
 
         # Below this there is not enough room for the source and the strip
@@ -378,6 +389,7 @@ class MainWindow(Adw.ApplicationWindow):
         open_btn.add_css_class("flat")
         open_btn.connect("clicked", self._on_open)
         bar.pack_start(open_btn)
+        self._open_btn = open_btn
 
         self._title_label = Adw.WindowTitle(title="Untitled", subtitle="")
         bar.set_title_widget(self._title_label)
@@ -786,18 +798,16 @@ class MainWindow(Adw.ApplicationWindow):
         self._untitled_recovery_source = None
         self._sweep_recovery_once()
         if MainWindow._untitled_recovery_done:
-            return GLib.SOURCE_REMOVE       # show_open_dialog() got there first
+            return GLib.SOURCE_REMOVE       # another window asked already
         MainWindow._untitled_recovery_done = True
         self._offer_untitled_draft()
         return GLib.SOURCE_REMOVE
 
-    def _offer_untitled_draft(self, on_settled=None) -> bool:
-        """Ask about the newest abandoned draft.  True when there was one."""
+    def _offer_untitled_draft(self) -> None:
+        """Ask about the newest abandoned draft, if there is one."""
         draft = self.documents.pending_untitled_draft()
-        if draft is None:
-            return False
-        self.documents.ask_restore_draft(draft, on_settled=on_settled)
-        return True
+        if draft is not None:
+            self.documents.ask_restore_draft(draft)
 
     # ── .pres bundle support ──────────────────────────────────────────────────
     #
@@ -1194,22 +1204,6 @@ class MainWindow(Adw.ApplicationWindow):
         # After present(), so the strip has an allocation to scale into.
         win.clock.document_replaced(text)
 
-    def show_open_dialog(self) -> None:
-        """
-        Public: application.py opens a chooser in a fresh window.
-
-        A draft the last session never saved comes first.  Being asked to
-        pick a file is the wrong answer to "your own unsaved words are still
-        on disk", and answering here rather than from the idle below is what
-        keeps the two from stacking a dialog on top of a file chooser.  The
-        chooser follows if the draft is not wanted.
-        """
-        self._sweep_recovery_once()
-        MainWindow._untitled_recovery_done = True
-        if self._offer_untitled_draft(on_settled=self._show_open_dialog):
-            return
-        self._show_open_dialog()
-
     def _on_open(self, *_) -> None:
         self.documents.check_unsaved(self._show_open_dialog)
 
@@ -1416,8 +1410,66 @@ class MainWindow(Adw.ApplicationWindow):
         # The document's name, and only that.  A window title carrying the
         # app name as well says it twice: the shell already knows which
         # application the window belongs to and shows it alongside.
+        #
+        # Every way a document arrives in the window names it here, so this
+        # is also where the welcome page gives way to the editor.
+        self._leave_welcome()
         self.set_title(name)
         self._title_label.set_title(name)
+
+    # ── Welcome page ──────────────────────────────────────────────────────────
+
+    #: Actions that act on a document, and so have nothing to act on while
+    #: the welcome page is up.  New, Open, the recent files and the
+    #: shortcuts stay.
+    _DOCUMENT_ACTIONS = (
+        "save", "save-as", "convert", "undo", "redo", "find", "find-replace",
+        "export", "export-html", "export-images", "export-handout",
+        "export-script", "open-pdf", "show-output", "copy-pdf-path",
+        "presenter", "rehearse", "insert-image", "insert-comment",
+        "bold", "italic", "link", "toggle-sidebar", "toggle-theme-panel",
+        "focus-mode",
+    )
+
+    def _document_controls(self) -> list[Gtk.Widget]:
+        """Header controls that act on a document."""
+        return [self._sidebar_btn, self._open_btn, self._build_chip,
+                self._theme_panel_btn, self._share_btn, self.present_button]
+
+    @property
+    def showing_welcome(self) -> bool:
+        return self._pages.get_visible_child_name() == "welcome"
+
+    def show_welcome(self) -> None:
+        """Show the welcome page.  Public: application.py calls it at launch."""
+        self._welcome.show_recent(load_recent_files())
+        self._pages.set_visible_child_name("welcome")
+        self._set_document_controls(False)
+        self.set_title("Presence")
+        self._title_label.set_title("")
+        self._welcome.new_button.grab_focus()
+
+    def _leave_welcome(self) -> None:
+        if not self.showing_welcome:
+            return
+        self._pages.set_visible_child_name("editor")
+        self._set_document_controls(True)
+        self.editor.grab_focus()
+
+    def _set_document_controls(self, enabled: bool) -> None:
+        for widget in self._document_controls():
+            widget.set_visible(enabled)
+        for name in self._DOCUMENT_ACTIONS:
+            action = self.lookup_action(name)
+            if action is not None:
+                action.set_enabled(enabled)
+
+    def _start_new_here(self) -> None:
+        """Start new, from the welcome page: the starter deck, in this window."""
+        text = starter(DEFAULT_STARTER.key).text
+        self.editor.set_text(text)
+        self.set_document_title(self.documents.display_name)
+        self.clock.document_replaced(text, slide=0)
 
     def mark_modified(self) -> None:
         """Note that the buffer has moved on from disk, and say so in the title."""

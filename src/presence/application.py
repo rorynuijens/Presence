@@ -12,7 +12,6 @@ from gi.repository import Adw, Gio, GLib
 
 from .window  import MainWindow
 from .slides.version import app_version
-from .session import load_last_file, save_last_file, recovery_path_for
 from .app_id import APP_ID
 from .app_logging import configure_logging
 from .prefs import PresentationPrefs
@@ -33,18 +32,12 @@ class Application(Adw.Application):
     # ── Lifecycle ─────────────────────────────────────────────────────────────
 
     def _on_activate(self, app: "Application") -> None:
+        # Started with no file: the window opens on its welcome page, which
+        # offers a new deck, Open… and the recent decks.  A draft that was
+        # never saved is offered back from the window itself, once it is up.
         win = self._new_window()
+        win.show_welcome()
         win.present()
-
-        last = load_last_file()
-        if last:
-            win.open_file(last)
-            # Defer the recovery dialog so the window surface is mapped first
-            # (fixes #47 — presenting a dialog before the window is realised
-            # can produce an unparented dialog on Wayland).
-            GLib.idle_add(self._check_recovery, win, last)
-        else:
-            win.show_open_dialog()
 
     def _on_open(self, app: "Application", files: list, n_files: int, hint: str) -> None:
         """
@@ -69,51 +62,9 @@ class Application(Adw.Application):
                 win = self._new_window()
             win.open_file(path)
             win.present()
-            save_last_file(path)
 
     def _new_window(self) -> "MainWindow":
         return MainWindow(application=self)
-
-    def _check_recovery(self, win: "MainWindow", original: Path) -> bool:
-        recovery = recovery_path_for(original)
-        if not recovery.exists():
-            return GLib.SOURCE_REMOVE
-        try:
-            recovery_mtime = recovery.stat().st_mtime
-            original_mtime = original.stat().st_mtime
-        except OSError:
-            return GLib.SOURCE_REMOVE
-
-        if recovery_mtime <= original_mtime:
-            return GLib.SOURCE_REMOVE
-
-        self._offer_recovery(win, original, recovery)
-        return GLib.SOURCE_REMOVE
-
-    def _offer_recovery(self, win: "MainWindow", original: Path, recovery: Path) -> None:
-        dialog = Adw.AlertDialog(
-            heading="Restore autosaved version?",
-            body=(
-                f"An autosave of '{original.name}' is newer than the saved file. "
-                "Restore it to avoid losing work?"
-            ),
-        )
-        dialog.add_response("cancel",  "Keep saved version")
-        dialog.add_response("restore", "Restore autosave")
-        dialog.set_response_appearance("restore", Adw.ResponseAppearance.SUGGESTED)
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-
-        def _on_response(dlg, response):
-            if response == "restore":
-                try:
-                    text = recovery.read_text(encoding="utf-8")
-                    win.restore_autosave(text)
-                except OSError:
-                    pass
-
-        dialog.connect("response", _on_response)
-        dialog.present(win)
 
     # ── Application-wide actions ──────────────────────────────────────────────
 

@@ -21,19 +21,6 @@ def tmp_session(monkeypatch, tmp_path):
     (tmp_path / "data").mkdir()
 
 
-def test_save_load_last_file(tmp_path):
-    from presence.session import save_last_file, load_last_file
-    p = tmp_path / "test.md"
-    p.write_text("# Hello")
-    save_last_file(p)
-    assert load_last_file() == p.resolve()
-
-
-def test_load_last_file_missing_returns_none():
-    from presence.session import load_last_file
-    assert load_last_file() is None
-
-
 def test_save_load_window_state():
     from presence.session import save_window_state, load_window_state
     save_window_state({"width": 1200, "height": 900, "maximized": True})
