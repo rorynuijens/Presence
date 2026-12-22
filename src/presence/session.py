@@ -367,6 +367,7 @@ def save_presentation_prefs(prefs: dict) -> None:
         "pres_auto_convert":       bool(prefs.get("auto_convert",        False)),
         "pres_notes_font":         int(prefs.get("presenter_notes_font", 22)),
         "pres_speaking_rate":      int(prefs.get("speaking_rate",        110)),
+        "pres_crossfade":          bool(prefs.get("crossfade",           False)),
     })
 
 
@@ -380,10 +381,12 @@ def load_presentation_prefs() -> dict:
             "auto_convert":         bool(data.get("pres_auto_convert",      False)),
             "presenter_notes_font": int(data.get("pres_notes_font",         22)),
             "speaking_rate":        int(data.get("pres_speaking_rate",      110)),
+            "crossfade":            bool(data.get("pres_crossfade",         False)),
         }
     except (OSError, json.JSONDecodeError, TypeError, ValueError):
         return {"timer_minutes": 0, "auto_convert": False,
-                "presenter_notes_font": 22, "speaking_rate": 110}
+                "presenter_notes_font": 22, "speaking_rate": 110,
+                "crossfade": False}
 
 
 # ── Internal helpers ──────────────────────────────────────────────────────────

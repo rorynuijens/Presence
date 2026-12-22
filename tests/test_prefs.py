@@ -25,7 +25,8 @@ def test_update_saves_the_whole_set_and_tells_listeners(saves):
     prefs.subscribe(lambda p, changed: heard.append(changed))
     prefs.update(speaking_rate=150)
     assert saves == [{"timer_minutes": 0, "auto_convert": False,
-                      "presenter_notes_font": 22, "speaking_rate": 150}]
+                      "presenter_notes_font": 22, "speaking_rate": 150,
+                      "crossfade": False}]
     assert heard == [{"speaking_rate"}]
 
 
