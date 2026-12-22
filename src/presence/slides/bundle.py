@@ -36,12 +36,15 @@ def pack(zip_path: Path, folder: Path, md_path: Path) -> None:
 
     Every file under *folder* goes in, at the same place relative to it.
     Symbolic links are left out, so a link can never pull in a file from
-    outside the folder.
+    outside the folder.  So is the zip itself, when it is written inside
+    *folder*: it grows as it is read, so copying it in would never end.
     """
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.write(md_path, SLIDES_NAME)
         for path in sorted(folder.rglob("*")):
             if path.is_symlink() or not path.is_file():
+                continue
+            if path.samefile(zip_path):
                 continue
             rel = path.relative_to(folder).as_posix()
             if rel == SLIDES_NAME:
