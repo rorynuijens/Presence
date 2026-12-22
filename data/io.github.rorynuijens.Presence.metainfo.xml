@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.9.0" date="2026-12-22">
+      <description>
+        <p>Leaner. The script can leave Presence on its own, slides can fade into each other, and typing and the live preview do less work.</p>
+        <ul>
+          <li>Export › Script… saves your speaker notes with each slide's title above them, as Markdown or as plain text, for a teleprompter app, an email or a rehearsal copy.</li>
+          <li>Turn on Crossfade between slides in Preferences to have the audience screen fade from one slide or step to the next. Slides still cut while your system is set to reduce motion.</li>
+          <li>Typing inside a slide no longer repaints the highlight of the slide you are in across the whole document.</li>
+          <li>The live preview no longer repeats work it has already done: each picture's file is looked at once, and code highlighting and the themes folder are set up once.</li>
+          <li>Stopping Presence from a terminal no longer shows up as a failed build.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.8.2" date="2026-12-22" type="stable" urgency="high">
       <description>
         <p>A fix for a hang that could fill the disk.</p>
