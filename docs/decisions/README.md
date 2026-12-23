@@ -33,3 +33,4 @@ is, so a later change can argue with the reason instead of rediscovering it.
 | 0017 | [The document is read once, by the model](0017-document-model.md) | 2026-12-21 |
 | 0018 | [No maths rendering](0018-no-maths.md) | 2026-12-21 |
 | 0019 | [The window is translated; the library is not](0019-translation.md) | 2026-12-22 |
+| 0020 | [Static interface in Blueprint](0020-blueprint.md) | 2026-12-23 |

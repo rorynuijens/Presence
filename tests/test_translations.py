@@ -24,6 +24,7 @@ them.  After changing interface text, run build-aux/update-translations.sh.
 import ast
 import json
 import os
+import re
 import shutil
 import string
 import subprocess
@@ -142,12 +143,22 @@ def test_the_scanner_catches_an_unmarked_label(tmp_path):
     assert [u.text for u in scan.unmarked_in(bad)] == ["Save"]
 
 
+def test_the_scanner_catches_an_unmarked_blueprint_string(tmp_path):
+    bad = tmp_path / "bad.blp"
+    bad.write_text('  title: "Save";\n  title: _("Open");\n'
+                   '  icon-name: "x-y";\n  tooltip-text: "Close it";\n')
+    assert [u.text for u in scan.unmarked_in_blueprint(bad)] == ["Save", "Close it"]
+
+
 # ── The catalogue ────────────────────────────────────────────────────────────
 
 def test_potfiles_lists_the_files_with_marks():
     listed = set((PO / "POTFILES").read_text().split())
     marked = {str(p.relative_to(ROOT)) for p in scan.frontend_files()
-              if "from .i18n import" in p.read_text(encoding="utf-8")}
+              if re.search(r"^from \.i18n import .*\b(_|N_|ngettext)\b",
+                           p.read_text(encoding="utf-8"), re.M)}
+    marked |= {str(p.relative_to(ROOT)) for p in scan.blueprint_files()
+               if '_("' in p.read_text(encoding="utf-8")}
     assert listed == marked
 
 
@@ -170,7 +181,7 @@ def _msgids(pot_text: str) -> set[str]:
 def test_the_template_is_up_to_date(tmp_path):
     out = tmp_path / "fresh.pot"
     subprocess.run(
-        ["xgettext", "--from-code=UTF-8", "--language=Python",
+        ["xgettext", "--from-code=UTF-8",
          "--keyword=_", "--keyword=N_", "--keyword=ngettext:1,2",
          "--no-wrap", f"--files-from={PO / 'POTFILES'}", f"--output={out}"],
         cwd=ROOT, check=True, capture_output=True)
@@ -214,9 +225,10 @@ def test_each_language_keeps_every_placeholder(compiled, lang):
     assert wrong == []
 
 
-def _run_in(compiled, code: str, lang: str = "nl") -> str:
+def _run_in(compiled, code: str, lang: str = "nl",
+            locale: str = "C.UTF-8") -> str:
     env = dict(os.environ, PRESENCE_LOCALEDIR=str(compiled), LANGUAGE=lang,
-               LANG="C.UTF-8", LC_ALL="C.UTF-8", PYTHONPATH=str(ROOT / "src"))
+               LANG=locale, LC_ALL=locale, PYTHONPATH=str(ROOT / "src"))
     return subprocess.run([sys.executable, "-c", code], env=env, check=True,
                           capture_output=True, text=True).stdout.strip()
 
@@ -247,6 +259,35 @@ def test_the_welcome_page_comes_up_in_dutch(gtk, compiled, monkeypatch):
         assert page.open_button.get_label() == "Openen…"
     finally:
         i18n.translation.cache_clear()
+
+
+def test_the_blueprint_files_come_up_in_dutch(gtk, compiled):
+    # GTK translates these itself, through the C library, so Python having
+    # found the catalogue proves nothing about them.  The C library ignores
+    # LANGUAGE in the C locale, so this needs a real one.
+    installed = subprocess.run(["locale", "-a"], capture_output=True,
+                               text=True).stdout.split()
+    real = [name for name in installed if name.lower().endswith("utf8")
+            and not name.startswith("C.")]
+    if not real:
+        pytest.skip("needs an installed locale other than C")
+    out = _run_in(compiled, """
+import gi
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk
+Adw.init()
+from presence.shortcuts import build_shortcuts_window
+from presence.settings_dialog import SettingsDialog
+from presence.prefs import PresentationPrefs
+print(build_shortcuts_window(Gtk.Window()).get_child() is not None)
+class Editor:
+    def get_font_size(self): return 13
+class Window:
+    editor = Editor()
+dialog = SettingsDialog(Window(), PresentationPrefs())
+print(dialog._auto_indent_row.get_title())
+""", locale=real[0])
+    assert out.splitlines() == ["True", "Automatisch inspringen"]
 
 
 def test_an_installed_catalogue_is_found_beside_the_package(tmp_path, monkeypatch):

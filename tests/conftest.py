@@ -21,8 +21,14 @@ headless one first — ``broadwayd`` or ``mutter --headless`` — and point
 ``WAYLAND_DISPLAY`` or ``DISPLAY`` at it.
 """
 import os
+import subprocess
+import warnings
+from importlib.util import find_spec
+from pathlib import Path
 
 import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def pytest_addoption(parser):
@@ -32,6 +38,26 @@ def pytest_addoption(parser):
         "--update-golden", action="store_true", default=False,
         help="Rewrite tests/golden/expected/ from the current output "
              "instead of comparing against it.")
+
+
+def pytest_configure(config):
+    """
+    Compile ``ui/*.blp`` when it is newer than the compiled file, or there is none.
+
+    Here rather than in a fixture: a template class needs its interface while
+    it is being defined, which is when a test file imports it, before any
+    fixture runs.  Without PyGObject there is no window to test, and the CLI
+    needs none of this.
+    """
+    if find_spec("gi") is None:
+        return
+    done = subprocess.run(
+        ["sh", str(ROOT / "build-aux" / "compile-ui.sh"), "--if-needed"],
+        capture_output=True, text=True)
+    if done.returncode:
+        # Every test of the window will say that the file is missing; this
+        # is why.
+        warnings.warn(f"The interface was not compiled: {done.stderr.strip()}")
 
 
 def _display_available() -> bool:

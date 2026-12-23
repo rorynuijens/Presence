@@ -15,3 +15,8 @@ build/
 # Translations compiled for trying them from a checkout
 _locale/
 *.mo
+
+# Compiled from src/presence/ui/ by build-aux/compile-ui.sh
+src/presence/presence.gresource
+src/presence/.ui-*/
+_blueprint/

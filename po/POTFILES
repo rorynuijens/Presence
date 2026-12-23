@@ -6,10 +6,11 @@ src/presence/image_panel.py
 src/presence/inspector.py
 src/presence/presenter.py
 src/presence/settings_dialog.py
-src/presence/shortcuts.py
 src/presence/sidebar.py
 src/presence/theme_editor.py
 src/presence/theme_manager_ui.py
 src/presence/theme_panel.py
+src/presence/ui/settings-dialog.blp
+src/presence/ui/shortcuts.blp
 src/presence/welcome.py
 src/presence/window.py

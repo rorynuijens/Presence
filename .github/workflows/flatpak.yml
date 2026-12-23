@@ -51,7 +51,7 @@ jobs:
 
       # Looks inside the finished bundle: 1.10.0 compiled its translations
       # and then shipped without them.
-      - name: Check that the translations are in the bundle
+      - name: Check that the translations and the interface are in the bundle
         run: build-aux/check-bundle.sh Presence.flatpak
 
       - uses: actions/upload-artifact@v7

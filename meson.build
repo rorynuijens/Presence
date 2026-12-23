@@ -28,6 +28,30 @@ py.install_sources(
   subdir: 'presence/model'
 )
 
+# The interface, compiled into the package's own folder, which is where
+# resources.py looks however Presence was installed.
+ui_names = ['settings-dialog', 'shortcuts']
+ui_blueprints = []
+ui_compiled = []
+foreach name : ui_names
+  ui_blueprints += files('src/presence/ui' / name + '.blp')
+  ui_compiled += name + '.ui'
+endforeach
+blueprints = custom_target('blueprints',
+  input: ui_blueprints,
+  output: ui_compiled,
+  command: [find_program('blueprint-compiler'), 'batch-compile',
+            '@OUTDIR@', '@CURRENT_SOURCE_DIR@/src/presence/ui', '@INPUT@'],
+)
+import('gnome').compile_resources('presence',
+  'src/presence/ui/presence.gresource.xml',
+  gresource_bundle: true,
+  dependencies: blueprints,
+  source_dir: meson.current_build_dir(),
+  install: true,
+  install_dir: py.get_install_dir(subdir: 'presence'),
+)
+
 # The window's translations: po/LINGUAS names the languages, and
 # build-aux/update-translations.sh is what refreshes po/presence.pot.
 subdir('po')
