@@ -25,3 +25,7 @@ native speaker before each release that changes it.
 - The Flatpak installs with pip, so meson's i18n module does not run there;
   `build-aux/compile-translations.sh` compiles the catalogues instead.
   `presence.i18n` finds them in `share/locale` beside the installed package.
+- The manifest sets `"separate-locales": false`. Without it flatpak-builder
+  moves the catalogues into a `.Locale` extension, which the bundle and the
+  repository leave out; 1.10.0 shipped in English only for that reason.
+  `build-aux/check-bundle.sh` checks every bundle CI builds.

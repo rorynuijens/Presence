@@ -22,6 +22,7 @@ them.  After changing interface text, run build-aux/update-translations.sh.
 """
 
 import ast
+import json
 import os
 import shutil
 import string
@@ -260,6 +261,17 @@ def test_an_installed_catalogue_is_found_beside_the_package(tmp_path, monkeypatc
     mo.write_bytes(b"")
     monkeypatch.setattr(i18n, "__file__", str(package / "i18n.py"))
     assert i18n.locale_dir() == tmp_path / "share" / "locale"
+
+
+def test_the_flatpak_keeps_its_translations():
+    # By default flatpak-builder moves translations into a .Locale extension
+    # that neither the bundle nor the repository made from it contains, so
+    # 1.10.0 was English everywhere.  build-aux/check-bundle.sh looks inside
+    # the finished bundle in CI.
+    manifest = ROOT / "io.github.rorynuijens.Presence.json"
+    if not manifest.is_file():
+        pytest.skip("Flatpak manifest not present in this checkout")
+    assert json.loads(manifest.read_text()).get("separate-locales") is False
 
 
 # ── What stays English ───────────────────────────────────────────────────────
