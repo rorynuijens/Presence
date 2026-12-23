@@ -18,17 +18,17 @@ image context, and moving off it goes back to the deck.  Adding a third
 means adding a page and a matching ``show_*_context()`` method.
 """
 
-import logging
+from __future__ import annotations
 
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
 from .i18n import _
+from .resources import ui_path
 
-log = logging.getLogger(__name__)
 
-
+@Gtk.Template(resource_path=ui_path("inspector"))
 class Inspector(Gtk.Box):
     """
     The two settings pages, plus the one header naming whichever is showing.
@@ -38,38 +38,19 @@ class Inspector(Gtk.Box):
     title, the separator under it, and the switch between the two.
     """
 
-    _WIDTH = 300
+    __gtype_name__ = "PresenceInspector"
+
+    _title: Gtk.Label = Gtk.Template.Child("title")
+    _stack: Gtk.Stack = Gtk.Template.Child("stack")
 
     def __init__(self, slide_page: Gtk.Widget,
-                 image_page: "Gtk.Widget | None" = None) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self.set_size_request(self._WIDTH, -1)
-
-        self._title = Gtk.Label(label=_("Deck"))
-        self._title.add_css_class("heading")
-        self._title.set_xalign(0)
-        self._title.set_hexpand(True)
-
-        title_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
-        title_box.set_margin_top(10)
-        title_box.set_margin_bottom(10)
-        title_box.set_margin_start(12)
-        title_box.set_margin_end(12)
-        title_box.append(self._title)
-        self.append(title_box)
-        self.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
-
-        self._stack = Gtk.Stack()
-        self._stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
-        self._stack.set_transition_duration(120)
-        self._stack.set_vexpand(True)
-
+                 image_page: Gtk.Widget | None = None) -> None:
+        super().__init__()
         slide_page.set_vexpand(True)
         self._stack.add_named(slide_page, "slide")
         if image_page is not None:
             image_page.set_vexpand(True)
             self._stack.add_named(image_page, "image")
-        self.append(self._stack)
 
         self._slide_page = slide_page
         self._image_page = image_page

@@ -1,0 +1,32 @@
+using Gtk 4.0;
+translation-domain "presence";
+// The right panel: one title over whichever context is showing.
+template $PresenceInspector: Gtk.Box {
+  orientation: vertical;
+  width-request: 300;
+
+  Gtk.Box {
+    margin-top: 10;
+    margin-bottom: 10;
+    margin-start: 12;
+    margin-end: 12;
+
+    Gtk.Label title {
+      label: _("Deck");
+      xalign: 0;
+      hexpand: true;
+
+      styles [
+        "heading",
+      ]
+    }
+  }
+
+  Gtk.Separator {}
+
+  Gtk.Stack stack {
+    transition-type: crossfade;
+    transition-duration: 120;
+    vexpand: true;
+  }
+}

@@ -101,19 +101,19 @@ def test_the_manage_list_warns_about_a_theme_written_with_names(gtk):
     from presence import theme_manager_ui as tmu
     import inspect
     low = Theme(name="Dim", slug="dim", accent="silver", bg="white")
-    assert tmu._contrast_ratio(low.accent, low.bg) < 4.5
-    assert "_contrast_ratio(theme.accent, theme.bg)" in \
+    assert colours.contrast_ratio(low.accent, low.bg) < 4.5
+    assert "contrast_ratio(theme.accent, theme.bg)" in \
         inspect.getsource(tmu)
 
 
 # ── Everything that writes a colour into a stylesheet asks ───────────────────
 
 def test_the_swatches_never_write_a_theme_value_into_gtk_css_unchecked(gtk):
-    from presence import theme_panel
+    from presence import theme_chooser
     box = gtk.Box()
-    theme_panel._apply_bg(box, "red; } * { color: transparent")
-    assert "red; } * { color: transparent" not in theme_panel._bg_provider_cache
-    assert "#808080" in theme_panel._bg_provider_cache
+    theme_chooser.apply_bg(box, "red; } * { color: transparent")
+    assert "red; } * { color: transparent" not in theme_chooser.bg_providers
+    assert "#808080" in theme_chooser.bg_providers
 
 
 def test_a_tint_is_read_by_the_same_rules(tmp_path):

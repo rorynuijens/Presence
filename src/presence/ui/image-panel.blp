@@ -1,0 +1,146 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// The picture under the cursor: where it goes and how it is treated.  The
+// lists the rows choose from are in image_panel.py, beside their tokens.
+template $PresenceImagePanel: Gtk.Box {
+  orientation: vertical;
+  width-request: 300;
+
+  Gtk.ScrolledWindow {
+    hscrollbar-policy: never;
+    vexpand: true;
+
+    Gtk.Box {
+      orientation: vertical;
+      // The picture's description, so the writer can tell which one this
+      // is.  It is edited in the document, where it reads in context.
+      Gtk.Label description {
+        xalign: 0;
+        wrap: true;
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 12;
+        margin-bottom: 4;
+
+        styles [
+          "dim-label",
+          "caption",
+        ]
+      }
+
+      // Explained once here and not under each row: in a panel this narrow
+      // a two-line title squeezes the value into "Autom…".
+      Adw.PreferencesGroup {
+        title: _("Placement");
+        description: _(
+          "Cover crops to fill the frame; Contain fits the whole picture. Alignment sets which part is kept, or which edge it rests against."
+        );
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 8;
+
+        Adw.ComboRow pos_row {
+          title: _("Position");
+        }
+
+        Adw.ComboRow fit_row {
+          title: _("Fit");
+        }
+
+        Adw.ComboRow align_row {
+          title: _("Alignment");
+        }
+      }
+
+      Adw.PreferencesGroup {
+        title: _("Appearance");
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 12;
+
+        Adw.ComboRow filter_row {
+          title: _("Filter");
+        }
+
+        Adw.ActionRow {
+          title: _("Opacity");
+
+          [suffix]
+          Gtk.Box {
+            spacing: 6;
+            valign: center;
+
+            Gtk.Scale opacity_scale {
+              hexpand: true;
+              valign: center;
+              draw-value: false;
+              digits: 0;
+
+              adjustment: Gtk.Adjustment {
+                lower: 0;
+                upper: 100;
+                value: 100;
+                step-increment: 5;
+                page-increment: 25;
+              };
+            }
+
+            Gtk.Label opacity_val {
+              label: "100%"; // untranslated
+              width-chars: 5;
+              xalign: 1;
+              valign: center;
+
+              styles [
+                "caption",
+              ]
+            }
+          }
+        }
+
+        Adw.ActionRow tint_row {
+          title: _("Tint");
+          subtitle: _("None");
+
+          [suffix]
+          Gtk.Box {
+            spacing: 6;
+            valign: center;
+
+            Gtk.ColorDialogButton tint_btn {
+              valign: center;
+
+              dialog: Gtk.ColorDialog {
+                with-alpha: false;
+              };
+            }
+
+            Gtk.Button tint_clear {
+              icon-name: "edit-clear-symbolic";
+              tooltip-text: _("Remove tint");
+              visible: false;
+              valign: center;
+
+              styles [
+                "flat",
+              ]
+            }
+          }
+        }
+      }
+
+      Gtk.Button reset {
+        label: _("Reset to automatic");
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 16;
+        margin-bottom: 12;
+
+        styles [
+          "flat",
+        ]
+      }
+    }
+  }
+}

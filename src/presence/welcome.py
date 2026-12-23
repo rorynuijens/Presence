@@ -20,8 +20,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
-from .i18n import _
 from .app_id import APP_ID
+from .resources import ui_path
 
 #: How many recent decks the page lists. The menu's Recent files lists
 #: eight; the page has the buttons above it and stays shorter.
@@ -38,54 +38,26 @@ def folder_label(path: Path, home: Path | None = None) -> str:
         return str(folder)
 
 
+@Gtk.Template(resource_path=ui_path("welcome-page"))
 class WelcomePage(Adw.Bin):
     """The page a window shows before a document is open in it."""
+
+    __gtype_name__ = "PresenceWelcomePage"
+
+    status:      Adw.StatusPage = Gtk.Template.Child("status")
+    new_button:  Gtk.Button     = Gtk.Template.Child("new_button")
+    open_button: Gtk.Button     = Gtk.Template.Child("open_button")
+    recent_list: Gtk.ListBox    = Gtk.Template.Child("recent_list")
+    _recent_box: Gtk.Box        = Gtk.Template.Child("recent_box")
 
     def __init__(self, on_new: Callable[[], None],
                  on_open: Callable[[], None],
                  on_open_recent: Callable[[Path], None]) -> None:
         super().__init__()
         self._on_open_recent = on_open_recent
-
-        self.status = Adw.StatusPage(
-            icon_name=APP_ID,
-            title=_("Presence"),
-            description=_("Write a talk in Markdown and present it."),
-        )
-        self.status.add_css_class("compact")
-        self.set_child(self.status)
-
-        self.new_button = Gtk.Button(label=_("Start new"))
-        self.new_button.add_css_class("pill")
-        self.new_button.add_css_class("suggested-action")
-        self.new_button.connect("clicked", lambda *_: on_new())
-
-        self.open_button = Gtk.Button(label=_("Open…"))
-        self.open_button.add_css_class("pill")
-        self.open_button.connect("clicked", lambda *_: on_open())
-
-        buttons = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
-        buttons.append(self.new_button)
-        buttons.append(self.open_button)
-
-        self._recent_title = Gtk.Label(label=_("Recent"), xalign=0)
-        self._recent_title.add_css_class("heading")
-        self.recent_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        self.recent_list.add_css_class("boxed-list")
-        self.recent_list.update_property(
-            [Gtk.AccessibleProperty.LABEL], [_("Recent decks")])
-
-        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        column.append(buttons)
-        recent = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6,
-                         margin_top=24)
-        recent.append(self._recent_title)
-        recent.append(self.recent_list)
-        column.append(recent)
-        self._recent_box = recent
-
-        clamp = Adw.Clamp(maximum_size=420, child=column)
-        self.status.set_child(clamp)
+        self.status.set_icon_name(APP_ID)
+        self.new_button.connect("clicked", lambda *_args: on_new())
+        self.open_button.connect("clicked", lambda *_args: on_open())
 
     def show_recent(self, paths: list[str]) -> None:
         """List *paths*, newest first. With none, the section is hidden."""

@@ -1,0 +1,175 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// The deck's settings: its theme, its screen ratio and its logo.
+template $PresenceThemePanel: Gtk.Box {
+  orientation: vertical;
+  width-request: 300;
+
+  Gtk.ScrolledWindow {
+    hscrollbar-policy: never;
+    vexpand: true;
+
+    Gtk.Box {
+      orientation: vertical;
+
+      Gtk.Box {
+        orientation: vertical;
+        margin-top: 12;
+        margin-start: 12;
+        margin-end: 12;
+        margin-bottom: 8;
+
+        Gtk.Picture preview_picture {
+          content-fit: contain;
+          width-request: 276;
+          height-request: 155;
+
+          styles [
+            "card",
+          ]
+        }
+
+        Gtk.Box {
+          spacing: 8;
+          margin-top: 8;
+
+          Gtk.Label preview_name {
+            ellipsize: end;
+            hexpand: true;
+            xalign: 0;
+
+            styles [
+              "title-4",
+            ]
+          }
+        }
+      }
+
+      Adw.PreferencesGroup {
+        title: _("Appearance");
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 8;
+        margin-bottom: 8;
+
+        Adw.ActionRow theme_row {
+          title: _("Theme");
+          activatable-widget: change_btn;
+
+          [suffix]
+          Gtk.Button change_btn {
+            label: _("Change…");
+            valign: center;
+
+            styles [
+              "flat",
+            ]
+          }
+        }
+
+        Adw.ComboRow ratio_row {
+          title: _("Screen ratio");
+        }
+
+        // One line each: a row this narrow cannot wrap a file name without
+        // pushing the buttons around.  The whole name is in the tooltip.
+        Adw.ActionRow logo_row {
+          title: _("Logo");
+          subtitle: _("None");
+          title-lines: 1;
+          subtitle-lines: 1;
+          activatable-widget: choose_btn;
+
+          [suffix]
+          Gtk.Box {
+            spacing: 4;
+            valign: center;
+
+            Gtk.Button choose_btn {
+              label: _("Choose…");
+
+              styles [
+                "flat",
+              ]
+            }
+
+            Gtk.Button logo_clear_btn {
+              tooltip-text: _("Remove the logo");
+              sensitive: false;
+
+              accessibility {
+                label: _("Remove the logo");
+              }
+
+              styles [
+                "flat",
+              ]
+
+              child: Gtk.Image {
+                icon-name: "edit-clear-symbolic";
+              };
+            }
+          }
+        }
+
+        // Hidden until there is a logo to size.
+        Adw.ActionRow logo_size_row {
+          title: _("Logo size");
+          visible: false;
+
+          [suffix]
+          Gtk.Box {
+            spacing: 6;
+            valign: center;
+
+            Gtk.Scale logo_scale {
+              hexpand: true;
+              valign: center;
+              draw-value: false;
+              digits: 1;
+
+              adjustment: Gtk.Adjustment {
+                lower: 0.5;
+                upper: 2.0;
+                value: 1.0;
+                step-increment: 0.1;
+                page-increment: 0.5;
+              };
+            }
+
+            Gtk.Label logo_size_val {
+              label: "1.0×"; // untranslated
+              width-chars: 4;
+              xalign: 1;
+              valign: center;
+
+              styles [
+                "caption",
+              ]
+            }
+          }
+        }
+      }
+
+      Gtk.Separator {}
+
+      Gtk.Expander {
+        margin-start: 12;
+        margin-end: 12;
+        margin-top: 8;
+        margin-bottom: 12;
+
+        label-widget: Gtk.Label {
+          label: _("Syntax reference");
+
+          styles [
+            "caption",
+          ]
+        };
+
+        child: $PresenceSyntaxReference {};
+      }
+    }
+  }
+}

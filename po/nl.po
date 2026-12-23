@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 12:30+0300\n"
+"POT-Creation-Date: 2026-12-23 11:34+0200\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -68,7 +68,7 @@ msgstr "Uw wijzigingen gaan verloren als u ze niet opslaat."
 #: src/presence/document_controller.py:392
 #: src/presence/document_controller.py:670
 #: src/presence/export_controller.py:178 src/presence/export_controller.py:448
-#: src/presence/theme_manager_ui.py:443 src/presence/theme_manager_ui.py:501
+#: src/presence/theme_manager_ui.py:365 src/presence/theme_manager_ui.py:423
 #: src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr "Annuleren"
@@ -313,11 +313,11 @@ msgstr "Kop 2"
 msgid "Heading 3"
 msgstr "Kop 3"
 
-#: src/presence/editor.py:999 src/presence/theme_panel.py:274
+#: src/presence/editor.py:999 src/presence/syntax_reference.py:30
 msgid "Inline code"
 msgstr "Code in de tekst"
 
-#: src/presence/editor.py:1001 src/presence/theme_panel.py:281
+#: src/presence/editor.py:1001 src/presence/syntax_reference.py:37
 msgid "Code block"
 msgstr "Codeblok"
 
@@ -546,131 +546,102 @@ msgstr "Spreektekst geëxporteerd → {name}"
 msgid "Could not read the built PDF: {error}"
 msgstr "Kon de opgebouwde PDF niet lezen: {error}"
 
-#: src/presence/image_panel.py:45 src/presence/image_panel.py:55
-#: src/presence/image_panel.py:65
+#: src/presence/image_panel.py:43 src/presence/image_panel.py:53
+#: src/presence/image_panel.py:63
 msgid "Automatic"
 msgstr "Automatisch"
 
-#: src/presence/image_panel.py:46
+#: src/presence/image_panel.py:44
 msgid "Left of the text"
 msgstr "Links van de tekst"
 
-#: src/presence/image_panel.py:47
+#: src/presence/image_panel.py:45
 msgid "Right of the text"
 msgstr "Rechts van de tekst"
 
-#: src/presence/image_panel.py:48
+#: src/presence/image_panel.py:46
 msgid "Above the text"
 msgstr "Boven de tekst"
 
-#: src/presence/image_panel.py:49
+#: src/presence/image_panel.py:47
 msgid "Below the text"
 msgstr "Onder de tekst"
 
-#: src/presence/image_panel.py:50
+#: src/presence/image_panel.py:48
 msgid "Fill slide, behind text"
 msgstr "Dia vullen, achter tekst"
 
-#: src/presence/image_panel.py:51
+#: src/presence/image_panel.py:49
 msgid "Fill slide, text hidden"
 msgstr "Dia vullen, tekst verborgen"
 
-#: src/presence/image_panel.py:56
+#: src/presence/image_panel.py:54
 msgid "Cover"
 msgstr "Vullen"
 
-#: src/presence/image_panel.py:57
+#: src/presence/image_panel.py:55
 msgid "Contain"
 msgstr "Passend"
 
-#: src/presence/image_panel.py:62
+#: src/presence/image_panel.py:60
 msgid "Center"
 msgstr "Midden"
 
-#: src/presence/image_panel.py:62
+#: src/presence/image_panel.py:60
 msgid "Left"
 msgstr "Links"
 
-#: src/presence/image_panel.py:62
+#: src/presence/image_panel.py:60
 msgid "Right"
 msgstr "Rechts"
 
-#: src/presence/image_panel.py:63
+#: src/presence/image_panel.py:61
 msgid "Bottom"
 msgstr "Onder"
 
-#: src/presence/image_panel.py:63
+#: src/presence/image_panel.py:61
 msgid "Top"
 msgstr "Boven"
 
-#: src/presence/image_panel.py:70 src/presence/image_panel.py:212
-#: src/presence/image_panel.py:315 src/presence/theme_panel.py:170
-#: src/presence/theme_panel.py:554
+#: src/presence/image_panel.py:68 src/presence/image_panel.py:184
+#: src/presence/theme_panel.py:223 src/presence/ui/image-panel.blp:104
+#: src/presence/ui/theme-panel.blp:79
 msgid "None"
 msgstr "Geen"
 
-#: src/presence/image_panel.py:71
+#: src/presence/image_panel.py:69
 msgid "Black & white"
 msgstr "Zwart-wit"
 
-#: src/presence/image_panel.py:72
+#: src/presence/image_panel.py:70
 msgid "Greyscale"
 msgstr "Grijstinten"
 
-#: src/presence/image_panel.py:73
+#: src/presence/image_panel.py:71
 msgid "Sepia"
 msgstr "Sepia"
 
-#: src/presence/image_panel.py:74
+#: src/presence/image_panel.py:72
 msgid "Blur"
 msgstr "Vervagen"
 
-#: src/presence/image_panel.py:75
+#: src/presence/image_panel.py:73
 msgid "Lighten"
 msgstr "Lichter"
 
-#: src/presence/image_panel.py:76
+#: src/presence/image_panel.py:74
 msgid "Darken"
 msgstr "Donkerder"
 
-#: src/presence/image_panel.py:144
-msgid "Placement"
-msgstr "Plaatsing"
-
-#: src/presence/image_panel.py:152
-msgid "Cover crops to fill the frame; Contain fits the whole picture. Alignment sets which part is kept, or which edge it rests against."
-msgstr "Vullen snijdt bij om het kader te vullen; Passend toont de hele afbeelding. Uitlijning bepaalt welk deel blijft, of tegen welke rand ze ligt."
-
-#: src/presence/image_panel.py:175 src/presence/theme_panel.py:136
-#: src/presence/ui/settings-dialog.blp:59
-msgid "Appearance"
-msgstr "Uiterlijk"
-
-#: src/presence/image_panel.py:186
-msgid "Opacity"
-msgstr "Dekking"
-
-#: src/presence/image_panel.py:211
-msgid "Tint"
-msgstr "Tint"
-
-#: src/presence/image_panel.py:222
-msgid "Remove tint"
-msgstr "Tint verwijderen"
-
-#: src/presence/image_panel.py:237
-msgid "Reset to automatic"
-msgstr "Terugzetten op automatisch"
-
-#: src/presence/image_panel.py:262
+#: src/presence/image_panel.py:147
 msgid "This picture"
 msgstr "Deze afbeelding"
 
-#: src/presence/inspector.py:48 src/presence/inspector.py:88
+#: src/presence/inspector.py:69 src/presence/ui/inspector.blp:15
 msgid "Deck"
 msgstr "Presentatie"
 
-#: src/presence/inspector.py:104 src/presence/theme_panel.py:285
+#: src/presence/inspector.py:85 src/presence/syntax_reference.py:39
 msgid "Image"
 msgstr "Afbeelding"
 
@@ -910,6 +881,154 @@ msgid_plural "{count} steps"
 msgstr[0] "{count} stap"
 msgstr[1] "{count} stappen"
 
+#: src/presence/syntax_reference.py:20
+msgid "New slide"
+msgstr "Nieuwe dia"
+
+#: src/presence/syntax_reference.py:20
+msgid "Separate slides with three dashes"
+msgstr "Scheid dia’s met drie streepjes"
+
+#: src/presence/syntax_reference.py:21
+msgid "Notes below ^^^ are presenter-only"
+msgstr "Notities onder ^^^ ziet alleen de presentator"
+
+#: src/presence/syntax_reference.py:21
+msgid "Speaker notes"
+msgstr "Sprekersnotities"
+
+#: src/presence/syntax_reference.py:22
+msgid "Split slide into two columns"
+msgstr "Dia in twee kolommen splitsen"
+
+#: src/presence/syntax_reference.py:22
+msgid "Two columns"
+msgstr "Twee kolommen"
+
+#: src/presence/syntax_reference.py:24
+msgid "Large title — use on cover slides"
+msgstr "Grote titel — voor omslagdia’s"
+
+#: src/presence/syntax_reference.py:24
+msgid "Title (H1)"
+msgstr "Titel (H1)"
+
+#: src/presence/syntax_reference.py:25
+msgid "Section (H2)"
+msgstr "Sectie (H2)"
+
+#: src/presence/syntax_reference.py:25
+msgid "Section heading"
+msgstr "Sectiekop"
+
+#: src/presence/syntax_reference.py:26
+msgid "Main slide heading"
+msgstr "Hoofdkop van de dia"
+
+#: src/presence/syntax_reference.py:26
+msgid "Slide head (H3)"
+msgstr "Diakop (H3)"
+
+#: src/presence/syntax_reference.py:28 src/presence/ui/shortcuts.blp:101
+msgid "Bold"
+msgstr "Vet"
+
+#: src/presence/syntax_reference.py:28
+msgid "Bold text"
+msgstr "Vette tekst"
+
+#: src/presence/syntax_reference.py:29 src/presence/ui/shortcuts.blp:106
+msgid "Italic"
+msgstr "Cursief"
+
+#: src/presence/syntax_reference.py:29
+msgid "Italic text"
+msgstr "Cursieve tekst"
+
+#: src/presence/syntax_reference.py:30
+msgid "Code"
+msgstr "Code"
+
+#: src/presence/syntax_reference.py:31
+msgid "Hyperlink"
+msgstr "Hyperlink"
+
+#: src/presence/syntax_reference.py:31
+msgid "Link"
+msgstr "Link"
+
+#: src/presence/syntax_reference.py:32
+msgid "Comment"
+msgstr "Opmerking"
+
+#: src/presence/syntax_reference.py:32
+msgid "Hidden comment, not on slide"
+msgstr "Verborgen opmerking, niet op de dia"
+
+#: src/presence/syntax_reference.py:34
+msgid "Bullet"
+msgstr "Opsomming"
+
+#: src/presence/syntax_reference.py:34
+msgid "Unordered list item"
+msgstr "Item in een ongenummerde lijst"
+
+#: src/presence/syntax_reference.py:35
+msgid "Numbered"
+msgstr "Genummerd"
+
+#: src/presence/syntax_reference.py:35
+msgid "Ordered list item"
+msgstr "Item in een genummerde lijst"
+
+#: src/presence/syntax_reference.py:36
+msgid "Blockquote"
+msgstr "Blokcitaat"
+
+#: src/presence/syntax_reference.py:36
+msgid "Quote"
+msgstr "Citaat"
+
+#: src/presence/syntax_reference.py:37
+msgid "Fenced code block"
+msgstr "Afgebakend codeblok"
+
+#: src/presence/syntax_reference.py:40
+msgid "The slide decides where it goes"
+msgstr "De dia bepaalt waar ze komt"
+
+#: src/presence/syntax_reference.py:41
+msgid "Place it"
+msgstr "Plaatsen"
+
+#: src/presence/syntax_reference.py:43
+msgid "Treat it"
+msgstr "Bewerken"
+
+#: src/presence/syntax_reference.py:46
+msgid "Green tip callout box"
+msgstr "Groen kaderblok met een tip"
+
+#: src/presence/syntax_reference.py:46
+msgid "Tip callout"
+msgstr "Tipblok"
+
+#: src/presence/syntax_reference.py:47
+msgid "Blue info callout box"
+msgstr "Blauw kaderblok met informatie"
+
+#: src/presence/syntax_reference.py:47
+msgid "Info callout"
+msgstr "Infoblok"
+
+#: src/presence/syntax_reference.py:48 src/presence/ui/theme-editor.blp:307
+msgid "Warning"
+msgstr "Waarschuwing"
+
+#: src/presence/syntax_reference.py:48
+msgid "Yellow warning callout box"
+msgstr "Geel kaderblok met een waarschuwing"
+
 #: src/presence/theme_editor/css_view.py:49
 #: src/presence/ui/theme-editor.blp:337 src/presence/ui/theme-editor.blp:340
 msgid "Custom CSS"
@@ -962,7 +1081,7 @@ msgstr "Het thema heeft een naam nodig"
 msgid "Give the theme a name so it can be told apart from the others."
 msgstr "Geef het thema een naam, zodat het van de andere te onderscheiden is."
 
-#: src/presence/theme_editor/dialog.py:504 src/presence/theme_manager_ui.py:470
+#: src/presence/theme_editor/dialog.py:504 src/presence/theme_manager_ui.py:392
 #, python-brace-format
 msgid "Theme '{name}' installed"
 msgstr "Thema ‘{name}’ geïnstalleerd"
@@ -988,7 +1107,7 @@ msgstr "Geëxporteerd naar {name}"
 msgid "Could not export the theme"
 msgstr "Kon het thema niet exporteren"
 
-#: src/presence/theme_editor/dialog.py:576 src/presence/theme_manager_ui.py:484
+#: src/presence/theme_editor/dialog.py:576 src/presence/theme_manager_ui.py:406
 msgid "OK"
 msgstr "OK"
 
@@ -1092,328 +1211,72 @@ msgstr "{label} gebruiken voor de tekst"
 msgid "Use {label} for the body font — {sample}"
 msgstr "{label} gebruiken voor de tekst — {sample}"
 
-#: src/presence/theme_manager_ui.py:180
-msgid "Manage themes"
-msgstr "Thema’s beheren"
-
-#: src/presence/theme_manager_ui.py:184
-msgid "Install a theme"
-msgstr "Een thema installeren"
-
-#: src/presence/theme_manager_ui.py:186
-msgid "Themes are folders or .zip files containing a theme.json file"
-msgstr "Thema’s zijn mappen of .zip-bestanden met een bestand theme.json"
-
-#: src/presence/theme_manager_ui.py:190
-msgid "Create new theme"
-msgstr "Nieuw thema maken"
-
-#: src/presence/theme_manager_ui.py:191
-msgid "Design a theme with the visual editor"
-msgstr "Ontwerp een thema met de visuele editor"
-
-#: src/presence/theme_manager_ui.py:193
-msgid "New theme…"
-msgstr "Nieuw thema…"
-
-#: src/presence/theme_manager_ui.py:207
-msgid "Install from file"
-msgstr "Installeren uit bestand"
-
-#: src/presence/theme_manager_ui.py:208
-msgid "Choose a .zip or folder"
-msgstr "Kies een .zip of map"
-
-#: src/presence/theme_manager_ui.py:210
-msgid "Install…"
-msgstr "Installeren…"
-
-#: src/presence/theme_manager_ui.py:219 src/presence/theme_manager_ui.py:227
-msgid "Open themes folder"
-msgstr "Themamap openen"
-
-#: src/presence/theme_manager_ui.py:238
-msgid "Installed themes"
-msgstr "Geïnstalleerde thema’s"
-
-#: src/presence/theme_manager_ui.py:239
-msgid "Built-in themes cannot be removed"
-msgstr "Ingebouwde thema’s kunnen niet worden verwijderd"
-
-#: src/presence/theme_manager_ui.py:275
+#: src/presence/theme_manager_ui.py:249
 #, python-brace-format
 msgid "{author}  ·  v{version}"
 msgstr "{author}  ·  v{version}"
 
-#: src/presence/theme_manager_ui.py:290
+#: src/presence/theme_manager_ui.py:289
 #, python-brace-format
 msgid "Headings, bold text and links sit at {ratio:.1f}:1 on this theme's background — below the {minimum}:1 minimum."
 msgstr "Koppen, vette tekst en links hebben {ratio:.1f}:1 op de achtergrond van dit thema — onder het minimum van {minimum}:1."
 
-#: src/presence/theme_manager_ui.py:297
+#: src/presence/theme_manager_ui.py:295
 #, python-brace-format
 msgid "Low contrast: {warning}"
 msgstr "Laag contrast: {warning}"
 
-#: src/presence/theme_manager_ui.py:301
-msgid "Low contrast"
-msgstr "Laag contrast"
-
-#: src/presence/theme_manager_ui.py:326
-msgid "Preview"
-msgstr "Voorbeeld"
-
-#: src/presence/theme_manager_ui.py:356
-msgid "Edit…"
-msgstr "Bewerken…"
-
-#: src/presence/theme_manager_ui.py:371 src/presence/theme_manager_ui.py:502
-msgid "Uninstall"
-msgstr "Verwijderen"
-
-#: src/presence/theme_manager_ui.py:390
+#: src/presence/theme_manager_ui.py:312
 msgid "Choose theme package"
 msgstr "Themapakket kiezen"
 
-#: src/presence/theme_manager_ui.py:392
+#: src/presence/theme_manager_ui.py:314
 msgid "Theme packages (folder or .zip)"
 msgstr "Themapakketten (map of .zip)"
 
-#: src/presence/theme_manager_ui.py:429
+#: src/presence/theme_manager_ui.py:351
 msgid "Failed to install theme"
 msgstr "Installeren van het thema mislukt"
 
-#: src/presence/theme_manager_ui.py:439
+#: src/presence/theme_manager_ui.py:361
 #, python-brace-format
 msgid "Replace “{name}”?"
 msgstr "“{name}” vervangen?"
 
-#: src/presence/theme_manager_ui.py:440
+#: src/presence/theme_manager_ui.py:362
 msgid "A theme with the same name is already installed. Replacing it changes every deck that uses it."
 msgstr "Er is al een thema met dezelfde naam geïnstalleerd. Vervangen verandert elke presentatie die het gebruikt."
 
-#: src/presence/theme_manager_ui.py:444
+#: src/presence/theme_manager_ui.py:366
 msgid "Replace"
 msgstr "Vervangen"
 
-#: src/presence/theme_manager_ui.py:498
+#: src/presence/theme_manager_ui.py:420
 msgid "Uninstall theme?"
 msgstr "Thema verwijderen?"
 
-#: src/presence/theme_manager_ui.py:499
+#: src/presence/theme_manager_ui.py:421
 #, python-brace-format
 msgid "'{display_name}' will be removed from your themes folder."
 msgstr "‘{display_name}’ wordt uit uw themamap verwijderd."
 
-#: src/presence/theme_manager_ui.py:515
+#: src/presence/theme_manager_ui.py:424 src/presence/ui/theme-row.blp:67
+msgid "Uninstall"
+msgstr "Verwijderen"
+
+#: src/presence/theme_manager_ui.py:437
 msgid "Could not uninstall the theme"
 msgstr "Kon het thema niet verwijderen"
 
-#: src/presence/theme_panel.py:142
-msgid "Theme"
-msgstr "Thema"
-
-#: src/presence/theme_panel.py:143
-msgid "Change…"
-msgstr "Wijzigen…"
-
-#: src/presence/theme_panel.py:153
-msgid "Screen ratio"
-msgstr "Beeldverhouding"
-
-#: src/presence/theme_panel.py:169
-msgid "Logo"
-msgstr "Logo"
-
-#: src/presence/theme_panel.py:181
-msgid "Choose…"
-msgstr "Kiezen…"
-
-#: src/presence/theme_panel.py:190 src/presence/theme_panel.py:192
-msgid "Remove the logo"
-msgstr "Het logo verwijderen"
-
-#: src/presence/theme_panel.py:203
-msgid "Logo size"
-msgstr "Grootte van het logo"
-
-#: src/presence/theme_panel.py:253
-msgid "Syntax reference"
-msgstr "Syntaxisoverzicht"
-
-#: src/presence/theme_panel.py:264
-msgid "New slide"
-msgstr "Nieuwe dia"
-
-#: src/presence/theme_panel.py:264
-msgid "Separate slides with three dashes"
-msgstr "Scheid dia’s met drie streepjes"
-
-#: src/presence/theme_panel.py:265
-msgid "Notes below ^^^ are presenter-only"
-msgstr "Notities onder ^^^ ziet alleen de presentator"
-
-#: src/presence/theme_panel.py:265
-msgid "Speaker notes"
-msgstr "Sprekersnotities"
-
-#: src/presence/theme_panel.py:266
-msgid "Split slide into two columns"
-msgstr "Dia in twee kolommen splitsen"
-
-#: src/presence/theme_panel.py:266
-msgid "Two columns"
-msgstr "Twee kolommen"
-
-#: src/presence/theme_panel.py:268
-msgid "Large title — use on cover slides"
-msgstr "Grote titel — voor omslagdia’s"
-
-#: src/presence/theme_panel.py:268
-msgid "Title (H1)"
-msgstr "Titel (H1)"
-
-#: src/presence/theme_panel.py:269
-msgid "Section (H2)"
-msgstr "Sectie (H2)"
-
-#: src/presence/theme_panel.py:269
-msgid "Section heading"
-msgstr "Sectiekop"
-
-#: src/presence/theme_panel.py:270
-msgid "Main slide heading"
-msgstr "Hoofdkop van de dia"
-
-#: src/presence/theme_panel.py:270
-msgid "Slide head (H3)"
-msgstr "Diakop (H3)"
-
-#: src/presence/theme_panel.py:272 src/presence/ui/shortcuts.blp:101
-msgid "Bold"
-msgstr "Vet"
-
-#: src/presence/theme_panel.py:272
-msgid "Bold text"
-msgstr "Vette tekst"
-
-#: src/presence/theme_panel.py:273 src/presence/ui/shortcuts.blp:106
-msgid "Italic"
-msgstr "Cursief"
-
-#: src/presence/theme_panel.py:273
-msgid "Italic text"
-msgstr "Cursieve tekst"
-
-#: src/presence/theme_panel.py:274
-msgid "Code"
-msgstr "Code"
-
-#: src/presence/theme_panel.py:275
-msgid "Hyperlink"
-msgstr "Hyperlink"
-
-#: src/presence/theme_panel.py:275
-msgid "Link"
-msgstr "Link"
-
-#: src/presence/theme_panel.py:276
-msgid "Comment"
-msgstr "Opmerking"
-
-#: src/presence/theme_panel.py:276
-msgid "Hidden comment, not on slide"
-msgstr "Verborgen opmerking, niet op de dia"
-
-#: src/presence/theme_panel.py:278
-msgid "Bullet"
-msgstr "Opsomming"
-
-#: src/presence/theme_panel.py:278
-msgid "Unordered list item"
-msgstr "Item in een ongenummerde lijst"
-
-#: src/presence/theme_panel.py:279
-msgid "Numbered"
-msgstr "Genummerd"
-
-#: src/presence/theme_panel.py:279
-msgid "Ordered list item"
-msgstr "Item in een genummerde lijst"
-
-#: src/presence/theme_panel.py:280
-msgid "Blockquote"
-msgstr "Blokcitaat"
-
-#: src/presence/theme_panel.py:280
-msgid "Quote"
-msgstr "Citaat"
-
-#: src/presence/theme_panel.py:281
-msgid "Fenced code block"
-msgstr "Afgebakend codeblok"
-
-#: src/presence/theme_panel.py:286
-msgid "The slide decides where it goes"
-msgstr "De dia bepaalt waar ze komt"
-
-#: src/presence/theme_panel.py:287
-msgid "Place it"
-msgstr "Plaatsen"
-
-#: src/presence/theme_panel.py:289
-msgid "Treat it"
-msgstr "Bewerken"
-
-#: src/presence/theme_panel.py:292
-msgid "Green tip callout box"
-msgstr "Groen kaderblok met een tip"
-
-#: src/presence/theme_panel.py:292
-msgid "Tip callout"
-msgstr "Tipblok"
-
-#: src/presence/theme_panel.py:293
-msgid "Blue info callout box"
-msgstr "Blauw kaderblok met informatie"
-
-#: src/presence/theme_panel.py:293
-msgid "Info callout"
-msgstr "Infoblok"
-
-#: src/presence/theme_panel.py:294 src/presence/ui/theme-editor.blp:307
-msgid "Warning"
-msgstr "Waarschuwing"
-
-#: src/presence/theme_panel.py:294
-msgid "Yellow warning callout box"
-msgstr "Geel kaderblok met een waarschuwing"
-
-#: src/presence/theme_panel.py:415
-msgid "Manage"
-msgstr "Beheren"
-
-#: src/presence/theme_panel.py:416
-msgid "Add, edit or remove themes"
-msgstr "Thema’s toevoegen, bewerken of verwijderen"
-
-#: src/presence/theme_panel.py:426 src/presence/theme_panel.py:430
-msgid "Themes"
-msgstr "Thema’s"
-
-#: src/presence/theme_panel.py:452
-msgid "Manage Themes"
-msgstr "Thema’s beheren"
-
-#: src/presence/theme_panel.py:549
+#: src/presence/theme_panel.py:218
 msgid "Choose a picture, or drop one on this row"
 msgstr "Kies een afbeelding, of sleep er een naar deze rij"
 
-#: src/presence/theme_panel.py:599
+#: src/presence/theme_panel.py:268
 msgid "Choose logo image"
 msgstr "Logo-afbeelding kiezen"
 
-#: src/presence/theme_panel.py:601
+#: src/presence/theme_panel.py:270
 msgid "Images (PNG, JPEG, SVG)"
 msgstr "Afbeeldingen (PNG, JPEG, SVG)"
 
@@ -1438,6 +1301,51 @@ msgstr "Badgeteken"
 #: src/presence/ui/font-popover.blp:15
 msgid "Filter fonts…"
 msgstr "Lettertypen filteren…"
+
+#: src/presence/ui/image-panel.blp:35
+msgid "Placement"
+msgstr "Plaatsing"
+
+#: src/presence/ui/image-panel.blp:37
+msgid "Cover crops to fill the frame; Contain fits the whole picture. Alignment sets which part is kept, or which edge it rests against."
+msgstr "Vullen snijdt bij om het kader te vullen; Passend toont de hele afbeelding. Uitlijning bepaalt welk deel blijft, of tegen welke rand ze ligt."
+
+#: src/presence/ui/image-panel.blp:44
+msgid "Position"
+msgstr "Positie"
+
+#: src/presence/ui/image-panel.blp:48
+msgid "Fit"
+msgstr "Schaling"
+
+#: src/presence/ui/image-panel.blp:52
+msgid "Alignment"
+msgstr "Uitlijning"
+
+#: src/presence/ui/image-panel.blp:57 src/presence/ui/settings-dialog.blp:59
+#: src/presence/ui/theme-panel.blp:50
+msgid "Appearance"
+msgstr "Uiterlijk"
+
+#: src/presence/ui/image-panel.blp:63
+msgid "Filter"
+msgstr "Filter"
+
+#: src/presence/ui/image-panel.blp:67
+msgid "Opacity"
+msgstr "Dekking"
+
+#: src/presence/ui/image-panel.blp:103
+msgid "Tint"
+msgstr "Tint"
+
+#: src/presence/ui/image-panel.blp:121
+msgid "Remove tint"
+msgstr "Tint verwijderen"
+
+#: src/presence/ui/image-panel.blp:134
+msgid "Reset to automatic"
+msgstr "Terugzetten op automatisch"
 
 #: src/presence/ui/settings-dialog.blp:8
 msgid "Presentation"
@@ -1696,6 +1604,22 @@ msgstr "Hulp"
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
+#: src/presence/ui/theme-chooser.blp:7 src/presence/ui/theme-chooser.blp:13
+msgid "Themes"
+msgstr "Thema’s"
+
+#: src/presence/ui/theme-chooser.blp:20
+msgid "Manage"
+msgstr "Beheren"
+
+#: src/presence/ui/theme-chooser.blp:21
+msgid "Add, edit or remove themes"
+msgstr "Thema’s toevoegen, bewerken of verwijderen"
+
+#: src/presence/ui/theme-chooser.blp:48
+msgid "Manage Themes"
+msgstr "Thema’s beheren"
+
 #: src/presence/ui/theme-editor.blp:7
 msgid "New theme"
 msgstr "Nieuw thema"
@@ -1906,6 +1830,38 @@ msgstr "Bladeren…"
 msgid "Appended after the generated stylesheet"
 msgstr "Toegevoegd na het gegenereerde stijlblad"
 
+#: src/presence/ui/theme-panel.blp:57
+msgid "Theme"
+msgstr "Thema"
+
+#: src/presence/ui/theme-panel.blp:62
+msgid "Change…"
+msgstr "Wijzigen…"
+
+#: src/presence/ui/theme-panel.blp:72
+msgid "Screen ratio"
+msgstr "Beeldverhouding"
+
+#: src/presence/ui/theme-panel.blp:78
+msgid "Logo"
+msgstr "Logo"
+
+#: src/presence/ui/theme-panel.blp:90
+msgid "Choose…"
+msgstr "Kiezen…"
+
+#: src/presence/ui/theme-panel.blp:98 src/presence/ui/theme-panel.blp:102
+msgid "Remove the logo"
+msgstr "Het logo verwijderen"
+
+#: src/presence/ui/theme-panel.blp:118
+msgid "Logo size"
+msgstr "Grootte van het logo"
+
+#: src/presence/ui/theme-panel.blp:164
+msgid "Syntax reference"
+msgstr "Syntaxisoverzicht"
+
 #: src/presence/ui/theme-preview.blp:17
 msgid "Live preview"
 msgstr "Live voorbeeld"
@@ -1934,27 +1890,87 @@ msgstr "Resultaten van de contrastcontrole"
 msgid "Contrast check"
 msgstr "Contrastcontrole"
 
-#: src/presence/welcome.py:52 src/presence/window.py:1455
+#: src/presence/ui/theme-row.blp:7
+msgid "Low contrast"
+msgstr "Laag contrast"
+
+#: src/presence/ui/theme-row.blp:16
+msgid "Preview"
+msgstr "Voorbeeld"
+
+#: src/presence/ui/theme-row.blp:57
+msgid "Edit…"
+msgstr "Bewerken…"
+
+#: src/presence/ui/themes-page.blp:7
+msgid "Manage themes"
+msgstr "Thema’s beheren"
+
+#: src/presence/ui/themes-page.blp:11
+msgid "Install a theme"
+msgstr "Een thema installeren"
+
+#: src/presence/ui/themes-page.blp:12
+msgid "Themes are folders or .zip files containing a theme.json file"
+msgstr "Thema’s zijn mappen of .zip-bestanden met een bestand theme.json"
+
+#: src/presence/ui/themes-page.blp:15
+msgid "Create new theme"
+msgstr "Nieuw thema maken"
+
+#: src/presence/ui/themes-page.blp:16
+msgid "Design a theme with the visual editor"
+msgstr "Ontwerp een thema met de visuele editor"
+
+#: src/presence/ui/themes-page.blp:20
+msgid "New theme…"
+msgstr "Nieuw thema…"
+
+#: src/presence/ui/themes-page.blp:30
+msgid "Install from file"
+msgstr "Installeren uit bestand"
+
+#: src/presence/ui/themes-page.blp:31
+msgid "Choose a .zip or folder"
+msgstr "Kies een .zip of map"
+
+#: src/presence/ui/themes-page.blp:35
+msgid "Install…"
+msgstr "Installeren…"
+
+#: src/presence/ui/themes-page.blp:45 src/presence/ui/themes-page.blp:52
+msgid "Open themes folder"
+msgstr "Themamap openen"
+
+#: src/presence/ui/themes-page.blp:67
+msgid "Installed themes"
+msgstr "Geïnstalleerde thema’s"
+
+#: src/presence/ui/themes-page.blp:68
+msgid "Built-in themes cannot be removed"
+msgstr "Ingebouwde thema’s kunnen niet worden verwijderd"
+
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:1455
 msgid "Presence"
 msgstr "Presence"
 
-#: src/presence/welcome.py:53
+#: src/presence/ui/welcome-page.blp:8
 msgid "Write a talk in Markdown and present it."
 msgstr "Schrijf een praatje in Markdown en presenteer het."
 
-#: src/presence/welcome.py:58
+#: src/presence/ui/welcome-page.blp:26
 msgid "Start new"
 msgstr "Nieuw beginnen"
 
-#: src/presence/welcome.py:63 src/presence/window.py:544
+#: src/presence/ui/welcome-page.blp:35 src/presence/window.py:544
 msgid "Open…"
 msgstr "Openen…"
 
-#: src/presence/welcome.py:71
+#: src/presence/ui/welcome-page.blp:49
 msgid "Recent"
 msgstr "Recent"
 
-#: src/presence/welcome.py:76
+#: src/presence/ui/welcome-page.blp:61
 msgid "Recent decks"
 msgstr "Recente presentaties"
 

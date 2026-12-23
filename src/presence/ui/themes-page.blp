@@ -1,0 +1,70 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// Installing, editing and removing theme packages.  There is no "use this
+// theme" here: choosing is the job of the page this one is pushed onto.
+template $PresenceThemesPage: Adw.PreferencesPage {
+  title: _("Manage themes");
+  icon-name: "preferences-desktop-appearance-symbolic";
+
+  Adw.PreferencesGroup {
+    title: _("Install a theme");
+    description: _("Themes are folders or .zip files containing a theme.json file");
+
+    Adw.ActionRow {
+      title: _("Create new theme");
+      subtitle: _("Design a theme with the visual editor");
+
+      [suffix]
+      Gtk.Button new_btn {
+        label: _("New theme…");
+        valign: center;
+
+        styles [
+          "flat",
+        ]
+      }
+    }
+
+    Adw.ActionRow {
+      title: _("Install from file");
+      subtitle: _("Choose a .zip or folder");
+
+      [suffix]
+      Gtk.Button install_btn {
+        label: _("Install…");
+        valign: center;
+
+        styles [
+          "flat",
+        ]
+      }
+    }
+
+    Adw.ActionRow folder_row {
+      title: _("Open themes folder");
+
+      [suffix]
+      Gtk.Button folder_btn {
+        valign: center;
+
+        accessibility {
+          label: _("Open themes folder");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "folder-open-symbolic";
+        };
+      }
+    }
+  }
+
+  Adw.PreferencesGroup themes_group {
+    title: _("Installed themes");
+    description: _("Built-in themes cannot be removed");
+  }
+}

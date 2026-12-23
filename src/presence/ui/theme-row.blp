@@ -1,0 +1,86 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// One installed theme.  ThemeRow takes out what does not apply to it.
+template $PresenceThemeRow: Adw.ExpanderRow {
+  Adw.ActionRow warning_row {
+    title: _("Low contrast");
+    activatable: false;
+
+    styles [
+      "warning",
+    ]
+  }
+
+  Adw.ActionRow {
+    title: _("Preview");
+
+    [suffix]
+    Gtk.Stack stack {
+      margin-start: 12;
+      margin-end: 12;
+
+      Gtk.StackPage {
+        name: "spinner";
+
+        child: Gtk.Spinner spinner {
+          spinning: true;
+          width-request: 32;
+          height-request: 32;
+          valign: center;
+          halign: center;
+        };
+      }
+
+      Gtk.StackPage {
+        name: "thumb";
+
+        child: Gtk.Picture thumb {
+          width-request: 213;
+          height-request: 120;
+          content-fit: contain;
+          margin-top: 8;
+          margin-bottom: 8;
+          valign: center;
+        };
+      }
+    }
+  }
+
+  Adw.ActionRow description_row {
+    sensitive: false;
+  }
+
+  Adw.ActionRow actions_row {
+    [suffix]
+    Gtk.Button edit_btn {
+      label: _("Edit…");
+      valign: center;
+
+      styles [
+        "flat",
+      ]
+    }
+
+    [suffix]
+    Gtk.Button uninstall_btn {
+      label: _("Uninstall");
+      valign: center;
+
+      styles [
+        "destructive-action",
+        "flat",
+      ]
+    }
+  }
+}
+
+// Put in the row only when the theme's accent is too faint: a row keeps the
+// space for a prefix once it has had one.
+Gtk.Image warning_icon {
+  icon-name: "dialog-warning-symbolic";
+
+  styles [
+    "warning",
+  ]
+}
