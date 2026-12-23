@@ -1,0 +1,55 @@
+using Gtk 4.0;
+translation-domain "presence";
+// The presenter's title: how long the talk has run, and whether that is the
+// right amount for where it has got to.
+template $PresenceTalkTimer: Gtk.Box {
+  orientation: vertical;
+  valign: center;
+
+  Gtk.Box {
+    spacing: 4;
+    halign: center;
+
+    Gtk.Image {
+      icon-name: "alarm-symbolic";
+    }
+
+    // Large and centred, to be read from across the room.
+    Gtk.Label time_label {
+      label: "00:00"; // untranslated
+      width-chars: 7;
+
+      styles [
+        "monospace",
+        "title-2",
+      ]
+    }
+  }
+
+  Gtk.Box {
+    spacing: 10;
+    halign: center;
+
+    Gtk.Label pace_label {
+      tooltip-text: _("How your elapsed time compares with the script up to this slide");
+
+      styles [
+        "pace-label",
+        "monospace",
+        "caption",
+      ]
+    }
+
+    // The pace says whether the talk is on time; this says whether it is
+    // this slide's doing.
+    Gtk.Label on_slide_label {
+      tooltip-text: _("Time on this slide");
+
+      styles [
+        "pace-label",
+        "monospace",
+        "caption",
+      ]
+    }
+  }
+}

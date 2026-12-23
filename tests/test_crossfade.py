@@ -144,7 +144,7 @@ def test_reduced_motion_means_a_cut(show, system, gtk):
 def test_the_presenter_hands_the_setting_to_the_audience_screen(
         gtk, monkeypatch, on):
     from presence.presenter import PresenterWindow
-    monkeypatch.setattr("presence.presenter.SlideshowWindow", FakeSlideshow)
+    monkeypatch.setattr("presence.presenter.presenter_window.SlideshowWindow", FakeSlideshow)
     parent = gtk.Window()
     win = PresenterWindow(html_uri="file:///nonexistent.html",
                           slide_info=_slides(), thumbnails=[],

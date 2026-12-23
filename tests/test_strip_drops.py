@@ -53,7 +53,7 @@ def test_a_drag_from_this_strip_moves_the_slide(strip):
     assert rows[2]._on_drop(None, 0, 0, 0) is True
     rows[0]._on_drag_end(None, None, False)
     assert moves == [(0, 2)]
-    assert sidebar._dragging_from is None
+    assert sidebar.dragging_from is None
 
 
 def test_an_integer_from_anywhere_else_is_refused(strip):

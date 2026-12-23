@@ -1,0 +1,297 @@
+"""
+slide_row.py — One slide in the strip.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gdk, Gio, GObject, Gtk
+
+from .app_utils import png_bytes_to_texture
+from .i18n import _, ngettext
+from .resources import ui_path
+from .slides.script import Timing
+
+if TYPE_CHECKING:                       # imported for the annotations only
+    from .sidebar import Sidebar
+
+
+def _strip_time(seconds: int) -> str:
+    """``45s``, ``1m 05s`` — how the strip quotes a time, estimated or rehearsed."""
+    if seconds < 60:
+        # Translators: a short time on the slide strip, "45s".
+        return _("{seconds}s").format(seconds=seconds)
+    m, s = divmod(seconds, 60)
+    # Translators: a short time on the slide strip, "1m 05s".
+    return _("{minutes}m {seconds:02d}s").format(minutes=m, seconds=s)
+
+
+_css_provider_registered = False
+
+
+def _ensure_css_provider(display) -> None:
+    global _css_provider_registered
+    if _css_provider_registered:
+        return
+    css = Gtk.CssProvider()
+    css.load_from_string(
+        ".drop-target-highlight {"
+        "  background: alpha(@accent_bg_color, 0.2);"
+        "  border-top: 2px solid @accent_color;"
+        "}"
+    )
+    Gtk.StyleContext.add_provider_for_display(
+        display,
+        css,
+        Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+    )
+    _css_provider_registered = True
+
+
+@Gtk.Template(resource_path=ui_path("slide-row"))
+class SlideRow(Gtk.ListBoxRow):
+    """A slide's picture, number, title and timing, with drag-and-drop."""
+
+    __gtype_name__ = "PresenceSlideRow"
+
+    # How far a picture is faded when it is older than the words beside it.
+    # Gentle, because the badge is what says so: a slide on a white theme
+    # barely reads as dimmed at all, and one on a black theme reads as broken
+    # long before this.
+    _STALE_OPACITY = 0.6
+
+    _outer:          Gtk.Box         = Gtk.Template.Child("outer")
+    _overlay:        Gtk.Overlay     = Gtk.Template.Child("overlay")
+    _picture:        Gtk.Picture     = Gtk.Template.Child("picture")
+    _spinner:        Gtk.Spinner     = Gtk.Template.Child("spinner")
+    _no_notes_icon:  Gtk.Image       = Gtk.Template.Child("no_notes_icon")
+    _overflow_badge: Gtk.Label       = Gtk.Template.Child("overflow_badge")
+    _stale_icon:     Gtk.Image       = Gtk.Template.Child("stale_icon")
+    _num_label:      Gtk.Label       = Gtk.Template.Child("num_label")
+    _title_label:    Gtk.Label       = Gtk.Template.Child("title_label")
+    _stats_label:    Gtk.Label       = Gtk.Template.Child("stats_label")
+    _context_menu:   Gtk.PopoverMenu = Gtk.Template.Child("context_menu")
+
+    def __init__(self, number: int, sidebar: Sidebar) -> None:
+        super().__init__()
+        _ensure_css_provider(self.get_display())
+        self._sidebar = sidebar
+        self._png_bytes = None
+        self._stale     = False
+        # Content identity, set by the strip.  What makes a row this slide
+        # rather than the slide that happens to sit at its index.
+        self.key: str = ""
+        self.set_number(number)
+
+        drag_source = Gtk.DragSource()
+        drag_source.set_actions(Gdk.DragAction.MOVE)
+        drag_source.connect("prepare",    self._on_drag_prepare)
+        drag_source.connect("drag-begin", self._on_drag_begin)
+        drag_source.connect("drag-end",   self._on_drag_end)
+        self._outer.add_controller(drag_source)
+
+        drop_target = Gtk.DropTarget.new(GObject.TYPE_INT, Gdk.DragAction.MOVE)
+        drop_target.connect("drop",   self._on_drop)
+        drop_target.connect("motion", self._on_drop_motion)
+        drop_target.connect("leave",  self._on_drop_leave)
+        self._outer.add_controller(drop_target)
+
+        self._connect_menu()
+
+    # ── Context menu ──────────────────────────────────────────────────────────
+
+    def _connect_menu(self) -> None:
+        """Right-click (or the Menu key) on a row: move, copy or remove it."""
+        actions = Gio.SimpleActionGroup()
+        self._menu_actions = {}
+        for name, handler in (
+            ("move-up",   lambda *_args: self._sidebar.emit("slide-move", self.index, -1)),
+            ("move-down", lambda *_args: self._sidebar.emit("slide-move", self.index, 1)),
+            ("duplicate", lambda *_args: self._sidebar.emit("slide-duplicate", self.index)),
+            ("delete",    lambda *_args: self._sidebar.emit("slide-delete", self.index)),
+        ):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", handler)
+            actions.add_action(action)
+            self._menu_actions[name] = action
+        self.insert_action_group("slide", actions)
+        self._context_menu.set_parent(self._outer)
+
+        click = Gtk.GestureClick()
+        click.set_button(Gdk.BUTTON_SECONDARY)
+        click.connect("pressed", self._on_context_click)
+        self._outer.add_controller(click)
+
+    def update_menu(self, count: int) -> None:
+        """Enable only what can be done to this row in a deck of *count*."""
+        self._menu_actions["move-up"].set_enabled(self.index > 0)
+        self._menu_actions["move-down"].set_enabled(self.index < count - 1)
+        self._menu_actions["delete"].set_enabled(count > 1)
+
+    def _on_context_click(self, gesture, _n, x, y) -> None:
+        self._sidebar.select_row_quietly(self)
+        self.update_menu(self._sidebar.row_count)
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
+        self._context_menu.set_pointing_to(rect)
+        self._context_menu.popup()
+
+    # ── What the row says ─────────────────────────────────────────────────────
+
+    def set_display_size(self, width: int, height: int) -> None:
+        """Draw this row's picture *width* x *height*, scaling what it holds."""
+        self._overlay.set_size_request(width, height)
+        self._picture.set_size_request(width, height)
+
+    def set_title(self, title: str) -> None:
+        self._title_label.set_label(title)
+
+    def set_number(self, number: int) -> None:
+        self.index = number - 1
+        self._num_label.set_label(str(number))
+
+    def get_thumbnail(self):
+        return self._png_bytes
+
+    def set_thumbnail(self, png_bytes) -> None:
+        """
+        Show *png_bytes* as this slide's picture.
+
+        Returns early when handed the bytes already on screen.  The strip is
+        refreshed on every pause in typing and most rows carry their picture
+        over unchanged; decoding an identical PNG into a texture each time is
+        the entire cost of doing that.
+        """
+        if png_bytes is self._png_bytes:
+            return
+        texture = png_bytes_to_texture(png_bytes) if png_bytes else None
+        self._png_bytes = png_bytes if texture is not None else None
+        self._picture.set_paintable(texture)
+        self._refresh_dimming()
+
+    def set_overflow(self, overflow: bool) -> None:
+        """Show/hide the FULL overflow warning badge."""
+        self._overflow_badge.set_visible(overflow)
+
+    def is_overflow(self) -> bool:
+        return self._overflow_badge.get_visible()
+
+    def is_stale(self) -> bool:
+        return self._stale
+
+    def set_stale(self, stale: bool) -> None:
+        """
+        Mark the picture as older than the words beside it.
+
+        Only a row whose own slide has changed since the build is marked, so
+        the strip says which slides are out of date instead of shading the
+        whole deck on every keystroke.  The header chip is about the deck;
+        this is about one slide.
+        """
+        if stale == self._stale:
+            return
+        self._stale = stale
+        self._stale_icon.set_visible(stale)
+        self._refresh_dimming()
+
+    def _refresh_dimming(self) -> None:
+        """A picture is dimmed only when there is one and it is out of date."""
+        faded = self._stale and self._png_bytes is not None
+        self._picture.set_opacity(self._STALE_OPACITY if faded else 1.0)
+
+    def set_stats(self, timing: Timing, steps: int = 1,
+                  rehearsed: float | None|float | None = None) -> None:
+        """
+        Show how long the slide takes, and the words that estimate counted.
+
+        The count is named when it comes from the script, because a slide
+        holding six words and ninety seconds of talking otherwise reads as
+        a mistake in the arithmetic rather than as a long slide.
+
+        *steps* is said whenever there is more than one, because a row that
+        looks like every other row will be presented in three presses and
+        nothing else on the strip would say so.
+        """
+        parts = []
+        if timing.words:
+            time_str = _strip_time(timing.seconds)
+            if timing.from_script:
+                parts.append(ngettext("{count} script word · ~{time}",
+                                      "{count} script words · ~{time}",
+                                      timing.words)
+                             .format(count=timing.words, time=time_str))
+            else:
+                parts.append(ngettext("{count} word · ~{time}",
+                                      "{count} words · ~{time}", timing.words)
+                             .format(count=timing.words, time=time_str))
+        # What the last rehearsal measured, beside the estimate.
+        if rehearsed is not None:
+            parts.append(_("{time} rehearsed").format(
+                time=_strip_time(round(rehearsed))))
+        if steps > 1:
+            parts.append(ngettext("{count} step", "{count} steps", steps)
+                         .format(count=steps))
+        self._stats_label.set_label(" · ".join(parts))
+        self._stats_label.set_visible(bool(parts))
+
+    def set_has_notes(self, has_notes: bool) -> None:
+        """Show/hide the no-notes warning indicator."""
+        self._no_notes_icon.set_visible(not has_notes)
+
+    def set_converting(self, converting: bool) -> None:
+        """Show/hide spinner overlay to indicate thumbnail is being rebuilt."""
+        if converting:
+            self._spinner.set_visible(True)
+            self._spinner.start()
+        else:
+            self._spinner.stop()
+            self._spinner.set_visible(False)
+
+    # ── Drag callbacks ────────────────────────────────────────────────────────
+
+    def _on_drag_prepare(self, _source, _x, _y):
+        value = GObject.Value()
+        value.init(GObject.TYPE_INT)
+        value.set_int(self.index)
+        return Gdk.ContentProvider.new_for_value(value)
+
+    def _on_drag_begin(self, _source, drag) -> None:
+        # The strip remembers which of its own rows is being dragged, so a
+        # drop can tell a drag that began here from any other integer.
+        self._sidebar.dragging_from = self.index
+        if self._png_bytes:
+            texture = png_bytes_to_texture(self._png_bytes)
+            if texture is not None:
+                Gtk.DragIcon.set_from_paintable(drag, texture, 0, 0)
+                return
+        Gtk.DragIcon.get_for_drag(drag).set_child(
+            Gtk.Label(label=self._title_label.get_label())
+        )
+
+    def _on_drag_end(self, _source, drag, delete_data) -> None:
+        self._sidebar.dragging_from = None
+
+    def _on_drop(self, _target, value, _x, _y) -> bool:
+        from_index = int(value)
+        # A row offers its index as a plain integer, and any integer is
+        # accepted by this target: one dragged from another window's strip
+        # would otherwise move a slide here by that window's numbering.
+        if self._sidebar.dragging_from != from_index:
+            self._remove_highlight()
+            return False
+        self._remove_highlight()
+        self._sidebar.drop_on(from_index, self)
+        return True
+
+    def _on_drop_motion(self, _target, _x, _y) -> Gdk.DragAction:
+        self.add_css_class("drop-target-highlight")
+        return Gdk.DragAction.MOVE
+
+    def _on_drop_leave(self, _target) -> None:
+        self._remove_highlight()
+
+    def _remove_highlight(self) -> None:
+        self.remove_css_class("drop-target-highlight")

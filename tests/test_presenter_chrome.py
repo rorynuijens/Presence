@@ -42,7 +42,7 @@ class FakeApplication:
 @pytest.fixture
 def presenter(gtk, monkeypatch):
     """A real PresenterWindow whose audience window and session are stand-ins."""
-    monkeypatch.setattr(P, "SlideshowWindow", FakeSlideshow)
+    monkeypatch.setattr(P.presenter_window, "SlideshowWindow", FakeSlideshow)
     made = []
 
     def build(n=6):
@@ -168,7 +168,7 @@ def test_a_window_with_no_application_still_opens(gtk, monkeypatch):
     There is no session manager in a test run, and a refused inhibit is not a
     reason to fail to start a talk.
     """
-    monkeypatch.setattr(P, "SlideshowWindow", FakeSlideshow)
+    monkeypatch.setattr(P.presenter_window, "SlideshowWindow", FakeSlideshow)
     parent = gtk.Window()
     win = P.PresenterWindow(
         html_uri="file:///nonexistent.html",
@@ -207,7 +207,7 @@ def test_the_progress_dots_span_the_strip(presenter):
     """
     win, _ = presenter(n=6)
     cr = _RecordingContext()
-    win._draw_progress(win._progress_bar, cr, 1000, 20)
+    win._progress._draw(win._progress, cr, 1000, 20)
 
     centres = [cx for cx, _, _ in cr.arcs]
     assert len(centres) >= 6
@@ -218,5 +218,5 @@ def test_the_progress_dots_span_the_strip(presenter):
 def test_a_one_slide_deck_draws_no_progress_at_all(presenter):
     win, _ = presenter(n=1)
     cr = _RecordingContext()
-    win._draw_progress(win._progress_bar, cr, 1000, 20)
+    win._progress._draw(win._progress, cr, 1000, 20)
     assert cr.arcs == []

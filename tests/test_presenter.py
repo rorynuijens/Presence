@@ -23,7 +23,8 @@ import pytest
 pytest.importorskip("gi")
 PIL = pytest.importorskip("PIL.Image")
 
-from presence.presenter import PresenterWindow, SlideshowWindow, _stops_from  # noqa: E402
+from presence.slides.script import deck_schedule  # noqa: E402
+from presence.presenter import PresenterWindow, SlideshowWindow, stops_from  # noqa: E402
 from presence.prefs import PresentationPrefs  # noqa: E402
 
 
@@ -98,7 +99,7 @@ def slideshow(gtk):
 @pytest.fixture
 def presenter(gtk, monkeypatch):
     """A real PresenterWindow whose audience window is a stand-in."""
-    monkeypatch.setattr("presence.presenter.SlideshowWindow", FakeSlideshow)
+    monkeypatch.setattr("presence.presenter.presenter_window.SlideshowWindow", FakeSlideshow)
     made = []
 
     def build(slide_info=None, thumbnails=None, **prefs):
@@ -128,7 +129,7 @@ def presenter(gtk, monkeypatch):
 # sees, so it is the one worth pinning.
 
 def test_slide_pages_read_off_the_build():
-    stops, pages = _stops_from(_slides(3, pages=[0, 1, 3]))
+    stops, pages = stops_from(_slides(3, pages=[0, 1, 3]))
     assert stops == [(0, 0), (1, 0), (2, 0)]
     assert pages == [0, 1, 3]
 
@@ -138,8 +139,8 @@ def test_slide_pages_fall_back_when_the_build_did_not_say():
     # index by a half-filled list.
     info = _slides(3, pages=[0, 1, 3])
     del info[1]["page_index"]
-    assert _stops_from(info) == ([(0, 0), (1, 0), (2, 0)], [0, 1, 2])
-    assert _stops_from([]) == ([], [])
+    assert stops_from(info) == ([(0, 0), (1, 0), (2, 0)], [0, 1, 2])
+    assert stops_from([]) == ([], [])
 
 
 def test_slideshow_asks_for_the_page_the_slide_starts_on(slideshow):
@@ -223,7 +224,7 @@ def test_closing_drops_the_deck_and_disarms_every_guard(slideshow):
     assert win._closing is True
     assert win._pages == []
     assert win._pdf is None
-    assert win._monitors_handler is None
+    assert win.placement._monitors_handler is None
     # Every entry point a pending callback could still reach must be inert
     # rather than raising into the main loop.
     win.show_step(1)
@@ -337,31 +338,31 @@ def test_arrows_and_space_step_the_deck(presenter):
 
 def test_pace_reads_the_window_a_slide_is_due_in(presenter):
     win = presenter()
-    win._schedule = [60, 120, 180]
+    win._timer._schedule = [60, 120, 180]
 
-    win._current, win._elapsed = 1, 30      # due from 60s: still early
-    win._update_pace()
-    assert win._pace_label.get_text() == "0:30 ahead"
-    assert "ahead" in win._pace_label.get_css_classes()
+    win._timer.slide, win._timer.elapsed = 1, 30      # due from 60s: still early
+    win._timer._update_pace()
+    assert win._timer._pace_label.get_text() == "0:30 ahead"
+    assert "ahead" in win._timer._pace_label.get_css_classes()
 
-    win._elapsed = 90                       # inside 60–120
-    win._update_pace()
-    assert win._pace_label.get_text() == "on pace"
+    win._timer.elapsed = 90                       # inside 60–120
+    win._timer._update_pace()
+    assert win._timer._pace_label.get_text() == "on pace"
 
-    win._elapsed = 150                      # past 120
-    win._update_pace()
-    assert win._pace_label.get_text() == "0:30 behind"
-    assert "behind" in win._pace_label.get_css_classes()
+    win._timer.elapsed = 150                      # past 120
+    win._timer._update_pace()
+    assert win._timer._pace_label.get_text() == "0:30 behind"
+    assert "behind" in win._timer._pace_label.get_css_classes()
 
 
 def test_pace_says_nothing_when_there_is_nothing_to_measure(presenter):
     win = presenter()
-    win._schedule = []
-    win._update_pace()
-    assert win._pace_label.get_text() == ""
-    win._schedule = [0, 0]
-    win._update_pace()
-    assert win._pace_label.get_text() == ""
+    win._timer._schedule = []
+    win._timer._update_pace()
+    assert win._timer._pace_label.get_text() == ""
+    win._timer._schedule = [0, 0]
+    win._timer._update_pace()
+    assert win._timer._pace_label.get_text() == ""
 
 
 def test_a_slide_says_whether_its_time_is_scripted_or_guessed(presenter):
@@ -369,15 +370,13 @@ def test_a_slide_says_whether_its_time_is_scripted_or_guessed(presenter):
         {"title": "One", "notes": "Say this over the first slide.", "body": ""},
         {"title": "Two", "notes": "",                               "body": "words"},
     ])
-    win._schedule = [30, 75]
+    win._timer._schedule = [30, 75]
 
-    win._current = 0
-    win._update_slide_time()
-    assert win._slide_time_label.get_text() == "0:30 of script"
+    win._timer.slide = 0
+    assert win._timer.slide_time() == "0:30 of script"
 
-    win._current = 1
-    win._update_slide_time()
-    assert win._slide_time_label.get_text() == "0:45 estimated"
+    win._timer.slide = 1
+    assert win._timer.slide_time() == "0:45 estimated"
 
 
 # ── The clock ─────────────────────────────────────────────────────────────────
@@ -388,45 +387,45 @@ def test_a_slide_says_whether_its_time_is_scripted_or_guessed(presenter):
 
 def test_counting_up_formats_and_warns(presenter):
     win = presenter()
-    win._target_secs = 0
+    win._timer.target_secs = 0
 
-    win._elapsed = 1
-    win._tick()
-    assert win._timer_label.get_text() == "00:01"
+    win._timer.elapsed = 1
+    win._timer._tick()
+    assert win._timer._time_label.get_text() == "00:01"
 
-    win._elapsed = 25 * 60
-    win._tick()
-    assert "warning" in win._timer_label.get_css_classes()
+    win._timer.elapsed = 25 * 60
+    win._timer._tick()
+    assert "warning" in win._timer._time_label.get_css_classes()
 
-    win._elapsed = 35 * 60
-    win._tick()
-    assert "error" in win._timer_label.get_css_classes()
-    assert "warning" not in win._timer_label.get_css_classes()
+    win._timer.elapsed = 35 * 60
+    win._timer._tick()
+    assert "error" in win._timer._time_label.get_css_classes()
+    assert "warning" not in win._timer._time_label.get_css_classes()
 
-    win._elapsed = 3600
-    win._tick()
-    assert win._timer_label.get_text() == "01:00:00"
+    win._timer.elapsed = 3600
+    win._timer._tick()
+    assert win._timer._time_label.get_text() == "01:00:00"
 
 
 def test_counting_down_to_a_target_goes_negative_rather_than_stopping(presenter):
     win = presenter()
-    win._target_secs = 10 * 60
+    win._timer.target_secs = 10 * 60
 
-    win._elapsed = 1
-    win._tick()
-    assert win._timer_label.get_text() == "09:59"
+    win._timer.elapsed = 1
+    win._timer._tick()
+    assert win._timer._time_label.get_text() == "09:59"
 
-    win._elapsed = 10 * 60 + 1
-    win._tick()
-    assert win._timer_label.get_text() == "-00:01"
-    assert "error" in win._timer_label.get_css_classes()
+    win._timer.elapsed = 10 * 60 + 1
+    win._timer._tick()
+    assert win._timer._time_label.get_text() == "-00:01"
+    assert "error" in win._timer._time_label.get_css_classes()
 
 
 def test_the_settings_come_from_the_prefs_not_the_window(presenter):
     win = presenter(timer_minutes=20, speaking_rate=140,
                     presenter_notes_font=28)
-    assert win._target_secs == 20 * 60
-    assert win._wpm == 140
+    assert win._timer.target_secs == 20 * 60
+    assert win._timer._schedule == deck_schedule(win._slide_info, 140, 20 * 60)
     assert win._notes_font_size == 28
 
 
@@ -443,34 +442,34 @@ def test_a_new_notes_size_is_kept_in_the_prefs(presenter, monkeypatch):
 
 def test_a_tick_tells_the_main_window(presenter):
     win = presenter()
-    win._target_secs = 300
+    win._timer.target_secs = 300
     seen = []
     win.connect("timer-tick", lambda _w, e, t: seen.append((e, t)))
-    win._elapsed = 42
-    win._tick()
-    win._tick()                       # the same second: said once
+    win._timer.elapsed = 42
+    win._timer._tick()
+    win._timer._tick()                       # the same second: said once
     assert seen == [(42, 300)]
 
 
 def test_resetting_the_clock_clears_the_colours(presenter):
     win = presenter()
-    win._elapsed = 40 * 60
-    win._tick()
-    assert "error" in win._timer_label.get_css_classes()
-    win._reset_timer()
-    assert win._elapsed == 0
-    assert win._timer_label.get_text() == "00:00"
-    assert "error" not in win._timer_label.get_css_classes()
-    assert "warning" not in win._timer_label.get_css_classes()
+    win._timer.elapsed = 40 * 60
+    win._timer._tick()
+    assert "error" in win._timer._time_label.get_css_classes()
+    win._timer.reset()
+    assert win._timer.elapsed == 0
+    assert win._timer._time_label.get_text() == "00:00"
+    assert "error" not in win._timer._time_label.get_css_classes()
+    assert "warning" not in win._timer._time_label.get_css_classes()
 
 
 def test_the_timer_starts_deferred_and_stops_with_the_window(presenter):
     win = presenter()
     win._deferred_start()
-    assert win._timer_src is not None
+    assert win._timer._source is not None
     assert win._current == 0
     win.do_close_request()
-    assert win._timer_src is None
+    assert win._timer._source is None
     assert win._slideshow.closed == 1
 
 
@@ -478,33 +477,33 @@ def test_the_timer_starts_deferred_and_stops_with_the_window(presenter):
 
 def test_the_whole_talk_is_one_document_with_a_section_per_slide(presenter):
     win = presenter()
-    buf = win._notes_view.get_buffer()
+    buf = win._script.get_buffer()
     text = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
 
-    assert len(win._script_ranges) == 3
-    assert len(win._script_marks) == 3
+    assert len(win._script._ranges) == 3
+    assert len(win._script._marks) == 3
     for i in range(3):
         assert f"{i + 1} · Slide {i + 1} title" in text
         assert f"What to say over slide {i + 1}." in text
     # Sections run in order and do not overlap.
-    for (_, end), (start, _) in zip(win._script_ranges, win._script_ranges[1:]):
+    for (_, end), (start, _) in zip(win._script._ranges, win._script._ranges[1:]):
         assert start >= end
 
 
 def test_a_slide_with_nothing_to_say_is_named_not_left_blank(presenter):
     win = presenter(slide_info=_slides(2, notes=False))
-    buf = win._notes_view.get_buffer()
+    buf = win._script.get_buffer()
     text = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
     assert text.count("— nothing scripted —") == 2
 
 
 def test_focusing_a_section_dims_the_rest(presenter):
     win = presenter()
-    buf = win._notes_view.get_buffer()
+    buf = win._script.get_buffer()
     dim = buf.get_tag_table().lookup("dim")
 
-    win._focus_script(1)
-    lo, hi = win._script_ranges[1]
+    win._script.focus_slide(1)
+    lo, hi = win._script._ranges[1]
 
     inside = buf.get_iter_at_offset(lo + 1)
     assert not inside.has_tag(dim)
@@ -516,8 +515,8 @@ def test_focusing_a_section_dims_the_rest(presenter):
 
 def test_focusing_out_of_range_leaves_the_script_alone(presenter):
     win = presenter()
-    win._focus_script(99)
-    win._focus_script(-1)
+    win._script.focus_slide(99)
+    win._script.focus_slide(-1)
 
 
 def test_resizing_the_script_keeps_the_place(presenter, monkeypatch):
@@ -588,8 +587,8 @@ def _screens(win, *connectors: str, main_window_on=None):
     monitors = FakeMonitorList(*connectors)
     calls: list = []
 
-    win._monitors = lambda: monitors
-    win._monitor_of_main_window = lambda: main_window_on
+    win.placement._monitors = lambda: monitors
+    win.placement._monitor_of_main_window = lambda: main_window_on
     win.fullscreen_on_monitor = lambda m: calls.append(m.get_connector())
     win.fullscreen = lambda: calls.append(None)
     return calls
@@ -599,10 +598,10 @@ def test_placement_names_the_screen_the_main_window_is_not_on(slideshow):
     win = slideshow(n_slides=2)
     calls = _screens(win, "eDP-1", "HDMI-1", main_window_on=0)
 
-    win._place_on_other_monitor()
+    win.placement._place_on_other_monitor()
 
     assert calls == ["HDMI-1"]          # named, and not the editor's screen
-    assert win._monitor_index == 1
+    assert win.placement._monitor_index == 1
 
 
 def test_placement_guesses_the_last_screen_when_the_main_one_is_unknown(slideshow):
@@ -611,7 +610,7 @@ def test_placement_guesses_the_last_screen_when_the_main_one_is_unknown(slidesho
     win = slideshow(n_slides=2)
     calls = _screens(win, "eDP-1", "HDMI-1", "DP-2", main_window_on=None)
 
-    win._place_on_other_monitor()
+    win.placement._place_on_other_monitor()
 
     assert calls == ["DP-2"]
 
@@ -619,7 +618,7 @@ def test_placement_guesses_the_last_screen_when_the_main_one_is_unknown(slidesho
 def test_swap_walks_every_screen(slideshow):
     win = slideshow(n_slides=2)
     calls = _screens(win, "eDP-1", "HDMI-1", "DP-2", main_window_on=0)
-    win._place_on_other_monitor()
+    win.placement._place_on_other_monitor()
 
     win.move_to_other_monitor()
     win.move_to_other_monitor()
@@ -646,15 +645,15 @@ def test_a_vanished_screen_falls_back_rather_than_raising(slideshow):
     win = slideshow(n_slides=2)
     calls = _screens(win, "eDP-1", "HDMI-1", main_window_on=0)
 
-    win._fullscreen_on(7)
+    win.placement._fullscreen_on(7)
 
     assert calls == [None]
-    assert win._monitor_index is None
+    assert win.placement._monitor_index is None
 
 
 def test_the_main_windows_screen_is_unknown_without_a_main_window(slideshow):
     win = slideshow(n_slides=2)
-    assert win._monitor_of_main_window() is None
+    assert win.placement._monitor_of_main_window() is None
 
 
 # ── Pausing, and the time on this slide ───────────────────────────────────────
@@ -672,7 +671,7 @@ class _Time:
 def _with_fake_time(win):
     """Swap the presenter's clock source for one the test moves by hand."""
     t = _Time()
-    win._clock._now = t
+    win._timer._clock._now = t
     return t
 
 
@@ -680,20 +679,20 @@ def test_p_pauses_the_clock_and_resumes_it(presenter):
     win = presenter()
     win._deferred_start()
     t = _with_fake_time(win)
-    win._clock.seek(0)
+    win._timer._clock.seek(0)
     t.now += 20
     assert win._on_key(None, Gdk.KEY_p, 0, 0) is True
-    assert not win._clock.running
-    assert "timer-paused" in win._timer_label.get_css_classes()
+    assert not win._timer._clock.running
+    assert "timer-paused" in win._timer._time_label.get_css_classes()
     assert win._pause_btn.get_icon_name() == "media-playback-start-symbolic"
     t.now += 300
-    win._tick()
-    assert win._elapsed == 20
+    win._timer._tick()
+    assert win._timer.elapsed == 20
     win._on_key(None, Gdk.KEY_p, 0, 0)
-    assert win._clock.running
-    assert "timer-paused" not in win._timer_label.get_css_classes()
+    assert win._timer._clock.running
+    assert "timer-paused" not in win._timer._time_label.get_css_classes()
     t.now += 1
-    assert win._elapsed == 21
+    assert win._timer.elapsed == 21
 
 
 def test_time_on_slide_starts_again_on_a_new_slide_not_a_new_step(presenter):
@@ -703,21 +702,21 @@ def test_time_on_slide_starts_again_on_a_new_slide_not_a_new_step(presenter):
     win = presenter(slide_info=info)
     win._deferred_start()
     t = _with_fake_time(win)
-    win._clock.seek(0)
-    win._slide_began = 0.0
+    win._timer._clock.seek(0)
+    win._timer._slide_began = 0.0
     t.now += 40
     win._go_to_stop(1)                 # second step of the same slide
-    win._tick()
-    assert win._on_slide_label.get_text() == "0:40 on this slide"
+    win._timer._tick()
+    assert win._timer._on_slide_label.get_text() == "0:40 on this slide"
     win._go_to_stop(2)                 # the next slide
     t.now += 7
-    win._tick()
-    assert win._on_slide_label.get_text() == "0:07 on this slide"
+    win._timer._tick()
+    assert win._timer._on_slide_label.get_text() == "0:07 on this slide"
 
 
 def test_the_time_of_day_is_shown(presenter):
     win = presenter()
-    win._tick()
+    win._timer._tick()
     assert ":" in win._time_of_day_label.get_text()
 
 
@@ -731,7 +730,7 @@ def test_g_opens_the_overview_on_the_current_slide(presenter):
     assert win.overview_open
     picked = win._overview.get_selected_children()
     assert [c.get_index() for c in picked] == [2]
-    assert "current" in win._overview_children[2].get_css_classes()
+    assert "current" in win._overview.slides[2].get_css_classes()
     # The room keeps its slide while the speaker looks.
     assert win._slideshow.shown == shown
 
@@ -739,7 +738,7 @@ def test_g_opens_the_overview_on_the_current_slide(presenter):
 def test_picking_a_slide_takes_the_room_there_and_closes_the_grid(presenter):
     win = presenter(slide_info=_slides(4))
     win._open_overview()
-    win._overview.emit("child-activated", win._overview_children[3])
+    win._overview.emit("child-activated", win._overview.slides[3])
     assert not win.overview_open
     assert win._current == 3
     assert win._slideshow.shown[-1] == win._first_stop[3]
@@ -805,19 +804,19 @@ def test_a_closing_audience_screen_ignores_keys(slideshow):
 # ── Rehearsing ────────────────────────────────────────────────────────────────
 
 def test_a_rehearsal_times_each_slide_and_hands_the_times_back(gtk, monkeypatch):
-    from presence.presenter import _NoAudience
+    from presence.presenter import NoAudience
     reported = []
     parent = gtk.Window()
     win = PresenterWindow(html_uri="", slide_info=_slides(3), thumbnails=[],
                           parent_window=parent, prefs=PresentationPrefs(),
                           rehearse=True, on_rehearsed=reported.append)
     try:
-        assert isinstance(win._slideshow, _NoAudience), "no audience screen"
+        assert isinstance(win._slideshow, NoAudience), "no audience screen"
         assert win.get_title() == "Rehearsal"
         win._deferred_start()
         t = _with_fake_time(win)
-        win._clock.seek(0)
-        win._slide_began = 0.0
+        win._timer._clock.seek(0)
+        win._timer._slide_began = 0.0
         t.now += 30
         win._go_to(1)
         t.now += 1                        # passing through, not presenting
@@ -841,7 +840,7 @@ def test_a_talk_is_not_a_rehearsal(presenter):
 def test_rehearsed_times_sit_beside_the_estimate(presenter):
     info = _slides(2)
     win = presenter(slide_info=info)
-    win._rehearsed = [52.0, None]
+    win._timer._rehearsed = [52.0, None]
     win._go_to(0)
     assert win._slide_time_label.get_text().endswith(" · 0:52 rehearsed")
     win._go_to(1)
@@ -850,20 +849,20 @@ def test_rehearsed_times_sit_beside_the_estimate(presenter):
 
 def test_the_pace_says_where_the_clock_stands_against_the_rehearsal(presenter):
     win = presenter(slide_info=_slides(3))
-    win._rehearsed = [60.0, 60.0, None]
+    win._timer._rehearsed = [60.0, 60.0, None]
     win._go_to(1)                     # slide 2 ran 60–120 s last time
-    win._elapsed = 30
-    win._update_pace()
-    assert win._pace_label.get_text().endswith("0:30 ahead of rehearsal")
-    win._elapsed = 90
-    win._update_pace()
-    assert win._pace_label.get_text().endswith("as rehearsed")
-    win._elapsed = 150
-    win._update_pace()
-    assert win._pace_label.get_text().endswith("0:30 behind rehearsal")
+    win._timer.elapsed = 30
+    win._timer._update_pace()
+    assert win._timer._pace_label.get_text().endswith("0:30 ahead of rehearsal")
+    win._timer.elapsed = 90
+    win._timer._update_pace()
+    assert win._timer._pace_label.get_text().endswith("as rehearsed")
+    win._timer.elapsed = 150
+    win._timer._update_pace()
+    assert win._timer._pace_label.get_text().endswith("0:30 behind rehearsal")
     win._go_to(2)                     # a hole in the rehearsal: say nothing
-    win._update_pace()
-    assert "rehearsal" not in win._pace_label.get_text()
+    win._timer._update_pace()
+    assert "rehearsal" not in win._timer._pace_label.get_text()
 
 
 # ── One screen ────────────────────────────────────────────────────────────────
@@ -894,10 +893,10 @@ class _Monitors:
 
 def test_one_screen_opens_the_audience_view_beside_the_presenter(slideshow, monkeypatch):
     win = slideshow(n_slides=2)
-    monkeypatch.setattr(win, "_monitors", lambda: _Monitors(1))
+    monkeypatch.setattr(win.placement, "_monitors", lambda: _Monitors(1))
     fullscreened = []
     monkeypatch.setattr(win, "fullscreen", lambda: fullscreened.append(True))
-    win._place_on_other_monitor()
+    win.placement._place_on_other_monitor()
     assert fullscreened == [], "one screen must not be covered"
     assert win._windowed
     assert win._chrome.get_reveal_top_bars(), "a window needs its header bar"
@@ -908,11 +907,11 @@ def test_one_screen_opens_the_audience_view_beside_the_presenter(slideshow, monk
 
 def test_two_screens_still_fullscreen_on_the_other(slideshow, monkeypatch):
     win = slideshow(n_slides=2)
-    monkeypatch.setattr(win, "_monitors", lambda: _Monitors(2))
-    monkeypatch.setattr(win, "_monitor_of_main_window", lambda: 0)
+    monkeypatch.setattr(win.placement, "_monitors", lambda: _Monitors(2))
+    monkeypatch.setattr(win.placement, "_monitor_of_main_window", lambda: 0)
     placed = []
-    monkeypatch.setattr(win, "_fullscreen_on", placed.append)
-    win._place_on_other_monitor()
+    monkeypatch.setattr(win.placement, "_fullscreen_on", placed.append)
+    win.placement._place_on_other_monitor()
     assert placed == [1]
     assert not win._windowed
 
@@ -938,7 +937,7 @@ def test_f11_and_escape_belong_to_the_window_on_one_screen(slideshow, monkeypatc
 
 def test_swap_on_one_screen_fills_it(slideshow, monkeypatch):
     win = slideshow(n_slides=2)
-    monkeypatch.setattr(win, "_monitors", lambda: _Monitors(1))
+    monkeypatch.setattr(win.placement, "_monitors", lambda: _Monitors(1))
     toggles = []
     monkeypatch.setattr(win, "toggle_fullscreen", lambda: toggles.append(True))
     win.move_to_other_monitor()

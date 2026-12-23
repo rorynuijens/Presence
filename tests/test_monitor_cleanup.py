@@ -66,7 +66,7 @@ def test_a_monitor_that_arrives_is_listened_to(slideshow):
     plugged = FakeMonitor()
     model = FakeMonitorList(plugged)
 
-    win._on_monitors_changed(model, 0, 0, 1)
+    win.placement._on_monitors_changed(model, 0, 0, 1)
 
     assert [signal for signal, _cb in plugged.handlers.values()] == ["invalidate"]
 
@@ -75,7 +75,7 @@ def test_closing_lets_go_of_every_monitor_it_listened_to(slideshow):
     win = slideshow()
     first, second = FakeMonitor(), FakeMonitor()
     model = FakeMonitorList(first, second)
-    win._on_monitors_changed(model, 0, 0, 2)
+    win.placement._on_monitors_changed(model, 0, 0, 2)
     assert first.handlers and second.handlers
 
     win.close_by_presenter()
@@ -87,9 +87,9 @@ def test_closing_lets_go_of_every_monitor_it_listened_to(slideshow):
 def test_a_monitor_that_has_gone_is_forgotten_not_disconnected_twice(slideshow):
     win = slideshow()
     gone, staying = FakeMonitor(), FakeMonitor()
-    win._on_monitors_changed(FakeMonitorList(gone, staying), 0, 0, 2)
+    win.placement._on_monitors_changed(FakeMonitorList(gone, staying), 0, 0, 2)
 
-    win._on_monitor_invalidate(gone)
+    win.placement._on_monitor_invalidate(gone)
     win.close_by_presenter()            # must not trip over the one that went
 
     assert not staying.handlers
@@ -100,14 +100,14 @@ def test_the_real_monitors_are_let_go_too(slideshow):
     # constructor, on the real thing, are gone after closing.
     from gi.repository import GObject
     win = slideshow()
-    held = list(win._monitor_handlers)
+    held = list(win.placement._monitor_handlers)
     assert held, "the screen should be listening to the display's monitors"
     assert all(GObject.signal_handler_is_connected(m, h) for m, h in held)
 
     win.close_by_presenter()
 
     assert not any(GObject.signal_handler_is_connected(m, h) for m, h in held)
-    assert win._monitor_handlers == []
+    assert win.placement._monitor_handlers == []
 
 
 # ── The presenter leaves a closing window alone ───────────────────────────────
@@ -136,7 +136,7 @@ def test_a_monitor_change_while_closing_queues_nothing(presenter):
     win._monitor_icon = spy = IconSpy()
     win.do_close_request()
 
-    win._on_monitors_changed_presenter(None, 0, 0, 1)
+    win._on_monitors_changed(None, 0, 0, 1)
     _let_idles_run()
 
     assert spy.touched == 0
@@ -146,7 +146,7 @@ def test_an_open_presenter_still_follows_the_monitors(presenter):
     win = presenter()
     win._monitor_icon = spy = IconSpy()
 
-    win._on_monitors_changed_presenter(None, 0, 0, 1)
+    win._on_monitors_changed(None, 0, 0, 1)
     _let_idles_run()
 
     assert spy.touched > 0

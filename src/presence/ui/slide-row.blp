@@ -1,0 +1,138 @@
+using Gtk 4.0;
+translation-domain "presence";
+// One slide in the strip: its picture with four marks over it, its number
+// and title, and what it takes to say.
+template $PresenceSlideRow: Gtk.ListBoxRow {
+  child: Gtk.Box outer {
+    orientation: vertical;
+    margin-top: 8;
+    margin-bottom: 8;
+    margin-start: 8;
+    margin-end: 8;
+
+    Gtk.Overlay overlay {
+      child: Gtk.Picture picture {
+        content-fit: contain;
+
+        styles [
+          "card",
+        ]
+      };
+
+      [overlay]
+      Gtk.Spinner spinner {
+        halign: center;
+        valign: center;
+        visible: false;
+      }
+
+      // So the presenter knows before going on stage.
+
+      [overlay]
+      Gtk.Image no_notes_icon {
+        icon-name: "document-edit-symbolic";
+        pixel-size: 12;
+        halign: end;
+        valign: end;
+        margin-end: 4;
+        margin-bottom: 4;
+        tooltip-text: _("No speaker notes");
+        visible: false;
+
+        styles [
+          "warning",
+        ]
+      }
+
+      [overlay]
+      Gtk.Label overflow_badge {
+        label: _("FULL");
+        halign: start;
+        valign: start;
+        margin-start: 4;
+        margin-top: 4;
+        tooltip-text: _("This slide may have too much text — content could be clipped in the PDF");
+        visible: false;
+
+        styles [
+          "caption",
+          "error",
+        ]
+      }
+
+      // The icon the header chip uses for "Rebuild needed", because it means
+      // the same thing one slide down.  Dimming the picture is not enough: a
+      // faded white slide on a white strip is still a white slide.
+
+      [overlay]
+      Gtk.Image stale_icon {
+        icon-name: "view-refresh-symbolic";
+        pixel-size: 12;
+        halign: end;
+        valign: start;
+        margin-end: 4;
+        margin-top: 4;
+        tooltip-text: _("Edited since the last build");
+        visible: false;
+
+        styles [
+          "dim-label",
+        ]
+      }
+    }
+
+    Gtk.Box {
+      spacing: 4;
+      margin-top: 4;
+
+      Gtk.Label num_label {
+        valign: center;
+
+        styles [
+          "caption",
+          "dim-label",
+        ]
+      }
+
+      Gtk.Label title_label {
+        ellipsize: end;
+        xalign: 0;
+        hexpand: true;
+
+        styles [
+          "caption",
+        ]
+      }
+    }
+
+    Gtk.Label stats_label {
+      xalign: 0;
+      margin-bottom: 2;
+      visible: false;
+
+      styles [
+        "caption",
+        "dim-label",
+      ]
+    }
+  };
+}
+
+// A popover has no place in the tree above; slide_row.py parents it.
+Gtk.PopoverMenu context_menu {
+  has-arrow: false;
+  halign: start;
+  menu-model: row_menu;
+}
+
+menu row_menu {
+  section {
+    item (_("Move up"), "slide.move-up")
+    item (_("Move down"), "slide.move-down")
+  }
+
+  section {
+    item (_("Duplicate"), "slide.duplicate")
+    item (_("Delete"), "slide.delete")
+  }
+}

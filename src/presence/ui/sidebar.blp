@@ -1,0 +1,91 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// The strip: one row per slide, under the add button and the size slider.
+template $PresenceSidebar: Gtk.Box {
+  orientation: vertical;
+
+  Gtk.Box {
+    margin-start: 6;
+    margin-end: 6;
+    margin-top: 4;
+    margin-bottom: 4;
+
+    styles [
+      "toolbar",
+    ]
+
+    Gtk.Button add_btn {
+      tooltip-text: _("Insert slide after selected");
+
+      accessibility {
+        label: _("Insert slide after selected");
+      }
+
+      styles [
+        "flat",
+      ]
+
+      child: Gtk.Image {
+        icon-name: "list-add-symbolic";
+      };
+    }
+
+    // A slider and not a menu of steps, because what it changes is right
+    // underneath it.  sidebar.py sets the range.
+    Gtk.Scale size_slider {
+      digits: 0;
+      draw-value: false;
+      hexpand: true;
+      tooltip-text: _("Thumbnail size");
+      margin-start: 6;
+
+      accessibility {
+        label: _("Thumbnail size");
+      }
+
+      adjustment: Gtk.Adjustment {
+        step-increment: 8;
+        page-increment: 80;
+      };
+    }
+  }
+
+  Gtk.Separator {}
+
+  Gtk.Stack stack {
+    vexpand: true;
+
+    Gtk.StackPage {
+      name: "empty";
+
+      child: Adw.StatusPage {
+        icon-name: "document-edit-symbolic";
+        title: _("No slides yet");
+        description: _("Start writing to see your slides here.");
+
+        styles [
+          "compact",
+        ]
+      };
+    }
+
+    Gtk.StackPage {
+      name: "list";
+
+      child: Gtk.ScrolledWindow {
+        vexpand: true;
+        hscrollbar-policy: never;
+        vscrollbar-policy: automatic;
+
+        Gtk.ListBox list {
+          selection-mode: single;
+
+          styles [
+            "navigation-sidebar",
+          ]
+        }
+      };
+    }
+  }
+}

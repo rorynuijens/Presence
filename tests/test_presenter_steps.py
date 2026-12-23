@@ -18,7 +18,7 @@ import gi  # noqa: E402
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from presence.presenter import PresenterWindow, _stops_from  # noqa: E402
+from presence.presenter import PresenterWindow, stops_from  # noqa: E402
 
 
 def _slides(steps: list[int], notes: bool = True) -> list[dict]:
@@ -51,7 +51,7 @@ class FakeSlideshow:
 
 @pytest.fixture
 def presenter(gtk, monkeypatch):
-    monkeypatch.setattr("presence.presenter.SlideshowWindow", FakeSlideshow)
+    monkeypatch.setattr("presence.presenter.presenter_window.SlideshowWindow", FakeSlideshow)
     made = []
 
     def build(steps=(1, 3, 1), **parent_prefs):
@@ -77,7 +77,7 @@ def presenter(gtk, monkeypatch):
 # ── Reading the stops off the build ──────────────────────────────────────────
 
 def test_a_slide_with_steps_is_several_stops():
-    stops, pages = _stops_from(_slides([1, 3, 1]))
+    stops, pages = stops_from(_slides([1, 3, 1]))
     assert stops == [(0, 0), (1, 0), (1, 1), (1, 2), (2, 0)]
     assert pages == [0, 1, 2, 3, 4]
 
@@ -86,7 +86,7 @@ def test_a_build_without_steps_is_one_stop_per_slide():
     info = _slides([1, 1])
     for slide in info:
         del slide["step_pages"]
-    assert _stops_from(info)[0] == [(0, 0), (1, 0)]
+    assert stops_from(info)[0] == [(0, 0), (1, 0)]
 
 
 # ── Moving through them ──────────────────────────────────────────────────────
@@ -169,12 +169,12 @@ def test_a_step_does_not_move_the_title_or_the_script(presenter):
     win = presenter()
     win._go_to(1)
     title = win._slide_title_label.get_label()
-    scrolled = win._notes_view.get_buffer().get_text(
-        *win._notes_view.get_buffer().get_bounds(), False)
+    scrolled = win._script.get_buffer().get_text(
+        *win._script.get_buffer().get_bounds(), False)
     win._next()
     assert win._slide_title_label.get_label() == title
-    assert win._notes_view.get_buffer().get_text(
-        *win._notes_view.get_buffer().get_bounds(), False) == scrolled
+    assert win._script.get_buffer().get_text(
+        *win._script.get_buffer().get_bounds(), False) == scrolled
     assert win._current == 1
 
 
@@ -182,7 +182,7 @@ def test_the_deck_is_still_timed_in_slides(presenter):
     win = presenter()
     # One schedule entry per slide, not per stop: a reveal is not a section
     # of the talk with a duration of its own.
-    assert len(win._schedule) == 3
+    assert len(win._timer._schedule) == 3
 
 
 def test_the_next_pane_says_what_it_is_showing(presenter):

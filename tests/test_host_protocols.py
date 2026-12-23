@@ -47,8 +47,8 @@ from presence.settle_clock import SettleClock, ClockHost                # noqa: 
 from presence.settings_dialog import SettingsDialog, SettingsHost      # noqa: E402
 from presence.slide_controller import SlideController, SlideHost         # noqa: E402
 from presence.talk_controller import TalkController, TalkHost            # noqa: E402
-from presence.presenter import (PresenterHost, PresenterWindow,        # noqa: E402
-                                SlideshowWindow)
+from presence.presenter import PresenterHost, PresenterWindow          # noqa: E402
+from presence.presenter.monitors import AudiencePlacement              # noqa: E402
 from presence.theme_editor import ThemeEditor, ThemeEditorHost         # noqa: E402
 
 # Each controller, and the Protocol it takes its window as.
@@ -71,7 +71,7 @@ SEAMS = {
 DIALOGS = {
     "SettingsDialog":  (SettingsDialog,  SettingsHost,    ("parent",), ("_parent",)),
     "PresenterWindow": (PresenterWindow, PresenterHost,   ("parent_window",), ("_parent_window",)),
-    "SlideshowWindow": (SlideshowWindow, PresenterHost,   ("parent_window",), ("_parent_window",)),
+    "AudiencePlacement": (AudiencePlacement, PresenterHost, ("main_window",), ("_parent_window",)),
     "ThemeEditor":     (ThemeEditor,     ThemeEditorHost, ("parent_window",), ("_parent_window",)),
 }
 
@@ -225,4 +225,4 @@ def test_no_dialog_reaches_for_a_private_attribute():
 def test_the_dialog_parsers_find_something():
     """Guards the parser: a seam that finds no reaches proves nothing."""
     assert len(_dialog_reaches("SettingsDialog")) >= 5
-    assert _dialog_reaches("SlideshowWindow")
+    assert _dialog_reaches("AudiencePlacement")
