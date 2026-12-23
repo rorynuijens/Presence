@@ -16,7 +16,7 @@ import pytest
 
 from presence.slides import reveal
 from presence.slides.html import deck_to_html
-from presence.model import Deck
+from presence.model import Deck, parse_deck
 
 
 # ── Reading the steps off the document ───────────────────────────────────────
@@ -75,8 +75,9 @@ def test_a_slide_may_refuse_what_the_deck_asked_for():
 
 
 def test_markers_are_blanked_for_anything_that_only_counts():
-    assert reveal.strip_markers("a\n+++\nb") == "a\n\nb"
-    assert reveal.strip_markers("nothing here") == "nothing here"
+    slide = parse_deck("a\n+++\nb").slides[0]
+    assert slide.cleaned == "a\n\nb"
+    assert slide.timing(110).words == 2
 
 
 # ── Marking a rendered fragment ──────────────────────────────────────────────

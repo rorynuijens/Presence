@@ -24,7 +24,7 @@ from presence.slides.diagnostics import (build_warnings, overflow_warning,
                                          missing_image_warning)
 from presence.slides.frontmatter import parse_frontmatter
 from presence.slides.splitter import split_slides
-from presence.slides.utils import image_is_missing
+from tests.page_map import first_pages
 
 
 # A long list, not long prose: the two overflow differently and the
@@ -81,11 +81,11 @@ def test_the_deck_really_does_spill(spilling):
 
 
 def test_the_exported_pdf_has_one_page_per_slide(spilling):
-    from presence.slides.pagination import slide_page_indices, slide_pages_pdf
+    from presence.slides.pagination import slide_pages_pdf
 
     document, n_slides, _info = spilling
     pdf, _pages = slide_pages_pdf(
-        document, slide_page_indices(document, n_slides)
+        document, first_pages(document, n_slides)
     )
     assert _page_count(pdf) == n_slides
 
@@ -99,10 +99,10 @@ def test_the_trim_says_which_page_each_slide_landed_on(spilling):
     the new numbering comes back with the bytes rather than being inferred
     from the fact that a trim was attempted.
     """
-    from presence.slides.pagination import slide_page_indices, slide_pages_pdf
+    from presence.slides.pagination import slide_pages_pdf
 
     document, n_slides, _info = spilling
-    laid_out = slide_page_indices(document, n_slides)
+    laid_out = first_pages(document, n_slides)
     assert laid_out != list(range(n_slides))    # the fragments moved things
 
     _pdf, pages = slide_pages_pdf(document, laid_out)
@@ -110,7 +110,7 @@ def test_the_trim_says_which_page_each_slide_landed_on(spilling):
 
 
 def test_a_deck_that_fits_is_left_alone(tmp_path):
-    from presence.slides.pagination import slide_page_indices, slide_pages_pdf
+    from presence.slides.pagination import slide_pages_pdf
     from presence.converter import Converter
     from presence.slides.html import deck_to_html
 
@@ -124,7 +124,7 @@ def test_a_deck_that_fits_is_left_alone(tmp_path):
         width=ctx.width, height=ctx.height, base_url=str(tmp_path),
     )
     document = weasyprint.HTML(string=html, base_url=str(tmp_path)).render()
-    pages = slide_page_indices(document, len(slides))
+    pages = first_pages(document, len(slides))
     assert pages == [0, 1]
     _pdf, after = slide_pages_pdf(document, pages)
     assert after == [0, 1]
@@ -141,11 +141,10 @@ def test_a_cleanly_broken_slide_has_no_fold_of_its_own(spilling):
     content.  If this ever starts failing, the fold has become sufficient
     and the union in overflow_warning() can go.
     """
-    from presence.slides.pagination import (slide_page_indices, measure_folds,
-                                            fragmented_slides)
+    from presence.slides.pagination import fragmented_slides, measure_folds
 
     document, n_slides, _info = spilling
-    laid_out = slide_page_indices(document, n_slides)
+    laid_out = first_pages(document, n_slides)
     assert fragmented_slides(document, laid_out) == [1]
     assert measure_folds(document, n_slides, laid_out)[1] is None
 
@@ -169,18 +168,15 @@ def test_a_deck_that_fits_says_nothing_about_overflow():
 
 # ── Pictures that are not there ───────────────────────────────────────────────
 
-def test_a_picture_that_is_not_there_is_missing(tmp_path):
-    assert image_is_missing("nope.png", str(tmp_path))
+@pytest.mark.parametrize("src", [
+    "barn.jpg", "https://example.com/x.png", "data:image/png;base64,AAAA"])
+def test_a_picture_that_is_there_or_is_not_a_file_is_never_missing(tmp_path, src):
+    from presence.slides.html import deck_to_html
 
-
-def test_a_picture_that_is_there_is_not(tmp_path):
     (tmp_path / "barn.jpg").write_bytes(b"not really a jpeg")
-    assert not image_is_missing("barn.jpg", str(tmp_path))
-
-
-def test_a_remote_or_inline_picture_is_never_reported(tmp_path):
-    assert not image_is_missing("https://example.com/x.png", str(tmp_path))
-    assert not image_is_missing("data:image/png;base64,AAAA", str(tmp_path))
+    _html, info = deck_to_html(Deck.from_slides([f"# One\n\n![]({src})"]), "",
+                               None, base_url=str(tmp_path))
+    assert info[0]["missing_images"] == []
 
 
 def test_a_broken_picture_path_is_recorded_on_its_slide(tmp_path):

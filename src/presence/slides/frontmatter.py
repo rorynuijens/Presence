@@ -181,17 +181,6 @@ def frontmatter_span(text: str) -> tuple[int, int] | None:
     return start, end
 
 
-def raw_frontmatter(text: str) -> str:
-    """
-    Return the raw frontmatter block (including delimiters) from *text*,
-    or an empty string if no frontmatter is present.
-    """
-    span = frontmatter_span(text)
-    if span is None:
-        return ""
-    return text[span[0]:span[1]]
-
-
 @functools.lru_cache(maxsize=32)
 def _key_line_re(key: str) -> "re.Pattern[str]":
     """

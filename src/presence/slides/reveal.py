@@ -118,19 +118,6 @@ def _blank(text: str, lines: tuple[int, ...]) -> str:
     return "\n".join(out)
 
 
-def strip_markers(text: str) -> str:
-    """
-    *text* with every step marker blanked, for anything that only counts.
-
-    The strip's titles and timings and the deck's word count all read the
-    document directly rather than through a build, and none of them should
-    see "+++" as a word of the talk.
-    """
-    if STEP_MARKER not in text:
-        return text
-    return _blank(text, syntax.read(text).lines_of(syntax.STEP))
-
-
 # ── Marking a fragment ───────────────────────────────────────────────────────
 
 _TAG_RE = re.compile(

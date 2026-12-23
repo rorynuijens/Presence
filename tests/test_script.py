@@ -6,9 +6,10 @@ is off by a character underlines the wrong word.  The timing arithmetic is
 what the pace readout accuses the speaker of, so it is worth pinning too.
 """
 
+from presence.model import parse_deck
 from presence.slides.script import (
     BOLD, BULLET, CODE, HEADING, ITALIC, MONO, PARA, QUOTE,
-    Span, deck_schedule, document_timing, parse_inline, parse_script,
+    Span, deck_schedule, parse_inline, parse_script,
     script_words, slide_seconds, slide_timing, speaking_seconds,
 )
 
@@ -214,7 +215,7 @@ def test_a_document_totals_its_slides_and_nothing_else():
         "# Second\n\n"
         + " ".join(["word"] * 53) + "\n"
     )
-    t = document_timing(doc, 110)
+    t = parse_deck(doc).timing(110)
     # 110 script words, then 55 body words: "Second" and the "#" that
     # heads it are on the slide, so they count where there is no script.
     assert (t.words, t.seconds, t.from_script) == (165, 90, True)
@@ -225,12 +226,12 @@ def test_a_documents_total_is_the_sum_the_strip_shows():
            "---\n\n# Two\n\n^^^\n" + " ".join(["w"] * 55))
     per = [slide_timing(" ".join(["w"] * 110), "", 110),
            slide_timing(" ".join(["w"] * 55), "", 110)]
-    assert document_timing(doc, 110).seconds == sum(t.seconds for t in per)
+    assert parse_deck(doc).timing(110).seconds == sum(t.seconds for t in per)
 
 
 def test_a_picture_is_not_words_in_the_document_total():
     doc = "![A chart of the results](chart.png)\n"
-    assert document_timing(doc, 110).words == 0
+    assert parse_deck(doc).timing(110).words == 0
 
 
 def test_the_schedule_is_cumulative():
