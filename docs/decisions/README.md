@@ -8,8 +8,10 @@ is, so a later change can argue with the reason instead of rediscovering it.
   `docs/REFACTOR-PLAN.md`.
 - A decision that is reversed is not deleted. Add a new note, and mark the old
   one **Superseded by NNNN**.
-- Keep each note short. Detail about the code belongs in `CLAUDE.md` or
-  `THEME-CONTRACT.md`; a note says what was chosen and why.
+- Keep each note short. Detail about the code belongs in the module's
+  docstring or `THEME-CONTRACT.md`; a note says what was chosen and why.
+- 0022 to 0030 were written together, from what `CLAUDE.md` used to explain.
+  Its long version is in git, up to commit `bd583f7`.
 
 | # | Decision | Date |
 |---|---|---|
@@ -35,3 +37,12 @@ is, so a later change can argue with the reason instead of rediscovering it.
 | 0019 | [The window is translated; the library is not](0019-translation.md) | 2026-12-22 |
 | 0020 | [Static interface in Blueprint](0020-blueprint.md) | 2026-12-23 |
 | 0021 | [Marks are read by the Markdown parser](0021-marks-from-the-parser.md) | 2026-12-23 |
+| 0022 | [How the tests run, and where](0022-development-setup.md) | 2026-12-23 |
+| 0023 | [One clock for typing](0023-one-settle-clock.md) | 2026-12-23 |
+| 0024 | [A build reads the text on screen](0024-builds-read-the-text.md) | 2026-12-23 |
+| 0025 | [Nothing written is lost](0025-nothing-written-is-lost.md) | 2026-12-23 |
+| 0026 | [A deck is untrusted](0026-a-deck-is-untrusted.md) | 2026-12-23 |
+| 0027 | [One setting, one home](0027-one-setting-one-home.md) | 2026-12-23 |
+| 0028 | [The talk's two windows](0028-the-talk.md) | 2026-12-23 |
+| 0029 | [A reveal step is a page](0029-a-step-is-a-page.md) | 2026-12-23 |
+| 0030 | [Keys, names and the editor's look](0030-keys-and-words.md) | 2026-12-23 |

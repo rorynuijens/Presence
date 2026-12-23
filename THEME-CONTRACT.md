@@ -404,7 +404,7 @@ gradient on a `<circle>` drew.
 
 `filter` and `mix-blend-mode` being dropped is not a cosmetic gap — it is why
 a writer's per-image treatments (`bw`, `greyscale`, `sepia`, `blur`,
-`lighten`, `darken`, `tint-*`; see the image attribute block in CLAUDE.md)
+`lighten`, `darken`, `tint-*`; see "Pictures" in docs/SYNTAX.md)
 are **baked into the picture's own pixels** by `image_effects.apply_img_effects()`
 before the file reaches the engine. By the time a stylesheet sees it, the
 picture is already sepia and there is nothing left to override.

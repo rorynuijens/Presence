@@ -1,0 +1,25 @@
+# 0030 — Keys, names and the editor's look
+
+**Written down:** 2026-12-23, from `CLAUDE.md` (refactor Phase 8); decided earlier, as each part was built. **Status:** in force.
+
+**Keys follow GNOME.** Ctrl+P is Print, and Export PDF is the nearest thing to
+it here. F5 presents, Shift+F5 rehearses, Ctrl+? shows the shortcuts and
+Ctrl+comma opens Settings. Every bound key is listed in the shortcuts
+window.
+
+**A window is named after its document** and nothing else, because the desktop
+already shows which app it belongs to. Titles and labels are in sentence case.
+
+**The editor follows the system's light or dark style.** Its two colour
+schemes set no selection or cursor colour, so the user's accent shows.
+
+**Slides are marked in the text, not in the margin.** A line above each slide
+names it. The `---` stays visible and can be edited; hidden text would be
+something the cursor falls into. The marks come from the model, so the editor
+and the strip always count the same slides.
+
+**A picture added to a deck is copied beside it**, under a name a picture tag
+can hold. A pasted one gets an empty description with the cursor in it,
+because only the writer knows what it shows.
+
+**The app starts on a welcome page**, not in the last file.

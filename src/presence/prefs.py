@@ -2,9 +2,9 @@
 prefs.py — the app's presentation settings, with one owner.
 
 Target duration, speaking rate, the presenter's notes size and "Convert on
-save" are the app's, not the document's (see "One setting, one home" in
-CLAUDE.md), so a change made in Settings must reach every window, not just
-the one that opened Settings.
+save" are the app's, not the document's (see
+docs/decisions/0027-one-setting-one-home.md), so a change made in Settings
+must reach every window, not just the one that opened Settings.
 
 There is one ``PresentationPrefs`` per application.  Anything that wants
 a value reads it here; anything that changes one calls :meth:`update`, which

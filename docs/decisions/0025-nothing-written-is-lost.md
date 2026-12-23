@@ -1,0 +1,29 @@
+# 0025 — Nothing written is lost
+
+**Written down:** 2026-12-23, from `CLAUDE.md` (refactor Phase 8); decided earlier, as each part was built. **Status:** in force.
+
+**Decision.** Every way out of a document protects its words.
+
+- **Saving can finish later.** A new document asks for a name first, so
+  `save()`, `write_document()` and `save_as_dialog()` take `on_done`. Closing
+  the window or replacing the text goes there.
+- **Quitting asks.** Ctrl+Q closes the windows one at a time. A plain
+  `Application.quit()` ends the app without asking any of them.
+- **Discard does not clear "unsaved".** Only what follows does, so cancelling
+  a file chooser leaves the words unsaved and closing asks again.
+- **Every document is autosaved**, under its path, or under a token while it
+  has no name. A recovered draft never replaces an open document. It can be
+  restored, discarded or left for the next start. Files older than 30 days
+  are removed.
+- **Changes by other programs are noticed.** An unedited document takes the
+  new version as one undoable step; an edited one gets a banner. Saving asks
+  before it writes over such a change.
+- **Settings are edited in place.** `set_frontmatter_value()` changes one
+  value in the original text and keeps indents, quotes and line endings.
+- **Moving a slide is one edit.** `slide_ops` replaces one range, so the
+  writer's dividers stay as typed and Undo takes back one step.
+
+**Bundles.** A `.pres` holds every file of its working folder, not only
+`assets/`. Opening a plain file lets go of the bundle at once, and
+`pack_pres()` packs only the bundle's own folder. Without both, a build once
+packed a whole Downloads folder over a bundle until the disk was full (1.8.2).
