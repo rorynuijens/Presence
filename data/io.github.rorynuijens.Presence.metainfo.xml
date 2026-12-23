@@ -76,6 +76,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.10.2" date="2026-12-23">
+      <description>
+        <p>The slide you are working on redraws much faster while you type.</p>
+        <ul>
+          <li>The preview takes about half the time it did, or less. Going back to a slide you have already seen is immediate.</li>
+          <li>A main heading no longer leaves an empty line under it, and a short cover title stays on one line where it fits.</li>
+          <li>“Auto-indent” in Settings is now translated.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.10.1" date="2026-12-23">
       <description>
         <p>Presence now really follows your system language.</p>
