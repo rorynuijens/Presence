@@ -9,10 +9,11 @@ is asserted.
 
 import pytest
 
-from presence import editor as editor_module
-from presence.editor import NO_SPELL_TAG, Editor
+from presence.editor import Editor
+from presence.editor import spelling
+from presence.editor.spelling import NO_SPELL_TAG
 
-pytestmark = pytest.mark.skipif(not editor_module._SPELLING_AVAILABLE,
+pytestmark = pytest.mark.skipif(not spelling.SPELLING_AVAILABLE,
                                 reason="libspelling is not installed")
 
 DECK = ("---\nlang: tr\n---\n\n# Merhaba\n\nOrdinary words.\n\n"
@@ -56,13 +57,13 @@ def test_what_is_not_prose_is_marked_and_prose_is_not(ed):
 
 
 def test_the_checker_is_told_the_decks_language(ed):
-    assert ed._spell_language == "tr"
+    assert ed.spelling.language == "tr"
 
 
 def test_changing_lang_changes_the_language_at_the_next_settle(ed):
     ed.set_text(DECK.replace("lang: tr", "lang: de"))
     ed.rescan()
-    assert ed._spell_language == "de"
+    assert ed.spelling.language == "de"
 
 
 def test_a_new_code_span_is_marked_once_the_writer_pauses(ed):
@@ -105,7 +106,7 @@ def test_the_context_menu_carries_the_spelling_suggestions(ed):
 
 
 def test_an_editor_with_no_libspelling_still_works(gtk, monkeypatch):
-    monkeypatch.setattr(editor_module, "_SPELLING_AVAILABLE", False)
+    monkeypatch.setattr(spelling, "SPELLING_AVAILABLE", False)
     e = Editor()
     e.set_text(DECK)
     e.rescan()

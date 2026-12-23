@@ -24,6 +24,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from presence.editor import Editor          # noqa: E402
+from presence.window import MainWindow      # noqa: E402
 from presence.inspector import Inspector    # noqa: E402
 from presence.sidebar import Sidebar        # noqa: E402
 from presence.build_coordinator import BuildCoordinator      # noqa: E402
@@ -82,7 +83,7 @@ def _self_assigned_names(cls) -> set:
 
 def _calls_in_window() -> list:
     """Every ``self._<collaborator>.<name>`` the window module mentions."""
-    path = pathlib.Path(inspect.getfile(Editor)).with_name("window.py")
+    path = pathlib.Path(inspect.getfile(MainWindow))
     tree = ast.parse(path.read_text())
     found = []
     for node in ast.walk(tree):

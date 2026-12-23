@@ -1,0 +1,166 @@
+"""
+actions.py — The formatting commands.
+
+Published as the "editor" action group, which is how the overflow menu and
+the text's context menu (``ui/editor.blp``) reach them by name.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, Gtk
+
+from . import formatting
+
+
+def selection_bounds(buffer: Gtk.TextBuffer) -> tuple | None:
+    """
+    Return (start, end) iters for the selection, or None if there is none.
+
+    PyGObject's override of gtk_text_buffer_get_selection_bounds() drops
+    the C function's gboolean and returns an empty tuple when nothing is
+    selected — never the three values the C signature suggests.
+    """
+    bounds = buffer.get_selection_bounds()
+    return bounds if bounds else None
+
+
+def selected_text(buffer: Gtk.TextBuffer) -> tuple[str, bool]:
+    """The selected text, and whether there was a selection at all."""
+    bounds = selection_bounds(buffer)
+    if bounds is None:
+        return "", False
+    return buffer.get_text(*bounds, True), True
+
+
+class EditorActions:
+    """Writes Markdown at the cursor, or around the selection."""
+
+    def __init__(self, view: Gtk.TextView) -> None:
+        self._view   = view
+        self._buffer = view.get_buffer()
+        #: Every command by its action name.
+        self.commands: dict[str, Callable[[], None]] = {
+            "heading-1":     lambda: self._heading(1),
+            "heading-2":     lambda: self._heading(2),
+            "heading-3":     lambda: self._heading(3),
+            "bold":          self.bold,
+            "italic":        self.italic,
+            "strikethrough": lambda: self._wrap("~~", "~~", "text"),
+            "inline-code":   lambda: self._wrap("`", "`", "code"),
+            "code-block":    self._code_block,
+            "blockquote":    lambda: self._line_prefix("> "),
+            "bullet-list":   lambda: self._line_prefix("- "),
+            "numbered-list": lambda: self._line_prefix("1. "),
+            "link":          self.link,
+            "comment":       self.comment,
+        }
+
+    def group(self) -> Gio.SimpleActionGroup:
+        """The commands as actions, for a widget to publish."""
+        group = Gio.SimpleActionGroup()
+        for name, run in self.commands.items():
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", lambda _action, _param, run=run: run())
+            group.add_action(action)
+        return group
+
+    def insert(self, text: str) -> None:
+        self._buffer.begin_user_action()
+        try:
+            if self._buffer.get_has_selection():
+                self._buffer.delete_selection(True, True)
+            self._buffer.insert_at_cursor(text)
+        finally:
+            self._buffer.end_user_action()
+        self._view.grab_focus()
+
+    # ── Slide structure ───────────────────────────────────────────────────────
+
+    def new_slide(self) -> None:
+        self.insert(formatting.NEW_SLIDE)
+
+    def two_columns(self) -> None:
+        self.insert(formatting.TWO_COLUMNS)
+
+    def reveal_step(self) -> None:
+        self.insert(formatting.REVEAL_STEP)
+
+    def speaker_notes(self) -> None:
+        self.insert(formatting.SPEAKER_NOTES)
+
+    def table(self, cols: int, rows: int) -> None:
+        self.insert(formatting.table(cols, rows))
+
+    def comment(self) -> None:
+        self.insert(formatting.COMMENT)
+        insert = self._buffer.get_iter_at_mark(self._buffer.get_insert())
+        insert.backward_chars(4)
+        self._buffer.place_cursor(insert)
+
+    # ── Formatting ────────────────────────────────────────────────────────────
+
+    def bold(self) -> None:
+        self._wrap("**", "**", "bold text")
+
+    def italic(self) -> None:
+        self._wrap("*", "*", "italic text")
+
+    def link(self) -> None:
+        selected, has_sel = selected_text(self._buffer)
+        self.insert(f"[{selected if has_sel else 'link text'}](url)")
+        if not has_sel:
+            self._select_placeholder("link text")
+
+    def _wrap(self, before: str, after: str, placeholder: str) -> None:
+        selected, has_sel = selected_text(self._buffer)
+        self.insert(f"{before}{selected if has_sel else placeholder}{after}")
+        if not has_sel:
+            self._select_placeholder(placeholder)
+
+    def _code_block(self) -> None:
+        selected, has_sel = selected_text(self._buffer)
+        self.insert(f"```\n{selected if has_sel else 'code here'}\n```")
+        if not has_sel:
+            self._select_placeholder("code here")
+
+    def _heading(self, level: int) -> None:
+        self._buffer.begin_user_action()
+        try:
+            line_no = self._buffer.get_iter_at_mark(
+                self._buffer.get_insert()).get_line()
+            ok, start = self._buffer.get_iter_at_line(line_no)
+            if not ok:
+                return
+            end = start.copy()
+            end.forward_to_line_end()
+            line = self._buffer.get_text(start, end, True)
+            self._buffer.delete(start, end)
+            ok, start = self._buffer.get_iter_at_line(line_no)
+            if ok:
+                self._buffer.insert(start, formatting.heading(line, level))
+        finally:
+            self._buffer.end_user_action()
+        self._view.grab_focus()
+
+    def _line_prefix(self, prefix: str) -> None:
+        self._buffer.begin_user_action()
+        try:
+            insert = self._buffer.get_iter_at_mark(self._buffer.get_insert())
+            ok, it = self._buffer.get_iter_at_line(insert.get_line())
+            if ok:
+                self._buffer.insert(it, prefix)
+        finally:
+            self._buffer.end_user_action()
+        self._view.grab_focus()
+
+    def _select_placeholder(self, placeholder: str) -> None:
+        insert = self._buffer.get_iter_at_mark(self._buffer.get_insert())
+        end    = insert.copy()
+        start  = insert.copy()
+        start.backward_chars(len(placeholder))
+        if self._buffer.get_text(start, end, True) == placeholder:
+            self._buffer.select_range(start, end)

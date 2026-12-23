@@ -22,7 +22,11 @@ import pytest
 
 from pathlib import Path
 
-from presence.editor import Editor, _same_file
+from presence.editor.buffer_text import BufferText
+from presence.editor.image_files import (
+    DeckFolder, asset_name, is_portal_path, same_file)
+from presence.editor.picture_cursor import PictureCursor
+from presence.editor.pictures import Pictures
 from presence.slides.splitter import _IMAGE_RE
 
 
@@ -35,33 +39,33 @@ def parsed_src(tag: str):
 # ── Naming the copy ───────────────────────────────────────────────────────────
 
 def test_a_plain_name_is_left_alone():
-    assert Editor._asset_name(Path("/pictures/barn.jpg")) == "barn.jpg"
+    assert asset_name(Path("/pictures/barn.jpg")) == "barn.jpg"
 
 
 def test_spaces_become_hyphens():
-    assert Editor._asset_name(Path("/p/My Holiday Photo.png")) == "My-Holiday-Photo.png"
+    assert asset_name(Path("/p/My Holiday Photo.png")) == "My-Holiday-Photo.png"
 
 
 def test_brackets_and_quotes_go():
-    assert Editor._asset_name(Path("/p/shot(1).png")) == "shot-1.png"
-    assert Editor._asset_name(Path("/p/it's here.png")) == "it-s-here.png"
+    assert asset_name(Path("/p/shot(1).png")) == "shot-1.png"
+    assert asset_name(Path("/p/it's here.png")) == "it-s-here.png"
 
 
 def test_a_run_of_unsafe_characters_collapses_to_one_hyphen():
-    assert Editor._asset_name(Path("/p/a   b.png")) == "a-b.png"
+    assert asset_name(Path("/p/a   b.png")) == "a-b.png"
 
 
 def test_leading_and_trailing_hyphens_are_trimmed():
-    assert Editor._asset_name(Path("/p/ spaced .png")) == "spaced.png"
+    assert asset_name(Path("/p/ spaced .png")) == "spaced.png"
 
 
 def test_a_name_of_nothing_but_spaces_still_gets_a_name():
-    assert Editor._asset_name(Path("/p/   .png")) == "image.png"
+    assert asset_name(Path("/p/   .png")) == "image.png"
 
 
 def test_non_ascii_names_are_kept():
     """The syntax can carry them, so there is no reason to mangle them."""
-    assert Editor._asset_name(Path("/p/café.png")) == "café.png"
+    assert asset_name(Path("/p/café.png")) == "café.png"
 
 
 @pytest.mark.parametrize("name", [
@@ -69,7 +73,7 @@ def test_non_ascii_names_are_kept():
 ])
 def test_every_renamed_copy_can_be_read_back_out_of_a_slide(name):
     """The point of the renaming: the tag has to parse to the file it names."""
-    safe = Editor._asset_name(Path("/pictures") / name)
+    safe = asset_name(Path("/pictures") / name)
 
     assert parsed_src(f"![alt](assets/{safe})") == f"assets/{safe}"
 
@@ -82,21 +86,6 @@ def test_the_original_names_are_what_break():
 
 # ── Copying next to the document ──────────────────────────────────────────────
 
-class FakeEditor:
-    """Editor's copy step, without a widget."""
-
-    _UNSAFE_IN_SRC = Editor._UNSAFE_IN_SRC
-    _PORTAL_DIR_RE = Editor._PORTAL_DIR_RE
-    _asset_name = staticmethod(Editor._asset_name)
-    _copy_into_assets = Editor._copy_into_assets
-    _is_portal_path = classmethod(Editor.__dict__["_is_portal_path"].__func__)
-    _why_copy_failed = Editor._why_copy_failed
-    _cannot_write_beside_document = Editor._cannot_write_beside_document
-
-    def __init__(self, base_path=None):
-        self._base_path = base_path
-
-
 def test_a_picture_is_copied_next_to_the_document(tmp_path):
     doc = tmp_path / "talk.md"
     doc.write_text("")
@@ -104,7 +93,7 @@ def test_a_picture_is_copied_next_to_the_document(tmp_path):
     src.parent.mkdir()
     src.write_bytes(b"PNGDATA")
 
-    rel = FakeEditor(doc)._copy_into_assets(src)
+    rel = DeckFolder(doc).copy_in(src)
 
     assert rel == "assets/My-Holiday-Photo.png"
     assert (tmp_path / "assets" / "My-Holiday-Photo.png").read_bytes() == b"PNGDATA"
@@ -115,10 +104,10 @@ def test_the_same_picture_twice_is_copied_once(tmp_path):
     doc.write_text("")
     src = tmp_path / "barn.png"
     src.write_bytes(b"PNGDATA")
-    editor = FakeEditor(doc)
+    editor = DeckFolder(doc)
 
-    first = editor._copy_into_assets(src)
-    second = editor._copy_into_assets(src)
+    first = editor.copy_in(src)
+    second = editor.copy_in(src)
 
     assert first == second == "assets/barn.png"
     assert len(list((tmp_path / "assets").iterdir())) == 1
@@ -138,10 +127,10 @@ def test_a_different_picture_of_the_same_name_does_not_overwrite(tmp_path):
     for path, data in ((one, b"FIRST"), (two, b"SECOND")):
         path.parent.mkdir()
         path.write_bytes(data)
-    editor = FakeEditor(doc)
+    editor = DeckFolder(doc)
 
-    first = editor._copy_into_assets(one)
-    second = editor._copy_into_assets(two)
+    first = editor.copy_in(one)
+    second = editor.copy_in(two)
 
     assert first == "assets/shot.png"
     assert second == "assets/shot-2.png"
@@ -153,7 +142,7 @@ def test_no_document_means_nowhere_to_copy_to(tmp_path):
     src = tmp_path / "barn.png"
     src.write_bytes(b"PNGDATA")
 
-    assert FakeEditor(None)._copy_into_assets(src) is None
+    assert DeckFolder(None).copy_in(src) is None
 
 
 def test_a_copy_that_cannot_be_made_reports_rather_than_raises(tmp_path):
@@ -161,7 +150,7 @@ def test_a_copy_that_cannot_be_made_reports_rather_than_raises(tmp_path):
     src = tmp_path / "barn.png"
     src.write_bytes(b"PNGDATA")
 
-    assert FakeEditor(doc)._copy_into_assets(src) is None
+    assert DeckFolder(doc).copy_in(src) is None
 
 
 # ── Telling one file from another ─────────────────────────────────────────────
@@ -170,7 +159,7 @@ def test_same_file_sees_through_two_paths_to_one_file(tmp_path):
     a = tmp_path / "one.png"
     a.write_bytes(b"DATA")
 
-    assert _same_file(a, a) is True
+    assert same_file(a, a) is True
 
 
 def test_same_file_compares_contents_not_names(tmp_path):
@@ -179,7 +168,7 @@ def test_same_file_compares_contents_not_names(tmp_path):
     a.write_bytes(b"DATA")
     b.write_bytes(b"DATA")
 
-    assert _same_file(a, b) is True
+    assert same_file(a, b) is True
 
 
 def test_same_file_is_false_for_different_pictures(tmp_path):
@@ -188,7 +177,7 @@ def test_same_file_is_false_for_different_pictures(tmp_path):
     a.write_bytes(b"FIRST")
     b.write_bytes(b"SECOND!")
 
-    assert _same_file(a, b) is False
+    assert same_file(a, b) is False
 
 
 def test_same_file_compares_bytes_not_just_size(tmp_path):
@@ -198,14 +187,14 @@ def test_same_file_compares_bytes_not_just_size(tmp_path):
     a.write_bytes(b"AAAAAAAA")
     b.write_bytes(b"BBBBBBBB")
 
-    assert _same_file(a, b) is False
+    assert same_file(a, b) is False
 
 
 def test_same_file_is_false_when_one_is_missing(tmp_path):
     a = tmp_path / "a.png"
     a.write_bytes(b"DATA")
 
-    assert _same_file(a, tmp_path / "gone.png") is False
+    assert same_file(a, tmp_path / "gone.png") is False
 
 
 # ── Nothing to copy to ────────────────────────────────────────────────────────
@@ -236,31 +225,16 @@ def test_an_unsaved_presentation_still_takes_a_plain_name(tmp_path):
     assert notices == []
 
 
-def _insert_without_a_widget(base_path, src: Path):
+def _insert_without_a_widget(base_path, src: Path, folder=None):
     """
-    Run Editor._on_layout_insert's logic with the widget parts stubbed.
+    Add a picture with the widget parts stubbed.
 
-    The method's decision — copy, refuse, or insert as-is — is what matters
-    here; _replace_selection and grab_focus are the widget's business.
+    The decision — copy, refuse, or insert as-is — is what matters here.
     """
     inserted, notices = [], []
-
-    class Stub(FakeEditor):
-        _on_layout_insert = Editor._on_layout_insert
-
-        def _replace_selection(self, text):
-            inserted.append(text)
-
-        def emit(self, _signal, message):
-            notices.append(message)
-
-        @property
-        def _view(self):
-            class _V:
-                grab_focus = staticmethod(lambda: None)
-            return _V()
-
-    Stub(base_path)._on_layout_insert(src.stem, str(src))
+    pictures = Pictures(None, None, folder or DeckFolder(base_path),
+                        inserted.append, notices.append)
+    pictures.add(src.stem, str(src))
     return inserted, notices
 
 
@@ -278,54 +252,39 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
 
-class BufferOnly:
-    """Editor's image write-back, without a widget."""
-
-    _image_on_line   = Editor._image_on_line
-    set_image_attrs  = Editor.set_image_attrs
-    check_cursor_for_image = Editor.check_cursor_for_image
+class BufferOnly(PictureCursor):
+    """The write-back over a plain buffer, without a widget."""
 
     def __init__(self, text: str = "") -> None:
-        self._buffer = Gtk.TextBuffer()
-        self._buffer.set_text(text)
-        # Connected so the real method's block/unblock has something to act on.
-        self._buffer.connect("changed", self._on_buffer_changed)
-        self._image_context_cb = None
-        self._last_img_line = -1
-        self.emitted: list = []
-
-    def _on_buffer_changed(self, *_a) -> None:
-        pass
+        self.buffer = Gtk.TextBuffer()
+        self.buffer.set_text(text)
+        super().__init__(BufferText(self.buffer))
 
     def get_text(self) -> str:
-        return self._buffer.get_text(self._buffer.get_start_iter(),
-                                     self._buffer.get_end_iter(), True)
-
-    def emit(self, signal, text) -> None:
-        self.emitted.append((signal, text))
+        return self._text.read()
 
     def put_cursor_on_line(self, line_no: int) -> None:
-        ok, it = self._buffer.get_iter_at_line(line_no)
+        ok, it = self.buffer.get_iter_at_line(line_no)
         assert ok
-        self._buffer.place_cursor(it)
+        self.buffer.place_cursor(it)
 
 
 def test_a_block_is_written_onto_a_bare_tag():
     ed = BufferOnly("## Heading\n\n![a red barn](barn.jpg)\n")
-    ed.set_image_attrs(2, "left sepia")
+    ed.write_attrs(2, "left sepia")
     assert "![a red barn](barn.jpg){left sepia}" in ed.get_text()
 
 
 def test_an_existing_block_is_replaced_not_appended():
     ed = BufferOnly("![a](a.png){left sepia}\n")
-    ed.set_image_attrs(0, "background darken")
+    ed.write_attrs(0, "background darken")
     assert ed.get_text().startswith("![a](a.png){background darken}")
     assert "sepia" not in ed.get_text()
 
 
 def test_an_empty_block_hands_the_picture_back():
     ed = BufferOnly("![a](a.png){left sepia}\n")
-    ed.set_image_attrs(0, "")
+    ed.write_attrs(0, "")
     assert ed.get_text().startswith("![a](a.png)\n")
     assert "{" not in ed.get_text()
 
@@ -333,7 +292,7 @@ def test_an_empty_block_hands_the_picture_back():
 def test_only_the_tag_is_touched():
     """Text either side of the picture must survive the replacement."""
     ed = BufferOnly("before ![a](a.png){left} after\n")
-    ed.set_image_attrs(0, "right")
+    ed.write_attrs(0, "right")
     assert ed.get_text().startswith("before ![a](a.png){right} after")
 
 
@@ -341,53 +300,61 @@ def test_writing_the_same_block_changes_nothing():
     """The panel re-emits freely; an unchanged write must not stack undo
     steps or start a build."""
     ed = BufferOnly("![a](a.png){left}\n")
-    ed.set_image_attrs(0, "left")
-    assert ed.emitted == []
+    assert ed.write_attrs(0, "left") is False
 
 
-def test_a_write_announces_itself():
-    """set_text blocks the buffer's own handler, so the change is emitted by
-    hand — SettleClock owns what happens next."""
+def test_a_write_says_that_it_wrote():
     ed = BufferOnly("![a](a.png)\n")
-    ed.set_image_attrs(0, "left")
-    assert [s for s, _ in ed.emitted] == ["changed"]
+    assert ed.write_attrs(0, "left") is True
+
+
+def test_the_editor_announces_a_write_once(gtk):
+    """The buffer's own handler is blocked for the write, so the change is
+    emitted by hand — SettleClock owns what happens next."""
+    from presence.editor import Editor
+    editor = Editor()
+    editor.set_text("![a](a.png)\n")
+    heard = []
+    editor.connect("changed", lambda _editor, text: heard.append(text))
+    editor.set_image_attrs(0, "left")
+    editor.set_image_attrs(0, "left")       # nothing to change
+    assert heard == ["![a](a.png){left}\n"]
 
 
 def test_a_line_with_no_picture_is_left_alone():
     ed = BufferOnly("just some prose\n")
-    ed.set_image_attrs(0, "left")
+    assert ed.write_attrs(0, "left") is False
     assert ed.get_text() == "just some prose\n"
-    assert ed.emitted == []
 
 
 def test_the_cursor_landing_on_a_picture_reports_what_it_pins():
     seen = []
     ed = BufferOnly("## Heading\n\n![a red barn](barn.jpg){left sepia}\n")
-    ed._image_context_cb = lambda attrs, desc, line: seen.append((attrs, desc, line))
+    ed.report = lambda attrs, desc, line: seen.append((attrs, desc, line))
     ed.put_cursor_on_line(2)
-    ed.check_cursor_for_image()
+    ed.check()
     assert seen == [({"position": "left", "filter": "sepia"}, "a red barn", 2)]
 
 
 def test_moving_off_a_picture_is_reported_once():
     seen = []
     ed = BufferOnly("![a](a.png)\n\nprose\n")
-    ed._image_context_cb = lambda attrs, desc, line: seen.append(attrs)
+    ed.report = lambda attrs, desc, line: seen.append(attrs)
     ed.put_cursor_on_line(0)
-    ed.check_cursor_for_image()
+    ed.check()
     ed.put_cursor_on_line(2)
-    ed.check_cursor_for_image()
-    ed.check_cursor_for_image()          # still off it; must not repeat
+    ed.check()
+    ed.check()          # still off it; must not repeat
     assert seen == [{}, None]
 
 
 def test_staying_on_one_picture_does_not_re_report_it():
     seen = []
     ed = BufferOnly("![a](a.png){left}\n")
-    ed._image_context_cb = lambda attrs, desc, line: seen.append(attrs)
+    ed.report = lambda attrs, desc, line: seen.append(attrs)
     ed.put_cursor_on_line(0)
-    ed.check_cursor_for_image()
-    ed.check_cursor_for_image()
+    ed.check()
+    ed.check()
     assert len(seen) == 1
 
 
@@ -395,10 +362,10 @@ def test_a_click_re_reports_the_picture_already_showing():
     """Clicking the picture you are on must still open its settings."""
     seen = []
     ed = BufferOnly("![a](a.png){left}\n")
-    ed._image_context_cb = lambda attrs, desc, line: seen.append(attrs)
+    ed.report = lambda attrs, desc, line: seen.append(attrs)
     ed.put_cursor_on_line(0)
-    ed.check_cursor_for_image()
-    ed.check_cursor_for_image(force=True)
+    ed.check()
+    ed.check(force=True)
     assert len(seen) == 2
 
 
@@ -425,9 +392,9 @@ def test_a_read_only_document_folder_is_named_as_the_problem(tmp_path):
     src.write_bytes(b"PNGDATA")
     doc_dir.chmod(0o500)                     # readable, not writable
     try:
-        ed = FakeEditor(doc)
-        assert ed._copy_into_assets(src) is None
-        assert ed._why_copy_failed(src) == "document"
+        ed = DeckFolder(doc)
+        assert ed.copy_in(src) is None
+        assert ed.why_failed(src) == "document"
     finally:
         doc_dir.chmod(0o700)
 
@@ -435,22 +402,22 @@ def test_a_read_only_document_folder_is_named_as_the_problem(tmp_path):
 def test_an_unreadable_picture_is_still_blamed_on_the_picture(tmp_path):
     doc = tmp_path / "talk.md"
     doc.write_text("# Talk")
-    ed = FakeEditor(doc)
-    assert ed._why_copy_failed(tmp_path / "not-there.png") == "source"
+    ed = DeckFolder(doc)
+    assert ed.why_failed(tmp_path / "not-there.png") == "source"
 
 
 def test_a_portal_document_folder_is_recognised_without_touching_disk():
     """It cannot be probed by writing to it — the answer has to be by sight."""
-    assert Editor._is_portal_path(Path("/run/flatpak/doc/_LhB_5jx/talk.md"))
-    assert Editor._is_portal_path(Path("/run/user/1000/doc/qgg0JHJ/talk.md"))
-    assert not Editor._is_portal_path(Path("/var/home/me/Documents/talk.md"))
-    assert not Editor._is_portal_path(Path("/run/media/usb/talk.md"))
+    assert is_portal_path(Path("/run/flatpak/doc/_LhB_5jx/talk.md"))
+    assert is_portal_path(Path("/run/user/1000/doc/qgg0JHJ/talk.md"))
+    assert not is_portal_path(Path("/var/home/me/Documents/talk.md"))
+    assert not is_portal_path(Path("/run/media/usb/talk.md"))
 
 
 def test_the_message_names_the_document_not_the_picture(tmp_path):
     doc = tmp_path / "presentation_TEN.md"
     doc.write_text("# Talk")
-    message = FakeEditor(doc)._cannot_write_beside_document()
+    message = DeckFolder(doc).cannot_write()
     assert "presentation_TEN.md" in message
     assert "assets" in message
     # The remedy is to move the deck, not to go looking at the picture.
@@ -464,22 +431,14 @@ def test_a_temporary_picture_path_is_never_written_into_the_document(tmp_path):
     time the deck is opened again — worse than refusing, because it fails
     later and somewhere else.
     """
-    inserted, notices = [], []
+    class Unwritable(DeckFolder):
+        """Fails to copy the way an unwritable document folder does."""
 
-    class Stub(FakeEditor):
-        _on_layout_insert = Editor._on_layout_insert
+        def copy_in(self, _src):
+            return None
 
-        def _replace_selection(self, text):
-            inserted.append(text)
-
-        def emit(self, _signal, message):
-            notices.append(message)
-
-        @property
-        def _view(self):
-            class _V:
-                grab_focus = staticmethod(lambda: None)
-            return _V()
+        def why_failed(self, _src):
+            return "document"
 
     doc = tmp_path / "talk.md"
     doc.write_text("# Talk")
@@ -487,11 +446,7 @@ def test_a_temporary_picture_path_is_never_written_into_the_document(tmp_path):
     portal = tmp_path / "photo.png"
     portal.write_bytes(b"PNGDATA")
 
-    stub = Stub(doc)
-    # Force the copy to fail the way an unwritable document folder does.
-    stub._copy_into_assets = lambda _src: None
-    stub._why_copy_failed = lambda _src: "document"
-    stub._on_layout_insert("photo", str(portal))
+    inserted, notices = _insert_without_a_widget(doc, portal, Unwritable(doc))
 
     assert inserted == [], "a failed copy must not insert a tag anyway"
     assert notices and "assets" in notices[0]

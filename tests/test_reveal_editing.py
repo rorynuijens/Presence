@@ -17,7 +17,9 @@ gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
-from presence.editor import Editor, _NO_BLOCK  # noqa: E402
+from presence.editor.buffer_text import BufferText  # noqa: E402
+from presence.editor.formatting import REVEAL_STEP  # noqa: E402
+from presence.editor.slide_blocks import SlideBlocks  # noqa: E402
 from presence.model import parse_deck  # noqa: E402
 from presence.sidebar import slide_facts  # noqa: E402
 
@@ -26,32 +28,15 @@ def read_slides(text: str, wpm: int = 110):
     return slide_facts(parse_deck(text), wpm)
 
 
-class FakeEditor:
-    """Editor's own band scan over a plain buffer; see test_focus_mode.py."""
-
-    deck                  = Editor.deck
-    _update_badge_starts  = Editor._update_badge_starts
-    _current_slide_block  = Editor._current_slide_block
-    _focus_block          = Editor._focus_block
-    _paint_block_tags     = Editor._paint_block_tags
-    _update_current_slide_tint = Editor._update_current_slide_tint
+class PlainBlocks(SlideBlocks):
+    """The editor's own block logic, over a plain buffer and no widget."""
 
     def __init__(self, text: str) -> None:
-        self._buffer = Gtk.TextBuffer()
-        self._buffer.set_text(text)
-        self._buffer.create_tag("presence-current-slide")
-        self._buffer.create_tag("presence-unfocused")
-        self._deck = None
-        self._sep_bands: list = []
-        self._step_bands: list = []
-        self._tinted_block = _NO_BLOCK
-        self._focus_mode = False
-        self._focus_range = None
-        self._update_badge_starts()
-
-    def get_text(self) -> str:
-        return self._buffer.get_text(self._buffer.get_start_iter(),
-                                     self._buffer.get_end_iter(), True)
+        self.buffer = Gtk.TextBuffer()
+        super().__init__(BufferText(self.buffer))
+        self.buffer.set_text(text)
+        self.recolour()
+        self.rescan()
 
 
 DECK = """\
@@ -76,40 +61,38 @@ The script mentions +++ and that is prose, not structure.
 # ── The editor ───────────────────────────────────────────────────────────────
 
 def test_a_step_marker_is_found_where_it_is():
-    ed = FakeEditor(DECK)
-    assert ed._step_bands == [3]
+    ed = PlainBlocks(DECK)
+    assert ed.step_bands == [3]
 
 
 def test_a_step_marker_opens_no_slide():
-    ed = FakeEditor(DECK)
+    ed = PlainBlocks(DECK)
     # Two slides, one band: the deck is still divided by "---" alone.
-    assert len(ed.deck().slides) == 2
-    assert [line for _num, line, _title in ed._sep_bands] == [6]
+    assert len(parse_deck(DECK).slides) == 2
+    assert [line for _num, line, _title in ed.sep_bands] == [6]
 
 
 def test_a_marker_in_the_script_is_prose():
     # Below "^^^" the writer is writing what they will say; a "+++" there
     # divides nothing, and the scan is already skipping those lines.
-    ed = FakeEditor(DECK)
-    assert 15 not in ed._step_bands
+    ed = PlainBlocks(DECK)
+    assert 15 not in ed.step_bands
 
 
 def test_the_marker_has_to_be_alone_on_its_line():
-    ed = FakeEditor("+++\na +++ b\n++++\n")
-    assert ed._step_bands == [0]
+    ed = PlainBlocks("+++\na +++ b\n++++\n")
+    assert ed.step_bands == [0]
 
 
 def test_a_marker_in_a_code_block_is_code():
-    ed = FakeEditor("# A\n\n```\n+++\n```\n\n+++\nmore\n")
-    assert ed._step_bands == [6]
+    ed = PlainBlocks("# A\n\n```\n+++\n```\n\n+++\nmore\n")
+    assert ed.step_bands == [6]
 
 
 def test_the_toolbar_inserts_the_marker_the_engine_reads():
-    from presence.slides.reveal import STEP_MARKER
-    import inspect
-    source = inspect.getsource(Editor._reveal_step)
-    assert "STEP_MARKER" in source
-    assert STEP_MARKER == "+++"
+    deck = parse_deck("# A" + REVEAL_STEP + "more\n")
+    assert len(deck.slides) == 1
+    assert len(deck.slides[0].steps) == 1
 
 
 # ── The strip ────────────────────────────────────────────────────────────────

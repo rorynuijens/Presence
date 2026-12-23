@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 12:59+0300\n"
+"POT-Creation-Date: 2026-12-23 13:05+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -248,180 +248,72 @@ msgstr "Thema “{name}” geïnstalleerd"
 msgid "Autosaved"
 msgstr "Automatisch opgeslagen"
 
+#: src/presence/editor/find_bar.py:130
+msgid "No results"
+msgstr "Geen resultaten"
+
+#: src/presence/editor/find_bar.py:147
+msgid "Replace failed"
+msgstr "Vervangen mislukt"
+
 #. Translators: "a.png, b.png, c.png and 2 more".
-#: src/presence/editor.py:159
+#: src/presence/editor/image_files.py:62
 #, python-brace-format
 msgid "{names} and {count} more"
 msgid_plural "{names} and {count} more"
 msgstr[0] "{names} en nog {count}"
 msgstr[1] "{names} en nog {count}"
 
-#: src/presence/editor.py:190 src/presence/editor.py:252
-#: src/presence/editor.py:259 src/presence/editor.py:1123
-msgid "Insert table"
-msgstr "Tabel invoegen"
-
-#: src/presence/editor.py:252
-#, python-brace-format
-msgid "{col} × {row} table"
-msgstr "Tabel van {col} × {row}"
-
-#: src/presence/editor.py:827 src/presence/editor.py:1011
-msgid "Find…"
-msgstr "Zoeken…"
-
-#: src/presence/editor.py:846
-msgid "Previous match"
-msgstr "Vorige overeenkomst"
-
-#: src/presence/editor.py:847
-msgid "Next match"
-msgstr "Volgende overeenkomst"
-
-#: src/presence/editor.py:850
-msgid "Aa"
-msgstr "Aa"
-
-#: src/presence/editor.py:851 src/presence/editor.py:852
-msgid "Match case"
-msgstr "Hoofdlettergevoelig"
-
-#: src/presence/editor.py:859 src/presence/editor.py:861
-msgid "Regular expression"
-msgstr "Reguliere expressie"
-
-#: src/presence/editor.py:869
-msgid "Close find bar (Escape)"
-msgstr "Zoekbalk sluiten (Escape)"
-
-#: src/presence/editor.py:870 src/presence/ui/shortcuts.blp:77
-msgid "Close find bar"
-msgstr "Zoekbalk sluiten"
-
-#: src/presence/editor.py:889
-msgid "Replace with…"
-msgstr "Vervangen door…"
-
-#: src/presence/editor.py:894
-msgid "Replace all"
-msgstr "Alles vervangen"
-
-#: src/presence/editor.py:955
-msgid "Replace failed"
-msgstr "Vervangen mislukt"
-
-#: src/presence/editor.py:976
-msgid "No results"
-msgstr "Geen resultaten"
-
-#: src/presence/editor.py:996
-msgid "Heading 1"
-msgstr "Kop 1"
-
-#: src/presence/editor.py:997
-msgid "Heading 2"
-msgstr "Kop 2"
-
-#: src/presence/editor.py:998
-msgid "Heading 3"
-msgstr "Kop 3"
-
-#: src/presence/editor.py:1003 src/presence/syntax_reference.py:30
-msgid "Inline code"
-msgstr "Code in de tekst"
-
-#: src/presence/editor.py:1005 src/presence/syntax_reference.py:37
-msgid "Code block"
-msgstr "Codeblok"
-
-#: src/presence/editor.py:1007
-msgid "Bullet list"
-msgstr "Opsomming"
-
-#: src/presence/editor.py:1008
-msgid "Numbered list"
-msgstr "Genummerde lijst"
-
-#: src/presence/editor.py:1009
-msgid "Link…"
-msgstr "Link…"
-
-#: src/presence/editor.py:1010
-msgid "Slide comment"
-msgstr "Opmerking bij dia"
-
-#: src/presence/editor.py:1012
-msgid "Find and replace…"
-msgstr "Zoeken en vervangen…"
-
-#: src/presence/editor.py:1069
-msgid "Format"
-msgstr "Opmaak"
-
-#: src/presence/editor.py:1106
-msgid "New slide (---)"
-msgstr "Nieuwe dia (---)"
-
-#: src/presence/editor.py:1108
-msgid "Two columns (|||)"
-msgstr "Twee kolommen (|||)"
-
-#: src/presence/editor.py:1110
-msgid "Reveal step (+++)"
-msgstr "Onthulstap (+++)"
-
-#: src/presence/editor.py:1112
-msgid "Speaker notes (^^^)"
-msgstr "Sprekersnotities (^^^)"
-
-#: src/presence/editor.py:1116
-msgid "Insert image"
-msgstr "Afbeelding invoegen"
-
-#: src/presence/editor.py:1131 src/presence/editor.py:1133
-msgid "Formatting and find"
-msgstr "Opmaak en zoeken"
-
-#: src/presence/editor.py:1272
-msgid "Choose image"
-msgstr "Afbeelding kiezen"
-
-#: src/presence/editor.py:1349
+#: src/presence/editor/image_files.py:143
 #, python-brace-format
 msgid "Presence could not create an 'assets' folder next to '{name}', so it has nowhere to put the picture. Move the presentation into Documents, Pictures, Downloads or Desktop, or use Save as to put it there."
 msgstr "Presence kon geen map ‘assets’ aanmaken naast ‘{name}’ en kan de afbeelding dus nergens kwijt. Verplaats de presentatie naar Documenten, Afbeeldingen, Downloads of Bureaublad, of zet haar daar met Opslaan als."
 
-#: src/presence/editor.py:1410
+#: src/presence/editor/pictures.py:63
+msgid "Choose image"
+msgstr "Afbeelding kiezen"
+
+#: src/presence/editor/pictures.py:110
 #, python-brace-format
 msgid "Presence could not copy '{name}' next to the presentation, and the picture's own location is temporary, so a link to it would not survive. Save the presentation into Documents, Pictures, Downloads or Desktop and add the picture again."
 msgstr "Presence kon ‘{name}’ niet naast de presentatie kopiëren, en de eigen plek van de afbeelding is tijdelijk, dus een link ernaar zou niet blijven werken. Sla de presentatie op in Documenten, Afbeeldingen, Downloads of Bureaublad en voeg de afbeelding opnieuw toe."
 
-#: src/presence/editor.py:1422
+#: src/presence/editor/pictures.py:119
 #, python-brace-format
 msgid "'{name}' cannot be linked from an unsaved presentation because of the spaces or brackets in its name. Save the presentation first and Presence will copy the picture next to it."
 msgstr "Vanuit een niet-opgeslagen presentatie kan niet naar ‘{name}’ worden gelinkt, vanwege de spaties of haakjes in de naam. Sla de presentatie eerst op, dan kopieert Presence de afbeelding ernaast."
 
-#: src/presence/editor.py:1618
+#: src/presence/editor/pictures.py:155
 msgid "The clipboard's picture could not be read."
 msgstr "De afbeelding op het klembord kon niet worden gelezen."
 
-#: src/presence/editor.py:1652
+#: src/presence/editor/pictures.py:186
 msgid "The pasted picture could not be saved."
 msgstr "De geplakte afbeelding kon niet worden opgeslagen."
 
-#: src/presence/editor.py:1664
+#: src/presence/editor/pictures.py:197
 msgid "Save the presentation first, then paste the picture again. Presence will put it next to the presentation."
 msgstr "Sla de presentatie eerst op en plak de afbeelding dan opnieuw. Presence zet haar naast de presentatie."
 
-#: src/presence/editor.py:1735
+#: src/presence/editor/pictures.py:265
 #, python-brace-format
 msgid "Could not read {names}. Presence may not have permission to open files in that folder."
 msgstr "Kon {names} niet lezen. Mogelijk heeft Presence geen toestemming om bestanden in die map te openen."
 
-#: src/presence/editor.py:1740
+#: src/presence/editor/pictures.py:270
 #, python-brace-format
 msgid "Could not add {names} to an unsaved presentation because of the spaces or brackets in the name. Save the presentation first and Presence will copy them next to it."
 msgstr "Kon {names} niet toevoegen aan een niet-opgeslagen presentatie, vanwege de spaties of haakjes in de naam. Sla de presentatie eerst op, dan kopieert Presence ze ernaast."
+
+#: src/presence/editor/table_popover.py:91
+#, python-brace-format
+msgid "{col} × {row} table"
+msgstr "Tabel van {col} × {row}"
+
+#: src/presence/editor/table_popover.py:92 src/presence/ui/editor.blp:152
+#: src/presence/ui/editor.blp:155 src/presence/ui/table-popover.blp:17
+msgid "Insert table"
+msgstr "Tabel invoegen"
 
 #: src/presence/export_controller.py:173
 msgid "Export reveal steps?"
@@ -817,7 +709,8 @@ msgstr "Hoofdkop van de dia"
 msgid "Slide head (H3)"
 msgstr "Diakop (H3)"
 
-#: src/presence/syntax_reference.py:28 src/presence/ui/shortcuts.blp:101
+#: src/presence/syntax_reference.py:28 src/presence/ui/editor.blp:199
+#: src/presence/ui/editor.blp:228 src/presence/ui/shortcuts.blp:101
 msgid "Bold"
 msgstr "Vet"
 
@@ -825,7 +718,8 @@ msgstr "Vet"
 msgid "Bold text"
 msgstr "Vette tekst"
 
-#: src/presence/syntax_reference.py:29 src/presence/ui/shortcuts.blp:106
+#: src/presence/syntax_reference.py:29 src/presence/ui/editor.blp:200
+#: src/presence/ui/editor.blp:229 src/presence/ui/shortcuts.blp:106
 msgid "Italic"
 msgstr "Cursief"
 
@@ -836,6 +730,11 @@ msgstr "Cursieve tekst"
 #: src/presence/syntax_reference.py:30
 msgid "Code"
 msgstr "Code"
+
+#: src/presence/syntax_reference.py:30 src/presence/ui/editor.blp:202
+#: src/presence/ui/editor.blp:231
+msgid "Inline code"
+msgstr "Code in de tekst"
 
 #: src/presence/syntax_reference.py:31
 msgid "Hyperlink"
@@ -869,13 +768,17 @@ msgstr "Genummerd"
 msgid "Ordered list item"
 msgstr "Item in een genummerde lijst"
 
-#: src/presence/syntax_reference.py:36
+#: src/presence/syntax_reference.py:36 src/presence/ui/editor.blp:207
 msgid "Blockquote"
 msgstr "Blokcitaat"
 
 #: src/presence/syntax_reference.py:36
 msgid "Quote"
 msgstr "Citaat"
+
+#: src/presence/syntax_reference.py:37 src/presence/ui/editor.blp:203
+msgid "Code block"
+msgstr "Codeblok"
 
 #: src/presence/syntax_reference.py:37
 msgid "Fenced code block"
@@ -1157,7 +1060,7 @@ msgstr "“{name}” vervangen?"
 msgid "A theme with the same name is already installed. Replacing it changes every deck that uses it."
 msgstr "Er is al een thema met dezelfde naam geïnstalleerd. Vervangen verandert elke presentatie die het gebruikt."
 
-#: src/presence/theme_manager_ui.py:366
+#: src/presence/theme_manager_ui.py:366 src/presence/ui/find-bar.blp:124
 msgid "Replace"
 msgstr "Vervangen"
 
@@ -1208,6 +1111,74 @@ msgstr "Rand"
 msgid "Badge character"
 msgstr "Badgeteken"
 
+#: src/presence/ui/editor.blp:66 src/presence/ui/editor.blp:69
+msgid "New slide (---)"
+msgstr "Nieuwe dia (---)"
+
+#: src/presence/ui/editor.blp:82 src/presence/ui/editor.blp:85
+msgid "Two columns (|||)"
+msgstr "Twee kolommen (|||)"
+
+#: src/presence/ui/editor.blp:98 src/presence/ui/editor.blp:101
+msgid "Reveal step (+++)"
+msgstr "Onthulstap (+++)"
+
+#: src/presence/ui/editor.blp:114 src/presence/ui/editor.blp:117
+msgid "Speaker notes (^^^)"
+msgstr "Sprekersnotities (^^^)"
+
+#: src/presence/ui/editor.blp:136 src/presence/ui/editor.blp:139
+msgid "Insert image"
+msgstr "Afbeelding invoegen"
+
+#: src/presence/ui/editor.blp:175 src/presence/ui/editor.blp:179
+msgid "Formatting and find"
+msgstr "Opmaak en zoeken"
+
+#: src/presence/ui/editor.blp:193
+msgid "Heading 1"
+msgstr "Kop 1"
+
+#: src/presence/ui/editor.blp:194
+msgid "Heading 2"
+msgstr "Kop 2"
+
+#: src/presence/ui/editor.blp:195
+msgid "Heading 3"
+msgstr "Kop 3"
+
+#: src/presence/ui/editor.blp:201 src/presence/ui/editor.blp:230
+msgid "Strikethrough"
+msgstr "Doorhalen"
+
+#: src/presence/ui/editor.blp:208
+msgid "Bullet list"
+msgstr "Opsomming"
+
+#: src/presence/ui/editor.blp:209
+msgid "Numbered list"
+msgstr "Genummerde lijst"
+
+#: src/presence/ui/editor.blp:213 src/presence/ui/editor.blp:232
+msgid "Link…"
+msgstr "Link…"
+
+#: src/presence/ui/editor.blp:214
+msgid "Slide comment"
+msgstr "Opmerking bij dia"
+
+#: src/presence/ui/editor.blp:218 src/presence/ui/find-bar.blp:22
+msgid "Find…"
+msgstr "Zoeken…"
+
+#: src/presence/ui/editor.blp:219
+msgid "Find and replace…"
+msgstr "Zoeken en vervangen…"
+
+#: src/presence/ui/editor.blp:227
+msgid "Format"
+msgstr "Opmaak"
+
 #: src/presence/ui/export-popover.blp:19 src/presence/ui/main-window.blp:262
 msgid "PDF…"
 msgstr "PDF…"
@@ -1247,6 +1218,42 @@ msgstr "Spreektekst…"
 #: src/presence/ui/export-popover.blp:64
 msgid "Your speaker notes, as text"
 msgstr "Uw sprekersnotities, als tekst"
+
+#: src/presence/ui/find-bar.blp:33 src/presence/ui/find-bar.blp:36
+msgid "Previous match"
+msgstr "Vorige overeenkomst"
+
+#: src/presence/ui/find-bar.blp:49 src/presence/ui/find-bar.blp:52
+msgid "Next match"
+msgstr "Volgende overeenkomst"
+
+#: src/presence/ui/find-bar.blp:65
+msgid "Aa"
+msgstr "Aa"
+
+#: src/presence/ui/find-bar.blp:66 src/presence/ui/find-bar.blp:69
+msgid "Match case"
+msgstr "Hoofdlettergevoelig"
+
+#: src/presence/ui/find-bar.blp:79 src/presence/ui/find-bar.blp:82
+msgid "Regular expression"
+msgstr "Reguliere expressie"
+
+#: src/presence/ui/find-bar.blp:91
+msgid "Close find bar (Escape)"
+msgstr "Zoekbalk sluiten (Escape)"
+
+#: src/presence/ui/find-bar.blp:94 src/presence/ui/shortcuts.blp:77
+msgid "Close find bar"
+msgstr "Zoekbalk sluiten"
+
+#: src/presence/ui/find-bar.blp:120
+msgid "Replace with…"
+msgstr "Vervangen door…"
+
+#: src/presence/ui/find-bar.blp:132
+msgid "Replace all"
+msgstr "Alles vervangen"
 
 #: src/presence/ui/font-popover.blp:15
 msgid "Filter fonts…"
@@ -1901,7 +1908,7 @@ msgstr "Titeldia"
 
 #: src/presence/ui/theme-editor.blp:134
 msgid "The cover — usually the deck's name and yours"
-msgstr "De omslag — meestal de naam van de presentatie en de uwe"
+msgstr "De omslag — meestal de naam van de presentatie en die van jou"
 
 #: src/presence/ui/theme-editor.blp:137
 msgid "Derive from the palette"
@@ -2135,7 +2142,7 @@ msgstr "Presence"
 
 #: src/presence/ui/welcome-page.blp:8
 msgid "Write a talk in Markdown and present it."
-msgstr "Schrijf een praatje in Markdown en presenteer het."
+msgstr "Schrijf een verhaal in Markdown en presenteer het."
 
 #: src/presence/ui/welcome-page.blp:26
 msgid "Start new"

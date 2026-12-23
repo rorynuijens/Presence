@@ -49,7 +49,7 @@ def _editor(gtk, text: str, cursor_line: int, focus: bool = False):
     from presence.editor import Editor
     editor = Editor()
     editor.set_text(text)
-    editor._update_badge_starts()
+    editor.blocks.rescan()
     editor.set_focus_mode(focus)
     buf = editor._buffer
     _ok, it = buf.get_iter_at_line(cursor_line)
@@ -73,9 +73,9 @@ def _tagged(editor, name: str) -> set:
 
 def _repainted_from_scratch(editor) -> tuple[set, set]:
     """What the tags would be had the whole buffer just been painted."""
-    from presence.editor import _NO_BLOCK
-    editor._tinted_block = _NO_BLOCK
-    editor._update_current_slide_tint()
+    from presence.editor.slide_blocks import NO_BLOCK
+    editor.blocks._tinted = NO_BLOCK
+    editor.blocks.mark()
     return _tagged(editor, WASH), _tagged(editor, DIM)
 
 

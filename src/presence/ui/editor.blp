@@ -1,0 +1,234 @@
+using Gtk 4.0;
+translation-domain "presence";
+// The find bar, the text with its slide bands, and the insert toolbar.
+template $PresenceEditor: Gtk.Box {
+  orientation: vertical;
+  hexpand: true;
+  vexpand: true;
+
+  Gtk.Revealer find_revealer {
+    transition-type: slide_down;
+    transition-duration: 150;
+
+    $PresenceFindBar find_bar {}
+  }
+
+  Gtk.Overlay {
+    vexpand: true;
+    // The text view is made in Python (editor/source_view.py), because which
+    // one it is depends on what is installed.  Never scrolling sideways is
+    // what makes the text reflow to the window's width.
+    child: Gtk.ScrolledWindow text_scroll {
+      hexpand: true;
+      vexpand: true;
+      hscrollbar-policy: never;
+      vscrollbar-policy: automatic;
+    };
+
+    // Before the fold rules, which are the more urgent signal and so paint
+    // on top where the two coincide.
+
+    [overlay]
+    $PresenceSlideBands bands {
+      hexpand: true;
+      vexpand: true;
+      can-target: false;
+    }
+
+    [overlay]
+    $PresenceFoldRules folds {
+      hexpand: true;
+      vexpand: true;
+      can-target: false;
+    }
+  }
+
+  // An external scrolled window reports no minimum width, so the bar never
+  // decides how narrow the window can be.
+  Gtk.ScrolledWindow {
+    hscrollbar-policy: external;
+    vscrollbar-policy: never;
+    overflow: hidden;
+    // Slide structure only, and the two inserts that open something.  What
+    // formats text is in the menu at the end and the text's own context menu.
+    Gtk.Box {
+      spacing: 2;
+      margin-start: 6;
+      margin-end: 6;
+      margin-top: 4;
+      margin-bottom: 4;
+
+      styles [
+        "toolbar",
+      ]
+
+      Gtk.Button new_slide_btn {
+        tooltip-text: _("New slide (---)");
+
+        accessibility {
+          label: _("New slide (---)");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "list-add-symbolic";
+        };
+      }
+
+      Gtk.Button columns_btn {
+        tooltip-text: _("Two columns (|||)");
+
+        accessibility {
+          label: _("Two columns (|||)");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "view-dual-symbolic";
+        };
+      }
+
+      Gtk.Button step_btn {
+        tooltip-text: _("Reveal step (+++)");
+
+        accessibility {
+          label: _("Reveal step (+++)");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "go-next-symbolic";
+        };
+      }
+
+      Gtk.Button notes_btn {
+        tooltip-text: _("Speaker notes (^^^)");
+
+        accessibility {
+          label: _("Speaker notes (^^^)");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "document-edit-symbolic";
+        };
+      }
+
+      Gtk.Separator {
+        orientation: vertical;
+        margin-start: 4;
+        margin-end: 4;
+      }
+
+      Gtk.Button image_btn {
+        tooltip-text: _("Insert image");
+
+        accessibility {
+          label: _("Insert image");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "insert-image-symbolic";
+        };
+      }
+
+      Gtk.Button table_btn {
+        tooltip-text: _("Insert table");
+
+        accessibility {
+          label: _("Insert table");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "view-grid-symbolic";
+        };
+      }
+
+      Gtk.Separator {
+        orientation: vertical;
+        margin-start: 4;
+        margin-end: 4;
+      }
+
+      Gtk.MenuButton {
+        icon-name: "view-more-symbolic";
+        tooltip-text: _("Formatting and find");
+        menu-model: overflow_menu;
+
+        accessibility {
+          label: _("Formatting and find");
+        }
+
+        styles [
+          "flat",
+        ]
+      }
+    }
+  }
+}
+
+// Everything that is not a slide-structure insert.
+menu overflow_menu {
+  section {
+    item (_("Heading 1"), "editor.heading-1")
+    item (_("Heading 2"), "editor.heading-2")
+    item (_("Heading 3"), "editor.heading-3")
+  }
+
+  section {
+    item (_("Bold"), "editor.bold")
+    item (_("Italic"), "editor.italic")
+    item (_("Strikethrough"), "editor.strikethrough")
+    item (_("Inline code"), "editor.inline-code")
+    item (_("Code block"), "editor.code-block")
+  }
+
+  section {
+    item (_("Blockquote"), "editor.blockquote")
+    item (_("Bullet list"), "editor.bullet-list")
+    item (_("Numbered list"), "editor.numbered-list")
+  }
+
+  section {
+    item (_("Link…"), "editor.link")
+    item (_("Slide comment"), "editor.comment")
+  }
+
+  section {
+    item (_("Find…"), "editor.find")
+    item (_("Find and replace…"), "editor.find-replace")
+  }
+}
+
+// For the text view's own right-click menu, where people look for what acts
+// on a selection.  Spelling suggestions go above it when there are any.
+menu context_menu {
+  submenu {
+    label: _("Format");
+    item (_("Bold"), "editor.bold")
+    item (_("Italic"), "editor.italic")
+    item (_("Strikethrough"), "editor.strikethrough")
+    item (_("Inline code"), "editor.inline-code")
+    item (_("Link…"), "editor.link")
+  }
+}
