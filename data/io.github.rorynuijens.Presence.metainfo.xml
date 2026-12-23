@@ -76,6 +76,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.10.3" date="2026-12-23">
+      <description>
+        <p>A fix for the theme editor, and friendlier Dutch.</p>
+        <ul>
+          <li>Searching for a font in the theme editor now narrows the list as you type.</li>
+          <li>The Dutch interface says “je” instead of “u”, and more labels are translated, such as those for a picture's position and fit.</li>
+          <li>Much of the code behind the window was reorganised. Everything should look and work as before.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.10.2" date="2026-12-23">
       <description>
         <p>The slide you are working on redraws much faster while you type.</p>
