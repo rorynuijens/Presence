@@ -49,9 +49,10 @@ class PictureCursor:
 
         Cheap enough for the cursor poll to call on every tick: the deck is
         read once per edit however often this asks, and it only reports when
-        the answer moved, which is the same shape as SlideBlocks.mark().  *force* reports even when the line has not
-        changed, which is what a click wants — clicking the picture
-        you are already on should still open its settings.
+        the answer moved, which is the same shape as SlideBlocks.mark().
+        *force* reports even when the line has not changed, which is what a
+        click wants — clicking the picture you are already on should still
+        open its settings.
         """
         if self.report is None:
             return

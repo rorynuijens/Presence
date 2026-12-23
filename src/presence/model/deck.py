@@ -42,7 +42,7 @@ from ..slides.splitter import (_strip_inline_markdown, extract_speaker_notes,
 # lookup, not a re-read.
 
 @lru_cache(maxsize=4096)
-def _notes_split(source: str) -> "tuple[str, str]":
+def _notes_split(source: str) -> tuple[str, str]:
     return extract_speaker_notes(source)
 
 
@@ -51,7 +51,7 @@ def _title_of(body: str, index: int) -> str:
     return infer_slide_title(body, fallback=f"Slide {index + 1}")
 
 
-def _section_of(body: str) -> "str | None":
+def _section_of(body: str) -> str | None:
     """
     The section a slide opens: the text of its first heading when that is a
     single ``#``, or None.  Headings inside code do not count, and neither
@@ -62,7 +62,7 @@ def _section_of(body: str) -> "str | None":
     return None
 
 
-def _step_lines_in(body: str) -> "tuple[int, ...]":
+def _step_lines_in(body: str) -> tuple[int, ...]:
     """The lines of *body* holding a ``+++`` outside code."""
     if _reveal.STEP_MARKER not in body:
         return ()
@@ -105,7 +105,7 @@ class Slide:
     source: str
     start: int
     end: int
-    start_line: "int | None"
+    start_line: int | None
     #: The line of the ``---`` above this slide, or of the settings block's
     #: closing ``---`` for the first slide.  -1 when there is neither.
     opening_line: int = -1
@@ -115,7 +115,7 @@ class Slide:
     # ── The parts of a slide ─────────────────────────────────────────────────
 
     @property
-    def _split(self) -> "tuple[str, str]":
+    def _split(self) -> tuple[str, str]:
         return _notes_split(self.source)
 
     @property
@@ -138,7 +138,7 @@ class Slide:
         return extract_slide_directives(self.body)
 
     @cached_property
-    def _extracted(self) -> "tuple[str, tuple[Image, ...]]":
+    def _extracted(self) -> tuple[str, tuple[Image, ...]]:
         text, found = extract_images_with_attrs(self.body)
         images = tuple(Image(src=d.get("src", ""), alt=d.get("alt", ""),
                              attrs=d.get("attrs", {}), layout=d.get("layout", {}))
@@ -146,11 +146,11 @@ class Slide:
         return text, images
 
     @property
-    def images(self) -> "tuple[Image, ...]":
+    def images(self) -> tuple[Image, ...]:
         return self._extracted[1]
 
     @cached_property
-    def _planned(self) -> "tuple[str, tuple[int, ...]]":
+    def _planned(self) -> tuple[str, tuple[int, ...]]:
         text, steps = _reveal.plan(strip_slide_directives(self._extracted[0]),
                                    self.directives, self.meta)
         return text, tuple(steps)
@@ -164,7 +164,7 @@ class Slide:
         return self._planned[0]
 
     @property
-    def steps(self) -> "tuple[int, ...]":
+    def steps(self) -> tuple[int, ...]:
         """The line in :attr:`cleaned` where each step after the first begins."""
         return self._planned[1]
 
@@ -183,7 +183,7 @@ class Slide:
         return is_title_slide(self.body, self.index)
 
     @property
-    def section(self) -> "str | None":
+    def section(self) -> str | None:
         """The section this slide opens (a single-``#`` first heading), or None."""
         return _section_of(self.body)
 
@@ -193,7 +193,7 @@ class Slide:
         return bool(agenda_lines(self.body))
 
     @property
-    def step_marker_lines(self) -> "tuple[int, ...]":
+    def step_marker_lines(self) -> tuple[int, ...]:
         """The document lines holding a ``+++`` that this slide acts on."""
         if self.start_line is None:
             return ()
@@ -203,7 +203,7 @@ class Slide:
         return tuple(self.start_line + ln for ln in _step_lines_in(self.body))
 
     @property
-    def pictures(self) -> "tuple[syntax.Picture, ...]":
+    def pictures(self) -> tuple[syntax.Picture, ...]:
         """
         Every picture tag on the slide and in its script, by where it is in
         the document.
@@ -243,15 +243,15 @@ class Deck:
 
     text: str
     meta: dict
-    slides: "tuple[Slide, ...]"
-    separator_lines: "frozenset[int]" = frozenset()
-    settings_lines: "tuple[int, int] | None" = None
+    slides: tuple[Slide, ...]
+    separator_lines: frozenset[int] = frozenset()
+    settings_lines: tuple[int, int] | None = None
 
     # ── Built from slides that were split elsewhere ──────────────────────────
 
     @classmethod
-    def from_slides(cls, slides: "list[str]", meta: "dict | None" = None,
-                    start_lines: "list[int] | None" = None) -> "Deck":
+    def from_slides(cls, slides: list[str], meta: dict | None = None,
+                    start_lines: list[int] | None = None) -> Deck:
         """
         A deck made of slide texts that have already been split apart.
 
@@ -273,17 +273,17 @@ class Deck:
         return len(self.slides)
 
     @property
-    def offsets(self) -> "list[int]":
+    def offsets(self) -> list[int]:
         """The character each slide starts at."""
         return [s.start for s in self.slides]
 
     @property
-    def start_lines(self) -> "list[int | None]":
+    def start_lines(self) -> list[int | None]:
         """The line each slide starts on."""
         return [s.start_line for s in self.slides]
 
     @property
-    def spans(self) -> "list[tuple[int, int]]":
+    def spans(self) -> list[tuple[int, int]]:
         """``(start, end)`` of each slide's own text."""
         return [(s.start, s.end) for s in self.slides]
 
@@ -303,7 +303,7 @@ class Deck:
         """Whether the deck opens with a cover, which is not numbered."""
         return bool(self.slides) and is_title_slide(self.slides[0].source, 0)
 
-    def pictures_between(self, start: int, end: int) -> "list[syntax.Picture]":
+    def pictures_between(self, start: int, end: int) -> list[syntax.Picture]:
         """The picture tags that lie wholly within *start*..*end*."""
         if not self.slides:
             return []
@@ -311,7 +311,7 @@ class Deck:
                 for p in s.pictures if start <= p.start and p.end <= end]
 
     @cached_property
-    def side_ordinals(self) -> "tuple[int, ...]":
+    def side_ordinals(self) -> tuple[int, ...]:
         """
         For each slide, how many slides before it hold one picture beside
         words.  Which side a lone picture takes alternates down the deck, so
@@ -326,12 +326,12 @@ class Deck:
         return tuple(out)
 
     @cached_property
-    def step_marker_lines(self) -> "frozenset[int]":
+    def step_marker_lines(self) -> frozenset[int]:
         """Every document line holding a ``+++`` that a slide acts on."""
         return frozenset(ln for s in self.slides for ln in s.step_marker_lines)
 
     @cached_property
-    def sections(self) -> "tuple[str, ...]":
+    def sections(self) -> tuple[str, ...]:
         """
         The titles an agenda lists, in order: every slide whose first heading
         is a single ``#``, except the cover and the slides that hold an
@@ -351,7 +351,7 @@ class Deck:
         return Timing(sum(t.seconds for t in per), sum(t.words for t in per),
                       any(t.from_script for t in per))
 
-    def rehearsal_slides(self) -> "list[tuple[str, str]]":
+    def rehearsal_slides(self) -> list[tuple[str, str]]:
         """``(key, title)`` for every slide, as a rehearsal files them."""
         return [(s.rehearsal_key, s.title) for s in self.slides]
 

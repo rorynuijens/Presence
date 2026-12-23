@@ -46,7 +46,7 @@ def apply_edit(text: str, edit: SlideEdit) -> str:
     return text[:edit.start] + edit.text + text[edit.end:]
 
 
-def slide_spans(text: str) -> "list[tuple[int, int]]":
+def slide_spans(text: str) -> list[tuple[int, int]]:
     """
     Where each slide's own text lies: ``(start, end)`` offsets, one per slide.
 
@@ -66,7 +66,7 @@ def slide_at(text: str, offset: int) -> int:
     return parse_deck(text).slide_at(offset)
 
 
-def _cursor_in(text: str, spans, index: int, cursor: "int | None",
+def _cursor_in(text: str, spans, index: int, cursor: int | None,
                new_start: int) -> int:
     """Where a cursor that was in slide *index* lands once the slide starts at *new_start*."""
     start, end = spans[index]
@@ -79,7 +79,7 @@ def _cursor_in(text: str, spans, index: int, cursor: "int | None",
 
 
 def move_slide(text: str, index: int, delta: int,
-               cursor: "int | None" = None) -> "SlideEdit | None":
+               cursor: int | None = None) -> SlideEdit | None:
     """
     Swap slide *index* with its neighbour, one place up (``-1``) or down
     (``+1``).
@@ -109,7 +109,7 @@ def move_slide(text: str, index: int, delta: int,
 
 
 def duplicate_slide(text: str, index: int,
-                    cursor: "int | None" = None) -> "SlideEdit | None":
+                    cursor: int | None = None) -> SlideEdit | None:
     """
     Copy slide *index* in just after itself.
 
@@ -130,7 +130,7 @@ def duplicate_slide(text: str, index: int,
     )
 
 
-def delete_slide(text: str, index: int) -> "SlideEdit | None":
+def delete_slide(text: str, index: int) -> SlideEdit | None:
     """
     Remove slide *index* and one of the separators beside it.
 
@@ -150,7 +150,7 @@ def delete_slide(text: str, index: int) -> "SlideEdit | None":
                      slide=index - 1)
 
 
-def move_slide_to(text: str, index: int, target: int) -> "SlideEdit | None":
+def move_slide_to(text: str, index: int, target: int) -> SlideEdit | None:
     """
     Move slide *index* so it becomes slide *target*, as a drag does.
 
@@ -178,7 +178,7 @@ def move_slide_to(text: str, index: int, target: int) -> "SlideEdit | None":
                      cursor=cursor, slide=target)
 
 
-def insert_slide(text: str, after: int, slide: str) -> "SlideEdit":
+def insert_slide(text: str, after: int, slide: str) -> SlideEdit:
     """
     Put *slide* in as a new slide just after slide *after*.
 

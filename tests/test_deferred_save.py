@@ -28,7 +28,6 @@ from gi.repository import Gio, GLib          # noqa: E402
 import presence.document_controller as dc    # noqa: E402
 from presence.document_controller import DocumentController  # noqa: E402
 
-from test_document_controller import FakeWindow              # noqa: E402
 
 
 @pytest.fixture(autouse=True)

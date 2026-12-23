@@ -23,7 +23,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 # Shorter than this on a slide is passing through it, not presenting it:
@@ -49,7 +49,7 @@ class Rehearsal:
 
     # ── Matching ──────────────────────────────────────────────────────────────
 
-    def times_for(self, slides: "list[tuple[str, str]]") -> "list[float | None]":
+    def times_for(self, slides: list[tuple[str, str]]) -> list[float | None]:
         """
         The measured time of each of *slides*, given as ``(key, title)``.
 
@@ -73,8 +73,8 @@ class Rehearsal:
 
     # ── Recording ─────────────────────────────────────────────────────────────
 
-    def merged(self, slides: "list[tuple[str, str]]",
-               measured: "list[float | None]") -> "Rehearsal":
+    def merged(self, slides: list[tuple[str, str]],
+               measured: list[float | None]) -> Rehearsal:
         """
         A new rehearsal: these slides, timed now where they were presented.
 
@@ -88,7 +88,7 @@ class Rehearsal:
             seconds = now if now is not None else then
             if seconds is not None:
                 kept.append(SlideTime(key, title, round(float(seconds), 1)))
-        return Rehearsal(kept, datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        return Rehearsal(kept, datetime.now(UTC).isoformat(timespec="seconds"))
 
     # ── On disk ───────────────────────────────────────────────────────────────
 
@@ -97,7 +97,7 @@ class Rehearsal:
                            "slides": [asdict(s) for s in self.slides]}, indent=1)
 
     @classmethod
-    def from_json(cls, text: str) -> "Rehearsal":
+    def from_json(cls, text: str) -> Rehearsal:
         """Read one back; a file that does not parse is an empty rehearsal."""
         try:
             data = json.loads(text)
@@ -108,7 +108,7 @@ class Rehearsal:
             return cls()
 
     @classmethod
-    def read(cls, path: Path) -> "Rehearsal | None":
+    def read(cls, path: Path) -> Rehearsal | None:
         try:
             return cls.from_json(path.read_text(encoding="utf-8"))
         except OSError:
@@ -129,7 +129,7 @@ def slide_key(slide_body: str, notes: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
-def deck_slides(markdown_text: str) -> "list[tuple[str, str]]":
+def deck_slides(markdown_text: str) -> list[tuple[str, str]]:
     """``(key, title)`` for every slide of a document, in order."""
     from ..model import parse_deck
     return parse_deck(markdown_text).rehearsal_slides()

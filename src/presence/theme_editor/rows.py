@@ -10,7 +10,7 @@ edited before the writer touched anything.
 from __future__ import annotations
 
 import re
-from typing import Callable
+from collections.abc import Callable
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -104,7 +104,8 @@ class ColourRow(Adw.ActionRow):
         _ensure_empty_swatch_css()
 
         # CSS a person types, the same in every language.
-        self._entry.set_placeholder_text("#rrggbb" if not self.nullable else "inherit")  # untranslated
+        example = "inherit" if self.nullable else "#rrggbb"
+        self._entry.set_placeholder_text(example)  # untranslated
         self._entry.update_property(
             [Gtk.AccessibleProperty.LABEL], [_("{title} colour, hex value").format(title=title)]
         )

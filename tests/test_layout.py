@@ -9,8 +9,7 @@ image's alt text, which no longer mean anything.
 
 import pytest
 
-from presence.slides.layout import (AUTO_IMAGE_LAYOUT, PAIR_SIZE, LayoutPlan,
-                                    auto_size, cell_fit, choose_layout,
+from presence.slides.layout import (AUTO_IMAGE_LAYOUT, PAIR_SIZE, auto_size, cell_fit, choose_layout,
                                     gallery_columns, single_side)
 
 # Text long enough that it wants a column of its own rather than a picture

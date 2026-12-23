@@ -304,11 +304,11 @@ class ThemePanel(Gtk.Box):
         """
         self._document_logo = handler
 
-    def show_logo(self, path: "Path | None") -> None:
+    def show_logo(self, path: Path | None) -> None:
         """Show *path* as the logo, without changing anything (display only)."""
         self._update_logo_ui(path)
 
-    def _set_logo(self, path: "Path | None") -> None:
+    def _set_logo(self, path: Path | None) -> None:
         """The writer chose *path* as the logo, or removed it (None)."""
         if self._document_logo is not None and self._document_logo(path):
             self.emit("rebuild-needed")

@@ -14,7 +14,6 @@ writability refusal are covered without a display.
 
 from pathlib import Path
 
-import pytest
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -361,7 +360,8 @@ def _drain_idle(timeout: float = 10.0) -> None:
     The exports do their writing on a background thread and report on the
     main loop, so a test has to give both a turn.
     """
-    import threading, time
+    import threading
+    import time
     deadline = time.monotonic() + timeout
     for t in threading.enumerate():
         if t is not threading.current_thread() and t.daemon:

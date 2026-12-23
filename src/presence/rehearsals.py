@@ -22,7 +22,7 @@ class DeckRehearsals:
     def __init__(self) -> None:
         self._cache: dict = {}
 
-    def current(self, path: "Path | None") -> "Rehearsal | None":
+    def current(self, path: Path | None) -> Rehearsal | None:
         if path in self._cache:
             return self._cache[path]
         found = Rehearsal.read(rehearsal_path_for(path)) if path else None
@@ -33,14 +33,14 @@ class DeckRehearsals:
         self._cache[path] = found
         return found
 
-    def times_for(self, path: "Path | None", text: str) -> "list[float | None]":
+    def times_for(self, path: Path | None, text: str) -> list[float | None]:
         """The measured time of each slide of *text*, or None for each."""
         slides = deck_slides(text)
         rehearsal = self.current(path)
         return rehearsal.times_for(slides) if rehearsal else [None] * len(slides)
 
-    def record(self, path: "Path | None", text: str,
-               measured: "list[float | None]") -> "Rehearsal | None":
+    def record(self, path: Path | None, text: str,
+               measured: list[float | None]) -> Rehearsal | None:
         """
         Keep what a rehearsal of *text* measured; return what it replaced.
 
@@ -51,7 +51,7 @@ class DeckRehearsals:
         self._store(path, after)
         return before
 
-    def restore(self, path: "Path | None", previous: "Rehearsal | None") -> None:
+    def restore(self, path: Path | None, previous: Rehearsal | None) -> None:
         """Put back what :meth:`record` replaced."""
         if previous is None:
             self._cache[path] = None
@@ -60,7 +60,7 @@ class DeckRehearsals:
             return
         self._store(path, previous)
 
-    def _store(self, path: "Path | None", rehearsal: Rehearsal) -> None:
+    def _store(self, path: Path | None, rehearsal: Rehearsal) -> None:
         self._cache[path] = rehearsal
         if path is not None:
             rehearsal.write(rehearsal_path_for(path))

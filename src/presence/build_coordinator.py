@@ -72,7 +72,7 @@ class BuildHost(Protocol):
     documents:      DocumentController
     banner:         Gtk.Widget           # Adw.Banner
     present_button: Gtk.Button
-    prefs:          "PresentationPrefs"
+    prefs:          PresentationPrefs
 
 
 class BuildCoordinator:

@@ -21,7 +21,6 @@ output, regenerate the snapshots and say why in the PR:
 
 from __future__ import annotations
 
-import io
 import json
 import shutil
 import subprocess

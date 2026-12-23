@@ -19,7 +19,8 @@ import tempfile
 import threading
 import zipfile
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Protocol
+from collections.abc import Callable
 
 import gi
 gi.require_version("Gtk", "4.0")

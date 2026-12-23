@@ -108,7 +108,7 @@ def plan(slide_md: str, directives: dict | None = None,
             sorted(b for b in boundaries if 0 < b < count))
 
 
-def _blank(text: str, lines: "tuple[int, ...]") -> str:
+def _blank(text: str, lines: tuple[int, ...]) -> str:
     """*text* with *lines* emptied, so every other line keeps its number."""
     if not lines:
         return text
@@ -156,7 +156,7 @@ def mark_hidden(html_frag: str, from_line: int,
     is added to the tree, so a theme's selectors see exactly the document
     they saw before.
     """
-    def _mark(m: "re.Match[str]") -> str:
+    def _mark(m: re.Match[str]) -> str:
         if int(m.group(3)) < from_line:
             return m.group(0)
         return f'<{m.group(1)}{_with_class(m.group(2), cls)}>'

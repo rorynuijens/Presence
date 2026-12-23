@@ -147,7 +147,7 @@ def _strip_inline_markdown(text: str) -> str:
     text = re.sub(r'`([^`]+)`', r'\1', text)
     # Strikethrough
     text = re.sub(r'~~([^~]+)~~', r'\1', text)
-    # Links: [text](url) and [text][ref] 
+    # Links: [text](url) and [text][ref]
     text = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', text)
     text = re.sub(r'\[([^\]]+)\]\[[^\]]*\]', r'\1', text)
     # Custom id attributes {#id}

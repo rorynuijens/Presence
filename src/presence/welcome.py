@@ -13,7 +13,7 @@ module knows nothing about documents, files on disk or the editor.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 import gi
 gi.require_version("Gtk", "4.0")

@@ -7,7 +7,6 @@ there — an exported deck, or something unrelated with the same name.  So the
 HTML a build needs on the way to the PDF goes to the cache folder instead.
 """
 
-from pathlib import Path
 
 import pytest
 

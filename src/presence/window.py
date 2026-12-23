@@ -155,7 +155,8 @@ class MainWindow(Adw.ApplicationWindow):
         self._set_focus_mode(prefs.get("focus_mode", False), persist=False)
         self.layout.restore(state)
 
-        self._autosave_source: int | None = GLib.timeout_add_seconds(30, self.documents.recovery.autosave)
+        self._autosave_source: int | None = GLib.timeout_add_seconds(
+            30, self.documents.recovery.autosave)
         self.opening.start_recovery()
         self.clock.start()
         self._connect_window()

@@ -37,7 +37,7 @@ _URL_RE        = re.compile(r'''url\(\s*(['"]?)([^'")]+?)\1\s*\)''',
                             re.IGNORECASE)
 
 
-def _base_uri(base_url: "str | None") -> str:
+def _base_uri(base_url: str | None) -> str:
     """*base_url* (a folder path or a URL) as a URL relative ones join to."""
     if not base_url:
         return ""
@@ -47,7 +47,7 @@ def _base_uri(base_url: "str | None") -> str:
 
 
 def self_contained(page: str, policy: SourcePolicy,
-                   base_url: "str | None") -> "tuple[str, list[str]]":
+                   base_url: str | None) -> tuple[str, list[str]]:
     """
     *page* with every picture and font it refers to put inside it.
 
@@ -59,10 +59,10 @@ def self_contained(page: str, policy: SourcePolicy,
     """
     fetcher = policy.fetcher()
     base = _base_uri(base_url)
-    found: dict[str, "str | None"] = {}
+    found: dict[str, str | None] = {}
     kept: list[str] = []
 
-    def data_uri(address: str) -> "str | None":
+    def data_uri(address: str) -> str | None:
         if not address or address.startswith(("data:", "#")):
             return None
         if address in found:

@@ -15,7 +15,6 @@ Widgets cannot be built under this suite's conftest (GTK 4 has no offscreen
 backend), so these drive the real coordinator against a stand-in window.
 """
 
-import pytest
 
 from presence.prefs import PresentationPrefs  # noqa: E402
 from presence.build_coordinator import BuildCoordinator

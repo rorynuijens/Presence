@@ -105,7 +105,7 @@ class PresenterWindow(Adw.Window):
                              for index in range(len(slide_info))]
         # Step pictures are rendered from the built PDF the first time they
         # are wanted; the per-slide thumbnails cannot answer for a step.
-        self._step_pngs: dict[int, bytes] = {}
+        self._step_pngs: dict[int, bytes | None] = {}
         # The built PDF, parsed once for the whole talk and shared with the
         # audience screen, so no picture parses the deck again.
         self._pdf: PdfPages | None = (PdfPages.from_path(pdf_path)
@@ -201,7 +201,7 @@ class PresenterWindow(Adw.Window):
         """
         self._inhibit_cookie = 0
         get_app = getattr(self._parent_window, "get_application", None)
-        app = get_app() if callable(get_app) else None
+        app: Gtk.Application | None = get_app() if callable(get_app) else None
         if app is None:
             return
         try:
@@ -218,7 +218,7 @@ class PresenterWindow(Adw.Window):
             return
         self._inhibit_cookie = 0
         get_app = getattr(self._parent_window, "get_application", None)
-        app = get_app() if callable(get_app) else None
+        app: Gtk.Application | None = get_app() if callable(get_app) else None
         if app is None:
             return
         try:
@@ -365,7 +365,7 @@ class PresenterWindow(Adw.Window):
             self._step_pngs[pos] = png
         return self._step_pngs[pos]
 
-    def _set_thumbnail(self, picture: Gtk.Picture, png_bytes: bytes | None|bytes | None) -> None:
+    def _set_thumbnail(self, picture: Gtk.Picture, png_bytes: bytes | None) -> None:
         """Load *png_bytes* into *picture*, clearing on failure or on None."""
         texture = png_bytes_to_texture(png_bytes) if png_bytes else None
         picture.set_paintable(texture)  # None clears the picture on failure

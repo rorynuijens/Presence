@@ -12,7 +12,7 @@ does not take up space beside the document.
 
 from __future__ import annotations
 
-from typing import Callable, Iterator
+from collections.abc import Callable, Iterator
 
 import gi
 gi.require_version("Gtk", "4.0")

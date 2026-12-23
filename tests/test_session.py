@@ -3,9 +3,6 @@ test_session.py — Unit tests for the session persistence module.
 
 Run with:  pytest test_session.py
 """
-import json
-import tempfile
-from pathlib import Path
 import pytest
 
 # Patch _config_dir and _data_dir to use a tmp directory

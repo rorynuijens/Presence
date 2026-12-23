@@ -164,7 +164,8 @@ class Pictures:
         gets it in assets/, through the same copy that drag and drop uses,
         so it follows the same naming rules.  An unsaved draft has no
         folder yet, so the picture waits in Presence's own data folder
-        (see session.pasted_dir()), and the first save copies it into assets/ like any other outside picture.
+        (see session.pasted_dir()), and the first save copies it into
+        assets/ like any other outside picture.
 
         The tag's description is left empty with the cursor inside it,
         ready for the writer to say what the picture shows.  Returns the

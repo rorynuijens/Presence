@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from .document_controller import DocumentHost
 
 
-def offer_carried_theme(window: "DocumentHost", folder: Path) -> None:
+def offer_carried_theme(window: DocumentHost, folder: Path) -> None:
     """
     Offer to install the theme the deck in *folder* carries, if it is new.
 
@@ -34,7 +34,7 @@ def offer_carried_theme(window: "DocumentHost", folder: Path) -> None:
         on_button=lambda: _install(window, folder))
 
 
-def _install(window: "DocumentHost", folder: Path) -> None:
+def _install(window: DocumentHost, folder: Path) -> None:
     try:
         theme = install_theme(folder / bundle.DECK_THEME_DIR)
     except ThemeExistsError as e:

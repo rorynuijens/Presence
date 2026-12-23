@@ -34,8 +34,8 @@ log = logging.getLogger(__name__)
 class DraftRecovery:
     """The autosaves of one window's document."""
 
-    def __init__(self, window: "DocumentHost",
-                 documents: "DocumentController") -> None:
+    def __init__(self, window: DocumentHost,
+                 documents: DocumentController) -> None:
         self._win = window
         self._documents = documents
         # This draft's own name in the recovery directory, for as long as it

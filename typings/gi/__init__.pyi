@@ -1,0 +1,3 @@
+# PyGObject finds its modules at run time and ships no types, so all pyright
+# can be told is that whatever is asked for exists.  See pyproject.toml.
+def require_version(namespace: str, version: str) -> None: ...

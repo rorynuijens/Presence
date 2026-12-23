@@ -188,12 +188,13 @@ def read(text: str) -> Reading:
     marks, code, items, headings = [], [], [], []
     tokens = _blocks(text)
     for i, token in enumerate(tokens):
+        first, after = token.map or (0, 0)
         if token.type == "presence_mark":
-            marks.append((token.info, token.map[0]))
+            marks.append((token.info, first))
         elif token.type in ("fence", "code_block"):
-            code.append((token.map[0], token.map[1] - 1))
+            code.append((first, after - 1))
         elif token.type == "list_item_open" and token.level == 1:
-            items.append(token.map[0])
+            items.append(first)
         elif token.type == "heading_open" and token.level == 0:
             headings.append((int(token.tag[1:]), tokens[i + 1].content))
     return Reading(tuple(marks), tuple(code), tuple(items), tuple(headings))
@@ -202,7 +203,7 @@ def read(text: str) -> Reading:
 # ── Marks among the words ────────────────────────────────────────────────────
 
 @lru_cache(maxsize=4096)
-def _tags(text: str) -> tuple[tuple[str, re.Match, "_Offsets"], ...]:
+def _tags(text: str) -> tuple[tuple[str, re.Match, _Offsets], ...]:
     """Every picture and directive in *text*, outside code, in order."""
     if "![" not in text and "<!--" not in text:
         return ()
@@ -239,8 +240,8 @@ class _Offsets:
     def __init__(self, token: Token, lines: list[str], starts: list[int]) -> None:
         self._from: list[tuple[int, int]] = []
         at = 0
-        for i, words in enumerate(token.content.split("\n")):
-            ln = token.map[0] + i
+        first = token.map[0] if token.map else 0
+        for ln, words in enumerate(token.content.split("\n"), first):
             whole = lines[ln]
             # A heading may lose closing #s off the end too.
             lead = (len(whole.rstrip()) - len(words.rstrip())

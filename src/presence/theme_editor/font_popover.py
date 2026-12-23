@@ -4,7 +4,7 @@ font_popover.py — The list of the system's fonts, with a filter.
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 import gi
 gi.require_version("Gtk", "4.0")

@@ -27,7 +27,7 @@ _TOKEN = "PresenceAgendaPlaceholder"
 _TOKEN_P_RE = re.compile(rf'<p((?: data-src-line="\d+")?)>{_TOKEN}</p>')
 
 
-def agenda_lines(text: str) -> "tuple[int, ...]":
+def agenda_lines(text: str) -> tuple[int, ...]:
     """The lines of *text* holding ``<!-- agenda -->`` outside code."""
     if "agenda" not in text:
         return ()
@@ -46,7 +46,7 @@ def mark(slide_md: str) -> str:
     return "\n".join(lines)
 
 
-def fill(html_frag: str, sections: "tuple[str, ...]") -> str:
+def fill(html_frag: str, sections: tuple[str, ...]) -> str:
     """
     *html_frag* with each placeholder replaced by the list of *sections*,
     or by nothing when there are none.  The list keeps the placeholder

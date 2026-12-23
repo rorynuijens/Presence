@@ -133,7 +133,7 @@ def fragmented_slides(document, pages: list[int]) -> list[int]:
     return over
 
 
-def slide_pages_pdf(document, pages: list[int]) -> "tuple[bytes, list[int]]":
+def slide_pages_pdf(document, pages: list[int]) -> tuple[bytes, list[int]]:
     """
     Write the PDF with one page per slide, leaving out spill-over pages.
 
@@ -268,7 +268,7 @@ def measure_folds(document, n_slides: int,
     return folds
 
 
-def fold_line_for_page(page) -> "int | None":
+def fold_line_for_page(page) -> int | None:
     """First line that runs past the slide's text area on *page*, or None."""
     try:
         boxes = list(walk_boxes(page._page_box))
@@ -300,7 +300,7 @@ def fold_line_for_page(page) -> "int | None":
         return None
 
 
-def box_line(box) -> "int | None":
+def box_line(box) -> int | None:
     """The source line stamped on *box*, if any."""
     element = getattr(box, "element", None)
     if element is None or not hasattr(element, "get"):

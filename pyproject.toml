@@ -23,6 +23,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-mock"]
+# Pinned, because a new release brings new findings, and those should arrive
+# in a change of their own.
+lint = ["ruff==0.17.8", "pyright==1.1.414"]
 
 [project.scripts]
 # GTK4 GUI application
@@ -42,3 +45,50 @@ testpaths = ["tests"]
 # Prepended to sys.path, so it wins over any editable install pointing
 # somewhere else.
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP"]
+ignore = [
+    "E402",   # gi.require_version() has to come before the import it is for
+    "B905",   # zip() of lists that differ in length is meant where it is used
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A fixture is used by naming it, which reads as redefining it, and a test
+# may be written tighter than the code it is about.
+"tests/*" = ["B", "E5", "E7", "F811"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.11"
+typeCheckingMode = "basic"
+# typings/ stands in for gi: PyGObject ships no types, so whatever comes from
+# GTK is unchecked and our own code around it is not.
+stubPath = "typings"
+reportMissingImports = "warning"        # an optional library may be absent
+# The window's parts are handed to a controller after it is made, so nearly
+# every one of these is a widget that is there by the time it is used.
+reportOptionalMemberAccess = false
+reportOptionalSubscript = false
+reportOptionalCall = false
+
+[[tool.pyright.executionEnvironments]]
+root = "src/presence/slides"
+extraPaths = ["src"]
+reportOptionalMemberAccess = true
+reportOptionalSubscript = true
+reportOptionalCall = true
+
+[[tool.pyright.executionEnvironments]]
+root = "src/presence/model"
+extraPaths = ["src"]
+reportOptionalMemberAccess = true
+reportOptionalSubscript = true
+reportOptionalCall = true
+
+[[tool.pyright.executionEnvironments]]
+root = "src"
