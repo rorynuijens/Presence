@@ -50,7 +50,7 @@ from .session import (load_editor_prefs, load_recent_files, load_window_state,
                       save_editor_prefs)
 from .settings_dialog import SettingsDialog
 from .settle_clock import SettleClock
-from .shortcuts import build_shortcuts_window
+from .shortcuts import build_shortcuts_dialog
 from .sidebar import Sidebar
 from .slide_controller import SlideController
 from .talk_controller import TalkController
@@ -421,7 +421,7 @@ class MainWindow(Adw.ApplicationWindow):
         SettingsDialog(self, self.prefs).present(self)
 
     def _on_shortcuts(self, *_args) -> None:
-        build_shortcuts_window(self).present()
+        build_shortcuts_dialog().present(self)
 
     def _on_insert_image(self, *_args) -> None:
         """

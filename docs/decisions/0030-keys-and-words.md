@@ -4,8 +4,7 @@
 
 **Keys follow GNOME.** Ctrl+P is Print, and Export PDF is the nearest thing to
 it here. F5 presents, Shift+F5 rehearses, Ctrl+? shows the shortcuts and
-Ctrl+comma opens Settings. Every bound key is listed in the shortcuts
-window.
+Ctrl+comma opens Settings. The shortcuts dialog lists every bound key.
 
 **A window is named after its document** and nothing else, because the desktop
 already shows which app it belongs to. Titles and labels are in sentence case.

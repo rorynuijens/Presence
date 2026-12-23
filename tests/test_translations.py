@@ -261,10 +261,10 @@ import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 Adw.init()
-from presence.shortcuts import build_shortcuts_window
+from presence.shortcuts import build_shortcuts_dialog
 from presence.settings_dialog import SettingsDialog
 from presence.prefs import PresentationPrefs
-print(build_shortcuts_window(Gtk.Window()).get_child() is not None)
+print(build_shortcuts_dialog().get_child() is not None)
 class Editor:
     def get_font_size(self): return 13
 class Window:
