@@ -247,20 +247,6 @@ def test_a_language_with_no_catalogue_gets_english(compiled):
     assert out == "Save"
 
 
-def test_the_welcome_page_comes_up_in_dutch(gtk, compiled, monkeypatch):
-    from presence import i18n
-    monkeypatch.setenv("PRESENCE_LOCALEDIR", str(compiled))
-    monkeypatch.setenv("LANGUAGE", "nl")
-    i18n.translation.cache_clear()
-    try:
-        from presence.welcome import WelcomePage
-        page = WelcomePage(lambda: None, lambda: None, lambda p: None)
-        assert page.new_button.get_label() == "Nieuw beginnen"
-        assert page.open_button.get_label() == "Openen…"
-    finally:
-        i18n.translation.cache_clear()
-
-
 def test_the_blueprint_files_come_up_in_dutch(gtk, compiled):
     # GTK translates these itself, through the C library, so Python having
     # found the catalogue proves nothing about them.  The C library ignores
@@ -286,8 +272,12 @@ class Window:
     editor = Editor()
 dialog = SettingsDialog(Window(), PresentationPrefs())
 print(dialog._auto_indent_row.get_title())
+from presence.welcome import WelcomePage
+page = WelcomePage()
+print(page.new_button.get_label(), page.open_button.get_label())
 """, locale=real[0])
-    assert out.splitlines() == ["True", "Automatisch inspringen"]
+    assert out.splitlines() == ["True", "Automatisch inspringen",
+                                "Nieuw beginnen Openen…"]
 
 
 def test_an_installed_catalogue_is_found_beside_the_package(tmp_path, monkeypatch):

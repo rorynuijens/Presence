@@ -27,8 +27,14 @@ from presence.editor import Editor          # noqa: E402
 from presence.inspector import Inspector    # noqa: E402
 from presence.sidebar import Sidebar        # noqa: E402
 from presence.build_coordinator import BuildCoordinator      # noqa: E402
+from presence.built_pdf import BuiltPdf                      # noqa: E402
 from presence.document_controller import DocumentController  # noqa: E402
 from presence.export_controller import ExportController      # noqa: E402
+from presence.layout_controller import LayoutController      # noqa: E402
+from presence.open_controller import OpenController          # noqa: E402
+from presence.panel_controller import PanelController        # noqa: E402
+from presence.slide_controller import SlideController        # noqa: E402
+from presence.talk_controller import TalkController          # noqa: E402
 
 # The attribute MainWindow holds each collaborator in, and the class behind it.
 #
@@ -45,6 +51,12 @@ COLLABORATORS = {
     "documents":  DocumentController,
     "builds":     BuildCoordinator,
     "exports":    ExportController,
+    "layout":     LayoutController,
+    "opening":    OpenController,
+    "panels":     PanelController,
+    "slides":     SlideController,
+    "talks":      TalkController,
+    "pdf":        BuiltPdf,
 }
 
 

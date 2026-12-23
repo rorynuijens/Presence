@@ -1,0 +1,73 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// The formats a deck can be handed over in.
+template $PresenceExportPopover: Gtk.Popover {
+  Gtk.ListBox {
+    selection-mode: none;
+    width-request: 260;
+    margin-top: 6;
+    margin-bottom: 6;
+    margin-start: 6;
+    margin-end: 6;
+
+    styles [
+      "boxed-list",
+    ]
+
+    Adw.ActionRow pdf_row {
+      title: _("PDF…");
+      subtitle: _("The deck as a PDF file");
+      activatable: true;
+
+      [prefix]
+      Gtk.Image {
+        icon-name: "document-save-symbolic";
+      }
+    }
+
+    Adw.ActionRow html_row {
+      title: _("HTML…");
+      subtitle: _("A self-contained web page");
+      activatable: true;
+
+      [prefix]
+      Gtk.Image {
+        icon-name: "text-x-generic-symbolic";
+      }
+    }
+
+    Adw.ActionRow images_row {
+      title: _("Images…");
+      subtitle: _("One PNG per slide, into a folder");
+      activatable: true;
+
+      [prefix]
+      Gtk.Image {
+        icon-name: "image-x-generic-symbolic";
+      }
+    }
+
+    Adw.ActionRow handout_row {
+      title: _("Handout…");
+      subtitle: _("Your slides and script, to read or print");
+      activatable: true;
+
+      [prefix]
+      Gtk.Image {
+        icon-name: "view-paged-symbolic";
+      }
+    }
+
+    Adw.ActionRow script_row {
+      title: _("Script…");
+      subtitle: _("Your speaker notes, as text");
+      activatable: true;
+
+      [prefix]
+      Gtk.Image {
+        icon-name: "x-office-document-symbolic";
+      }
+    }
+  }
+}

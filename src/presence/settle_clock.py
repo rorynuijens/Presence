@@ -59,6 +59,8 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .converter import Converter
     from .document_controller import DocumentController
     from .editor import Editor
+    from .layout_controller import LayoutController
+    from .panel_controller import PanelController
     from .sidebar import Sidebar
 
 log = logging.getLogger(__name__)
@@ -77,10 +79,10 @@ class ClockHost(Protocol):
     converter: Converter
     documents: DocumentController
     builds:    BuildCoordinator
+    panels:    PanelController
+    layout:    LayoutController
 
-    def live_render_width(self) -> int | None: ...
     def mark_modified(self) -> None: ...
-    def sync_panel_to_document(self, deck: Deck) -> None: ...
     def update_word_count(self, deck: Deck) -> None: ...
 
 
@@ -216,7 +218,7 @@ class SettleClock:
         # may be read again.  A keystroke only re-tags the lines it touched.
         win.editor.rescan()
         win.sidebar.update_from_deck(deck)
-        win.sync_panel_to_document(deck)
+        win.panels.sync_to_document(deck)
         win.update_word_count(deck)
         win.builds.update_chip()
         return True
@@ -235,7 +237,7 @@ class SettleClock:
         for attr in ("_live_source", "_resize_source"):
             self._cancel(attr)
 
-        width = self._win.live_render_width()
+        width = self._win.layout.live_render_width()
         if width is None:               # strip put away, or nothing to draw with
             return
 

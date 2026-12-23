@@ -1,0 +1,194 @@
+"""
+open_controller.py — The ways a document arrives in a window.
+
+A new deck from a starter, a file from the chooser, one of the files opened
+last, and a draft the app closed on before it was ever saved.  Reading the
+file is ``document_controller``'s; this is what asks for it.
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from typing import TYPE_CHECKING, Protocol
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, GLib, Gtk
+
+from .app_utils import make_file_filter, make_filter_store
+from .i18n import _
+from .session import load_recent_files, prune_recovery_files
+from .slides.starters import DEFAULT as DEFAULT_STARTER, STARTERS, starter
+
+if TYPE_CHECKING:                       # imported for the annotations only
+    from .document_controller import DocumentController
+    from .editor import Editor
+    from .settle_clock import SettleClock
+
+log = logging.getLogger(__name__)
+
+#: How many of the files opened last the menu lists.
+_MAX_RECENT = 8
+
+
+class OpenHost(Protocol):
+    """
+    What this class needs from the window it belongs to.
+
+    Also a Gtk.Window: the file chooser is parented on it.
+    """
+
+    editor:    Editor
+    documents: DocumentController
+    clock:     SettleClock
+
+    def add_action(self, action: Gio.Action) -> None: ...
+    def remove_action(self, name: str) -> None: ...
+    def open_file(self, path: Path) -> None: ...
+    def new_window(self) -> OpenHost: ...
+    def hold_file_dialog(self, dialog: Gtk.FileDialog | None) -> None: ...
+    def set_document_title(self, name: str) -> None: ...
+
+
+class OpenController:
+    """Everything that puts a document in this window, or in a new one."""
+
+    # A draft that was never given a name is offered back once per launch,
+    # and the recovery directory is swept once per launch.  Per class, not
+    # per window, so File > New does not ask again.
+    _untitled_recovery_done: bool = False
+    _recovery_swept: bool = False
+
+    def __init__(self, window: OpenHost) -> None:
+        self._win = window
+        self._recent_menu: Gio.Menu | None = None
+        self._recovery_source: int | None = None
+
+    def attach_menus(self, starters: Gio.Menu, recent: Gio.Menu) -> None:
+        """Fill the two submenus whose entries are not known in advance."""
+        for st in STARTERS:
+            starters.append(st.label, f"win.new-from::{st.key}")
+        self._recent_menu = recent
+        self.refresh_recent()
+
+    def refresh_recent(self) -> None:
+        """
+        List the files opened last in the menu, and give each its action.
+
+        load_recent_files() has already left out every file that is gone, so
+        each entry is one that opens.
+        """
+        win = self._win
+        self._recent_menu.remove_all()
+        for i in range(_MAX_RECENT):
+            win.remove_action(f"open-recent-{i}")
+        for i, name in enumerate(load_recent_files()[:_MAX_RECENT]):
+            path = Path(name)
+            self._recent_menu.append(path.name, f"win.open-recent-{i}")
+            action = Gio.SimpleAction.new(f"open-recent-{i}", None)
+            action.connect("activate", lambda *_args, p=path:
+                           win.documents.check_unsaved(lambda: win.open_file(p)))
+            win.add_action(action)
+
+    # ── A new deck ────────────────────────────────────────────────────────────
+
+    def new(self, *_args) -> None:
+        self._open_starter(DEFAULT_STARTER.key)
+
+    def new_from(self, _action, param: GLib.Variant) -> None:
+        self._open_starter(param.get_string())
+
+    def _open_starter(self, key: str) -> None:
+        """
+        Open a new window holding the starter deck called *key*.
+
+        Nothing is asked about this window's document first.  It stays open,
+        just as it is, so there is nothing to save or lose.
+        """
+        text = starter(key).text
+        win = self._win.new_window()
+        win.editor.set_text(text)
+        # After present(), so the strip has an allocation to scale into.
+        win.clock.document_replaced(text)
+
+    def start_here(self) -> None:
+        """Start new, from the welcome page: the starter deck, in this window."""
+        text = starter(DEFAULT_STARTER.key).text
+        self._win.editor.set_text(text)
+        self._win.set_document_title(self._win.documents.display_name)
+        self._win.clock.document_replaced(text, slide=0)
+
+    # ── A file ────────────────────────────────────────────────────────────────
+
+    def ask(self, *_args) -> None:
+        self._win.documents.check_unsaved(self.show_chooser)
+
+    def show_chooser(self) -> None:
+        dialog = Gtk.FileDialog()
+        dialog.set_title(_("Open file"))
+        dialog.set_filters(make_filter_store(
+            make_file_filter(_("Presence files"), "*.pres", "*.md"),
+            make_file_filter(_("Presence bundle"), "*.pres"),
+            make_file_filter(_("Markdown files"), "*.md"),
+        ))
+        self._win.hold_file_dialog(dialog)
+        dialog.open(self._win, None, self._on_open_response)
+
+    def _on_open_response(self, dialog, result) -> None:
+        self._win.hold_file_dialog(None)
+        try:
+            gfile = dialog.open_finish(result)
+        except GLib.Error:
+            return
+        path_str = gfile.get_path()
+        if not path_str:
+            return
+        self._win.open_file(Path(path_str))
+
+    # ── A draft that was never saved ──────────────────────────────────────────
+    #
+    # A file's newer autosave is offered back when that file is opened.  A
+    # draft that was never saved has no file to be opened by, so it is
+    # offered here, once per launch.
+
+    def start_recovery(self) -> None:
+        """
+        Look for a draft to offer back, once the window is up.
+
+        On idle, so application.py has finished deciding what this window
+        holds, and so the window is mapped first: a dialog presented before
+        that can end up unparented on Wayland.
+        """
+        self._recovery_source = GLib.idle_add(self._check_untitled_recovery)
+
+    def stop(self) -> None:
+        """The window is closing: ask nothing more."""
+        if self._recovery_source is not None:
+            GLib.source_remove(self._recovery_source)
+            self._recovery_source = None
+
+    def _sweep_recovery_once(self) -> None:
+        """Drop abandoned recovery files, once per launch."""
+        if OpenController._recovery_swept:
+            return
+        OpenController._recovery_swept = True
+        removed = prune_recovery_files()
+        if removed:
+            log.info("Removed %d abandoned recovery file(s)", len(removed))
+
+    def _check_untitled_recovery(self) -> bool:
+        """Offer back a draft that was never given a name — once, at launch."""
+        self._recovery_source = None
+        self._sweep_recovery_once()
+        if OpenController._untitled_recovery_done:
+            return GLib.SOURCE_REMOVE       # another window asked already
+        OpenController._untitled_recovery_done = True
+        self._offer_untitled_draft()
+        return GLib.SOURCE_REMOVE
+
+    def _offer_untitled_draft(self) -> None:
+        """Ask about the newest abandoned draft, if there is one."""
+        draft = self._win.documents.pending_untitled_draft()
+        if draft is not None:
+            self._win.documents.ask_restore_draft(draft)

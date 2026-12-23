@@ -25,7 +25,9 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
 from .i18n import _
+from .image_panel import ImagePanel
 from .resources import ui_path
+from .theme_panel import ThemePanel
 
 
 @Gtk.Template(resource_path=ui_path("inspector"))
@@ -33,27 +35,17 @@ class Inspector(Gtk.Box):
     """
     The two settings pages, plus the one header naming whichever is showing.
 
-    The caller owns both page widgets and keeps talking to them directly (the
-    ThemePanel and the ImagePanel); the Inspector supplies the width, the
-    title, the separator under it, and the switch between the two.
+    The window talks to both pages directly, through :attr:`theme_panel` and
+    :attr:`image_panel`; the Inspector supplies the width, the title, the
+    separator under it, and the switch between the two.
     """
 
     __gtype_name__ = "PresenceInspector"
 
-    _title: Gtk.Label = Gtk.Template.Child("title")
-    _stack: Gtk.Stack = Gtk.Template.Child("stack")
-
-    def __init__(self, slide_page: Gtk.Widget,
-                 image_page: Gtk.Widget | None = None) -> None:
-        super().__init__()
-        slide_page.set_vexpand(True)
-        self._stack.add_named(slide_page, "slide")
-        if image_page is not None:
-            image_page.set_vexpand(True)
-            self._stack.add_named(image_page, "image")
-
-        self._slide_page = slide_page
-        self._image_page = image_page
+    theme_panel: ThemePanel = Gtk.Template.Child("theme_panel")
+    image_panel: ImagePanel = Gtk.Template.Child("image_panel")
+    _title:      Gtk.Label  = Gtk.Template.Child("title")
+    _stack:      Gtk.Stack  = Gtk.Template.Child("stack")
 
     # ── Contexts ─────────────────────────────────────────────────────────
 
@@ -77,9 +69,7 @@ class Inspector(Gtk.Box):
         over.  *attrs* is what that picture pinned — the empty dict where it
         pinned nothing, which reads as "Automatic" in every row.
         """
-        if self._image_page is None:
-            return
-        self._image_page.select_attrs(attrs, description)
+        self.image_panel.select_attrs(attrs, description)
         if self.context != "image":
             self._stack.set_visible_child_name("image")
         self._title.set_label(_("Image"))

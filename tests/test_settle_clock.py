@@ -111,6 +111,7 @@ class FakeWindow:
         self.converter = FakeConverter()
         self.builds    = FakeBuilds()
         self.documents = FakeDocuments()
+        self.layout = self.panels = self    # both are asked one thing each
         self.width = 320
         self.modified = 0
         self.panel_syncs = []
@@ -118,7 +119,7 @@ class FakeWindow:
 
     def live_render_width(self):            return self.width
     def mark_modified(self):                self.modified += 1
-    def sync_panel_to_document(self, deck): self.panel_syncs.append(deck.text)
+    def sync_to_document(self, deck):       self.panel_syncs.append(deck.text)
     def update_word_count(self, deck):      self.word_counts.append(deck.text)
 
 

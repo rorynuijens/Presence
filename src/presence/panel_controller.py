@@ -1,0 +1,218 @@
+"""
+panel_controller.py — Between the inspector and the document.
+
+The inspector's two pages set things that live in the document: the theme,
+the ratio and the logo in its frontmatter, and one picture's placement in
+that picture's own tag.  This class writes what the panels say into the
+text, and shows the panels what the text says.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Protocol
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
+
+from .i18n import _
+from .model import Deck
+from .slides.frontmatter import parse_frontmatter, set_frontmatter_string
+from .slides.utils import safe_subpath
+
+if TYPE_CHECKING:                       # imported for the annotations only
+    from .build_coordinator import BuildCoordinator
+    from .converter import Converter
+    from .document_controller import DocumentController
+    from .editor import Editor
+    from .inspector import Inspector
+    from .settle_clock import SettleClock
+
+
+class PanelHost(Protocol):
+    """What this class needs from the window it belongs to."""
+
+    editor:    Editor
+    converter: Converter
+    documents: DocumentController
+    builds:    BuildCoordinator
+    clock:     SettleClock
+
+    def mark_modified(self) -> None: ...
+    def show_toast(self, message: str, timeout: int = ...,
+                   button: str | None = ..., on_button=...) -> None: ...
+
+
+class PanelController:
+    """Keeps the inspector and the document saying the same thing."""
+
+    def __init__(self, window: PanelHost) -> None:
+        self._win = window
+        self._inspector: Inspector | None = None
+        self._toggle: Gtk.ToggleButton | None = None
+        # What the inspector is currently showing, so a keystroke that
+        # changes neither does not restart its thumbnail render.
+        self._shown_theme: str = ""
+        self._shown_ratio: str = ""
+        # The logo the panel shows, so a settle that did not move it does
+        # not redraw the row.  A sentinel, because None means "no logo".
+        self._shown_logo: Path | None | object = object()
+        # Which line the inspector's image context was opened on, so the
+        # panel writes back to the picture it is showing rather than to
+        # whichever one the cursor has since wandered onto.
+        self._image_line: int = -1
+
+    def attach(self, inspector: Inspector, toggle: Gtk.ToggleButton) -> None:
+        """Take the inspector and the header button that shows and hides it."""
+        self._inspector = inspector
+        self._toggle    = toggle
+        theme_panel = inspector.theme_panel
+        theme_panel.connect("rebuild-needed", self._on_rebuild_needed)
+        theme_panel.connect("theme-changed",  self._on_theme_changed)
+        theme_panel.connect("ratio-changed",  self._on_ratio_changed)
+        theme_panel.set_document_logo_handler(self.on_logo)
+        inspector.image_panel.connect("attrs-changed", self._on_image_attrs_changed)
+        self._win.editor.set_image_context_callback(self._on_image_context)
+
+    # ── What the document says ────────────────────────────────────────────────
+
+    def sync_to_document(self, deck: Deck) -> None:
+        """
+        Show the inspector the theme and ratio this document renders at.
+
+        Frontmatter outranks the app's own setting, so a deck carrying
+        `theme: berlin` comes out berlin whatever this machine last chose,
+        and the panel has to say berlin too.
+
+        Display only: `select_theme()` and `select_ratio()` set the controls
+        without touching the converter or emitting, so nothing here starts a
+        build.  Both are skipped when the value has not moved, because
+        showing a theme re-renders its preview thumbnail.
+        """
+        meta = deck.meta
+        theme = str(meta.get("theme") or self._win.converter.theme)
+        if theme != self._shown_theme and self._inspector.theme_panel.has_theme(theme):
+            self._shown_theme = theme
+            self._inspector.theme_panel.select_theme(theme)
+
+        ratio = str(meta.get("ratio") or self._win.converter.ratio)
+        if ratio != self._shown_ratio:
+            self._shown_ratio = ratio
+            self._inspector.theme_panel.select_ratio(ratio)
+
+        # The logo the document renders with, by the converter's rule: the
+        # deck's own when it has a `logo:` key, the app's when it does not.
+        logo = (self._document_logo(meta) if "logo" in meta
+                else self._win.converter.logo_path)
+        if logo != self._shown_logo:
+            self._shown_logo = logo
+            self._inspector.theme_panel.show_logo(logo)
+
+    def _document_logo(self, meta: dict) -> Path | None:
+        """The picture a deck's `logo:` names, if it is in the deck's folder."""
+        base = self._win.documents.base_dir
+        if not meta.get("logo") or base is None:
+            return None
+        return safe_subpath(base, str(meta["logo"])) or None
+
+    def refresh_themes(self) -> None:
+        """Re-read the installed themes into the inspector's theme list."""
+        self._inspector.theme_panel.refresh_themes()
+        self._shown_theme = ""
+        self.sync_to_document(self._win.clock.deck)
+
+    # ── What the panels say ───────────────────────────────────────────────────
+
+    def on_logo(self, path: Path | None) -> bool:
+        """
+        The writer chose a logo in the panel, or removed it (*path* None).
+
+        A deck with a `logo:` key renders that and nothing else, so the
+        choice goes into the key, as the theme and ratio do: the picture is
+        copied into the deck's `assets/` folder, the only place the key may
+        point.  Returns False for a deck without the key, which leaves the
+        choice to the panel as the app's own logo.
+        """
+        meta, _body = parse_frontmatter(self._win.editor.get_text())
+        if "logo" not in meta:
+            return False
+        if path is None:
+            value = ""
+        else:
+            value = self._win.editor.copy_into_assets(path)
+            if value is None:
+                self._win.show_toast(_("Save the deck first, so its logo has a "
+                                "folder to go in"))
+                return True
+        self._sync_frontmatter_key("logo", value)
+        meta, _body = parse_frontmatter(self._win.editor.get_text())
+        self._shown_logo = self._document_logo(meta)
+        self._inspector.theme_panel.show_logo(self._shown_logo)
+        return True
+
+    def _on_theme_changed(self, panel, slug: str) -> None:
+        self._shown_theme = slug
+        self._sync_frontmatter_key("theme", slug)
+
+    def _on_ratio_changed(self, panel, ratio: str) -> None:
+        self._shown_ratio = ratio
+        self._sync_frontmatter_key("ratio", ratio)
+
+    def _on_image_context(self, attrs, description: str, line: int) -> None:
+        """
+        The writer clicked a picture, or clicked off one.
+
+        Clicking a picture opens the inspector on it — the panel is where a
+        picture's settings live, so a click that did nothing while the panel
+        happened to be closed would leave the writer with no way to find out
+        that they exist.  Moving *off* a picture only ever switches an
+        already-open panel back to the deck: typing must never make a panel
+        appear.
+        """
+        if attrs is None:
+            self._image_line = -1
+            if self._toggle.get_active():
+                self._inspector.show_slide_context()
+            return
+
+        self._image_line = line
+        if not self._toggle.get_active():
+            self._toggle.set_active(True)
+        self._inspector.show_image_context(attrs, description)
+
+    def _on_image_attrs_changed(self, _panel, block: str) -> None:
+        """Write what the panel now says onto the picture it was opened on."""
+        if self._image_line < 0:
+            return
+        self._win.editor.set_image_attrs(self._image_line, block)
+        self._win.mark_modified()
+
+    def _sync_frontmatter_key(self, key: str, value: str) -> None:
+        """
+        Write *key* into the document's frontmatter when it pins one.
+
+        A document's frontmatter outranks the app's own setting, so on a
+        deck that names its theme only the document can change it.  The panel
+        is the control for the document's settings, so it edits the document,
+        which also keeps the choice with the file rather than in this machine's prefs.
+
+        Documents without the key are left alone; there the app setting
+        already applies, and adding keys nobody asked for would be worse.
+        Only the value changes; every other character stays where it was.
+        """
+        new_text = set_frontmatter_string(self._win.editor.get_text(), key, value)
+        if new_text is None:
+            return
+
+        self._win.editor.set_text_as_user_action(new_text)
+        self._win.mark_modified()
+        self._win.clock.document_replaced(new_text)
+
+    def _on_rebuild_needed(self, panel) -> None:
+        """ThemePanel emitted rebuild-needed — restyle the strip, rebuild the PDF."""
+        # Theme files may have been edited in place, so drop the cached CSS
+        # rather than relying on the cache key alone.
+        self._win.converter.invalidate_render_cache()
+        self._win.clock.refresh()
+        self._win.builds.trigger()

@@ -124,9 +124,10 @@ def test_start_new_puts_the_starter_deck_in_this_window(window, recents):
 
 
 def test_open_asks_for_a_file(window, recents, monkeypatch):
+    from gi.repository import Gtk
     asked = []
-    monkeypatch.setattr(type(window), "_show_open_dialog",
-                        lambda self: asked.append(self))
+    monkeypatch.setattr(Gtk.FileDialog, "open",
+                        lambda self, parent, *a: asked.append(parent))
     window.show_welcome()
 
     window._welcome.open_button.emit("clicked")

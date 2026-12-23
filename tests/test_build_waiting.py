@@ -26,7 +26,7 @@ from tests.test_build_coordinator import FakeWindow
 
 
 class FakeButton:
-    """Stands in for the header button a _BusyIndicator is wrapped around."""
+    """Stands in for the header button a BusyIndicator is wrapped around."""
 
     def __init__(self) -> None:
         self.sensitive = True
@@ -36,14 +36,9 @@ class FakeButton:
 
 
 def indicator():
-    from presence.window import _BusyIndicator
+    from presence.busy_indicator import BusyIndicator
     button = FakeButton()
-    # Bypass __init__: building the Stack and Spinner needs a display.
-    ind = _BusyIndicator.__new__(_BusyIndicator)
-    ind._button  = button
-    ind._spinner = _FakeSpinner()
-    ind._stack   = _FakeStack()
-    ind._waits   = 0
+    ind = BusyIndicator(button, _FakeStack(), _FakeSpinner())
     return ind, button
 
 

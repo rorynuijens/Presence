@@ -185,6 +185,8 @@ class Sidebar(Gtk.Box):
         slides-reordered (from_index: int, to_index: int)
     """
 
+    __gtype_name__ = "PresenceSidebar"
+
     __gsignals__ = {
         "slide-selected":      (GObject.SignalFlags.RUN_FIRST, None, (int,)),
         "slides-reordered":    (GObject.SignalFlags.RUN_FIRST, None, (int, int)),
@@ -200,7 +202,9 @@ class Sidebar(Gtk.Box):
     }
 
     def __init__(self) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        super().__init__()
+        # Set here: a constructor argument is lost when a template builds this.
+        self.set_orientation(Gtk.Orientation.VERTICAL)
         self.set_size_request(sidebar_width(THUMBNAIL_DEFAULT), -1)
 
         # ── Toolbar with "add slide" button ─────────────────────────────
