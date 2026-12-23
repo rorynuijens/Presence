@@ -1,0 +1,65 @@
+"""
+stage_style.py — The dark colours of the speaker's window.
+
+A stage view, read in a dark room: the one window that does not follow the
+system style.
+"""
+
+from __future__ import annotations
+
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gdk, Gtk
+
+_CSS = """
+#presenter-window { background: #111111; color: #e8e8e8; }
+#presenter-window .presenter-left
+  { background: #1a1a1a; border-right: 1px solid #333; }
+#presenter-window .notes-title { color: #ffffff; font-weight: bold; }
+#presenter-window .notes-hint { color: #666666; }
+#presenter-window .thumb-label { color: #888888; font-size: 11px; }
+#presenter-window .counter-label { color: #aaaaaa; }
+/* The header bar and the progress strip under it are one surface, so they
+   carry the same fill and only the strip draws the edge. */
+#presenter-window headerbar
+  { background: #0d0d0d; color: #e8e8e8; border: none; box-shadow: none; }
+#presenter-window headerbar button { color: #e8e8e8; }
+#presenter-window .presenter-progress
+  { background: #0d0d0d; border-bottom: 1px solid #2a2a2a; }
+#presenter-window .pace-label { color: #8a8a8a; }
+#presenter-window .pace-label.ahead  { color: #78c078; }
+#presenter-window .pace-label.behind { color: #e0a45c; }
+#presenter-window .timer-paused { opacity: 0.45; }
+#presenter-window .rehearsal-label { color: #f0b060; font-weight: bold; }
+#presenter-window .overview-grid { background: #111111; }
+#presenter-window .overview-grid flowboxchild
+  { border-radius: 8px; padding: 6px; }
+#presenter-window .overview-grid flowboxchild:selected
+  { background: alpha(#ffffff, 0.12); }
+#presenter-window .overview-grid flowboxchild.current .thumb-label
+  { color: #ffffff; font-weight: bold; }
+"""
+
+
+class StageStyle:
+    """
+    The stylesheet, on the display for as long as the window is open.
+
+    Every selector is scoped under ``#presenter-window``, so nothing outside
+    that window can match.  Not on the window's own style context: in GTK 4 a
+    provider there styles that widget and not its children.
+    """
+
+    def __init__(self) -> None:
+        self._provider: Gtk.CssProvider | None = Gtk.CssProvider()
+        self._provider.load_from_string(_CSS)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), self._provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    def remove(self) -> None:
+        """Take it down with the window.  Safe to call twice."""
+        if self._provider is not None:
+            Gtk.StyleContext.remove_provider_for_display(
+                Gdk.Display.get_default(), self._provider)
+            self._provider = None

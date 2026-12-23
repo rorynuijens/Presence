@@ -1,0 +1,19 @@
+using Gtk 4.0;
+translation-domain "presence";
+// The running script of the whole talk.
+template $PresenceTeleprompter: Gtk.TextView {
+  name: "presenter-script";
+  editable: false;
+  cursor-visible: false;
+  wrap-mode: word_char;
+  top-margin: 24;
+  // Room for the last slide to scroll up.
+  bottom-margin: 240;
+  left-margin: 28;
+  right-margin: 28;
+  // Between the wrapped lines of one block, and smaller than the space each
+  // block's tag puts above itself, so the blocks stay visible as blocks.
+  pixels-inside-wrap: 4;
+  vexpand: true;
+  hexpand: true;
+}

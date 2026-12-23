@@ -1,0 +1,23 @@
+using Gtk 4.0;
+translation-domain "presence";
+// Every slide at once, to pick one from.
+template $PresenceSlideOverview: Gtk.FlowBox {
+  selection-mode: single;
+  activate-on-single-click: true;
+  homogeneous: true;
+  row-spacing: 12;
+  column-spacing: 12;
+  valign: start;
+  margin-top: 24;
+  margin-bottom: 24;
+  margin-start: 24;
+  margin-end: 24;
+
+  accessibility {
+    label: _("All slides");
+  }
+
+  styles [
+    "overview-grid",
+  ]
+}

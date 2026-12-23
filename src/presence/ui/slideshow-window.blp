@@ -1,0 +1,53 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// The audience screen: one slide on black, and a header bar only while the
+// window is not fullscreen.
+template $PresenceSlideshowWindow: Adw.Window {
+  title: _("Slideshow");
+  default-width: 1280;
+  default-height: 720;
+
+  content: Adw.ToolbarView chrome {
+    reveal-top-bars: false;
+
+    [top]
+    Adw.HeaderBar {
+      [end]
+      Gtk.Button fullscreen_btn {
+        icon-name: "view-fullscreen-symbolic";
+        tooltip-text: _("Fullscreen (F11)");
+
+        accessibility {
+          label: _("Fullscreen");
+        }
+      }
+    }
+
+    content: Gtk.Box surround {
+      orientation: vertical;
+      hexpand: true;
+      vexpand: true;
+      // Two pictures, so that a new stop can fade in over the one before: the
+      // next page goes into the hidden picture and the stack moves to it.
+      Gtk.Stack stack {
+        hexpand: true;
+        vexpand: true;
+
+        Gtk.Picture {
+          can-shrink: true;
+          content-fit: contain;
+          hexpand: true;
+          vexpand: true;
+        }
+
+        Gtk.Picture {
+          can-shrink: true;
+          content-fit: contain;
+          hexpand: true;
+          vexpand: true;
+        }
+      }
+    };
+  };
+}

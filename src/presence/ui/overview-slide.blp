@@ -1,0 +1,34 @@
+using Gtk 4.0;
+translation-domain "presence";
+// One slide in the overview.
+template $PresenceOverviewSlide: Gtk.FlowBoxChild {
+  Gtk.Box {
+    orientation: vertical;
+    spacing: 6;
+    // The card keeps the slide's shape whatever width the column is.
+    Gtk.AspectFrame frame {
+      obey-child: false;
+      width-request: 160;
+      overflow: hidden;
+
+      styles [
+        "card",
+      ]
+
+      Gtk.Picture picture {
+        content-fit: contain;
+        can-shrink: true;
+      }
+    }
+
+    Gtk.Label caption {
+      xalign: 0;
+      ellipsize: end;
+      max-width-chars: 28;
+
+      styles [
+        "thumb-label",
+      ]
+    }
+  }
+}

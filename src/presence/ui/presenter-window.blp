@@ -1,0 +1,393 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// What the speaker sees: the clock, the slides now and next, and the script.
+template $PresencePresenterWindow: Adw.Window {
+  // The stylesheet in presenter/stage_style.py is scoped to this name.
+  name: "presenter-window";
+  title: _("Presenter");
+  default-width: 1280;
+  default-height: 800;
+
+  content: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      [start]
+      Gtk.Box {
+        styles [
+          "linked",
+        ]
+
+        Gtk.Button prev_btn {
+          tooltip-text: _("Previous slide (←)");
+
+          accessibility {
+            label: _("Previous slide");
+          }
+
+          styles [
+            "flat",
+          ]
+
+          child: Gtk.Image {
+            icon-name: "go-previous-symbolic";
+          };
+        }
+
+        Gtk.Label counter_label {
+          label: "1 / 1"; // untranslated
+          width-chars: 7;
+
+          styles [
+            "counter-label",
+            "monospace",
+          ]
+        }
+
+        Gtk.Button next_btn {
+          tooltip-text: _("Next slide (→)");
+
+          accessibility {
+            label: _("Next slide");
+          }
+
+          styles [
+            "flat",
+          ]
+
+          child: Gtk.Image {
+            icon-name: "go-next-symbolic";
+          };
+        }
+      }
+
+      [start]
+      Gtk.Image monitor_icon {
+        icon-name: "video-display-symbolic";
+        tooltip-text: _("Checking for second monitor…");
+        margin-start: 8;
+      }
+
+      [start]
+      Gtk.Button overview_btn {
+        tooltip-text: _("All slides (G)");
+
+        accessibility {
+          label: _("All slides");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "view-grid-symbolic";
+        };
+      }
+
+      // For a talk that has to end at a time rather than after a duration.
+
+      [start]
+      Gtk.Label time_of_day_label {
+        tooltip-text: _("Time of day");
+        margin-start: 8;
+
+        styles [
+          "counter-label",
+          "dim-label",
+          "monospace",
+        ]
+      }
+
+      // A rehearsal looks like a talk with the audience screen missing, and
+      // nothing else here would explain that.
+
+      [start]
+      Gtk.Label rehearsal_label {
+        label: _("Rehearsal");
+        tooltip-text: _("Timing every slide. End to keep the times.");
+        margin-start: 12;
+        visible: false;
+
+        styles [
+          "rehearsal-label",
+        ]
+      }
+
+      title-widget: $PresenceTalkTimer timer {};
+
+      // Right to left.  "End" is last, so it is at the far left of the group
+      // and not beside the window's own close button, which does the same.
+
+      [end]
+      Gtk.Button blank_btn {
+        tooltip-text: _("Blank audience screen (B)");
+
+        accessibility {
+          label: _("Blank audience screen");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "display-projector-symbolic";
+        };
+      }
+
+      [end]
+      Gtk.Button swap_btn {
+        tooltip-text: _("Move slideshow to other screen");
+
+        accessibility {
+          label: _("Move slideshow to other screen");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "video-joined-displays-symbolic";
+        };
+      }
+
+      [end]
+      Gtk.Button reset_btn {
+        tooltip-text: _("Reset timer");
+
+        accessibility {
+          label: _("Reset timer");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "view-refresh-symbolic";
+        };
+      }
+
+      // Its icon and its name follow the clock (presenter_window.py).
+
+      [end]
+      Gtk.Button pause_btn {
+        styles [
+          "flat",
+        ]
+      }
+
+      [end]
+      Gtk.Button font_up_btn {
+        tooltip-text: _("Increase notes font size");
+
+        accessibility {
+          label: _("Increase notes font size");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "zoom-in-symbolic";
+        };
+      }
+
+      [end]
+      Gtk.Button font_down_btn {
+        tooltip-text: _("Decrease notes font size");
+
+        accessibility {
+          label: _("Decrease notes font size");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "zoom-out-symbolic";
+        };
+      }
+
+      // Not destructive-action: that warns of something being lost, and
+      // ending a talk loses nothing.
+
+      [end]
+      Gtk.Button end_btn {
+        label: _("End");
+        tooltip-text: _("End presentation (Escape)");
+
+        accessibility {
+          label: _("End presentation");
+        }
+      }
+    }
+
+    [top]
+    Gtk.Box {
+      styles [
+        "presenter-progress",
+      ]
+
+      $PresenceProgressDots progress {
+        margin-start: 12;
+        margin-end: 12;
+        content-height: 20;
+        hexpand: true;
+        valign: center;
+        tooltip-text: _("Slide progress");
+      }
+    }
+
+    // The talk, and the grid of every slide in its place while G is on.  The
+    // grid is a page here and not a window of its own: the speaker is looking
+    // here, and the room keeps its slide until one is picked.
+    content: Gtk.Stack body_stack {
+      transition-type: crossfade;
+
+      Gtk.StackPage {
+        name: "talk";
+        // A paned, not a box: in a box the slide column takes the pictures'
+        // own pixel width, which at half a screen leaves the script a few
+        // words a line.  presenter_window.py keeps the divider at a share of
+        // the width, and the speaker can still drag it.
+        child: Gtk.Paned body {
+          vexpand: true;
+          hexpand: true;
+          shrink-start-child: false;
+          shrink-end-child: false;
+          wide-handle: false;
+
+          start-child: Gtk.Box {
+            orientation: vertical;
+            width-request: 240;
+            vexpand: true;
+
+            styles [
+              "presenter-left",
+            ]
+
+            Gtk.Label {
+              label: _("Current slide");
+              xalign: 0;
+              margin-top: 12;
+              margin-start: 12;
+              margin-bottom: 4;
+
+              styles [
+                "thumb-label",
+              ]
+            }
+
+            Gtk.Picture current_picture {
+              content-fit: contain;
+              width-request: 216;
+              height-request: 122;
+              margin-start: 12;
+              margin-end: 12;
+
+              styles [
+                "card",
+              ]
+            }
+
+            // What this slide should take, so the pace can be read as "and
+            // this slide still owes me a minute".
+            Gtk.Label slide_time_label {
+              xalign: 0;
+              margin-start: 12;
+              margin-top: 6;
+              margin-bottom: 10;
+
+              styles [
+                "thumb-label",
+              ]
+            }
+
+            Gtk.Separator {}
+
+            // Renamed on every move: on a slide that reveals, what comes next
+            // is a step of the slide already on the screen.
+            Gtk.Label next_label {
+              label: _("Next slide");
+              xalign: 0;
+              margin-top: 12;
+              margin-start: 12;
+              margin-bottom: 4;
+
+              styles [
+                "thumb-label",
+              ]
+            }
+
+            Gtk.Picture next_picture {
+              content-fit: contain;
+              width-request: 216;
+              height-request: 122;
+              margin-start: 12;
+              margin-end: 12;
+
+              styles [
+                "card",
+              ]
+            }
+
+            // Pushes the last line to the bottom.
+            Gtk.Box {
+              vexpand: true;
+            }
+
+            Gtk.Separator {}
+          };
+
+          end-child: Gtk.Box {
+            orientation: vertical;
+            hexpand: true;
+            vexpand: true;
+
+            Gtk.Label slide_title_label {
+              xalign: 0;
+              wrap: true;
+              wrap-mode: word_char;
+              margin-top: 20;
+              margin-start: 28;
+              margin-end: 28;
+              margin-bottom: 12;
+
+              styles [
+                "notes-title",
+                "title-3",
+              ]
+            }
+
+            Gtk.Separator {}
+
+            Gtk.ScrolledWindow {
+              vexpand: true;
+              hexpand: true;
+              hscrollbar-policy: never;
+              vscrollbar-policy: automatic;
+
+              $PresenceTeleprompter script {}
+            }
+          };
+        };
+      }
+
+      Gtk.StackPage {
+        name: "overview";
+
+        child: Gtk.ScrolledWindow {
+          hscrollbar-policy: never;
+          vscrollbar-policy: automatic;
+
+          $PresenceSlideOverview overview {}
+        };
+      }
+    };
+  };
+}
