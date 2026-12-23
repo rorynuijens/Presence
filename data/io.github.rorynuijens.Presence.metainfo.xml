@@ -76,6 +76,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.12.0" date="2026-12-23">
+      <description>
+        <p>Safer saving, and a find bar that finds.</p>
+        <ul>
+          <li>Opening a damaged bundle no longer harms the one that is open.</li>
+          <li>When a bundle cannot be written, Presence says so and keeps your work marked as unsaved.</li>
+          <li>A full disk or a crash while saving leaves the previous version whole.</li>
+          <li>Find goes from match to match, shows which one you are on, and searches again when you reopen it.</li>
+          <li>Save as asks about replacing a file only once, and a Markdown file brings along the pictures it uses.</li>
+          <li>On the command line, --watch follows every save, also from editors that replace the file.</li>
+          <li>The keyboard shortcuts window can be searched.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.11.0" date="2026-12-23">
       <description>
         <p>Slides about slides: examples in code now stay as you wrote them.</p>
