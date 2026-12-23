@@ -163,7 +163,7 @@ def _transform_callouts(html: str) -> str:
     carried onto the div it becomes, so the fold and the reveal steps can
     still find the block.
     """
-    def _replace(m: "re.Match[str]") -> str:
+    def _replace(m: re.Match[str]) -> str:
         kind = _CALLOUT_KINDS.get(m.group(2).lower())
         if kind is None:
             return m.group(0)
@@ -192,8 +192,8 @@ _CODE_BLOCK_RE = re.compile(
 )
 
 # One formatter serves every block: it holds only its options.
-_FORMATTER = (_HtmlFormatter(nowrap=True, cssclass="highlight")
-              if _PYGMENTS else None)
+if _PYGMENTS:
+    _FORMATTER = _HtmlFormatter(nowrap=True, cssclass="highlight")
 
 
 @lru_cache(maxsize=128)
@@ -219,7 +219,7 @@ def _highlight_code_blocks(html: str) -> str:
     that is the element a fold names and a reveal step hides, background
     and all.  A language Pygments does not know is shown as plain text.
     """
-    def _replace(m: "re.Match[str]") -> str:
+    def _replace(m: re.Match[str]) -> str:
         lang  = m.group(2)
         stamp = _carried(m.group(1) + m.group(3))
         # markdown-it HTML-escapes the code content; unescape before highlighting

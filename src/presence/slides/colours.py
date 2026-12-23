@@ -130,7 +130,7 @@ def safe(value: object, fallback: str = "#000000") -> str:
     before it is written into CSS, so a value like
     ``"red; } body { display:none; } .x {"`` never escapes its property.
     """
-    if is_colour(value):
+    if isinstance(value, str) and is_colour(value):
         return value.strip()
     log.warning("Colour value rejected: %r", value)
     return fallback

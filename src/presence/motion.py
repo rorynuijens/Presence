@@ -16,7 +16,7 @@ from gi.repository import Gtk
 __all__ = ["reduces_motion"]
 
 
-def reduces_motion(settings: "Gtk.Settings | None" = None) -> bool:
+def reduces_motion(settings: Gtk.Settings | None = None) -> bool:
     """True when animations are off, or reduced motion is asked for."""
     settings = settings or Gtk.Settings.get_default()
     if settings is None:

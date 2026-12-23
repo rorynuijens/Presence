@@ -10,7 +10,6 @@ same offer itself for the last file of the previous session, which it
 reopened at launch.  It opens on the welcome page instead now, so that offer
 is gone and so are its tests.
 """
-from pathlib import Path
 
 import pytest
 

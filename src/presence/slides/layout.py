@@ -23,6 +23,7 @@ pins only its filter is still placed by the rules below.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 __all__ = ["LayoutPlan", "AUTO_IMAGE_LAYOUT", "choose_layout",
            "gallery_columns", "auto_size", "cell_fit", "single_side",
@@ -133,7 +134,7 @@ def single_side(ordinal: int) -> str:
     return _SIDES[ordinal % len(_SIDES)]
 
 
-def shape_of(aspect: "float | None") -> str:
+def shape_of(aspect: float | None) -> str:
     """
     Name an image's proportions: portrait, landscape, square, or unknown.
 
@@ -164,7 +165,7 @@ def text_weight(cleaned_md: str) -> str:
     return "short" if words <= TEXT_LONG_WORDS else "long"
 
 
-def _is_portrait(aspect: "float | None") -> bool:
+def _is_portrait(aspect: float | None) -> bool:
     """Whether an image is tall enough to want a column of its own."""
     return shape_of(aspect) == "portrait"
 
@@ -185,7 +186,7 @@ def auto_size(word_count: int) -> str:
     return "40"
 
 
-def cell_fit(image_aspect: "float | None", cell_aspect: float) -> str:
+def cell_fit(image_aspect: float | None, cell_aspect: float) -> str:
     """
     Whether a gallery cell should crop its image or letterbox it.
 
@@ -225,7 +226,7 @@ def gallery_columns(count: int) -> tuple[int, tuple]:
 
 
 def choose_layout(cleaned_md: str, images: list,
-                  aspects: "list | None" = None,
+                  aspects: list | None = None,
                   side_ordinal: int = 0) -> LayoutPlan:
     """
     Pick a layout for a slide.
@@ -254,7 +255,7 @@ def choose_layout(cleaned_md: str, images: list,
     count = len(images)
     aspects = list(aspects or [])
 
-    def aspect(i: int) -> "float | None":
+    def aspect(i: int) -> float | None:
         return aspects[i] if i < len(aspects) else None
 
     def pinned(i: int) -> dict:
@@ -264,9 +265,11 @@ def choose_layout(cleaned_md: str, images: list,
     treatments = tuple(pinned(i) for i in range(count))
 
     # The facts every plan carries, whatever it decides.
-    facts = dict(text=text_weight(cleaned_md), images=count,
-                 shapes=tuple(shape_of(aspect(i)) for i in range(count)),
-                 treatments=treatments)
+    facts: dict[str, Any] = {
+        "text": text_weight(cleaned_md), "images": count,
+        "shapes": tuple(shape_of(aspect(i)) for i in range(count)),
+        "treatments": treatments,
+    }
 
     if count == 0:
         return LayoutPlan("text", **facts)

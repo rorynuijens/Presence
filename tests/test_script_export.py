@@ -6,7 +6,6 @@ or as plain text.  It is read off the text in the editor, not off a build,
 so an unsaved edit is in it and nothing has to be built first.
 """
 
-from pathlib import Path
 
 import pytest
 

@@ -170,7 +170,7 @@ def _masthead(meta: dict) -> str:
 
 def build_handout_html(
     slide_info: list[dict],
-    slide_pngs: "list[bytes | None]",
+    slide_pngs: list[bytes | None],
     meta:       dict | None = None,
 ) -> str:
     """

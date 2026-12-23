@@ -4,9 +4,11 @@ utils.py — Small shared helpers with no domain-specific dependencies.
 
 import base64
 import logging
+import os
 from functools import lru_cache
 from urllib.parse import urlparse
 from pathlib import Path
+from typing import IO
 
 log = logging.getLogger(__name__)
 
@@ -111,7 +113,7 @@ def timestamp() -> str:
     return datetime.now().strftime("%H:%M:%S")
 
 
-def compute_slide_start_lines(text: str) -> list[int]:
+def compute_slide_start_lines(text: str) -> "list[int | None]":
     """
     The 0-based line in *text* where each slide's content begins.
 
@@ -160,9 +162,9 @@ def image_is_missing(src: str, base_url: "str | None") -> bool:
 PICTURE_FORMATS = ("PNG", "JPEG", "GIF", "WEBP", "BMP", "TIFF")
 
 
-def open_picture(path: str):
+def open_picture(path: str | os.PathLike | IO[bytes]):
     """
-    Open *path* with Pillow, as one of :data:`PICTURE_FORMATS` only.
+    Open *path*, or an open file, with Pillow, as one of :data:`PICTURE_FORMATS` only.
 
     Raises what ``Image.open`` raises, including ``UnidentifiedImageError``
     for a file in any other format, whatever its name says.

@@ -161,7 +161,7 @@ def save_theme(data: dict, css: str, fonts: list[Path],
     base = Path(edited.source_dir) if edited and edited.source_dir else None
 
     in_place = None
-    if base is not None and base.parent.resolve() == themes_dir.resolve():
+    if edited and base is not None and base.parent.resolve() == themes_dir.resolve():
         try:
             if load_theme_from_dir(base).slug == edited.slug:
                 in_place = base

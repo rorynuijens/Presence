@@ -71,9 +71,9 @@ class DocumentHost(Protocol):
     builds:         BuildCoordinator
     # Its own, read off the *other* windows when checking for a second copy
     # of a file that is already open.
-    documents:      "DocumentController"
+    documents:      DocumentController
     clock:          SettleClock
-    prefs:          "PresentationPrefs"
+    prefs:          PresentationPrefs
     # A theme installed from a bundle has to appear in its theme list.
     panels:         PanelController
     # And a file that was opened or saved, in the recent files.
@@ -88,7 +88,7 @@ class DocumentHost(Protocol):
     # A recovered draft is a second document, so it needs somewhere to go
     # when this window is already holding one.  Restoring it in place would
     # overwrite whatever the writer just opened.
-    def new_window(self) -> "DocumentHost": ...
+    def new_window(self) -> DocumentHost: ...
 
 
 class DocumentController:
@@ -439,7 +439,8 @@ class DocumentController:
         if not path.suffix:
             path = path.with_suffix(".pres")
         if not os.access(path.parent, os.W_OK):
-            win.show_error(_("Cannot write to '{parent}' — permission denied.").format(parent=path.parent))
+            win.show_error(_("Cannot write to '{parent}' — permission denied.").format(
+                parent=path.parent))
             return
 
         if path.suffix.lower() == ".pres":

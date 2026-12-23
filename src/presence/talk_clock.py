@@ -17,7 +17,7 @@ No GTK here, so the tests can hand it a clock of their own.
 from __future__ import annotations
 
 import time
-from typing import Callable
+from collections.abc import Callable
 
 
 class TalkClock:

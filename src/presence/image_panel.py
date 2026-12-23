@@ -218,9 +218,8 @@ class ImagePanel(Gtk.Box):
 
         if self._tint_clear.get_visible():
             rgba = self._tint_btn.get_rgba()
-            tint = "#%02x%02x%02x" % (round(rgba.red * 255),
-                                      round(rgba.green * 255),
-                                      round(rgba.blue * 255))
+            tint = "#" + "".join(f"{round(channel * 255):02x}" for channel
+                                 in (rgba.red, rgba.green, rgba.blue))
             attrs["tint"] = tint
             self._tint_row.set_subtitle(tint)
 

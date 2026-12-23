@@ -21,7 +21,8 @@ import logging
 import os
 import threading
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Protocol
+from typing import TYPE_CHECKING, Protocol
+from collections.abc import Callable
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -128,7 +129,8 @@ class ExportController:
             if not path.suffix:
                 path = path.with_suffix(suffix)
             if not os.access(path.parent, os.W_OK):
-                message = _("Cannot write to '{parent}' — permission denied.").format(parent=path.parent)
+                message = _("Cannot write to '{parent}' — permission denied.").format(
+                    parent=path.parent)
                 if transient:
                     win.show_toast(message)
                 else:
@@ -483,7 +485,7 @@ class ExportController:
 
     # ── Shared ────────────────────────────────────────────────────────────────
 
-    def _slide_pages(self) -> "list[int] | None":
+    def _slide_pages(self) -> list[int] | None:
         """
         The PDF page each slide starts on, as the last build measured it.
 

@@ -170,11 +170,11 @@ def convert(
         # file there with the same name belongs to the writer.
         try:
             import weasyprint
-        except ImportError:
+        except ImportError as exc:
             raise ImportError(
                 "Missing weasyprint: sudo dnf install python3-weasyprint  "
                 "(or pip install weasyprint)"
-            )
+            ) from exc
         document = weasyprint.HTML(
             string=html, base_url=str(input_path.parent),
             url_fetcher=sources.fetcher(),

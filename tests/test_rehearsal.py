@@ -7,8 +7,7 @@ one before it, must not hand its time to a neighbour.  So each slide is filed
 under its own text, and an edited slide is found by its title when that
 title names one slide only.
 """
-from presence.slides.rehearsal import (MIN_SECONDS, Rehearsal, SlideTime,
-                                       deck_slides, format_seconds, slide_key)
+from presence.slides.rehearsal import (MIN_SECONDS, Rehearsal, deck_slides, format_seconds, slide_key)
 
 DECK = "# One\n\nwords\n\n---\n\n# Two\n\nmore\n\n^^^\n\nscript\n\n---\n\n# Three\n"
 

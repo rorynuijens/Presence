@@ -146,7 +146,7 @@ class ThumbCache:
             pdf_bytes  = weasyprint.HTML(
                 string=html, url_fetcher=only_themes.fetcher(),
             ).write_pdf()
-            thumbnails = render_thumbnails(pdf_bytes, 1)
+            thumbnails = render_thumbnails(pdf_bytes or b"", 1)
             if thumbnails and thumbnails[0]:
                 png = thumbnails[0]
                 # The theme's older pictures are out of date now.
@@ -414,11 +414,12 @@ def _on_uninstall(slug: str, parent_window, group, converter,
     # Look up the display name for the confirmation dialog so users see
     # the friendly name ("My Dark Theme") rather than the slug ("my-dark-theme").
     all_themes = load_all_themes()
-    display_name = all_themes.get(slug, type("T", (), {"name": slug})()).name
+    display_name = all_themes[slug].name if slug in all_themes else slug
 
     dialog = Adw.AlertDialog(
         heading=_("Uninstall theme?"),
-        body=_("'{display_name}' will be removed from your themes folder.").format(display_name=display_name),
+        body=_("'{display_name}' will be removed from your themes folder.").format(
+            display_name=display_name),
     )
     dialog.add_response("cancel", _("Cancel"))
     dialog.add_response("remove", _("Uninstall"))

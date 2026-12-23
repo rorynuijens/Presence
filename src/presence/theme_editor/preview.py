@@ -12,7 +12,7 @@ import logging
 import os
 import tempfile
 from pathlib import Path
-from typing import Callable
+from collections.abc import Callable
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -136,7 +136,8 @@ class ThemePreview(Gtk.Box):
                 lbl.set_text(f"{icon}  {name}: {ratio:.1f}:1 ({level})")
                 lbl.update_property(
                     [Gtk.AccessibleProperty.LABEL],
-                    [_("{name}: {ratio:.1f} to 1, {level}").format(name=name, ratio=ratio, level=level)],
+                    [_("{name}: {ratio:.1f} to 1, {level}").format(
+                        name=name, ratio=ratio, level=level)],
                 )
             except Exception:
                 lbl.add_css_class("dim-label")

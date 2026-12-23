@@ -80,7 +80,7 @@ class _Lru(OrderedDict):
             self.popitem(last=False)
 
 
-def screen_copy(data: bytes, box: tuple[int, int]) -> "tuple[bytes, str] | None":
+def screen_copy(data: bytes, box: tuple[int, int]) -> tuple[bytes, str] | None:
     """
     *data* made just large enough to cover *box*, with its MIME type, or None
     when the picture should be used as it is.
@@ -176,7 +176,7 @@ class LiveRenderer:
 
     def render(self, html: str, css: str, base_url: str, sources,
                size: tuple[int, int], width_px: int
-               ) -> "tuple[bytes, int | None]":
+               ) -> tuple[bytes, int | None]:
         """
         The PNG, *width_px* wide, and the fold line of the one-slide page
         *html*, styled by *css*.  *html* carries no stylesheet of its own.
@@ -204,7 +204,7 @@ class LiveRenderer:
         ).render(stylesheets=[sheet], font_config=fonts)
         fold = measure_folds(document, 1)[0]
 
-        png = render_page_png(document.write_pdf(), 0, width_px)
+        png = render_page_png(document.write_pdf() or b"", 0, width_px)
         if png is None:
             raise RuntimeError(
                 "Could not rasterize the slide — Poppler or Cairo is missing."

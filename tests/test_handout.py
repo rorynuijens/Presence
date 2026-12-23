@@ -8,7 +8,6 @@ and that the file stands alone once it leaves the machine.
 
 import re
 
-import pytest
 
 from presence.slides.handout import build_handout_html
 

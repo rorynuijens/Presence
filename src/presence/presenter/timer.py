@@ -237,8 +237,9 @@ class TalkTimer(Gtk.Box):
                 else f"{_mmss(secs)} estimated")
         # Beside the estimate, not instead of it: the script says what the
         # slide should take, the rehearsal what it did.
-        if self._rehearsed[i] is not None:
-            said += f" · {format_seconds(self._rehearsed[i])} rehearsed"
+        rehearsed = self._rehearsed[i]
+        if rehearsed is not None:
+            said += f" · {format_seconds(rehearsed)} rehearsed"
         return said
 
     # ── Pace ──────────────────────────────────────────────────────────────────
@@ -282,8 +283,9 @@ class TalkTimer(Gtk.Box):
         the window this slide took last time counts as level.
         """
         i = self.slide
-        upto = self._rehearsed[:i + 1]
-        if not upto or any(t is None for t in upto):
+        reached = self._rehearsed[:i + 1]
+        upto = [t for t in reached if t is not None]
+        if not upto or len(upto) != len(reached):
             return ""
         end = sum(upto)
         start = end - upto[-1]

@@ -11,7 +11,6 @@ puts the list and whatever displays themes elsewhere back in step.
 The real ``install_theme``/``uninstall_theme`` and the WeasyPrint thumbnail
 render are stubbed; both are covered where they live.
 """
-from pathlib import Path
 
 import pytest
 

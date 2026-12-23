@@ -11,7 +11,6 @@ called, so PRESENCE_DEBUG did nothing.  main() calls it now.
 """
 
 import logging
-import re
 from pathlib import Path
 
 import pytest

@@ -113,7 +113,7 @@ def _baked(path: str, mtime: float, nbytes: int,
             rgb = ImageOps.grayscale(rgb).convert("RGB")
         elif filt == "bw":
             rgb = (ImageOps.grayscale(rgb)
-                   .point(lambda px: 255 if px > 127 else 0)
+                   .point([0] * 128 + [255] * 128)
                    .convert("RGB"))
         elif filt == "sepia":
             rgb = ImageOps.colorize(ImageOps.grayscale(rgb),

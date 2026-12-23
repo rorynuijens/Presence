@@ -18,7 +18,7 @@ from gi.repository import Adw, Gtk
 
 from .i18n import _
 
-Answer = Callable[[], None]
+Answer = Callable[[], object]
 
 
 def _ask(parent: Gtk.Window, heading: str, body: str,

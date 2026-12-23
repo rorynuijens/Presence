@@ -46,7 +46,7 @@ def slide_label(index: int, title: str) -> str:
     return f"{label} · {title}" if title and title != label else label
 
 
-def script_of(deck: "Deck", form: str = MARKDOWN,
+def script_of(deck: Deck, form: str = MARKDOWN,
               fallback_title: str = "Script") -> str:
     """
     The whole script of *deck* as one text, in *form* (MARKDOWN or PLAIN).

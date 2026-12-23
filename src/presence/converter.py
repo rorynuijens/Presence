@@ -125,7 +125,7 @@ class Converter(GObject.Object):
 
     # ── Public API ────────────────────────────────────────────────────────────
 
-    def convert(self, text: str, base_dir: "Path | None",
+    def convert(self, text: str, base_dir: Path | None,
                 output_path: Path) -> None:
         """
         Build the whole deck from *text* and write the PDF to *output_path*.
@@ -180,7 +180,7 @@ class Converter(GObject.Object):
     def render_slide_async(
         self,
         text:      str,
-        base_dir:  "Path | None",
+        base_dir:  Path | None,
         index:     int,
         width_px:  int,
         callback,
@@ -237,7 +237,7 @@ class Converter(GObject.Object):
     def _render_frame(
         self,
         text:     str,
-        base_dir: "Path | None",
+        base_dir: Path | None,
         index:    int,
         width_px: int,
     ) -> SlideFrame:
@@ -286,7 +286,7 @@ class Converter(GObject.Object):
     # ── Shared rendering setup ────────────────────────────────────────────────
 
     def _render_context(self, meta: dict,
-                        base_dir: "Path | None") -> RenderContext:
+                        base_dir: Path | None) -> RenderContext:
         """What a deck with the settings *meta* renders with."""
         return self._contexts.resolve(
             meta, base_dir, AppDefaults(self.theme, self.ratio,
@@ -294,7 +294,7 @@ class Converter(GObject.Object):
 
     # ── Background thread ─────────────────────────────────────────────────────
 
-    def _lay_out(self, raw_text: str, base_dir: "Path | None",
+    def _lay_out(self, raw_text: str, base_dir: Path | None,
                  reveal: bool):
         """
         Turn the document into a laid-out WeasyPrint document.
@@ -328,7 +328,7 @@ class Converter(GObject.Object):
         ).render()
         return ctx, len(deck), html, slide_info, document
 
-    def _build(self, raw_text: str, base_dir: "Path | None",
+    def _build(self, raw_text: str, base_dir: Path | None,
                output_path: Path) -> None:
         """Run one build on its thread, then give its memory back."""
         self._run(raw_text, base_dir, output_path)
@@ -336,7 +336,7 @@ class Converter(GObject.Object):
         # returns, and that is most of what there is to release.
         release_unused()
 
-    def _run(self, raw_text: str, base_dir: "Path | None",
+    def _run(self, raw_text: str, base_dir: Path | None,
              output_path: Path) -> None:
         t0 = time.monotonic()
         try:
@@ -390,7 +390,7 @@ class Converter(GObject.Object):
 
     # ── One page per slide ────────────────────────────────────────────────────
 
-    def export_slides_pdf_async(self, text: str, base_dir: "Path | None",
+    def export_slides_pdf_async(self, text: str, base_dir: Path | None,
                                 dest: Path, callback) -> None:
         """
         Write a PDF with each slide once, complete, to *dest*.
@@ -423,7 +423,7 @@ class Converter(GObject.Object):
     # ── Where things may be read from, and written to ─────────────────────────
 
     def self_contained_html(self, html_path: Path, text: str,
-                            base_dir: "Path | None") -> "tuple[str, list[str]]":
+                            base_dir: Path | None) -> tuple[str, list[str]]:
         """
         The built page at *html_path* with its pictures and fonts inside it,
         read under the same policy the build of *text* used, and the
@@ -434,7 +434,7 @@ class Converter(GObject.Object):
         return self_contained(page, self._sources(meta, base_dir),
                               _base_url(base_dir))
 
-    def _sources(self, meta: dict, base_dir: "Path | None") -> SourcePolicy:
+    def _sources(self, meta: dict, base_dir: Path | None) -> SourcePolicy:
         """What this document may load: its folder, the themes, maybe the web."""
         return SourcePolicy(base_dir, extra_roots=theme_roots(),
                             allow_remote=wants_remote_images(meta))
@@ -504,7 +504,7 @@ class Converter(GObject.Object):
 
 
 
-def _base_url(base_dir: "Path | None") -> str:
+def _base_url(base_dir: Path | None) -> str:
     """
     The folder WeasyPrint reads relative addresses against.
 

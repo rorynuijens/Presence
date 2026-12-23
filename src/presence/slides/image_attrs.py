@@ -186,7 +186,7 @@ _RETIRED_TOKEN_RE = re.compile(
 )
 
 
-def extract_images_with_attrs(slide_md: str) -> "tuple[str, list[dict]]":
+def extract_images_with_attrs(slide_md: str) -> tuple[str, list[dict]]:
     """
     Take a slide's pictures out of its text, and say how each should look.
 

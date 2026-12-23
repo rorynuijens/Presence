@@ -17,7 +17,7 @@ same keys, so a settings file written by an older Presence reads the same.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
-from typing import Callable
+from collections.abc import Callable
 
 DEFAULT_TIMER_MINUTES = 0      # no target: the clock counts up
 DEFAULT_NOTES_FONT    = 22
@@ -41,7 +41,7 @@ class PresentationPrefs:
     # ── Reading and writing ───────────────────────────────────────────────────
 
     @classmethod
-    def load(cls) -> "PresentationPrefs":
+    def load(cls) -> PresentationPrefs:
         """The saved settings, or the defaults where nothing was saved."""
         from .session import load_presentation_prefs
         saved = load_presentation_prefs()
@@ -77,7 +77,7 @@ class PresentationPrefs:
 
     # ── Being told ────────────────────────────────────────────────────────────
 
-    def subscribe(self, listener: Callable[["PresentationPrefs", set], None]
+    def subscribe(self, listener: Callable[[PresentationPrefs, set], None]
                   ) -> Callable[[], None]:
         """
         Call *listener(prefs, changed_names)* after every change.

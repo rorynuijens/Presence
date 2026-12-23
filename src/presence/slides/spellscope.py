@@ -35,8 +35,8 @@ _AUTOLINK_RE = re.compile(r"<(?:https?://|mailto:)[^>\s]+>|\bhttps?://[^\s)>]+")
 _DIRECTIVE_RE = re.compile(r"<!--.*?-->", re.S)
 
 
-def _merge(ranges: "list[tuple[int, int]]") -> "list[tuple[int, int]]":
-    out: "list[tuple[int, int]]" = []
+def _merge(ranges: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    out: list[tuple[int, int]] = []
     for start, end in sorted(r for r in ranges if r[1] > r[0]):
         if out and start <= out[-1][1]:
             out[-1] = (out[-1][0], max(out[-1][1], end))
@@ -45,14 +45,14 @@ def _merge(ranges: "list[tuple[int, int]]") -> "list[tuple[int, int]]":
     return out
 
 
-def unchecked_ranges(text: str) -> "list[tuple[int, int]]":
+def unchecked_ranges(text: str) -> list[tuple[int, int]]:
     """
     The stretches of *text* a spell checker should skip, sorted and
     non-overlapping: the frontmatter block, code blocks, inline code, the
     source and attributes of a picture, link addresses, bare URLs and HTML
     comments (which is where ``<!-- reveal: lists -->`` lives).
     """
-    found: "list[tuple[int, int]]" = []
+    found: list[tuple[int, int]] = []
 
     span = frontmatter_span(text)
     body_from = 0
@@ -61,7 +61,7 @@ def unchecked_ranges(text: str) -> "list[tuple[int, int]]":
         body_from = span[1]
 
     # Code blocks first, so nothing inside one is read as markup.
-    prose: "list[tuple[int, int]]" = []     # what is left to scan for inline markup
+    prose: list[tuple[int, int]] = []     # what is left to scan for inline markup
     prose_start = body_from
     for start, end in code_spans(text[body_from:]):
         found.append((body_from + start, body_from + end))
@@ -75,7 +75,7 @@ def unchecked_ranges(text: str) -> "list[tuple[int, int]]":
         code = [(lo + m.start(), lo + m.end()) for m in _INLINE_CODE_RE.finditer(chunk)]
         found.extend(code)
 
-        def free(a: int, b: int) -> bool:
+        def free(a: int, b: int, code: list[tuple[int, int]] = code) -> bool:
             return not any(a < ce and cs < b for cs, ce in code)
 
         for m in _IMAGE_TARGET_RE.finditer(chunk):

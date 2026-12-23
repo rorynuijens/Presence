@@ -70,7 +70,7 @@ class SourcePolicy:
     say no to that too, as :meth:`data_only` does.
     """
 
-    def __init__(self, folder: "Path | str | None",
+    def __init__(self, folder: Path | str | None,
                  extra_roots=(), allow_remote: bool = False,
                  local_anywhere: bool | None = None) -> None:
         self.folder = Path(folder).resolve() if folder else None
@@ -87,13 +87,13 @@ class SourcePolicy:
         self._is_file: dict[Path, bool] = {}
 
     @classmethod
-    def data_only(cls) -> "SourcePolicy":
+    def data_only(cls) -> SourcePolicy:
         """A policy that allows nothing but ``data:`` addresses."""
         return cls(None, local_anywhere=False)
 
     # ── One address at a time ────────────────────────────────────────────
 
-    def check(self, src: str) -> "tuple[str, Path | None]":
+    def check(self, src: str) -> tuple[str, Path | None]:
         """
         Say whether *src* may be loaded, and where the file is if it is local.
 

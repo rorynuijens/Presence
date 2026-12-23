@@ -37,8 +37,8 @@ class SettingsHost(Protocol):
     window.  ``test_host_protocols.py`` holds the dialog to this list.
     """
 
-    editor:    "Editor"
-    converter: "Converter"
+    editor:    Editor
+    converter: Converter
 
 log = logging.getLogger(__name__)
 
@@ -136,7 +136,7 @@ class SettingsDialog(Adw.PreferencesDialog):
     # Every window is told by the prefs themselves (PresentationPrefs.update
     # saves and notifies), so nothing here reaches past the dialog.
 
-    def _on_timer_target_changed(self, row: "Adw.SpinRow", _param) -> None:
+    def _on_timer_target_changed(self, row: Adw.SpinRow, _param) -> None:
         self._prefs.update(timer_minutes=int(row.get_value()))
 
     def _on_auto_convert_toggled(self, row: Adw.SwitchRow, _param) -> None:
@@ -145,15 +145,15 @@ class SettingsDialog(Adw.PreferencesDialog):
     def _on_crossfade_toggled(self, row: Adw.SwitchRow, _param) -> None:
         self._prefs.update(crossfade=row.get_active())
 
-    def _on_speaking_rate_changed(self, row: "Adw.SpinRow", _param) -> None:
+    def _on_speaking_rate_changed(self, row: Adw.SpinRow, _param) -> None:
         self._prefs.update(speaking_rate=int(row.get_value()))
 
-    def _on_font_size_spin_row(self, row: "Adw.SpinRow", _param) -> None:
+    def _on_font_size_spin_row(self, row: Adw.SpinRow, _param) -> None:
         pt = int(row.get_value())
         self._parent.editor.set_font_size(pt)
         self._save_prefs()
 
-    def _on_line_length_spin_row(self, row: "Adw.SpinRow", _param) -> None:
+    def _on_line_length_spin_row(self, row: Adw.SpinRow, _param) -> None:
         cols = int(row.get_value())
         self._parent.editor.set_line_length(cols)
         self._save_prefs()
