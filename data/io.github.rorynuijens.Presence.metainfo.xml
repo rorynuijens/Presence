@@ -76,6 +76,14 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.10.1" date="2026-12-23">
+      <description>
+        <p>Presence now really follows your system language.</p>
+        <ul>
+          <li>The Dutch translation was missing from the 1.10.0 download, so the window stayed in English. It is included now.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.10.0" date="2026-12-22">
       <description>
         <p>Hand-off. Presence opens on a welcome page, and its window speaks Dutch as well as English.</p>
