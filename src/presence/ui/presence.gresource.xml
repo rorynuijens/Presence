@@ -2,7 +2,14 @@
 <!-- Every .blp in this folder, under the name it has once compiled. -->
 <gresources>
   <gresource prefix="/io/github/rorynuijens/Presence/ui">
+    <file>callout-row.ui</file>
+    <file>colour-row.ui</file>
+    <file>font-button.ui</file>
+    <file>font-popover.ui</file>
+    <file>palette-button.ui</file>
     <file>settings-dialog.ui</file>
     <file>shortcuts.ui</file>
+    <file>theme-editor.ui</file>
+    <file>theme-preview.ui</file>
   </gresource>
 </gresources>

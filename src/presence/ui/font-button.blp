@@ -1,0 +1,31 @@
+using Gtk 4.0;
+translation-domain "presence";
+// A font on offer: its name over a few words set in it.
+template $PresenceFontButton: Gtk.Button {
+  styles [
+    "flat",
+  ]
+
+  Gtk.Box {
+    orientation: vertical;
+    spacing: 6;
+    margin-top: 10;
+    margin-bottom: 10;
+    margin-start: 12;
+    margin-end: 12;
+
+    Gtk.Label name {
+      xalign: 0;
+
+      styles [
+        "caption",
+        "dim-label",
+      ]
+    }
+
+    Gtk.Label sample {
+      xalign: 0;
+      wrap: true;
+    }
+  }
+}

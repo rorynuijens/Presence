@@ -155,7 +155,7 @@ def test_the_scanner_catches_an_unmarked_blueprint_string(tmp_path):
 def test_potfiles_lists_the_files_with_marks():
     listed = set((PO / "POTFILES").read_text().split())
     marked = {str(p.relative_to(ROOT)) for p in scan.frontend_files()
-              if re.search(r"^from \.i18n import .*\b(_|N_|ngettext)\b",
+              if re.search(r"^from \.{1,2}i18n import .*\b(_|N_|ngettext)\b",
                            p.read_text(encoding="utf-8"), re.M)}
     marked |= {str(p.relative_to(ROOT)) for p in scan.blueprint_files()
                if '_("' in p.read_text(encoding="utf-8")}

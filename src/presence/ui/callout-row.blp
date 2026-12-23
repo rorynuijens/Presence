@@ -1,0 +1,21 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// One callout: its colours and its badge character together.
+template $PresenceCalloutRow: Adw.ExpanderRow {
+  $PresenceColourRow bg_row {
+    title: _("Background");
+  }
+
+  $PresenceColourRow fg_row {
+    title: _("Text");
+  }
+
+  $PresenceColourRow border_row {
+    title: _("Border");
+  }
+
+  Adw.EntryRow icon_row {
+    title: _("Badge character");
+  }
+}

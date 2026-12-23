@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:07+0300\n"
+"POT-Creation-Date: 2026-12-23 12:30+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -71,8 +71,8 @@ msgstr ""
 #: src/presence/document_controller.py:392
 #: src/presence/document_controller.py:670
 #: src/presence/export_controller.py:178 src/presence/export_controller.py:448
-#: src/presence/theme_editor.py:320 src/presence/theme_manager_ui.py:443
-#: src/presence/theme_manager_ui.py:501
+#: src/presence/theme_manager_ui.py:443 src/presence/theme_manager_ui.py:501
+#: src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr ""
 
@@ -80,7 +80,8 @@ msgstr ""
 msgid "Discard"
 msgstr ""
 
-#: src/presence/document_controller.py:322 src/presence/ui/shortcuts.blp:28
+#: src/presence/document_controller.py:322
+#: src/presence/theme_editor/dialog.py:160 src/presence/ui/shortcuts.blp:28
 #: src/presence/window.py:545
 msgid "Save"
 msgstr ""
@@ -219,7 +220,7 @@ msgstr ""
 msgid "This deck uses its own theme, “{name}”"
 msgstr ""
 
-#: src/presence/document_controller.py:822
+#: src/presence/document_controller.py:822 src/presence/ui/theme-editor.blp:25
 msgid "Install"
 msgstr ""
 
@@ -912,417 +913,186 @@ msgid_plural "{count} steps"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/theme_editor.py:145
-msgid "Info"
+#: src/presence/theme_editor/css_view.py:49
+#: src/presence/ui/theme-editor.blp:337 src/presence/ui/theme-editor.blp:340
+msgid "Custom CSS"
 msgstr ""
 
-#: src/presence/theme_editor.py:145
-msgid "Tip"
-msgstr ""
-
-#: src/presence/theme_editor.py:146
-msgid "Danger"
-msgstr ""
-
-#: src/presence/theme_editor.py:146 src/presence/theme_panel.py:294
-msgid "Warning"
-msgstr ""
-
-#: src/presence/theme_editor.py:169
-msgid "System sans"
-msgstr ""
-
-#: src/presence/theme_editor.py:170
-msgid "Clean and readable"
-msgstr ""
-
-#: src/presence/theme_editor.py:172
-msgid "Modern and professional"
-msgstr ""
-
-#: src/presence/theme_editor.py:173
-msgid "Serif"
-msgstr ""
-
-#: src/presence/theme_editor.py:174
-msgid "Traditional and elegant"
-msgstr ""
-
-#: src/presence/theme_editor.py:175
-msgid "Rounded"
-msgstr ""
-
-#: src/presence/theme_editor.py:176
-msgid "Friendly and approachable"
-msgstr ""
-
-#: src/presence/theme_editor.py:177
-msgid "Mono"
-msgstr ""
-
-#: src/presence/theme_editor.py:178
-msgid "Technical and precise"
-msgstr ""
-
-#: src/presence/theme_editor.py:244
+#: src/presence/theme_editor/dialog.py:159
 #, python-brace-format
 msgid "Edit theme — {name}"
 msgstr ""
 
-#: src/presence/theme_editor.py:244
-msgid "New theme"
-msgstr ""
-
-#: src/presence/theme_editor.py:266
-msgid "New Theme"
-msgstr ""
-
-#: src/presence/theme_editor.py:290
-msgid "Built-in themes are read-only"
-msgstr ""
-
-#: src/presence/theme_editor.py:291
-msgid "Fork as new theme"
-msgstr ""
-
-#: src/presence/theme_editor.py:335
-msgid "Export as zip…"
-msgstr ""
-
-#: src/presence/theme_editor.py:356
-msgid "Identity"
-msgstr ""
-
-#: src/presence/theme_editor.py:357
-msgid "Shown in the theme list and when sharing the theme"
-msgstr ""
-
-#: src/presence/theme_editor.py:360
-msgid "Name"
-msgstr ""
-
-#: src/presence/theme_editor.py:361
-msgid "Identifier"
-msgstr ""
-
-#: src/presence/theme_editor.py:362
-msgid "Author"
-msgstr ""
-
-#: src/presence/theme_editor.py:363
-msgid "Description"
-msgstr ""
-
-#: src/presence/theme_editor.py:377
-msgid "Palette"
-msgstr ""
-
-#: src/presence/theme_editor.py:378
-msgid "Pick a preset to fill everything in, then adjust"
-msgstr ""
-
-#: src/presence/theme_editor.py:385
-msgid "The main slide background colour"
-msgstr ""
-
-#: src/presence/theme_editor.py:390
-msgid "Body text, bullets, and captions"
-msgstr ""
-
-#: src/presence/theme_editor.py:395
-msgid "Headings, links, and highlighted elements"
-msgstr ""
-
-#: src/presence/theme_editor.py:401
-msgid "More colours"
-msgstr ""
-
-#: src/presence/theme_editor.py:402
-msgid "Second accent, heading colour, code background"
-msgstr ""
-
-#: src/presence/theme_editor.py:406
-msgid "Accent 2"
-msgstr ""
-
-#: src/presence/theme_editor.py:407
-msgid "Optional second accent — leave blank to use the accent"
-msgstr ""
-
-#: src/presence/theme_editor.py:409
-msgid "Overrides the accent for headings — leave blank to use it"
-msgstr ""
-
-#: src/presence/theme_editor.py:410
-msgid "Code background"
-msgstr ""
-
-#: src/presence/theme_editor.py:411
-msgid "Behind inline code and fenced code blocks"
-msgstr ""
-
-#: src/presence/theme_editor.py:446 src/presence/theme_editor.py:448
-#, python-brace-format
-msgid "Apply the {label} palette"
-msgstr ""
-
-#: src/presence/theme_editor.py:483 src/presence/theme_editor.py:881
-msgid "Title slide"
-msgstr ""
-
-#: src/presence/theme_editor.py:484
-msgid "The cover — usually the deck's name and yours"
-msgstr ""
-
-#: src/presence/theme_editor.py:513
-msgid "Derive from the palette"
-msgstr ""
-
-#: src/presence/theme_editor.py:514
-msgid "Fill the three colours below from the slide palette"
-msgstr ""
-
-#: src/presence/theme_editor.py:519
-msgid "Match slides"
-msgstr ""
-
-#: src/presence/theme_editor.py:521
-msgid "Use the slide background and text colours for the cover"
-msgstr ""
-
-#: src/presence/theme_editor.py:525
-msgid "Invert"
-msgstr ""
-
-#: src/presence/theme_editor.py:527
-msgid "Swap the slide background and text colours for the cover"
-msgstr ""
-
-#: src/presence/theme_editor.py:538
-msgid "Typography"
-msgstr ""
-
-#: src/presence/theme_editor.py:539
-msgid "One font carries the whole deck unless you say otherwise"
-msgstr ""
-
-#: src/presence/theme_editor.py:545
-msgid "Body font"
-msgstr ""
-
-#: src/presence/theme_editor.py:546
-msgid "Heading font"
-msgstr ""
-
-#: src/presence/theme_editor.py:546
+#: src/presence/theme_editor/dialog.py:230
 msgid "Same as body font"
 msgstr ""
 
-#: src/presence/theme_editor.py:547
-msgid "Mono font"
-msgstr ""
-
-#: src/presence/theme_editor.py:556
-msgid "Base font size"
-msgstr ""
-
-#: src/presence/theme_editor.py:557
-msgid "Pixels at 1280 × 720 — heading sizes scale from this"
-msgstr ""
-
-#: src/presence/theme_editor.py:563
-msgid "Base font size in pixels"
-msgstr ""
-
-#: src/presence/theme_editor.py:578 src/presence/theme_editor.py:584
-msgid "Code highlighting style"
-msgstr ""
-
-#: src/presence/theme_editor.py:612
-#, python-brace-format
-msgid "Use {label} for the body font"
-msgstr ""
-
-#: src/presence/theme_editor.py:615
-#, python-brace-format
-msgid "Use {label} for the body font — {sample}"
-msgstr ""
-
-#: src/presence/theme_editor.py:660
-msgid "Callout boxes"
-msgstr ""
-
-#: src/presence/theme_editor.py:661
-msgid "Each callout's three colours and its badge character"
-msgstr ""
-
-#: src/presence/theme_editor.py:678
-msgid "Bundled fonts"
-msgstr ""
-
-#: src/presence/theme_editor.py:679
-msgid "Font files copied into the theme package"
-msgstr ""
-
-#: src/presence/theme_editor.py:684 src/presence/theme_editor.py:1082
+#: src/presence/theme_editor/dialog.py:380 src/presence/ui/theme-editor.blp:320
 msgid "Add font file"
 msgstr ""
 
-#: src/presence/theme_editor.py:685
-msgid "woff2, ttf, otf  ·  name as FamilyName-WeightStyle.woff2"
-msgstr ""
-
-#: src/presence/theme_editor.py:687
-msgid "Browse…"
-msgstr ""
-
-#: src/presence/theme_editor.py:709 src/presence/theme_editor.py:711
-#: src/presence/theme_editor.py:758
-msgid "Custom CSS"
-msgstr ""
-
-#: src/presence/theme_editor.py:712
-msgid "Appended after the generated stylesheet"
-msgstr ""
-
-#: src/presence/theme_editor.py:779 src/presence/theme_editor.py:781
-msgid "Browse system fonts"
-msgstr ""
-
-#: src/presence/theme_editor.py:823
-msgid "Filter fonts…"
-msgstr ""
-
-#: src/presence/theme_editor.py:874
-msgid "Live preview"
-msgstr ""
-
-#: src/presence/theme_editor.py:881
-msgid "Callout slide"
-msgstr ""
-
-#: src/presence/theme_editor.py:881
-msgid "Content slide"
-msgstr ""
-
-#: src/presence/theme_editor.py:885
-msgid "Slide shown in the preview"
-msgstr ""
-
-#: src/presence/theme_editor.py:914
-msgid "Install WebKitGTK for a live preview."
-msgstr ""
-
-#: src/presence/theme_editor.py:939
-msgid "Contrast check results"
-msgstr ""
-
-#: src/presence/theme_editor.py:942
-msgid "Contrast check"
-msgstr ""
-
-#: src/presence/theme_editor.py:961
-msgid "Body text on background"
-msgstr ""
-
-#: src/presence/theme_editor.py:962
-msgid "Accent on background"
-msgstr ""
-
-#: src/presence/theme_editor.py:963
-msgid "Title text on title slide"
-msgstr ""
-
-#: src/presence/theme_editor.py:983
-#, python-brace-format
-msgid "{name}: {ratio:.1f} to 1, {level}"
-msgstr ""
-
-#: src/presence/theme_editor.py:1084
+#: src/presence/theme_editor/dialog.py:382
 msgid "Font files (woff2, woff, ttf, otf)"
 msgstr ""
 
-#: src/presence/theme_editor.py:1110
+#: src/presence/theme_editor/dialog.py:408
 msgid "Will be bundled on export"
 msgstr ""
 
-#: src/presence/theme_editor.py:1119
+#: src/presence/theme_editor/dialog.py:409
+msgid "⚠ Rename to FamilyName-WeightStyle.woff2"
+msgstr ""
+
+#: src/presence/theme_editor/dialog.py:417
 msgid "Remove from bundle"
 msgstr ""
 
-#: src/presence/theme_editor.py:1121
+#: src/presence/theme_editor/dialog.py:419
 #, python-brace-format
 msgid "Remove {name}"
 msgstr ""
 
-#: src/presence/theme_editor.py:1163
+#: src/presence/theme_editor/dialog.py:467
 #, python-brace-format
 msgid "Error: {message}"
 msgstr ""
 
-#: src/presence/theme_editor.py:1180
-msgid "The identifier cannot be empty"
-msgstr ""
-
-#: src/presence/theme_editor.py:1183
-msgid "Only lowercase letters, digits, hyphens, and underscores"
-msgstr ""
-
-#: src/presence/theme_editor.py:1327
+#: src/presence/theme_editor/dialog.py:488
 msgid "The theme needs a name"
 msgstr ""
 
-#: src/presence/theme_editor.py:1328
+#: src/presence/theme_editor/dialog.py:489
 msgid "Give the theme a name so it can be told apart from the others."
 msgstr ""
 
-#: src/presence/theme_editor.py:1343 src/presence/theme_manager_ui.py:470
+#: src/presence/theme_editor/dialog.py:504 src/presence/theme_manager_ui.py:470
 #, python-brace-format
 msgid "Theme '{name}' installed"
 msgstr ""
 
-#: src/presence/theme_editor.py:1347
+#: src/presence/theme_editor/dialog.py:508
 msgid "Could not install the theme"
 msgstr ""
 
-#: src/presence/theme_editor.py:1352
+#: src/presence/theme_editor/dialog.py:513
 msgid "Export theme as zip"
 msgstr ""
 
-#: src/presence/theme_editor.py:1356
+#: src/presence/theme_editor/dialog.py:517
 msgid "Zip archives (*.zip)"
 msgstr ""
 
-#: src/presence/theme_editor.py:1390
+#: src/presence/theme_editor/dialog.py:551
 #, python-brace-format
 msgid "Exported to {name}"
 msgstr ""
 
-#: src/presence/theme_editor.py:1394
+#: src/presence/theme_editor/dialog.py:555
 msgid "Could not export the theme"
 msgstr ""
 
-#: src/presence/theme_editor.py:1415 src/presence/theme_manager_ui.py:484
+#: src/presence/theme_editor/dialog.py:576 src/presence/theme_manager_ui.py:484
 msgid "OK"
 msgstr ""
 
-#: src/presence/theme_editor.py:1499
+#: src/presence/theme_editor/form.py:51
+msgid "System sans"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:52
+msgid "Clean and readable"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:54
+msgid "Modern and professional"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:55
+msgid "Serif"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:56
+msgid "Traditional and elegant"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:57
+msgid "Rounded"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:58
+msgid "Friendly and approachable"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:59
+msgid "Mono"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:60
+msgid "Technical and precise"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:74
+msgid "New Theme"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:136
+msgid "The identifier cannot be empty"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:138
+msgid "Only lowercase letters, digits, hyphens, and underscores"
+msgstr ""
+
+#: src/presence/theme_editor/form.py:140
+#, python-brace-format
+msgid "'{slug}' is already used by an installed theme"
+msgstr ""
+
+#: src/presence/theme_editor/preview.py:117
+msgid "Body text on background"
+msgstr ""
+
+#: src/presence/theme_editor/preview.py:118
+msgid "Accent on background"
+msgstr ""
+
+#: src/presence/theme_editor/preview.py:119
+msgid "Title text on title slide"
+msgstr ""
+
+#: src/presence/theme_editor/preview.py:139
+#, python-brace-format
+msgid "{name}: {ratio:.1f} to 1, {level}"
+msgstr ""
+
+#: src/presence/theme_editor/rows.py:109
 #, python-brace-format
 msgid "{title} colour, hex value"
 msgstr ""
 
-#: src/presence/theme_editor.py:1517
+#: src/presence/theme_editor/rows.py:111
 #, python-brace-format
 msgid "Choose {name} colour"
 msgstr ""
 
-#: src/presence/theme_editor.py:1519
+#: src/presence/theme_editor/rows.py:113
 #, python-brace-format
 msgid "{title} colour"
 msgstr ""
 
-#: src/presence/theme_editor.py:1618
-msgid "Badge character"
+#: src/presence/theme_editor/rows.py:212
+#, python-brace-format
+msgid "Apply the {label} palette"
+msgstr ""
+
+#: src/presence/theme_editor/rows.py:231
+#, python-brace-format
+msgid "Use {label} for the body font"
+msgstr ""
+
+#: src/presence/theme_editor/rows.py:234
+#, python-brace-format
+msgid "Use {label} for the body font — {sample}"
 msgstr ""
 
 #: src/presence/theme_manager_ui.py:180
@@ -1614,6 +1384,10 @@ msgstr ""
 msgid "Info callout"
 msgstr ""
 
+#: src/presence/theme_panel.py:294 src/presence/ui/theme-editor.blp:307
+msgid "Warning"
+msgstr ""
+
 #: src/presence/theme_panel.py:294
 msgid "Yellow warning callout box"
 msgstr ""
@@ -1644,6 +1418,28 @@ msgstr ""
 
 #: src/presence/theme_panel.py:601
 msgid "Images (PNG, JPEG, SVG)"
+msgstr ""
+
+#: src/presence/ui/callout-row.blp:7 src/presence/ui/theme-editor.blp:95
+#: src/presence/ui/theme-editor.blp:158
+msgid "Background"
+msgstr ""
+
+#: src/presence/ui/callout-row.blp:11 src/presence/ui/theme-editor.blp:100
+#: src/presence/ui/theme-editor.blp:162
+msgid "Text"
+msgstr ""
+
+#: src/presence/ui/callout-row.blp:15
+msgid "Border"
+msgstr ""
+
+#: src/presence/ui/callout-row.blp:19
+msgid "Badge character"
+msgstr ""
+
+#: src/presence/ui/font-popover.blp:15
+msgid "Filter fonts…"
 msgstr ""
 
 #: src/presence/ui/settings-dialog.blp:8
@@ -1901,6 +1697,244 @@ msgstr ""
 
 #: src/presence/ui/shortcuts.blp:208 src/presence/window.py:586
 msgid "Keyboard shortcuts"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:7
+msgid "New theme"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:34
+msgid "Export as zip…"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:40
+msgid "Built-in themes are read-only"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:41
+msgid "Fork as new theme"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:54
+msgid "Identity"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:55
+msgid "Shown in the theme list and when sharing the theme"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:58
+msgid "Name"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:62
+msgid "Identifier"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:66
+msgid "Author"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:70
+msgid "Description"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:75
+msgid "Palette"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:76
+msgid "Pick a preset to fill everything in, then adjust"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:96
+msgid "The main slide background colour"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:101
+msgid "Body text, bullets, and captions"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:105 src/presence/ui/theme-editor.blp:166
+msgid "Accent"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:106
+msgid "Headings, links, and highlighted elements"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:110
+msgid "More colours"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:111
+msgid "Second accent, heading colour, code background"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:114
+msgid "Accent 2"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:115
+msgid "Optional second accent — leave blank to use the accent"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:120
+msgid "Heading"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:121
+msgid "Overrides the accent for headings — leave blank to use it"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:126
+msgid "Code background"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:127
+msgid "Behind inline code and fenced code blocks"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:133 src/presence/ui/theme-preview.blp:30
+msgid "Title slide"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:134
+msgid "The cover — usually the deck's name and yours"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:137
+msgid "Derive from the palette"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:138
+msgid "Fill the three colours below from the slide palette"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:146
+msgid "Match slides"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:147
+msgid "Use the slide background and text colours for the cover"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:151
+msgid "Invert"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:152
+msgid "Swap the slide background and text colours for the cover"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:172
+msgid "Typography"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:173
+msgid "One font carries the whole deck unless you say otherwise"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:191
+msgid "Body font"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:195 src/presence/ui/theme-editor.blp:199
+#: src/presence/ui/theme-editor.blp:217 src/presence/ui/theme-editor.blp:221
+#: src/presence/ui/theme-editor.blp:239 src/presence/ui/theme-editor.blp:243
+msgid "Browse system fonts"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:213
+msgid "Heading font"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:235
+msgid "Mono font"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:257
+msgid "Base font size"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:258
+msgid "Pixels at 1280 × 720 — heading sizes scale from this"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:275
+msgid "Base font size in pixels"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:281 src/presence/ui/theme-editor.blp:288
+msgid "Code highlighting style"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:295
+msgid "Callout boxes"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:296
+msgid "Each callout's three colours and its badge character"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:299
+msgid "Tip"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:303
+msgid "Info"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:311
+msgid "Danger"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:316
+msgid "Bundled fonts"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:317
+msgid "Font files copied into the theme package"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:321
+msgid "woff2, ttf, otf  ·  name as FamilyName-WeightStyle.woff2"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:326
+msgid "Browse…"
+msgstr ""
+
+#: src/presence/ui/theme-editor.blp:341
+msgid "Appended after the generated stylesheet"
+msgstr ""
+
+#: src/presence/ui/theme-preview.blp:17
+msgid "Live preview"
+msgstr ""
+
+#: src/presence/ui/theme-preview.blp:29
+msgid "Content slide"
+msgstr ""
+
+#: src/presence/ui/theme-preview.blp:31
+msgid "Callout slide"
+msgstr ""
+
+#: src/presence/ui/theme-preview.blp:36
+msgid "Slide shown in the preview"
+msgstr ""
+
+#: src/presence/ui/theme-preview.blp:44
+msgid "Install WebKitGTK for a live preview."
+msgstr ""
+
+#: src/presence/ui/theme-preview.blp:64
+msgid "Contrast check results"
+msgstr ""
+
+#: src/presence/ui/theme-preview.blp:68
+msgid "Contrast check"
 msgstr ""
 
 #: src/presence/welcome.py:52 src/presence/window.py:1455

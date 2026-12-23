@@ -1,0 +1,373 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// The theme editor: one form for a new theme and an edited one alike.
+// theme_editor/dialog.py fills it in, values first and signals second.
+template $PresenceThemeEditor: Adw.Dialog {
+  title: _("New theme");
+  content-width: 1040;
+  content-height: 700;
+
+  Adw.ToolbarView toolbar {
+    [top]
+    Adw.HeaderBar header {
+      // Cancel is the way out; a close button beside it would be the same
+      // door twice.  Escape still closes.
+      show-end-title-buttons: false;
+
+      [start]
+      Gtk.Button cancel_btn {
+        label: _("Cancel");
+      }
+
+      [end]
+      Gtk.Button install_btn {
+        label: _("Install");
+
+        styles [
+          "suggested-action",
+        ]
+      }
+
+      [end]
+      Gtk.Button export_btn {
+        label: _("Export as zip…");
+      }
+    }
+
+    [top]
+    Adw.Banner builtin_banner {
+      title: _("Built-in themes are read-only");
+      button-label: _("Fork as new theme");
+      revealed: true;
+    }
+
+    content: Gtk.Box {
+      Gtk.ScrolledWindow {
+        hscrollbar-policy: never;
+        width-request: 480;
+        hexpand: true;
+        vexpand: true;
+
+        Adw.PreferencesPage form {
+          Adw.PreferencesGroup {
+            title: _("Identity");
+            description: _("Shown in the theme list and when sharing the theme");
+
+            Adw.EntryRow name_row {
+              title: _("Name");
+            }
+
+            Adw.EntryRow slug_row {
+              title: _("Identifier");
+            }
+
+            Adw.EntryRow author_row {
+              title: _("Author");
+            }
+
+            Adw.EntryRow desc_row {
+              title: _("Description");
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Palette");
+            description: _("Pick a preset to fill everything in, then adjust");
+            // A preset is an action, not a mode: change one colour afterwards and
+            // no preset describes the theme.
+            Adw.ActionRow {
+              activatable: false;
+
+              child: Gtk.FlowBox palettes {
+                selection-mode: none;
+                homogeneous: true;
+                column-spacing: 8;
+                row-spacing: 8;
+                max-children-per-line: 4;
+                min-children-per-line: 2;
+                margin-top: 6;
+                margin-bottom: 6;
+              };
+            }
+
+            $PresenceColourRow bg_row {
+              title: _("Background");
+              subtitle: _("The main slide background colour");
+            }
+
+            $PresenceColourRow fg_row {
+              title: _("Text");
+              subtitle: _("Body text, bullets, and captions");
+            }
+
+            $PresenceColourRow accent_row {
+              title: _("Accent");
+              subtitle: _("Headings, links, and highlighted elements");
+            }
+
+            Adw.ExpanderRow {
+              title: _("More colours");
+              subtitle: _("Second accent, heading colour, code background");
+
+              $PresenceColourRow accent2_row {
+                title: _("Accent 2");
+                subtitle: _("Optional second accent — leave blank to use the accent");
+                nullable: true;
+              }
+
+              $PresenceColourRow heading_color_row {
+                title: _("Heading");
+                subtitle: _("Overrides the accent for headings — leave blank to use it");
+                nullable: true;
+              }
+
+              $PresenceColourRow code_bg_row {
+                title: _("Code background");
+                subtitle: _("Behind inline code and fenced code blocks");
+              }
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Title slide");
+            description: _("The cover — usually the deck's name and yours");
+
+            Adw.ActionRow {
+              title: _("Derive from the palette");
+              subtitle: _("Fill the three colours below from the slide palette");
+
+              [suffix]
+              Gtk.Box {
+                spacing: 6;
+                valign: center;
+
+                Gtk.Button match_btn {
+                  label: _("Match slides");
+                  tooltip-text: _("Use the slide background and text colours for the cover");
+                }
+
+                Gtk.Button invert_btn {
+                  label: _("Invert");
+                  tooltip-text: _("Swap the slide background and text colours for the cover");
+                }
+              }
+            }
+
+            $PresenceColourRow title_bg_row {
+              title: _("Background");
+            }
+
+            $PresenceColourRow title_fg_row {
+              title: _("Text");
+            }
+
+            $PresenceColourRow title_accent_row {
+              title: _("Accent");
+              nullable: true;
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Typography");
+            description: _("One font carries the whole deck unless you say otherwise");
+
+            Adw.ActionRow {
+              activatable: false;
+
+              child: Gtk.FlowBox fonts {
+                selection-mode: none;
+                homogeneous: true;
+                column-spacing: 8;
+                row-spacing: 8;
+                max-children-per-line: 3;
+                min-children-per-line: 2;
+                margin-top: 6;
+                margin-bottom: 6;
+              };
+            }
+
+            Adw.EntryRow body_font_row {
+              title: _("Body font");
+
+              [suffix]
+              Gtk.Button body_font_btn {
+                tooltip-text: _("Browse system fonts");
+                valign: center;
+
+                accessibility {
+                  label: _("Browse system fonts");
+                }
+
+                styles [
+                  "flat",
+                ]
+
+                child: Gtk.Image {
+                  icon-name: "font-select-symbolic";
+                };
+              }
+            }
+
+            Adw.EntryRow heading_font_row {
+              title: _("Heading font");
+
+              [suffix]
+              Gtk.Button heading_font_btn {
+                tooltip-text: _("Browse system fonts");
+                valign: center;
+
+                accessibility {
+                  label: _("Browse system fonts");
+                }
+
+                styles [
+                  "flat",
+                ]
+
+                child: Gtk.Image {
+                  icon-name: "font-select-symbolic";
+                };
+              }
+            }
+
+            Adw.EntryRow mono_font_row {
+              title: _("Mono font");
+
+              [suffix]
+              Gtk.Button mono_font_btn {
+                tooltip-text: _("Browse system fonts");
+                valign: center;
+
+                accessibility {
+                  label: _("Browse system fonts");
+                }
+
+                styles [
+                  "flat",
+                ]
+
+                child: Gtk.Image {
+                  icon-name: "font-select-symbolic";
+                };
+              }
+            }
+
+            Adw.ActionRow {
+              title: _("Base font size");
+              subtitle: _("Pixels at 1280 × 720 — heading sizes scale from this");
+              activatable-widget: size_spin;
+
+              [suffix]
+              Gtk.SpinButton size_spin {
+                climb-rate: 1;
+                numeric: true;
+                valign: center;
+
+                adjustment: Gtk.Adjustment {
+                  lower: 20;
+                  upper: 60;
+                  step-increment: 1;
+                  page-increment: 10;
+                };
+
+                accessibility {
+                  label: _("Base font size in pixels");
+                }
+              }
+            }
+
+            Adw.ActionRow {
+              title: _("Code highlighting style");
+
+              [suffix]
+              Gtk.DropDown pygments_drop {
+                valign: center;
+
+                accessibility {
+                  label: _("Code highlighting style");
+                }
+              }
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Callout boxes");
+            description: _("Each callout's three colours and its badge character");
+
+            $PresenceCalloutRow tip_row {
+              title: _("Tip");
+            }
+
+            $PresenceCalloutRow info_row {
+              title: _("Info");
+            }
+
+            $PresenceCalloutRow warning_row {
+              title: _("Warning");
+            }
+
+            $PresenceCalloutRow danger_row {
+              title: _("Danger");
+            }
+          }
+
+          Adw.PreferencesGroup fonts_group {
+            title: _("Bundled fonts");
+            description: _("Font files copied into the theme package");
+
+            Adw.ActionRow {
+              title: _("Add font file");
+              subtitle: _("woff2, ttf, otf  ·  name as FamilyName-WeightStyle.woff2");
+              activatable-widget: add_font_btn;
+
+              [suffix]
+              Gtk.Button add_font_btn {
+                label: _("Browse…");
+                valign: center;
+
+                styles [
+                  "flat",
+                ]
+              }
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Custom CSS");
+            // Behind a disclosure: the one part of a theme most writers never touch.
+            Adw.ExpanderRow css_expander {
+              title: _("Custom CSS");
+              subtitle: _("Appended after the generated stylesheet");
+
+              Adw.ActionRow {
+                activatable: false;
+
+                child: Gtk.Frame {
+                  margin-top: 4;
+                  margin-bottom: 4;
+                  margin-start: 8;
+                  margin-end: 8;
+                  overflow: hidden;
+
+                  Gtk.ScrolledWindow css_scroll {
+                    height-request: 220;
+                    vexpand: false;
+                  }
+                };
+              }
+            }
+          }
+        }
+      }
+
+      Gtk.Separator {
+        orientation: vertical;
+      }
+
+      $PresenceThemePreview preview {
+        width-request: 420;
+      }
+    };
+  }
+}
