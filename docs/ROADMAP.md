@@ -5,7 +5,7 @@ three fixes. The fixes came from reading all of `src/presence` with four
 questions in mind: security, dead code, efficiency and legibility.
 
 **Status, 23 December 2026:** the train is complete. v1.1 to v1.10 have
-shipped (plus five point releases). It ran about six weeks behind its
+shipped (plus seven point releases). It ran about six weeks behind its
 original dates and then caught up: v1.7 shipped ten days before its own
 date, v1.8 more than three weeks before, v1.9 more than five weeks before,
 and v1.10 more than seven weeks before. The decision was **not to replan**,
@@ -33,6 +33,7 @@ Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-
 | 1.5.0 | Rehearse | 18 Dec 2026 | Rehearse (Shift+F5) times every slide, shown beside the estimate; one-screen mode opens the audience view beside the presenter; fixes #13–#14, plus `.pres` temp folders no longer left behind. |
 | 1.6.0 | Instant typing | 21 Dec 2026 | Spell checking (libspelling, built into the Flatpak) in the deck's `lang`, skipping code, picture tags and frontmatter; Alt+↑/↓ and a strip menu to move, duplicate and delete a slide as a single range edit (`slides/slide_ops.py`); fixes #16 and #16a. |
 | 1.7.0 | For theme authors | 21 Dec 2026 | Slide variants (`<!-- class: -->`, a checked `<!-- background: -->`), a deck `footer:` and `<!-- number: off -->`; edited themes keep their folder; theme caches keyed on file contents; one colour parser (`slides/colours.py`); CLI options outrank the frontmatter; fixes #19–#21b. |
+| 1.10.3 | — | 23 Dec 2026 | No module over 600 lines and every static widget tree in Blueprint, with no visible change (refactor Phase 5, PR #30); the theme editor's font search filters; the Dutch interface says "je", and more of its picture and theme labels are translated (PR #31). |
 | 1.10.2 | — | 23 Dec 2026 | The live preview keeps its parsed stylesheet, screen-sized pictures and finished frames (`slides/live.py`, refactor Phase 4): render p95 from 192 to 84 ms on the 40-slide deck; heading tracking in whole pixels (PR #27); the Settings dialog and shortcuts window in Blueprint, with no visible change (refactor Phase 5a, decision 0020). |
 | 1.10.1 | — | 23 Dec 2026 | The Flatpak carries its translations: 1.10.0 left them in a `.Locale` extension nobody could install, so its window stayed in English. CI now looks for them in every bundle (`build-aux/check-bundle.sh`). |
 | 1.10.0 | Hand-off | 22 Dec 2026 | A welcome page replaces reopening the last deck (`welcome.py`); the window is translatable and ships in Dutch, reviewed by a native speaker (`i18n.py`, `po/`, decision 0019); fixes #28, #28a, #28b and #29. |
