@@ -59,34 +59,33 @@ def holds(folder: Path | None, path: Path) -> bool:
         return False
 
 
-def pack(pres_path: Path, slides: Path) -> bool:
+def pack(pres_path: Path, slides: Path) -> None:
     """
     Pack the folder *slides* is in over the bundle at *pres_path*.
 
     The zip is written beside the bundle and then moved over it, so a failed
-    write never leaves half a file.  Returns whether it was written.
+    write never leaves half a file.  Raises OSError if it was not written.
     """
     tmp = pres_path.with_suffix(".pres~")
     try:
         bundle.pack(tmp, slides.parent, slides)
         tmp.replace(pres_path)
-        return True
-    except OSError as e:
-        log.warning("Could not write .pres bundle: %s", e)
+    except OSError:
         try:
             tmp.unlink(missing_ok=True)
         except OSError:
             pass
-        return False
+        raise
 
 
 def fill(folder: Path, text: str, slides: Path | None,
-         old_folder: Path | None) -> None:
+         old_folder: Path | None) -> list[str]:
     """
     Put what the deck uses into the new working folder *folder*.
 
     From another bundle's *old_folder* that is all of it.  From a loose .md
-    at *slides* it is what the deck in *text* points at.
+    at *slides* it is what the deck in *text* points at.  Returns what went
+    wrong, as sentences.
     """
     if slides and old_folder:
         try:
@@ -94,14 +93,23 @@ def fill(folder: Path, text: str, slides: Path | None,
                             ignore=shutil.ignore_patterns(bundle.SLIDES_NAME))
         except OSError as e:
             log.warning("Could not copy the bundle's files: %s", e)
+            return [f"Could not copy the bundle's files: {e}"]
     elif slides:
-        copy_out(text, slides.parent, folder)
+        return copy_out(text, slides.parent, folder)
+    return []
 
 
-def copy_out(text: str, source: Path, dest: Path) -> None:
-    """Copy the files the deck in *text* points at from *source* to *dest*."""
-    for problem in bundle.copy_deck_files(text, source, dest):
+def copy_out(text: str, source: Path, dest: Path,
+             whole_assets: bool = True) -> list[str]:
+    """
+    Copy the files the deck in *text* points at from *source* to *dest*.
+
+    Returns what went wrong, as sentences.
+    """
+    problems = bundle.copy_deck_files(text, source, dest, whole_assets)
+    for problem in problems:
         log.warning("%s", problem)
+    return problems
 
 
 def remove(folder: Path | None) -> None:

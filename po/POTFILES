@@ -15,6 +15,7 @@ src/presence/open_controller.py
 src/presence/panel_controller.py
 src/presence/presenter/overview.py
 src/presence/presenter/presenter_window.py
+src/presence/save_as.py
 src/presence/settings_dialog.py
 src/presence/slide_controller.py
 src/presence/slide_row.py

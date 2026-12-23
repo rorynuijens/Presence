@@ -7,6 +7,12 @@
 - **Saving can finish later.** A new document asks for a name first, so
   `save()`, `write_document()` and `save_as_dialog()` take `on_done`. Closing
   the window or replacing the text goes there.
+- **A write is whole or not at all** (1.12). `slides/files.py` writes the new
+  version beside the old one and swaps them. A save that did not reach the
+  bundle has failed: the document stays unsaved and keeps its autosave.
+- **A document moves only when that worked** (1.12). Opening reads the new
+  file before letting go of the old one, and a failed Save as stays where it
+  was. Save as never replaces a picture that is already in the new folder.
 - **Quitting asks.** Ctrl+Q closes the windows one at a time. A plain
   `Application.quit()` ends the app without asking any of them.
 - **Discard does not clear "unsaved".** Only what follows does, so cancelling

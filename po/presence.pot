@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 14:49+0300\n"
+"POT-Creation-Date: 2026-12-23 16:04+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -95,47 +95,37 @@ msgstr ""
 msgid "Cannot open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:282
+#: src/presence/document_controller.py:294
 #, python-brace-format
 msgid "Could not open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:395
+#: src/presence/document_controller.py:410
 #, python-brace-format
 msgid "Could not save: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:411 src/presence/ui/shortcuts.blp:28
-msgid "Save as"
-msgstr ""
-
-#: src/presence/document_controller.py:413 src/presence/open_controller.py:132
-msgid "Presence bundle"
-msgstr ""
-
-#: src/presence/document_controller.py:414
-#: src/presence/export_controller.py:469 src/presence/open_controller.py:133
-msgid "Markdown files"
-msgstr ""
-
-#: src/presence/document_controller.py:442
-#: src/presence/export_controller.py:132
+#: src/presence/document_controller.py:486
 #, python-brace-format
-msgid "Cannot write to '{parent}' — permission denied."
-msgstr ""
-
-#: src/presence/document_controller.py:507
-#, python-brace-format
-msgid "Could not open '{name}': {error}"
-msgstr ""
-
-#: src/presence/document_controller.py:513
-msgid "Invalid .pres file: 'slides.md' not found inside."
+msgid "Saved, but not every file came along: {problems}"
 msgstr ""
 
 #: src/presence/document_controller.py:527
 #, python-brace-format
+msgid "Could not open '{name}': {error}"
+msgstr ""
+
+#: src/presence/document_controller.py:533
+msgid "Invalid .pres file: 'slides.md' not found inside."
+msgstr ""
+
+#: src/presence/document_controller.py:550
+#, python-brace-format
 msgid "Could not create temp directory: {error}"
+msgstr ""
+
+#: src/presence/document_controller.py:575
+msgid "the bundle's working folder is gone"
 msgstr ""
 
 #: src/presence/document_questions.py:55
@@ -148,9 +138,10 @@ msgid "Your changes will be lost if you don't save them."
 msgstr ""
 
 #: src/presence/document_questions.py:57 src/presence/document_questions.py:71
-#: src/presence/document_questions.py:83 src/presence/export_controller.py:180
-#: src/presence/export_controller.py:450 src/presence/theme_manager_ui.py:365
-#: src/presence/theme_manager_ui.py:424 src/presence/ui/theme-editor.blp:20
+#: src/presence/document_questions.py:83 src/presence/document_questions.py:95
+#: src/presence/export_controller.py:180 src/presence/export_controller.py:450
+#: src/presence/theme_manager_ui.py:365 src/presence/theme_manager_ui.py:424
+#: src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr ""
 
@@ -194,66 +185,97 @@ msgstr ""
 msgid "Save anyway"
 msgstr ""
 
+#: src/presence/document_questions.py:93 src/presence/theme_manager_ui.py:361
+#, python-brace-format
+msgid "Replace “{name}”?"
+msgstr ""
+
 #: src/presence/document_questions.py:94
+msgid "A file with this name already exists. Saving will replace it."
+msgstr ""
+
+#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:366
+#: src/presence/ui/find-bar.blp:124
+msgid "Replace"
+msgstr ""
+
+#: src/presence/document_questions.py:105
 msgid "Restore autosaved version?"
 msgstr ""
 
-#: src/presence/document_questions.py:95
+#: src/presence/document_questions.py:106
 #, python-brace-format
 msgid "An autosave of '{name}' is newer than the saved file. Restore it to avoid losing work?"
 msgstr ""
 
-#: src/presence/document_questions.py:97
+#: src/presence/document_questions.py:108
 msgid "Keep saved version"
 msgstr ""
 
-#: src/presence/document_questions.py:98
+#: src/presence/document_questions.py:109
 msgid "Restore autosave"
 msgstr ""
 
-#: src/presence/document_questions.py:114
+#: src/presence/document_questions.py:125
 msgid "Restore unsaved draft?"
 msgstr ""
 
 #. Translators: {day} {month} is a date, "22 December"; {time}
 #. is the time of day, "14:05".
-#: src/presence/document_questions.py:117
+#: src/presence/document_questions.py:128
 #, python-brace-format
 msgid "A draft that was never saved was left behind on {day} {month} at {time}. Restore it, or discard it for good?"
 msgstr ""
 
-#: src/presence/document_questions.py:120
+#: src/presence/document_questions.py:131
 msgid "Not now"
 msgstr ""
 
-#: src/presence/document_questions.py:121
+#: src/presence/document_questions.py:132
 msgid "Discard draft"
 msgstr ""
 
-#: src/presence/document_questions.py:122
+#: src/presence/document_questions.py:133
 msgid "Restore"
 msgstr ""
 
-#: src/presence/draft_recovery.py:73
+#: src/presence/draft_recovery.py:74
 msgid "Autosaved"
 msgstr ""
 
-#: src/presence/draft_recovery.py:97
+#: src/presence/draft_recovery.py:98
 #, python-brace-format
 msgid "Could not read the autosave: {error}"
 msgstr ""
 
-#: src/presence/draft_recovery.py:143
+#: src/presence/draft_recovery.py:144
 #, python-brace-format
 msgid "Could not read the draft: {error}"
 msgstr ""
 
-#: src/presence/editor/find_bar.py:130
+#: src/presence/editor/find_bar.py:172
 msgid "No results"
 msgstr ""
 
-#: src/presence/editor/find_bar.py:147
+#: src/presence/editor/find_bar.py:182
+#, python-brace-format
+msgid "{position} of {count}"
+msgstr ""
+
+#: src/presence/editor/find_bar.py:185
+#, python-brace-format
+msgid "{count} result"
+msgid_plural "{count} results"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/presence/editor/find_bar.py:200 src/presence/editor/find_bar.py:210
 msgid "Replace failed"
+msgstr ""
+
+#: src/presence/editor/find_bar.py:212
+#, python-brace-format
+msgid "Replaced {count}"
 msgstr ""
 
 #. Translators: "a.png, b.png, c.png and 2 more".
@@ -313,6 +335,11 @@ msgstr ""
 #: src/presence/editor/table_popover.py:92 src/presence/ui/editor.blp:152
 #: src/presence/ui/editor.blp:155 src/presence/ui/table-popover.blp:17
 msgid "Insert table"
+msgstr ""
+
+#: src/presence/export_controller.py:132 src/presence/save_as.py:79
+#, python-brace-format
+msgid "Cannot write to '{parent}' — permission denied."
 msgstr ""
 
 #: src/presence/export_controller.py:175
@@ -430,6 +457,11 @@ msgstr ""
 
 #: src/presence/export_controller.py:467
 msgid "Export script"
+msgstr ""
+
+#: src/presence/export_controller.py:469 src/presence/open_controller.py:133
+#: src/presence/save_as.py:43
+msgid "Markdown files"
 msgstr ""
 
 #: src/presence/export_controller.py:469
@@ -558,6 +590,10 @@ msgstr ""
 msgid "Presence files"
 msgstr ""
 
+#: src/presence/open_controller.py:132 src/presence/save_as.py:42
+msgid "Presence bundle"
+msgstr ""
+
 #: src/presence/panel_controller.py:145
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr ""
@@ -608,6 +644,10 @@ msgstr ""
 #: src/presence/presenter/presenter_window.py:429
 #, python-brace-format
 msgid "{label} (P)"
+msgstr ""
+
+#: src/presence/save_as.py:40 src/presence/ui/shortcuts.blp:28
+msgid "Save as"
 msgstr ""
 
 #: src/presence/settings_dialog.py:109
@@ -1051,17 +1091,8 @@ msgstr ""
 msgid "Failed to install theme"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:361
-#, python-brace-format
-msgid "Replace “{name}”?"
-msgstr ""
-
 #: src/presence/theme_manager_ui.py:362
 msgid "A theme with the same name is already installed. Replacing it changes every deck that uses it."
-msgstr ""
-
-#: src/presence/theme_manager_ui.py:366 src/presence/ui/find-bar.blp:124
-msgid "Replace"
 msgstr ""
 
 #: src/presence/theme_manager_ui.py:420

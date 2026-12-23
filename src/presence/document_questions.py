@@ -87,6 +87,17 @@ def ask_overwrite(parent: Gtk.Window, name: str, on_save: Answer,
          destructive="save")
 
 
+def ask_replace_file(parent: Gtk.Window, name: str, on_replace: Answer) -> None:
+    """Saving under a name the writer did not type in full, and it is taken."""
+    _ask(parent,
+         _("Replace “{name}”?").format(name=name),
+         _("A file with this name already exists. Saving will replace it."),
+         [("cancel",  _("Cancel")),
+          ("replace", _("Replace"))],
+         {"replace": on_replace},
+         destructive="replace")
+
+
 def ask_restore_autosave(parent: Gtk.Window, name: str,
                          on_restore: Answer) -> None:
     """An autosave is newer than the file that was just opened."""
