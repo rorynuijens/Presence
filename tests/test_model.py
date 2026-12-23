@@ -16,7 +16,6 @@ import pytest
 
 from presence.model import Deck, parse_deck
 from presence.slides.frontmatter import parse_frontmatter
-from presence.slides.script import document_timing
 from presence.slides.splitter import (right_column_start, split_slides,
                                       split_two_columns)
 
@@ -99,10 +98,15 @@ def test_a_two_column_slide_numbers_the_right_column_from_its_own_line():
 
 # ── What each slide says ─────────────────────────────────────────────────────
 
-def test_the_talk_takes_as_long_as_it_always_did():
+def test_the_talk_takes_as_long_as_its_slides():
     for text in _documents():
+        deck = parse_deck(text)
         for wpm in (80, 110, 180):
-            assert parse_deck(text).timing(wpm) == document_timing(text, wpm)
+            per = [slide.timing(wpm) for slide in deck.slides]
+            total = deck.timing(wpm)
+            assert total.seconds == sum(t.seconds for t in per)
+            assert total.words == sum(t.words for t in per)
+            assert total.from_script == any(t.from_script for t in per)
 
 
 def test_a_slide_knows_its_script_steps_and_title():

@@ -294,41 +294,6 @@ def slide_seconds(notes_md: str, body_md: str = "", wpm: int = 110) -> int:
     return slide_timing(notes_md, body_md, wpm).seconds
 
 
-def document_timing(markdown_text: str, wpm: int = 110) -> Timing:
-    """
-    How long a whole document takes to deliver, slide by slide.
-
-    The header counted every non-space token in the file, which made the
-    separators, the frontmatter and each ``#`` a word the speaker would
-    say.  Summing the per-slide estimates instead means the header, the
-    thumbnail strip and the presenter's pace all quote one number.
-
-    ``from_script`` is true when any slide in the deck carries one, since
-    that is what the total is mostly made of.
-    """
-    from .frontmatter import parse_frontmatter, strip_slide_directives
-    from .splitter import extract_speaker_notes, split_slides
-    from .image_attrs import extract_images_with_attrs
-    from .reveal import strip_markers
-
-    _, body_text = parse_frontmatter(markdown_text)
-    per = []
-    for slide_md in split_slides(body_text):
-        body, notes = extract_speaker_notes(slide_md)
-        # Images out, as the strip's own body count has them: a picture is
-        # not read aloud, and "![A chart](chart.png)" is not three words.
-        # Step markers and directives out for the same reason: nobody says
-        # "+++" from the stage.
-        cleaned, _images = extract_images_with_attrs(body)
-        cleaned = strip_markers(strip_slide_directives(cleaned))
-        per.append(slide_timing(notes, cleaned, wpm))
-    return Timing(
-        sum(t.seconds for t in per),
-        sum(t.words for t in per),
-        any(t.from_script for t in per),
-    )
-
-
 def deck_schedule(slide_info: list[dict], wpm: int = 110,
                   target_secs: int = 0) -> list[int]:
     """

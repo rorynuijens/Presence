@@ -12,7 +12,7 @@ original text, so the only bytes that change are the value's.
 import pytest
 
 from presence.slides.frontmatter import (frontmatter_span, parse_frontmatter,
-                                         raw_frontmatter, set_frontmatter_value)
+                                         set_frontmatter_value)
 
 
 def _only_the_value_changed(before: str, after: str, old: str, new: str) -> None:
@@ -87,4 +87,3 @@ def test_the_span_is_the_block_itself():
     start, end = frontmatter_span(text)
 
     assert text[start:end] == "---\ntitle: x\n---"
-    assert raw_frontmatter(text) == "---\ntitle: x\n---"

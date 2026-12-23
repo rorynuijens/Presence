@@ -12,9 +12,9 @@ import pytest
 
 from presence.model import parse_deck
 from presence.slides.renderer import render_slide_content
-from presence.slides.utils import compute_slide_start_lines
 from presence.slides.splitter import split_slides
 from presence.slides.frontmatter import parse_frontmatter
+from tests.page_map import first_pages
 
 DOC = """\
 ---
@@ -83,26 +83,26 @@ def test_the_shared_parser_is_not_mutated():
 
 def test_slide_start_lines_point_at_the_first_content_line():
     lines = DOC.splitlines()
-    starts = compute_slide_start_lines(DOC)
+    starts = parse_deck(DOC).start_lines
     assert [lines[i] for i in starts] == ["# First", "## Second"]
 
 
 def test_one_start_line_per_slide():
     _meta, body = parse_frontmatter(DOC)
-    assert len(compute_slide_start_lines(DOC)) == len(split_slides(body))
+    assert len(parse_deck(DOC).start_lines) == len(split_slides(body))
 
 
 def test_start_lines_account_for_frontmatter():
     without = "# First\n\nOpening line\n"
-    assert compute_slide_start_lines(without) == [0]
-    assert compute_slide_start_lines(DOC)[0] == 4
+    assert parse_deck(without).start_lines == [0]
+    assert parse_deck(DOC).start_lines[0] == 4
 
 
 def test_stamped_lines_land_on_the_right_source_text():
     """The whole chain: slide start + block offset names the real line."""
     lines = DOC.splitlines()
     _meta, body = parse_frontmatter(DOC)
-    for slide, start in zip(split_slides(body), compute_slide_start_lines(DOC)):
+    for slide, start in zip(split_slides(body), parse_deck(DOC).start_lines):
         for _tag, src_line in _stamped(slide, start):
             rendered_text = lines[src_line].lstrip("#-* ").strip()
             if rendered_text:
@@ -158,13 +158,12 @@ def test_the_deck_really_does_spill(laid_out):
 
 
 def test_every_fold_names_a_line_inside_its_own_slide(laid_out):
-    from presence.slides.pagination import (measure_folds,
-                                        slide_page_indices)
+    from presence.slides.pagination import measure_folds
 
     document, n_slides = laid_out
-    starts = compute_slide_start_lines(SPILLING_DECK)
+    starts = parse_deck(SPILLING_DECK).start_lines
     folds = measure_folds(document, n_slides,
-                           slide_page_indices(document, n_slides))
+                           first_pages(document, n_slides))
 
     for index, fold in enumerate(folds):
         if fold is None:
@@ -177,25 +176,23 @@ def test_every_fold_names_a_line_inside_its_own_slide(laid_out):
 
 
 def test_the_slides_that_overflow_are_the_ones_that_get_marked(laid_out):
-    from presence.slides.pagination import (measure_folds,
-                                        slide_page_indices)
+    from presence.slides.pagination import measure_folds
 
     document, n_slides = laid_out
     folds = measure_folds(document, n_slides,
-                           slide_page_indices(document, n_slides))
+                           first_pages(document, n_slides))
 
     assert [f is not None for f in folds] == [False, True, False, True, False]
 
 
 def test_reading_folds_in_page_order_is_what_goes_wrong(laid_out):
     """Pins the bug itself, so the page mapping cannot be quietly dropped."""
-    from presence.slides.pagination import (measure_folds,
-                                        slide_page_indices)
+    from presence.slides.pagination import measure_folds
 
     document, n_slides = laid_out
     by_page  = measure_folds(document, n_slides)
     by_slide = measure_folds(document, n_slides,
-                              slide_page_indices(document, n_slides))
+                              first_pages(document, n_slides))
     assert by_page != by_slide
 
 
@@ -224,6 +221,7 @@ def test_one_pass_answers_what_every_subtree_walk_answered(laid_out):
             if line is None:
                 continue
             checked += 1
-            assert ((P.subtree_lines(box) == {line})
+            below = {P.box_line(b) for b in P.walk_boxes(box)} - {None}
+            assert ((below == {line})
                     == (uniform.get(id(box), P._MIXED) == line))
     assert checked > 20

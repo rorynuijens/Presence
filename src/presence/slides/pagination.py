@@ -30,45 +30,12 @@ def walk_boxes(box):
         stack.extend(getattr(current, "children", ()) or ())
 
 
-def slide_page_indices(document, n_slides: int) -> list[int]:
-    """
-    The PDF page each slide starts on, from the ``data-slide-index`` stamps.
-
-    Falls back to one page per slide when the stamps cannot be read, which is
-    exactly right for the overwhelmingly common case of nothing overflowing.
-    """
-    found: dict[int, int] = {}
-    try:
-        for page_number, page in enumerate(document.pages):
-            for box in walk_boxes(page._page_box):
-                element = getattr(box, "element", None)
-                if element is None or not hasattr(element, "get"):
-                    continue
-                raw = element.get("data-slide-index")
-                if raw is None:
-                    continue
-                try:
-                    index = int(raw)
-                except ValueError:
-                    continue
-                # First page carrying this slide is where it starts; later
-                # pages are its overflow.
-                found.setdefault(index, page_number)
-                break
-    except Exception:
-        log.debug("Slide/page mapping failed", exc_info=True)
-
-    return [found.get(i, i) for i in range(n_slides)]
-
-
 def step_page_indices(document, n_slides: int) -> list[list[int]]:
     """
     The PDF page of every reveal step, slide by slide.
 
     A slide with no steps has one page and answers with a one-element list,
-    which is what every deck written before this existed answers with — so
-    the flattened result is exactly :func:`slide_page_indices`' answer and
-    the rest of the build cannot tell the difference.
+    which is also the answer for every slide when the stamps cannot be read.
 
     Read from the same stamps and in the same pass: ``data-slide-index``
     says whose page this is and ``data-step`` says which of its steps, so a
@@ -239,7 +206,7 @@ def measure_folds(document, n_slides: int,
     the renderer turn a y coordinate back into a line the writer can edit.
 
     *page_indices* says which PDF page each slide starts on, as measured by
-    :func:`slide_page_indices`.  It is not optional information once any
+    :func:`step_page_indices`.  It is not optional information once any
     slide overflows: WeasyPrint emits a continuation page for that slide, so
     the n-th page stops being the n-th slide and every fold measured after it
     would be read off the wrong page — naming a line in a slide the writer
@@ -322,10 +289,9 @@ def _uniform_lines(boxes) -> dict:
     For every box, the one source line its whole subtree comes from.
 
     Maps ``id(box)`` to that line, to None when nothing under it is stamped,
-    or to ``_MIXED`` when it holds more than one line — the same question
-    :func:`subtree_lines` answers for one box, answered for all of them in
-    one pass.  Asking it box by box walked every subtree again for every box
-    above it, which is quadratic in the size of the page.
+    or to ``_MIXED`` when it holds more than one line.  Every box is answered
+    in one pass, because walking each box's own subtree is quadratic in the
+    size of the page.
 
     *boxes* is :func:`walk_boxes`' order, where a box always comes before
     its children, so walking it backwards meets every child first.
@@ -343,12 +309,6 @@ def _uniform_lines(boxes) -> dict:
             line = below
         answer[id(box)] = line
     return answer
-
-
-def subtree_lines(box) -> set:
-    """Every source line appearing in *box* and its descendants."""
-    return {line for line in (box_line(b) for b in walk_boxes(box))
-            if line is not None}
 
 
 def content_bottom(boxes, page_height: float) -> float:

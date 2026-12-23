@@ -23,6 +23,7 @@ from pathlib import Path
 from presence.model import Deck, parse_deck
 from presence.converter import Converter, SlideFrame
 from presence.slides.thumbnails_render import render_page_png
+from tests.page_map import first_pages
 
 pytest.importorskip("weasyprint")
 
@@ -295,14 +296,12 @@ def test_an_overflowing_slide_leaves_a_continuation_page(converter, tmp_path):
 
 
 def test_the_page_map_skips_a_slide_s_overflow(converter, tmp_path):
-    from presence.slides.pagination import slide_page_indices
-
     over = "\n\n".join(f"Paragraph {i} with a fair amount of text on it."
                        for i in range(30))
     doc = f"# One\n\nShort.\n\n---\n\n# Two\n\n{over}\n\n---\n\n# Three\n\nShort.\n"
     document = _layout(converter, doc, tmp_path)
 
-    pages = slide_page_indices(document, 3)
+    pages = first_pages(document, 3)
 
     assert pages[0] == 0
     assert pages[1] == 1
@@ -312,23 +311,19 @@ def test_the_page_map_skips_a_slide_s_overflow(converter, tmp_path):
 
 
 def test_a_deck_with_nothing_overflowing_maps_one_to_one(converter, tmp_path):
-    from presence.slides.pagination import slide_page_indices
-
     document = _layout(converter, TWO_SLIDES, tmp_path)
 
-    assert slide_page_indices(document, 2) == [0, 1]
+    assert first_pages(document, 2) == [0, 1]
 
 
 def test_the_page_map_falls_back_when_it_cannot_read_the_stamps(converter):
     """An unreadable document must not take the build down with it."""
-    from presence.slides.pagination import slide_page_indices
-
     class Broken:
         @property
         def pages(self):
             raise RuntimeError("no box tree here")
 
-    assert slide_page_indices(Broken(), 3) == [0, 1, 2]
+    assert first_pages(Broken(), 3) == [0, 1, 2]
 
 
 def _layout(converter, markdown: str, base_dir: Path):

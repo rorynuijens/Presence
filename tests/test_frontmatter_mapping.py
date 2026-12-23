@@ -12,7 +12,7 @@ as ``key: value`` pairs.  Anything else stays in the deck, as written.
 import pytest
 
 from presence.slides.frontmatter import (frontmatter_span, parse_frontmatter,
-                                         raw_frontmatter, set_frontmatter_value)
+                                         set_frontmatter_value)
 from presence.slides.splitter import split_slides
 
 
@@ -28,7 +28,6 @@ def test_a_block_that_is_not_settings_is_left_in_the_deck(text):
     assert meta == {}
     assert body == text
     assert frontmatter_span(text) is None
-    assert raw_frontmatter(text) == ""
     assert set_frontmatter_value(text, "theme", "dark") is None
 
 
