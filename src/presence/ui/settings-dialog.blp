@@ -1,0 +1,124 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// The app's settings, not the document's.  Values and signals are set in
+// settings_dialog.py, values first.
+template $PresenceSettingsDialog: Adw.PreferencesDialog {
+  Adw.PreferencesPage presentation_page {
+    title: _("Presentation");
+    icon-name: "view-paged-symbolic";
+
+    Adw.PreferencesGroup {
+      title: _("Timing");
+      description: _("Used by the presenter timer and the strip's per-slide estimates");
+
+      Adw.SpinRow timer_row {
+        title: _("Target duration");
+        subtitle: _("Minutes — presenter timer counts down from this target (0 = count up)");
+        climb-rate: 1;
+
+        adjustment: Gtk.Adjustment {
+          lower: 0;
+          upper: 180;
+          step-increment: 1;
+          page-increment: 5;
+        };
+      }
+
+      Adw.SpinRow rate_row {
+        title: _("Speaking rate");
+        subtitle: _("Words per minute used to estimate presentation time");
+        climb-rate: 1;
+
+        adjustment: Gtk.Adjustment {
+          lower: 60;
+          upper: 250;
+          step-increment: 5;
+          page-increment: 20;
+        };
+      }
+    }
+
+    Adw.PreferencesGroup {
+      title: _("Slideshow");
+
+      Adw.SwitchRow crossfade_row {
+        title: _("Crossfade between slides");
+        subtitle: _(
+          "Fade the audience screen from one slide or step to the next. Slides cut instead while the system reduces motion."
+        );
+      }
+    }
+  }
+
+  Adw.PreferencesPage editor_page {
+    title: _("Editor");
+    icon-name: "text-editor-symbolic";
+
+    Adw.PreferencesGroup {
+      title: _("Appearance");
+      description: _("Visual style of the editor — does not affect generated slides");
+
+      Adw.SpinRow font_row {
+        title: _("Font size");
+        subtitle: _("Point size, 8–32 pt");
+        climb-rate: 1;
+
+        adjustment: Gtk.Adjustment {
+          lower: 8;
+          upper: 32;
+          step-increment: 1;
+          page-increment: 2;
+        };
+      }
+
+      Adw.SpinRow line_length_row {
+        title: _("Line length guide");
+        subtitle: _("Column ruler in editor — 0 to hide");
+        climb-rate: 1;
+
+        adjustment: Gtk.Adjustment {
+          lower: 0;
+          upper: 120;
+          step-increment: 1;
+          page-increment: 10;
+        };
+      }
+    }
+
+    Adw.PreferencesGroup {
+      title: _("Behaviour");
+      description: _("How the editor responds while you write");
+
+      Adw.SwitchRow syntax_highlight_row {
+        title: _("Syntax highlighting");
+        subtitle: _("Colour-code Markdown as you type");
+      }
+
+      Adw.SwitchRow line_numbers_row {
+        title: _("Line numbers");
+        subtitle: _("Show line numbers in the left margin");
+      }
+
+      Adw.SwitchRow highlight_line_row {
+        title: _("Highlight current line");
+        subtitle: _("Subtle background on the line containing the cursor");
+      }
+
+      Adw.SwitchRow auto_indent_row {
+        title: _("Auto-indent");
+        subtitle: _("Match indentation of the previous line on Enter");
+      }
+
+      Adw.SwitchRow spaces_tabs_row {
+        title: _("Spaces instead of tabs");
+        subtitle: _("Insert spaces when Tab is pressed");
+      }
+
+      Adw.SwitchRow auto_convert_row {
+        title: _("Convert on save");
+        subtitle: _("Rebuild the PDF automatically every time the file is saved");
+      }
+    }
+  }
+}

@@ -45,14 +45,18 @@ not from pip.
 
 ```bash
 # Fedora
-sudo dnf install python3-gobject python3-cairo gtk4 libadwaita gtksourceview5 poppler-glib pango
+sudo dnf install python3-gobject python3-cairo gtk4 libadwaita gtksourceview5 poppler-glib pango \
+                 blueprint-compiler glib2-devel
 # Debian / Ubuntu
 sudo apt install python3-venv python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 \
-                 gir1.2-gtksource-5 gir1.2-poppler-0.18 libpango-1.0-0 libpangoft2-1.0-0
+                 gir1.2-gtksource-5 gir1.2-poppler-0.18 libpango-1.0-0 libpangoft2-1.0-0 \
+                 blueprint-compiler libglib2.0-dev-bin
 ```
 
 The CLI and the whole `slides/` library need only Pango (for WeasyPrint);
-everything else is for the window.
+everything else is for the window. The last two compile the interface; where
+they are missing, `build-aux/compile-ui.sh` uses the GNOME SDK's if that
+Flatpak is installed.
 
 **2. A virtual environment that can see the system's PyGObject.**
 
@@ -73,10 +77,13 @@ Running tests.
 ## Running the app
 
 ```bash
-.venv/bin/python -m presence              # the window (needs GTK 4 and a display)
+build-aux/dev.sh [file.md]                # the window (needs GTK 4 and a display)
 .venv/bin/presence-cli input.md           # headless CLI, no GTK — writes input.pdf
 .venv/bin/presence-cli input.md out.pdf
 ```
+
+`dev.sh` compiles `ui/*.blp` when it has changed, then runs `python -m
+presence`, which on its own needs that done already.
 
 The Flatpak is built by CI on every push and PR (`.github/workflows/flatpak.yml`).
 Locally, with `flatpak-builder` and the GNOME 50 SDK installed:
@@ -225,6 +232,28 @@ now loads `Application` only when asked, and the theme loader follows
 - Write docstrings for public functions
 - Strict adherence to GNOME HIG for UI/UX decisions
 
+### UI conventions
+
+Static widget trees are written in Blueprint, in `src/presence/ui/`; Python
+keeps handlers, saved values, and anything dynamic or drawn (decision 0020).
+So far that is `settings_dialog.py` and `shortcuts.py`.
+
+- One `.blp` per template class, named after it in kebab-case:
+  `PresenceSettingsDialog` is `settings-dialog.blp`. A new file is also
+  listed in `ui/presence.gresource.xml`, `meson.build` and `po/POTFILES`.
+- The class is decorated with
+  `@Gtk.Template(resource_path=ui_path("settings-dialog"))`. `ui_path()`
+  (`resources.py`) loads the compiled `presence.gresource`, which is
+  generated and never committed.
+- No margins, alignment, spacing or other layout set in Python for a
+  templated widget, and its CSS classes are declared in Blueprint.
+- **Set saved values first and connect signals second, in Python.** A signal
+  declared in the `.blp` is live while the values go in, and its handler
+  would save every setting just because the dialog opened.
+- Every string a person reads is `_("…")`, or carries `// untranslated`.
+- `build-aux/compile-ui.sh --strict` is what CI runs: it fails on a warning
+  or on formatting.
+
 ## Architecture
 
 The codebase lives entirely under `src/presence/` and splits into two layers:
@@ -335,7 +364,7 @@ The codebase lives entirely under `src/presence/` and splits into two layers:
 - The theme editor is an `Adw.Dialog`. It was an `Adw.Window` for a taskbar entry, but it was also modal and transient, so it never behaved like the independent window that justified it.
 - `session.py` — persistence: window state, recent files, editor prefs, recovery files.
 
-- `i18n.py` — **the window's words, in the writer's language** (decision 0019). Every piece of interface text in the frontend goes through `_()`, or `ngettext()` when it counts something, and is formatted with named placeholders: `_("Could not save: {error}").format(error=e)`, never an f-string, which a translator could not see whole. The catalogue is looked up on the first call, so a module may translate at import. It is found in `share/locale` beside the installed package, or in `$PRESENCE_LOCALEDIR`. `slides/` and `model/` stay English, so the CLI and the window agree. **`_` is the translation function in every frontend module**, so a handler declared `def f(self, *_)` or a `for _ in` loop in a function that also calls `_()` breaks it; use `*_args` and `_i`. `tests/i18n_scan.py` decides what counts as interface text, and `test_translations.py` fails on an unmarked string, a placeholder that does not match its `.format()`, a hidden `_`, a stale `po/presence.pot`, or an incomplete language. After changing interface text, run `build-aux/update-translations.sh`; `po/README.md` is the translators' guide. The Flatpak installs with pip, so the manifest compiles the catalogues with `build-aux/compile-translations.sh`; meson does it through `po/meson.build`.
+- `i18n.py` — **the window's words, in the writer's language** (decision 0019). Every piece of interface text in the frontend goes through `_()`, or `ngettext()` when it counts something, and is formatted with named placeholders: `_("Could not save: {error}").format(error=e)`, never an f-string, which a translator could not see whole. Text in `ui/*.blp` is marked the same way but translated by GTK through the C library, which `bind_for_gtk()` points at the same catalogue; it needs an installed locale other than `C`. The catalogue is looked up on the first call, so a module may translate at import. It is found in `share/locale` beside the installed package, or in `$PRESENCE_LOCALEDIR`. `slides/` and `model/` stay English, so the CLI and the window agree. **`_` is the translation function in every frontend module**, so a handler declared `def f(self, *_)` or a `for _ in` loop in a function that also calls `_()` breaks it; use `*_args` and `_i`. `tests/i18n_scan.py` decides what counts as interface text, and `test_translations.py` fails on an unmarked string, a placeholder that does not match its `.format()`, a hidden `_`, a stale `po/presence.pot`, or an incomplete language. After changing interface text, run `build-aux/update-translations.sh`; `po/README.md` is the translators' guide. The Flatpak installs with pip, so the manifest compiles the catalogues with `build-aux/compile-translations.sh`; meson does it through `po/meson.build`.
 - `welcome.py` — **what a window shows before it holds a document.** The app started with no file opens on `WelcomePage`: an `Adw.StatusPage` with Start new (the default starter, in this window), Open… and the five most recent decks. `MainWindow.show_welcome()` puts it up and hides the header controls and disables the actions that act on a document (`_DOCUMENT_ACTIONS`); `set_document_title()`, which every way a document arrives calls, takes it down. A window made any other way — Ctrl+N, a starter, a restored draft — starts on the editor. The app does not reopen the last file of the previous session; `session.py` no longer records one. `test_welcome.py` pins it.
 
 **Autosave keeps every document.** A recovery file is keyed by the path of the document it belongs to (`recovery_path_for()`). A document that has never been saved has no path, so a draft autosaves under a token of its own (`session.untitled_recovery_path()`), held by its `DocumentController` for as long as the document has no name, and dropped the moment it gets one.

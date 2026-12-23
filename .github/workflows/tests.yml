@@ -42,7 +42,8 @@ jobs:
             git python3 python3-pip python3-gobject python3-cairo \
             gtk4 libadwaita gtksourceview5 poppler-glib pango \
             mutter dbus-daemon mesa-dri-drivers mesa-libEGL \
-            dejavu-sans-fonts gettext
+            dejavu-sans-fonts gettext glibc-langpack-nl \
+            blueprint-compiler glib2-devel
 
       - uses: actions/checkout@v7
 
@@ -75,6 +76,25 @@ jobs:
           name: golden-failures
           path: /tmp/pytest-of-*/pytest-*/test_pages_look_the_same*/
           if-no-files-found: ignore
+
+  # Apart from the suite, so that a mistake in a .blp shows up as one.
+  blueprint:
+    name: Blueprint
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    steps:
+      - name: Install what the compiler reads
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git python3 python3-gobject gtk4 libadwaita glib2-devel
+
+      - uses: actions/checkout@v7
+
+      - name: Compile the interface with the Flatpak's compiler
+        run: |
+          build-aux/get-blueprint.sh _blueprint
+          BLUEPRINT_COMPILER="python3 $PWD/_blueprint/blueprint-compiler.py" \
+            build-aux/compile-ui.sh --strict
 
   cli:
     name: CLI without GTK

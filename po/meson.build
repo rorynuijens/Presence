@@ -7,5 +7,5 @@ i18n = import('i18n')
 i18n.gettext('presence',
   preset: 'glib',
   args: ['--keyword=ngettext:1,2', '--add-comments=Translators',
-         '--from-code=UTF-8', '--language=Python'],
+         '--from-code=UTF-8'],
 )

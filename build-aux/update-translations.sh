@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 # option to stop it does not exist before 1.0.
 no_git=""
 if xgettext --help | grep -q -- --no-git; then no_git="--no-git"; fi
-xgettext $no_git --package-name=presence --from-code=UTF-8 --language=Python \
+xgettext $no_git --package-name=presence --from-code=UTF-8 \
     --keyword=_ --keyword=N_ --keyword=ngettext:1,2 \
     --add-comments=Translators --sort-by-file --no-wrap \
     --files-from=po/POTFILES --output=po/presence.pot

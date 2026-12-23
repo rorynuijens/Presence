@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fail unless a Presence.flatpak bundle carries every translation in
-# po/LINGUAS.
+# po/LINGUAS and the compiled interface.
 #
 #   check-bundle.sh BUNDLE
 #
@@ -23,4 +23,8 @@ for lang in $(cat "$top/po/LINGUAS"); do
         missing=1
     fi
 done
+if ! ostree ls -R --repo="$work/repo" "$ref" /files/lib | grep -q '/presence/presence\.gresource$'; then
+    echo "missing from the bundle: presence.gresource, the compiled interface" >&2
+    missing=1
+fi
 exit "$missing"

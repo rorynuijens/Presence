@@ -15,12 +15,13 @@ gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, Gtk  # noqa: E402
 
 import presence.settings_dialog as sd_mod  # noqa: E402
 import presence.theme_manager_ui as tmu  # noqa: E402
 import presence.session as session_mod  # noqa: E402
 from presence.prefs import PresentationPrefs  # noqa: E402
+from presence.resources import ui_path  # noqa: E402
 from presence.settings_dialog import SettingsDialog  # noqa: E402
 from presence.slides.themes import Theme  # noqa: E402
 
@@ -95,32 +96,23 @@ def settings(gtk, monkeypatch):
                         type("C", (), {"get_async": lambda self, t, r, cb: None,
                                        "invalidate": lambda self, s: None})())
 
-    # An Adw.PreferencesDialog exposes no page list and builds no widget tree
-    # until it is presented, which a test must not do.  Record what it is
-    # given instead; the pages themselves walk fine.
-    pages = []
-    original_add = Adw.PreferencesDialog.add
-
-    def recording_add(self, page):
-        pages.append(page)
-        return original_add(self, page)
-
-    monkeypatch.setattr(Adw.PreferencesDialog, "add", recording_add)
-
     made = []
 
     def build(**prefs):
         editor_prefs.update(prefs.pop("editor", {}))
         pres_prefs.update(prefs.pop("presentation", {}))
         parent = FakeWindow()
-        pages.clear()
         prefs = PresentationPrefs(**pres_prefs)
         dialog = SettingsDialog(parent, prefs)
         dialog._test_parent       = parent
         dialog._test_prefs        = prefs
         dialog._test_editor_saves = editor_saves
         dialog._test_pres_saves   = pres_saves
-        dialog._test_pages        = list(pages)
+        # An Adw.PreferencesDialog exposes no page list and builds no widget
+        # tree until it is presented, which a test must not do.  The pages
+        # themselves walk fine.
+        dialog._test_pages        = [dialog._presentation_page,
+                                     dialog._editor_page]
         made.append((dialog, parent))
         return dialog
 
@@ -174,6 +166,13 @@ def test_preferences_has_the_two_pages_it_documents(settings):
     assert _page_titles(settings()) == ["Presentation", "Editor"]
 
 
+def test_the_template_holds_no_other_page():
+    # _test_pages names the two pages, so a third would go unnoticed there.
+    ui = Gio.resources_lookup_data(
+        ui_path("settings-dialog"), Gio.ResourceLookupFlags.NONE).get_data()
+    assert ui.decode().count('class="AdwPreferencesPage"') == 2
+
+
 def test_preferences_is_no_longer_a_theme_library(settings):
     # Installing, editing and removing themes was a third page here.  A
     # library of content is not a setting, and keeping it under Settings
@@ -198,6 +197,18 @@ def test_the_dialog_opens_showing_the_saved_values(settings):
     assert int(dialog._ll_spin_row.get_value()) == 80
     assert dialog._switch_rows["line_numbers"].get_active() is False
     assert dialog._switch_rows["syntax_highlight"].get_active() is True
+
+
+def test_opening_the_dialog_saves_nothing(settings):
+    # Showing a saved value must not count as the writer changing it.
+    dialog = settings(
+        presentation={"timer_minutes": 25, "speaking_rate": 140,
+                      "auto_convert": True, "crossfade": True},
+        editor={"line_length": 80, "line_numbers": False},
+    )
+    assert dialog._test_editor_saves == []
+    assert dialog._test_pres_saves == []
+    assert dialog._test_parent.editor.calls == []
 
 
 def test_the_font_size_shown_is_the_editor_s_own(settings):

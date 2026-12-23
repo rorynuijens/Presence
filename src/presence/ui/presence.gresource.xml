@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every .blp in this folder, under the name it has once compiled. -->
+<gresources>
+  <gresource prefix="/io/github/rorynuijens/Presence/ui">
+    <file>settings-dialog.ui</file>
+    <file>shortcuts.ui</file>
+  </gresource>
+</gresources>

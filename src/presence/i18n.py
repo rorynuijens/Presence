@@ -21,6 +21,7 @@ after a meson or pip install — or in the folder ``PRESENCE_LOCALEDIR`` names.
 from __future__ import annotations
 
 import gettext
+import locale
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -46,6 +47,19 @@ def translation() -> gettext.NullTranslations:
     folder = locale_dir()
     return gettext.translation(
         DOMAIN, localedir=str(folder) if folder else None, fallback=True)
+
+
+def bind_for_gtk() -> None:
+    """
+    Tell GTK where the catalogues are, for the text in ``ui/*.blp``.
+
+    GTK looks that text up through the C library's gettext, which knows
+    nothing of the catalogue Python has loaded.
+    """
+    folder = locale_dir()
+    if folder is not None:
+        locale.bindtextdomain(DOMAIN, str(folder.resolve()))
+        locale.bind_textdomain_codeset(DOMAIN, "UTF-8")
 
 
 def _(message: str) -> str:

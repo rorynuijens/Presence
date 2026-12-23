@@ -18,6 +18,7 @@ the same thing about the same deck.
 from __future__ import annotations
 
 import ast
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -180,6 +181,27 @@ def unmarked_in(path: Path) -> list[Unmarked]:
     return found
 
 
+#: A property of a Blueprint file set to a plain string, not to _("…").
+_BLP_PLAIN = re.compile(r"""^\s*([a-z-]+)\s*:\s*(["'])(.*)\2\s*;""")
+
+
+def unmarked_in_blueprint(path: Path) -> list[Unmarked]:
+    """The same question for a ``.blp`` file, whose properties use dashes."""
+    keywords = {k.replace("_", "-") for k in TEXT_KEYWORDS}
+    found = []
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines, 1):
+        match = _BLP_PLAIN.match(line)
+        if (match and match[1] in keywords and _has_words(match[3])
+                and "// untranslated" not in line):
+            found.append(Unmarked(path, number, match[3]))
+    return found
+
+
+def blueprint_files() -> list[Path]:
+    return sorted((FRONTEND / "ui").glob("*.blp"))
+
+
 def frontend_files() -> list[Path]:
     return sorted(p for p in FRONTEND.glob("*.py") if p.name not in SKIP)
 
@@ -188,6 +210,8 @@ def all_unmarked() -> list[Unmarked]:
     out: list[Unmarked] = []
     for path in frontend_files():
         out.extend(unmarked_in(path))
+    for path in blueprint_files():
+        out.extend(unmarked_in_blueprint(path))
     return out
 
 

@@ -161,17 +161,19 @@ made then. `LIVE_MS` is unchanged at 150 ms.
 **What stays in Python:** anything dynamic or drawn. That means slide strip rows and drag-to-reorder, the table popover's drawing, the presenter's progress bar, monitor placement, and all signal handler logic. Blueprint only declares the widgets those handlers attach to.
 
 **Tasks**
-- [ ] Layout: `src/presence/ui/*.blp`, compiled by meson (`gnome.compile_resources` plus a `blueprint-compiler batch-compile` custom target) into `presence.gresource`, installed under `pkgdatadir`.
-- [ ] Load at startup: `Gio.Resource.load(...)._register()` in `application.py`, before any template class is imported. Template classes use `@Gtk.Template(resource_path="/io/…/Presence/ui/<name>.ui")` and `Gtk.Template.Child()`.
-- [ ] Source checkouts: add `build-aux/dev.sh` (or document `meson setup _build && meson devenv -C _build`) so the app still runs from the repo in one command. Update "Running the app" in `CLAUDE.md`.
-- [ ] Flatpak: add a `blueprint-compiler` module to the manifest, **pinned to a tagged release** (it is still 0.x), built before the app module.
-- [ ] CI: a job that compiles every `.blp` with `blueprint-compiler` and fails on any error or warning, separate from pytest so a Blueprint mistake shows up as such.
-- [ ] Tests: add a `conftest.py` fixture that registers the compiled GResource (build it once per session if missing), so widget tests can build template classes.
-- [ ] **Pilot: `settings_dialog.py`** (363 lines, self-contained). Move its widget tree to `ui/settings-dialog.blp`; the Python keeps only bindings to `Gio.Settings`/session and handlers. Its tests must pass unchanged, or with only `Gtk.Template.Child` attribute access adjusted.
-- [ ] Second pilot: `shortcuts.py` → `ui/shortcuts.blp`, deleting the inline XML string.
-- [ ] Add a short "UI conventions" section to `CLAUDE.md`: one `.blp` per template class, file names in kebab-case matching the class, no layout properties (margins, alignment, spacing) set in Python for a templated widget, CSS classes declared in Blueprint.
+- [x] Layout: `src/presence/ui/*.blp`, compiled by meson (`gnome.compile_resources` plus a `blueprint-compiler batch-compile` custom target) into `presence.gresource`, installed under `pkgdatadir`.
+- [x] Load at startup: `Gio.Resource.load(...)._register()` in `application.py`, before any template class is imported. Template classes use `@Gtk.Template(resource_path="/io/…/Presence/ui/<name>.ui")` and `Gtk.Template.Child()`.
+- [x] Source checkouts: add `build-aux/dev.sh` (or document `meson setup _build && meson devenv -C _build`) so the app still runs from the repo in one command. Update "Running the app" in `CLAUDE.md`.
+- [x] Flatpak: add a `blueprint-compiler` module to the manifest, **pinned to a tagged release** (it is still 0.x), built before the app module.
+- [x] CI: a job that compiles every `.blp` with `blueprint-compiler` and fails on any error or warning, separate from pytest so a Blueprint mistake shows up as such.
+- [x] Tests: add a `conftest.py` fixture that registers the compiled GResource (build it once per session if missing), so widget tests can build template classes.
+- [x] **Pilot: `settings_dialog.py`** (363 lines, self-contained). Move its widget tree to `ui/settings-dialog.blp`; the Python keeps only bindings to `Gio.Settings`/session and handlers. Its tests must pass unchanged, or with only `Gtk.Template.Child` attribute access adjusted.
+- [x] Second pilot: `shortcuts.py` → `ui/shortcuts.blp`, deleting the inline XML string.
+- [x] Add a short "UI conventions" section to `CLAUDE.md`: one `.blp` per template class, file names in kebab-case matching the class, no layout properties (margins, alignment, spacing) set in Python for a templated widget, CSS classes declared in Blueprint.
 
 **Exit criteria:** the Flatpak builds with the pinned compiler, the app runs from a source checkout using the documented command, both pilots are templated with tests green, and the CI Blueprint job is in place.
+
+**Result (23 Dec 2026):** done, with three differences from the tasks, explained in `docs/decisions/0020-blueprint.md`. The compiled file is installed inside the package, not under `pkgdatadir`, because the Flatpak installs with pip. A template loads it on import, not `application.py`. The strict check allows the deprecation of `Gtk.ShortcutsWindow`, whose replacement looks different.
 
 ---
 

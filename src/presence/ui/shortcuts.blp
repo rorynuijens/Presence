@@ -1,0 +1,212 @@
+using Gtk 4.0;
+translation-domain "presence";
+// Every key the app binds must be listed here: test_shortcuts.py checks.
+// One row's alternatives are separated by spaces, which is GTK's own
+// syntax for them.
+Gtk.ShortcutsWindow shortcuts {
+  modal: true;
+
+  Gtk.ShortcutsSection {
+    section-name: "shortcuts";
+    title: _("Shortcuts");
+
+    Gtk.ShortcutsGroup {
+      title: _("File");
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>n";
+        title: _("New window");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>o";
+        title: _("Open file");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>s";
+        title: _("Save");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary><Shift>s";
+        title: _("Save as");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>p <Primary><Shift>e";
+        title: _("Export PDF");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>comma";
+        title: _("Settings");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>q";
+        title: _("Quit");
+      }
+    }
+
+    Gtk.ShortcutsGroup {
+      title: _("Editing");
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>z";
+        title: _("Undo");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary><Shift>z";
+        title: _("Redo");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>f";
+        title: _("Find");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>h";
+        title: _("Find and replace");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "Escape";
+        title: _("Close find bar");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>Return";
+        title: _("Rebuild the PDF");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Alt>Up";
+        title: _("Move this slide up");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Alt>Down";
+        title: _("Move this slide down");
+      }
+    }
+
+    Gtk.ShortcutsGroup {
+      title: _("Markdown formatting");
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>b";
+        title: _("Bold");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>i";
+        title: _("Italic");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>k";
+        title: _("Insert link");
+      }
+    }
+
+    Gtk.ShortcutsGroup {
+      title: _("View");
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary><Shift>f";
+        title: _("Focus mode (dim every slide but this one)");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "F9";
+        title: _("Toggle slide panel");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "F10";
+        title: _("Toggle theme panel");
+      }
+    }
+
+    Gtk.ShortcutsGroup {
+      title: _("Presenter mode");
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "F5";
+        title: _("Present (convert if needed, then present)");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<shift>F5";
+        title: _("Rehearse: the presenter alone, timing every slide");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "Right";
+        title: _("Next slide, or the next reveal of this one");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "space";
+        title: _("Next slide, or the next reveal of this one");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "Left";
+        title: _("Back one step");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "Down";
+        title: _("Next slide, past anything it still reveals");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "Up";
+        title: _("Start of this slide, then the one before");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "Page_Down";
+        title: _("Next slide, or the next reveal (presentation clickers)");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "g";
+        title: _("All slides; pick one to go to it");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "p";
+        title: _("Pause or resume the timer");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "b";
+        title: _("Black out the audience screen");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "w";
+        title: _("White out the audience screen");
+      }
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "Escape";
+        title: _("Close the slide grid, or end the presentation");
+      }
+    }
+
+    Gtk.ShortcutsGroup {
+      title: _("Help");
+
+      Gtk.ShortcutsShortcut {
+        accelerator: "<Primary>question F1";
+        title: _("Keyboard shortcuts");
+      }
+    }
+  }
+}
