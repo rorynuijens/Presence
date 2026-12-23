@@ -298,3 +298,6 @@ a release for the same code.
 Phase 3 was done on 22 Dec 2026 (`docs/decisions/0001-rendering-engine.md`).
 Rory chose to stay on WeasyPrint and to evaluate the engine once a year, next in
 December 2027. Phase 4 is now the cache work that note describes.
+Phase 4 and Phase 5a shipped in 1.10.2. Phase 5 was done on 23 Dec 2026: no
+module is over 600 lines, and the interface is in Blueprint. Phase 6 (syntax
+cleanup) is next and changes behaviour, so it needs Rory's OK.

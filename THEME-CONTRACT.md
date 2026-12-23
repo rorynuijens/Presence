@@ -405,7 +405,7 @@ gradient on a `<circle>` drew.
 `filter` and `mix-blend-mode` being dropped is not a cosmetic gap — it is why
 a writer's per-image treatments (`bw`, `greyscale`, `sepia`, `blur`,
 `lighten`, `darken`, `tint-*`; see the image attribute block in CLAUDE.md)
-are **baked into the picture's own pixels** by `html._apply_img_effects()`
+are **baked into the picture's own pixels** by `image_effects.apply_img_effects()`
 before the file reaches the engine. By the time a stylesheet sees it, the
 picture is already sepia and there is nothing left to override.
 
@@ -422,7 +422,7 @@ out of the pixels for exactly that reason, and arrives the usual way:
 | Which panel the picture takes | `data-img-pos` on the slide div |
 | Crop or letterbox | `data-img-fit` on the slide div, the pair's panel, or the gallery cell |
 | Which part survives a crop | `data-img-focal`, in the same three places |
-| How faded it is | `--p-img-opacity`, consumed in `css.py` |
+| How faded it is | `--p-img-opacity`, consumed in `css_pictures.py` |
 
 So `object-fit`, `object-position` and `opacity` are yours. The colour grade
 is not.

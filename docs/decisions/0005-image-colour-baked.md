@@ -9,7 +9,7 @@ a warning. `opacity`, `object-fit`, `object-position`, `transform` and
 gradients survive.
 
 **Decision.** Greyscale, black and white, sepia, blur, lighten, darken and tint
-are applied with Pillow in `html._apply_img_effects()`, which returns a `data:`
+are applied with Pillow in `image_effects.apply_img_effects()`, which returns a `data:`
 URI. The result is cached on the file's path, mtime and size *and* the
 treatment, because the live render lays out the current slide on every pause
 in typing.
