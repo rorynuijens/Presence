@@ -39,11 +39,17 @@ reported the old ID end-of-life, installed the new one and removed the old;
 on first run the new ID had all three. A fresh install of the new ID from the
 same repository opened its window.
 
+**The third step was dropped on 23 December 2026**, after the
+thirteen releases from 1.4.0 to 1.11.0 had carried it. From the next release the
+repository no longer holds the old ref. An install that is still on the old
+ID then stops getting updates and does not move by itself; its owner installs
+Presence again from the page. Themes and recovery files are still there, as
+they were never under the ID. The desktop file's and the metainfo's lines
+stay.
+
 **Consequences.**
 - `tests/test_app_id.py` fails if the old ID appears outside those lines
   (and `docs/`, which records history), and if the ID-named files, the
   manifest, `APP_ID`, the desktop file and the metainfo disagree.
-- Keep the end-of-life step for a few releases after 1.4.0. Drop it, and
-  the `renamed_from` line, once nobody can still be on the old ID.
 - Installs made outside Flatpak keep their state under `presence/` in the
   XDG folders, which never had the ID in it, so they need nothing.

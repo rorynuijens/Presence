@@ -5,6 +5,8 @@ typed into application.py and cli.py and nobody bumped them.
 """
 
 import re
+import subprocess
+import sys
 import tomllib
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -22,9 +24,13 @@ def test_running_version_is_pyproject():
     assert app_version() == _pyproject_version()
 
 
-def test_meson_agrees():
+def test_meson_reads_it_from_pyproject():
+    """meson runs the script, so a release has no second number to bump."""
     meson = (ROOT / "meson.build").read_text()
-    assert re.search(r"version:\s*'([^']+)'", meson).group(1) == _pyproject_version()
+    assert "version: run_command('python3', 'build-aux/version.py'" in meson
+    printed = subprocess.run([sys.executable, ROOT / "build-aux" / "version.py"],
+                             capture_output=True, text=True, check=True).stdout
+    assert printed.strip() == _pyproject_version()
 
 
 def test_newest_metainfo_release_agrees():

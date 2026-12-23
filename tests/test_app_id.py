@@ -6,9 +6,8 @@ manifest, the desktop file, the metainfo, the build and the publishing
 script — are held to the same string here, and so are their own names.
 
 The ID until 1.4.0 survives in exactly the lines that move an existing
-install across: the desktop file's ``X-Flatpak-RenamedFrom``, the metainfo's
-``<replaces>`` and ``<provides>``, and the end-of-life rebase in
-``publish-repo.sh``.  Anywhere else it is a leftover that would keep the old
+install across: the desktop file's ``X-Flatpak-RenamedFrom`` and the
+metainfo's ``<replaces>`` and ``<provides>``.  Anywhere else it is a leftover that would keep the old
 name alive, so it fails here.  ``docs/`` records history and is exempt, as
 is this file, which has to name it to look for it.
 """
@@ -37,7 +36,6 @@ PUBLISH  = ROOT / "build-aux" / "publish-repo.sh"
 MIGRATION_LINES = {
     DESKTOP:  [f"X-Flatpak-RenamedFrom={OLD_ID}.desktop;"],
     METAINFO: [f"<id>{OLD_ID}</id>", f"<id>{OLD_ID}.desktop</id>"],
-    PUBLISH:  [f"renamed_from={OLD_ID}"],
 }
 
 # Not the project: build output, caches, environments, local settings.
@@ -127,7 +125,6 @@ def test_the_build_and_ci_name_the_same_files():
 def test_the_repository_is_published_under_the_id():
     script = PUBLISH.read_text()
     assert f"app_id={APP_ID}" in script.splitlines()
-    assert '--end-of-life-rebase="$renamed_from=$app_id"' in script
 
 
 def test_the_resource_base_is_the_id_as_a_path():

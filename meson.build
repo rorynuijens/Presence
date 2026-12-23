@@ -1,4 +1,7 @@
-project('presence', version: '1.11.0')
+project('presence',
+  # The version is written in pyproject.toml only.
+  version: run_command('python3', 'build-aux/version.py', check: true).stdout().strip(),
+)
 
 install_data('io.github.rorynuijens.Presence.svg',
   install_dir: join_paths(get_option('datadir'), 'icons/hicolor/scalable/apps')
@@ -15,21 +18,159 @@ install_data('data/io.github.rorynuijens.Presence.metainfo.xml',
 python = import('python')
 py = python.find_installation()
 
-# One entry per package; tests/test_module_size.py fails on a missing one.
-packages = [
-  'presence',
-  'presence/editor',
-  'presence/model',
-  'presence/presenter',
-  'presence/slides',
-  'presence/slides/kinds',
-  'presence/theme_editor',
-]
-foreach package : packages
-  py.install_sources(
-    run_command('find', 'src' / package, '-maxdepth', '1', '-name', '*.py', check: true).stdout().strip().split('\n'),
-    subdir: package
-  )
+# Every module by name, so that a file somebody left in the folder is never
+# installed.  tests/test_meson.py fails when this and src/ disagree.
+sources = {
+  'presence': [
+    '__init__.py',
+    '__main__.py',
+    'accelerators.py',
+    'app_id.py',
+    'app_logging.py',
+    'app_utils.py',
+    'application.py',
+    'build_coordinator.py',
+    'built_pdf.py',
+    'busy_indicator.py',
+    'carried_theme.py',
+    'converter.py',
+    'disk_watch.py',
+    'document_controller.py',
+    'document_questions.py',
+    'draft_recovery.py',
+    'export_controller.py',
+    'export_popover.py',
+    'i18n.py',
+    'image_panel.py',
+    'inspector.py',
+    'layout_controller.py',
+    'memory.py',
+    'motion.py',
+    'open_controller.py',
+    'panel_controller.py',
+    'prefs.py',
+    'pres_folder.py',
+    'rehearsals.py',
+    'render_context.py',
+    'resources.py',
+    'session.py',
+    'settings_dialog.py',
+    'settle_clock.py',
+    'shortcuts.py',
+    'sidebar.py',
+    'slide_controller.py',
+    'slide_row.py',
+    'strip_facts.py',
+    'syntax_reference.py',
+    'talk_clock.py',
+    'talk_controller.py',
+    'theme_chooser.py',
+    'theme_manager_ui.py',
+    'theme_panel.py',
+    'welcome.py',
+    'window.py',
+  ],
+  'presence/editor': [
+    '__init__.py',
+    'actions.py',
+    'buffer_text.py',
+    'colours.py',
+    'find_bar.py',
+    'formatting.py',
+    'image_files.py',
+    'line_overlays.py',
+    'markup_tags.py',
+    'picture_cursor.py',
+    'pictures.py',
+    'slide_blocks.py',
+    'source_view.py',
+    'spelling.py',
+    'table_popover.py',
+    'view.py',
+  ],
+  'presence/model': [
+    '__init__.py',
+    'deck.py',
+  ],
+  'presence/presenter': [
+    '__init__.py',
+    'monitors.py',
+    'overview.py',
+    'presenter_window.py',
+    'progress.py',
+    'slideshow_window.py',
+    'stage_style.py',
+    'stops.py',
+    'teleprompter.py',
+    'timer.py',
+  ],
+  'presence/slides': [
+    '__init__.py',
+    '__main__.py',
+    'agenda.py',
+    'archive.py',
+    'bundle.py',
+    'cli.py',
+    'colours.py',
+    'convert.py',
+    'css.py',
+    'css_pictures.py',
+    'css_text.py',
+    'diagnostics.py',
+    'frontmatter.py',
+    'handout.py',
+    'html.py',
+    'image_attrs.py',
+    'image_effects.py',
+    'layout.py',
+    'live.py',
+    'pagination.py',
+    'rehearsal.py',
+    'renderer.py',
+    'reveal.py',
+    'script.py',
+    'script_export.py',
+    'self_contained.py',
+    'slide_ops.py',
+    'sources.py',
+    'spellscope.py',
+    'splitter.py',
+    'stamps.py',
+    'starters.py',
+    'syntax.py',
+    'theme_install.py',
+    'theme_loader.py',
+    'themes.py',
+    'thumbnails.py',
+    'thumbnails_render.py',
+    'utils.py',
+    'version.py',
+  ],
+  'presence/slides/kinds': [
+    '__init__.py',
+    'content.py',
+    'gallery.py',
+    'image.py',
+    'text.py',
+    'title.py',
+    'two_image.py',
+  ],
+  'presence/theme_editor': [
+    '__init__.py',
+    'css_view.py',
+    'dialog.py',
+    'font_popover.py',
+    'form.py',
+    'preview.py',
+    'rows.py',
+  ],
+}
+foreach package, modules : sources
+  paths = []
+  foreach module : modules
+    paths += 'src' / package / module
+  endforeach
+  py.install_sources(paths, subdir: package)
 endforeach
 
 # The interface, compiled into the package's own folder, which is where

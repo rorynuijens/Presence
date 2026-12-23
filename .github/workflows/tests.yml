@@ -1,6 +1,6 @@
 # Run the test suite on GitHub.
 #
-# Two jobs, because the suite has to hold in two different places:
+# The suite runs in two jobs, because it has to hold in two different places:
 #
 # * "Full suite" runs every test, the widget tests included, in a Fedora
 #   container under a headless mutter.  Nothing ever presents a window (see
@@ -11,6 +11,8 @@
 # * "CLI without GTK" runs the CLI's tests where PyGObject is not installed
 #   at all.  presence-cli must never import GTK, and the only way to know
 #   that it does not is to run it somewhere that would fail if it did.
+#
+# "Lint" and "Blueprint" read the code without running it.
 
 name: Tests
 
@@ -76,6 +78,26 @@ jobs:
           name: golden-failures
           path: /tmp/pytest-of-*/pytest-*/test_pages_look_the_same*/
           if-no-files-found: ignore
+
+  # Needs no GTK: typings/ stands in for it.  See [tool.pyright].
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"   # what the Flatpak runtime ships
+
+      - name: Install Presence and the linters
+        run: python -m pip install -e ".[lint]" "weasyprint==70.0"
+
+      - name: ruff
+        run: ruff check --output-format=github
+
+      - name: pyright
+        run: pyright
 
   # Apart from the suite, so that a mistake in a .blp shows up as one.
   blueprint:
