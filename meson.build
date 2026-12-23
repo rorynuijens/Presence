@@ -18,10 +18,12 @@ py = python.find_installation()
 # One entry per package; tests/test_module_size.py fails on a missing one.
 packages = [
   'presence',
-  'presence/model',
-  'presence/slides',
   'presence/editor',
-  'presence/presenter', 'presence/theme_editor',
+  'presence/model',
+  'presence/presenter',
+  'presence/slides',
+  'presence/slides/kinds',
+  'presence/theme_editor',
 ]
 foreach package : packages
   py.install_sources(

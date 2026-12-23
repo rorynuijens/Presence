@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 
 from presence.slides import theme_loader
-from presence.slides.theme_loader import (load_theme_from_dir, save_theme,
-                                          stage_theme, theme_fonts)
+from presence.slides.theme_install import save_theme, stage_theme, theme_fonts
+from presence.slides.theme_loader import load_theme_from_dir
 
 FONT = b"wOF2-not-really-a-font"
 

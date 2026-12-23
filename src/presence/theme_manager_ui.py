@@ -25,9 +25,9 @@ from .i18n import _
 from .memory import release_unused
 from .resources import ui_path
 from .slides.colours import contrast_ratio
-from .slides.theme_loader import (ThemeExistsError, install_theme,
-                                  load_all_themes, uninstall_theme,
-                                  user_themes_dir)
+from .slides.theme_install import (ThemeExistsError, install_theme,
+                                   uninstall_theme)
+from .slides.theme_loader import load_all_themes, user_themes_dir
 from .slides.themes import BUILTIN_THEMES, Theme
 from .theme_editor import CONTRAST_AA, ThemeEditor
 

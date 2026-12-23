@@ -102,7 +102,7 @@ def test_a_live_frame_is_the_same_picture_as_the_pdf_page(converter, tmp_path):
         ctx = converter._render_context(meta, tmp_path)
         html, _info = deck_to_html(
             Deck.from_slides(split_slides(body), meta), ctx.css, ctx.logo_b64,
-            width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
+            width=ctx.width, height=ctx.height,
             base_url=str(tmp_path),
         )
         deck_pdf = weasyprint.HTML(string=html, base_url=str(tmp_path)).write_pdf()
@@ -151,7 +151,7 @@ def test_the_live_fold_is_the_one_a_build_would_measure(converter, tmp_path):
     slides = split_slides(body)
     html, _info = deck_to_html(
         parse_deck(OVERFLOWING), ctx.css, ctx.logo_b64,
-        width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
+        width=ctx.width, height=ctx.height,
         base_url=str(tmp_path),
     )
     document = weasyprint.HTML(string=html, base_url=str(tmp_path)).render()
@@ -342,7 +342,7 @@ def _layout(converter, markdown: str, base_dir: Path):
     ctx = converter._render_context(meta, base_dir)
     html, _info = deck_to_html(
         Deck.from_slides(split_slides(body), meta), ctx.css, ctx.logo_b64,
-        width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
+        width=ctx.width, height=ctx.height,
         base_url=str(base_dir),
     )
     return weasyprint.HTML(string=html, base_url=str(base_dir)).render()

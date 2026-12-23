@@ -74,7 +74,7 @@ def _laid_out(text, tmp_path):
     ctx = Converter()._render_context(meta, tmp_path)
     html, info = deck_to_html(
         parse_deck(text), ctx.css, None,
-        width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
+        width=ctx.width, height=ctx.height,
         base_url=str(tmp_path),
         reveal=True,
     )

@@ -155,7 +155,7 @@ def convert(
 
         html, slide_info = deck_to_html(
             deck, css, logo_b64,
-            width=width, height=height, theme_bg=theme.bg,
+            width=width, height=height,
             base_url=str(input_path.parent),
             # The PDF and the HTML deck are the talk as it was given, so a
             # slide that reveals gets a page per step.  The handout and the

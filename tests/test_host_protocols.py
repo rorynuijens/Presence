@@ -39,6 +39,7 @@ from presence.build_coordinator import BuildCoordinator, BuildHost      # noqa: 
 from presence.built_pdf import BuiltPdf, PdfHost                         # noqa: E402
 from presence.document_controller import (DocumentController,           # noqa: E402
                                           DocumentHost)
+from presence.draft_recovery import DraftRecovery                    # noqa: E402
 from presence.export_controller import ExportController, ExportHost     # noqa: E402
 from presence.layout_controller import LayoutController, LayoutHost      # noqa: E402
 from presence.open_controller import OpenController, OpenHost            # noqa: E402
@@ -55,6 +56,7 @@ from presence.theme_editor import ThemeEditor, ThemeEditorHost         # noqa: E
 SEAMS = {
     "BuildCoordinator":   (BuildCoordinator,   BuildHost),
     "DocumentController": (DocumentController, DocumentHost),
+    "DraftRecovery":      (DraftRecovery,      DocumentHost),
     "ExportController":   (ExportController,   ExportHost),
     "SettleClock":        (SettleClock,        ClockHost),
     "SlideController":    (SlideController,    SlideHost),

@@ -30,7 +30,8 @@ from gi.repository import Gtk  # noqa: E402
 from presence.slides.themes import Theme  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from presence.slides.theme_loader import load_theme_from_dir, stage_theme  # noqa: E402
+from presence.slides.theme_install import stage_theme  # noqa: E402
+from presence.slides.theme_loader import load_theme_from_dir  # noqa: E402
 from presence.slides.colours import contrast_ratio  # noqa: E402
 from presence.theme_editor import ThemeEditor  # noqa: E402
 from presence.theme_editor.form import (  # noqa: E402

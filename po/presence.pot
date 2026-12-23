@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 13:05+0300\n"
+"POT-Creation-Date: 2026-12-23 13:11+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -57,198 +57,195 @@ msgstr ""
 msgid "No output folder to open."
 msgstr ""
 
-#: src/presence/document_controller.py:64 src/presence/ui/main-window.blp:46
+#: src/presence/carried_theme.py:32
+#, python-brace-format
+msgid "This deck uses its own theme, “{name}”"
+msgstr ""
+
+#: src/presence/carried_theme.py:33 src/presence/ui/theme-editor.blp:25
+msgid "Install"
+msgstr ""
+
+#: src/presence/carried_theme.py:45
+#, python-brace-format
+msgid "Could not install the theme: {error}"
+msgstr ""
+
+#: src/presence/carried_theme.py:48
+#, python-brace-format
+msgid "Theme “{name}” installed"
+msgstr ""
+
+#: src/presence/document_controller.py:58 src/presence/ui/main-window.blp:46
 msgid "Untitled"
 msgstr ""
 
-#: src/presence/document_controller.py:261
+#: src/presence/document_controller.py:179
 #, python-brace-format
 msgid "“{name}” was changed by another program"
 msgstr ""
 
-#: src/presence/document_controller.py:297
+#: src/presence/document_controller.py:204
 #, python-brace-format
 msgid "Could not reload: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:320
-#, python-brace-format
-msgid "Save changes to \"{display_name}\"?"
-msgstr ""
-
-#: src/presence/document_controller.py:321
-msgid "Your changes will be lost if you don't save them."
-msgstr ""
-
-#: src/presence/document_controller.py:323
-#: src/presence/document_controller.py:395
-#: src/presence/document_controller.py:673
-#: src/presence/export_controller.py:178 src/presence/export_controller.py:448
-#: src/presence/theme_manager_ui.py:365 src/presence/theme_manager_ui.py:423
-#: src/presence/ui/theme-editor.blp:20
-msgid "Cancel"
-msgstr ""
-
-#: src/presence/document_controller.py:324
-msgid "Discard"
-msgstr ""
-
-#: src/presence/document_controller.py:325
-#: src/presence/theme_editor/dialog.py:160 src/presence/ui/main-window.blp:246
-#: src/presence/ui/shortcuts.blp:28
-msgid "Save"
-msgstr ""
-
-#: src/presence/document_controller.py:357
+#: src/presence/document_controller.py:250
 #, python-brace-format
 msgid "Cannot open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:390
-msgid "File already open"
-msgstr ""
-
-#: src/presence/document_controller.py:391
-#, python-brace-format
-msgid "'{name}' is already open in another window. Opening it again may cause conflicts if both windows save."
-msgstr ""
-
-#: src/presence/document_controller.py:396
-msgid "Open anyway"
-msgstr ""
-
-#: src/presence/document_controller.py:417
+#: src/presence/document_controller.py:282
 #, python-brace-format
 msgid "Could not open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:489
-#, python-brace-format
-msgid "Could not read the autosave: {error}"
-msgstr ""
-
-#: src/presence/document_controller.py:492
-msgid "Restore autosaved version?"
-msgstr ""
-
-#: src/presence/document_controller.py:493
-#, python-brace-format
-msgid "An autosave of '{name}' is newer than the saved file. Restore it to avoid losing work?"
-msgstr ""
-
-#: src/presence/document_controller.py:496
-msgid "Keep saved version"
-msgstr ""
-
-#: src/presence/document_controller.py:497
-msgid "Restore autosave"
-msgstr ""
-
-#: src/presence/document_controller.py:537
-msgid "Restore unsaved draft?"
-msgstr ""
-
-#. Translators: {day} {month} is a date, "22 December"; {time}
-#. is the time of day, "14:05".
-#: src/presence/document_controller.py:540
-#, python-brace-format
-msgid "A draft that was never saved was left behind on {day} {month} at {time}. Restore it, or discard it for good?"
-msgstr ""
-
-#: src/presence/document_controller.py:545
-msgid "Not now"
-msgstr ""
-
-#: src/presence/document_controller.py:546
-msgid "Discard draft"
-msgstr ""
-
-#: src/presence/document_controller.py:547
-msgid "Restore"
-msgstr ""
-
-#: src/presence/document_controller.py:574
-#, python-brace-format
-msgid "Could not read the draft: {error}"
-msgstr ""
-
-#: src/presence/document_controller.py:660
+#: src/presence/document_controller.py:395
 #, python-brace-format
 msgid "Could not save: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:669
-#, python-brace-format
-msgid "Replace the changes to “{display_name}”?"
-msgstr ""
-
-#: src/presence/document_controller.py:670
-msgid "Another program changed this file after you opened it. Saving will replace its changes with yours."
-msgstr ""
-
-#: src/presence/document_controller.py:674
-msgid "Reload"
-msgstr ""
-
-#: src/presence/document_controller.py:675
-msgid "Save anyway"
-msgstr ""
-
-#: src/presence/document_controller.py:692 src/presence/ui/shortcuts.blp:33
+#: src/presence/document_controller.py:411 src/presence/ui/shortcuts.blp:33
 msgid "Save as"
 msgstr ""
 
-#: src/presence/document_controller.py:694 src/presence/open_controller.py:132
+#: src/presence/document_controller.py:413 src/presence/open_controller.py:132
 msgid "Presence bundle"
 msgstr ""
 
-#: src/presence/document_controller.py:695
+#: src/presence/document_controller.py:414
 #: src/presence/export_controller.py:467 src/presence/open_controller.py:133
 msgid "Markdown files"
 msgstr ""
 
-#: src/presence/document_controller.py:723
+#: src/presence/document_controller.py:442
 #: src/presence/export_controller.py:131
 #, python-brace-format
 msgid "Cannot write to '{parent}' — permission denied."
 msgstr ""
 
-#: src/presence/document_controller.py:790
-#: src/presence/document_controller.py:916
-#, python-brace-format
-msgid "Could not create temp directory: {error}"
-msgstr ""
-
-#: src/presence/document_controller.py:798
+#: src/presence/document_controller.py:506
 #, python-brace-format
 msgid "Could not open '{name}': {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:803
+#: src/presence/document_controller.py:512
 msgid "Invalid .pres file: 'slides.md' not found inside."
 msgstr ""
 
-#: src/presence/document_controller.py:824
+#: src/presence/document_controller.py:526
 #, python-brace-format
-msgid "This deck uses its own theme, “{name}”"
+msgid "Could not create temp directory: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:825 src/presence/ui/theme-editor.blp:25
-msgid "Install"
-msgstr ""
-
-#: src/presence/document_controller.py:836
+#: src/presence/document_questions.py:55
 #, python-brace-format
-msgid "Could not install the theme: {error}"
+msgid "Save changes to \"{display_name}\"?"
 msgstr ""
 
-#: src/presence/document_controller.py:839
+#: src/presence/document_questions.py:56
+msgid "Your changes will be lost if you don't save them."
+msgstr ""
+
+#: src/presence/document_questions.py:57 src/presence/document_questions.py:71
+#: src/presence/document_questions.py:83 src/presence/export_controller.py:178
+#: src/presence/export_controller.py:448 src/presence/theme_manager_ui.py:365
+#: src/presence/theme_manager_ui.py:423 src/presence/ui/theme-editor.blp:20
+msgid "Cancel"
+msgstr ""
+
+#: src/presence/document_questions.py:58
+msgid "Discard"
+msgstr ""
+
+#: src/presence/document_questions.py:59
+#: src/presence/theme_editor/dialog.py:160 src/presence/ui/main-window.blp:246
+#: src/presence/ui/shortcuts.blp:28
+msgid "Save"
+msgstr ""
+
+#: src/presence/document_questions.py:67
+msgid "File already open"
+msgstr ""
+
+#: src/presence/document_questions.py:68
 #, python-brace-format
-msgid "Theme “{name}” installed"
+msgid "'{name}' is already open in another window. Opening it again may cause conflicts if both windows save."
 msgstr ""
 
-#: src/presence/document_controller.py:962
+#: src/presence/document_questions.py:72
+msgid "Open anyway"
+msgstr ""
+
+#: src/presence/document_questions.py:80
+#, python-brace-format
+msgid "Replace the changes to “{display_name}”?"
+msgstr ""
+
+#: src/presence/document_questions.py:81
+msgid "Another program changed this file after you opened it. Saving will replace its changes with yours."
+msgstr ""
+
+#: src/presence/document_questions.py:84
+msgid "Reload"
+msgstr ""
+
+#: src/presence/document_questions.py:85
+msgid "Save anyway"
+msgstr ""
+
+#: src/presence/document_questions.py:94
+msgid "Restore autosaved version?"
+msgstr ""
+
+#: src/presence/document_questions.py:95
+#, python-brace-format
+msgid "An autosave of '{name}' is newer than the saved file. Restore it to avoid losing work?"
+msgstr ""
+
+#: src/presence/document_questions.py:97
+msgid "Keep saved version"
+msgstr ""
+
+#: src/presence/document_questions.py:98
+msgid "Restore autosave"
+msgstr ""
+
+#: src/presence/document_questions.py:114
+msgid "Restore unsaved draft?"
+msgstr ""
+
+#. Translators: {day} {month} is a date, "22 December"; {time}
+#. is the time of day, "14:05".
+#: src/presence/document_questions.py:117
+#, python-brace-format
+msgid "A draft that was never saved was left behind on {day} {month} at {time}. Restore it, or discard it for good?"
+msgstr ""
+
+#: src/presence/document_questions.py:120
+msgid "Not now"
+msgstr ""
+
+#: src/presence/document_questions.py:121
+msgid "Discard draft"
+msgstr ""
+
+#: src/presence/document_questions.py:122
+msgid "Restore"
+msgstr ""
+
+#: src/presence/draft_recovery.py:73
 msgid "Autosaved"
+msgstr ""
+
+#: src/presence/draft_recovery.py:97
+#, python-brace-format
+msgid "Could not read the autosave: {error}"
+msgstr ""
+
+#: src/presence/draft_recovery.py:143
+#, python-brace-format
+msgid "Could not read the draft: {error}"
 msgstr ""
 
 #: src/presence/editor/find_bar.py:130

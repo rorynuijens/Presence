@@ -56,7 +56,7 @@ def spilling(tmp_path_factory):
     ctx = Converter()._render_context(meta, base)
     html, info = deck_to_html(
         parse_deck(SPILLING_DECK), ctx.css, None,
-        width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
+        width=ctx.width, height=ctx.height,
         base_url=str(base),
     )
     document = weasyprint.HTML(string=html, base_url=str(base)).render()
@@ -121,8 +121,7 @@ def test_a_deck_that_fits_is_left_alone(tmp_path):
     ctx = Converter()._render_context(meta, tmp_path)
     html, _info = deck_to_html(
         Deck.from_slides(slides, meta), ctx.css, None,
-        width=ctx.width, height=ctx.height,
-        theme_bg=ctx.theme_bg, base_url=str(tmp_path),
+        width=ctx.width, height=ctx.height, base_url=str(tmp_path),
     )
     document = weasyprint.HTML(string=html, base_url=str(tmp_path)).render()
     pages = slide_page_indices(document, len(slides))

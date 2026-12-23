@@ -1,0 +1,124 @@
+"""
+document_questions.py — The questions asked about a document.
+
+What to do with unsaved changes, with a file that is open twice or was
+changed elsewhere, and with an autosave left behind.  Each takes what to do
+for each answer; :mod:`document_controller` decides when to ask.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import datetime
+
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk
+
+from .i18n import _
+
+Answer = Callable[[], None]
+
+
+def _ask(parent: Gtk.Window, heading: str, body: str,
+         buttons: list[tuple[str, str]], answers: dict[str, Answer],
+         suggested: str = "", destructive: str = "",
+         default: str | None = None) -> None:
+    """
+    Show a question with *buttons*, each an (id, label).
+
+    The first button is the one that changes nothing.  Closing the question
+    means that, and it has the keyboard unless *default* names another.
+    """
+    dialog = Adw.AlertDialog(heading=heading, body=body)
+    for answer, label in buttons:
+        dialog.add_response(answer, label)
+    if suggested:
+        dialog.set_response_appearance(suggested,
+                                       Adw.ResponseAppearance.SUGGESTED)
+    if destructive:
+        dialog.set_response_appearance(destructive,
+                                       Adw.ResponseAppearance.DESTRUCTIVE)
+    safe = buttons[0][0]
+    dialog.set_default_response(default or safe)
+    dialog.set_close_response(safe)
+    dialog.connect("response",
+                   lambda _dialog, answer: answers.get(answer, lambda: None)())
+    dialog.present(parent)
+
+
+def ask_save_changes(parent: Gtk.Window, name: str, on_save: Answer,
+                     on_discard: Answer) -> None:
+    """The document has unsaved changes and something would lose them."""
+    _ask(parent,
+         _('Save changes to "{display_name}"?').format(display_name=name),
+         _("Your changes will be lost if you don't save them."),
+         [("cancel",  _("Cancel")),
+          ("discard", _("Discard")),
+          ("save",    _("Save"))],
+         {"save": on_save, "discard": on_discard},
+         suggested="save", destructive="discard")
+
+
+def ask_open_anyway(parent: Gtk.Window, name: str, on_open: Answer) -> None:
+    """Another window already holds this file."""
+    _ask(parent,
+         _("File already open"),
+         _("'{name}' is already open in another window. Opening it "
+           "again may cause conflicts if both windows save."
+           ).format(name=name),
+         [("cancel", _("Cancel")),
+          ("open",   _("Open anyway"))],
+         {"open": on_open})
+
+
+def ask_overwrite(parent: Gtk.Window, name: str, on_save: Answer,
+                  on_reload: Answer) -> None:
+    """A save would write over changes another program made."""
+    _ask(parent,
+         _("Replace the changes to “{display_name}”?").format(display_name=name),
+         _("Another program changed this file after you opened it. "
+           "Saving will replace its changes with yours."),
+         [("cancel", _("Cancel")),
+          ("reload", _("Reload")),
+          ("save",   _("Save anyway"))],
+         {"save": on_save, "reload": on_reload},
+         destructive="save")
+
+
+def ask_restore_autosave(parent: Gtk.Window, name: str,
+                         on_restore: Answer) -> None:
+    """An autosave is newer than the file that was just opened."""
+    _ask(parent,
+         _("Restore autosaved version?"),
+         _("An autosave of '{name}' is newer than the saved file. "
+           "Restore it to avoid losing work?").format(name=name),
+         [("cancel",  _("Keep saved version")),
+          ("restore", _("Restore autosave"))],
+         {"restore": on_restore},
+         suggested="restore")
+
+
+def ask_restore_draft(parent: Gtk.Window, when: datetime, on_restore: Answer,
+                      on_discard: Answer, on_later: Answer) -> None:
+    """
+    A draft that was never saved was left behind.
+
+    Three answers rather than two, because a draft with no name has no
+    document to compare itself against: the writer cannot check it later by
+    opening the file it belongs to.  So "Not now" leaves it for the next
+    launch, and discarding is a thing that has to be chosen.
+    """
+    _ask(parent,
+         _("Restore unsaved draft?"),
+         # Translators: {day} {month} is a date, "22 December"; {time}
+         # is the time of day, "14:05".
+         _("A draft that was never saved was left behind on {day} "
+           "{month} at {time}. Restore it, or discard it for good?"
+           ).format(day=when.day, month=f"{when:%B}", time=f"{when:%H:%M}"),
+         [("later",   _("Not now")),
+          ("discard", _("Discard draft")),
+          ("restore", _("Restore"))],
+         {"restore": on_restore, "discard": on_discard, "later": on_later},
+         suggested="restore", destructive="discard", default="restore")

@@ -17,7 +17,7 @@ import pytest
 
 from presence.slides import archive
 from presence.slides import theme_loader
-from presence.slides.theme_loader import ThemeExistsError, install_theme
+from presence.slides.theme_install import ThemeExistsError, install_theme
 
 
 @pytest.fixture
@@ -85,15 +85,15 @@ def test_an_entry_that_climbs_out_is_refused(tmp_path):
 
 def test_a_bundle_over_the_limit_is_refused_on_open(tmp_path, monkeypatch):
     from tests.test_document_controller import controller
-    import presence.document_controller as dc
+    from presence import pres_folder
 
-    monkeypatch.setattr(dc, "PRES_MAX_BYTES", 1000)
+    monkeypatch.setattr(pres_folder, "PRES_MAX_BYTES", 1000)
     work = tmp_path / "work"
 
     def mkdtemp(**_):
         work.mkdir()
         return str(work)
-    monkeypatch.setattr(dc.tempfile, "mkdtemp", mkdtemp)
+    monkeypatch.setattr(pres_folder.tempfile, "mkdtemp", mkdtemp)
     pres = make_zip(tmp_path / "talk.pres", {
         "slides.md": "# Hi",
         "assets/big.png": b"\0" * 5000,
