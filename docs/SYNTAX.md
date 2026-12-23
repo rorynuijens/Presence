@@ -1,0 +1,117 @@
+# Slide syntax
+
+This is the full description of what Presence reads in a deck. A deck is a
+Markdown file. Everything not listed here is ordinary
+[CommonMark](https://commonmark.org) Markdown, plus tables with `|`.
+
+`src/presence/slides/syntax.py` reads the marks and `tests/test_syntax.py`
+holds it to this page.
+
+## Marks on a line of their own
+
+| Line | What it does |
+|---|---|
+| `---` | Starts a new slide |
+| `\|\|\|` | Starts the right-hand column |
+| `^^^` | Starts the speaker notes; nothing below it is on the slide |
+| `+++` | Holds the rest of the slide back until the next step |
+| `<!-- agenda -->` | Is replaced by the deck's sections, as a numbered list |
+
+The same rules hold for all five:
+
+- **The mark is the whole line.** Spaces after it do not matter, and up to
+  three spaces before it do not either. `----`, `***` and `- - -` are not
+  marks: they draw a line or underline a heading, as in any Markdown.
+- **No blank line is needed around it.** `---` straight under a line of text
+  starts a new slide; it does not turn that text into a heading. To underline
+  a heading, use `#` marks or four dashes.
+- **In code it is code.** Inside a code block, whether fenced with ` ``` ` or
+  `~~~` or indented by four spaces, a mark is part of the example. That holds
+  for a code block inside a list too.
+
+Particular to each:
+
+- `---`: slides with nothing in them are left out, so two in a row count as
+  one. On the first line of a file it opens the settings block instead.
+- `|||`: a slide has two columns when it holds exactly one.
+- `^^^`: when there are several, the first starts the notes and the others are
+  left out of them.
+- `<!-- agenda -->`: a section is a slide whose first heading has a single
+  `#`. The cover, and slides that hold an agenda, are not sections.
+
+## The cover
+
+The first slide is a cover when it holds one `#` heading and nothing else but
+a smaller heading or a paragraph: no list, code, table, quote or picture. The
+cover shows the `author` and `date` settings, and no footer.
+
+## Pictures
+
+    ![a red barn](assets/barn.jpg)
+    ![a red barn](assets/barn.jpg){left contain sepia}
+
+The words in the brackets describe the picture for someone who cannot see it.
+They are never instructions. The address ends at a space or a closing
+bracket, so a file name can hold neither.
+
+Without a `{…}` block, Presence places the picture from what else is on the
+slide. The block goes straight after the tag, on the same line, and overrules
+only what it names. Its words may be in any order, and one that Presence does
+not know is ignored.
+
+| Group | Words |
+|---|---|
+| Place | `left` `right` `top` `bottom` `background` `full` |
+| Fit | `cover` `contain` |
+| Alignment | `align-left` `align-right` `align-center` `align-top` `align-bottom` |
+| Opacity | `opacity0` to `opacity100` |
+| Tint | `tint-` and a colour: `tint-navy`, `tint-#0a3d62` |
+| Filter, one of | `bw` `greyscale` `sepia` `blur` (or `blur1` to `blur20`) `lighten` `darken` |
+
+`background` puts the picture behind the words. `full` shows it instead of
+them.
+
+A picture in a code block, between backticks, or written `\![…](…)` is shown
+as text.
+
+Older decks put words such as `|left|30` inside the brackets. They have no
+effect and are left out of the description.
+
+## Settings for one slide
+
+An HTML comment at the start of a line, outside code. It is never shown.
+
+| Comment | What it does |
+|---|---|
+| `<!-- theme: dark -->` | Shows this slide dark, or `light` |
+| `<!-- class: quote -->` | Names the slide for a theme to style; several names are separated by spaces |
+| `<!-- background: #0a3d62 -->` | Gives the slide a background colour |
+| `<!-- number: off -->` | Shows no number here; the other slides keep counting |
+| `<!-- reveal: lists -->` | Shows each outermost list item as a step |
+| `<!-- reveal: none -->` | Shows everything at once, whatever the deck says |
+
+## Settings for the deck
+
+A block of YAML at the very top, between two `---` lines. A block that YAML
+does not read as `key: value` pairs is not settings, and stays in the deck.
+
+| Key | What it does |
+|---|---|
+| `title` | The name of the talk, in the PDF and the exports |
+| `author`, `date` | Shown on the cover; the author also goes into the PDF |
+| `lang` | The language, for spell checking and screen readers: `nl`, `en-GB` |
+| `theme` | The theme's identifier |
+| `ratio` | `16:9`, `16:10` or `4:3` |
+| `logo` | A picture for every slide, relative to the deck; empty for none |
+| `footer` | A line at the bottom of every slide but the cover |
+| `custom_css` | A stylesheet to add, relative to the deck |
+| `reveal` | `lists` to show every list item by item |
+| `remote_images` | `true` to allow pictures from the web |
+
+## Callouts
+
+A quote that starts with one of these is drawn as a coloured box:
+`[!note]`, `[!info]`, `[!tip]`, `[!warning]`, `[!caution]`, `[!danger]`.
+
+    > [!tip]
+    > Say this slowly.

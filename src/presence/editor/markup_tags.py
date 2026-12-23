@@ -8,7 +8,6 @@ it touched and not the document.
 
 from __future__ import annotations
 
-import re
 
 from ..model import Deck
 from .buffer_text import BufferText
@@ -27,22 +26,6 @@ _IMAGE_TAGS = ("presence-img-punct", "presence-img-desc",
 
 class MarkupTags:
     """Tags the lines that make a Markdown file a deck."""
-
-    # Matches the full Markdown image tag so we can colour sub-spans:
-    #   group 1 — "!["          punctuation
-    #   group 2 — alt text      the description, and only ever that
-    #   group 3 — "]("          punctuation
-    #   group 4 — src path      (file path or URL)
-    #   group 5 — ")"           punctuation
-    #   group 6 — {…}           the attribute block, where there is one
-    _IMAGE_RE = re.compile(
-        r'(!\[)'          # group 1: opening punctuation
-        r'([^\]]*)'       # group 2: alt text — a description
-        r'(\]\()'         # group 3: middle punctuation
-        r'([^)\s"\']+)'   # group 4: src path
-        r'(\))'           # group 5: closing punctuation
-        r'(\{[^}\n]*\})?', # group 6: what this picture was told
-    )
 
     def __init__(self, text: BufferText) -> None:
         self._text   = text
@@ -196,22 +179,18 @@ class MarkupTags:
             base = clear(img_tags, first, last)
             if base is not None:
                 punct_tag, desc_tag, src_tag, attrs_tag = img_tags
-                block = "\n".join(lines[first:last + 1])
-                for m in self._IMAGE_RE.finditer(block):
-                    # Colour ![ and ]( and ) as punctuation
-                    for g in (1, 3, 5):
-                        buf.apply_tag(punct_tag, at(base + m.start(g)),
-                                      at(base + m.end(g)))
-                    # The src path
-                    buf.apply_tag(src_tag, at(base + m.start(4)),
-                                  at(base + m.end(4)))
+                end = base + sum(len(t) + 1 for t in lines[first:last + 1])
+                for p in self._text.deck().pictures_between(base, end):
+                    # The brackets around the parts are punctuation.
+                    for a, b in ((p.start, p.alt_span[0]),
+                                 (p.alt_span[1], p.src_span[0]),
+                                 (p.src_span[1], p.tag_end)):
+                        buf.apply_tag(punct_tag, at(a), at(b))
+                    buf.apply_tag(src_tag, at(p.src_span[0]), at(p.src_span[1]))
                     # The alt text is a plain description, so it colours as
                     # one span — what this picture was told is in the block
                     # after the tag, and colours as its own thing so the two
                     # never read as one.
-                    if block[m.start(2):m.end(2)].strip():
-                        buf.apply_tag(desc_tag, at(base + m.start(2)),
-                                      at(base + m.end(2)))
-                    if m.group(6):
-                        buf.apply_tag(attrs_tag, at(base + m.start(6)),
-                                      at(base + m.end(6)))
+                    buf.apply_tag(desc_tag, at(p.alt_span[0]), at(p.alt_span[1]))
+                    if p.attrs_span:
+                        buf.apply_tag(attrs_tag, at(p.tag_end), at(p.end))

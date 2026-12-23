@@ -17,10 +17,7 @@ import pytest
 from presence.model import Deck, parse_deck
 from presence.slides.frontmatter import parse_frontmatter
 from presence.slides.script import document_timing
-from presence.slides.reveal import _LINE_START
-from presence.slides.splitter import (_COL_SEP, _NOTES_SEP, _SLIDE_SEP,
-                                      _fence_aware_split,
-                                      right_column_start, split_slides,
+from presence.slides.splitter import (right_column_start, split_slides,
                                       split_two_columns)
 
 GOLDEN = sorted((Path(__file__).parent / "golden" / "decks").glob("*.md"))
@@ -98,46 +95,6 @@ def test_a_two_column_slide_numbers_the_right_column_from_its_own_line():
     html, _info = deck_to_html(parse_deck(text), "", None)
     lines = [int(n) for n in re.findall(r'data-src-line="(\d+)"', html)]
     assert 2 in lines and 6 in lines
-
-
-# ── The splitter's own scan ───────────────────────────────────────────────────
-
-def _quadratic_split(text, pattern):
-    """The splitter as it was, kept here as the reference it must match."""
-    fence_re = re.compile(r'^[ \t]{0,3}(`{3,}|~{3,})', re.MULTILINE)
-    inside, depth, ch0, n0 = set(), 0, "", 0
-    for lineno, line in enumerate(text.splitlines(keepends=True)):
-        m = fence_re.match(line)
-        if m:
-            f = m.group(1)
-            if depth == 0:
-                depth, ch0, n0 = 1, f[0], len(f)
-            elif f[0] == ch0 and len(f) >= n0:
-                depth = 0
-        if depth > 0:
-            inside.add(lineno)
-    parts, last = [], 0
-    for m in pattern.finditer(text):
-        if text.count("\n", 0, m.start()) in inside:
-            continue
-        parts.append(text[last:m.start()])
-        last = m.end()
-    parts.append(text[last:])
-    return parts
-
-
-def test_the_one_pass_split_matches_the_one_it_replaced():
-    # Every pattern the app splits on, including reveal's line starts, and
-    # documents that end with and without a newline inside an open fence.
-    rng = random.Random(26)
-    fences = PIECES + ["````", "~~~~", "   ```", "  ~~~ x", "```py"]
-    docs = _documents() + [
-        "\n".join(rng.choice(fences) for _ in range(rng.randint(0, 30)))
-        + rng.choice(["", "\n", "\n\n"]) for _ in range(2000)]
-    for text in docs:
-        for pattern in (_SLIDE_SEP, _COL_SEP, _NOTES_SEP, _LINE_START):
-            assert _fence_aware_split(text, pattern) == \
-                _quadratic_split(text, pattern), repr(text)
 
 
 # ── What each slide says ─────────────────────────────────────────────────────

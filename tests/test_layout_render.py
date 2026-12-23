@@ -3,8 +3,7 @@ test_layout_render.py — Auto layout as it reaches the page.
 
 Two things are being defended. A slide must never lose an image, which is the
 defect auto layout exists to fix. And the tokens an older document may still
-carry in its alt text must not reach the page — splitter.py goes on parsing
-them, so "ignored" has to be proved rather than assumed.
+carry in its alt text must not reach the page, as an instruction or as words.
 """
 
 import re

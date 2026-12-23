@@ -327,3 +327,20 @@ def test_a_published_document_is_re_tagged_whole_once():
         assert win.editor.rescans == 1          # nothing new to re-tag
     finally:
         c.stop()
+
+
+# ── A picture in code is not a picture ───────────────────────────────────────
+
+def test_a_picture_tag_in_code_is_not_coloured_and_has_no_settings(gtk):
+    from presence.editor import Editor
+    editor = Editor()
+    text = "```\n![a](a.png){left}\n```\n\n![b](b.png){left}\n"
+    editor.set_text(text)
+    editor.rescan()
+    src = _spans(editor, "presence-img-src")
+    assert [text[a:b] for a, b in src] == ["b.png"]
+
+    editor.set_image_attrs(1, "right")          # the example: left alone
+    assert editor.get_text() == text
+    editor.set_image_attrs(4, "right")
+    assert editor.get_text() == text.replace("(b.png){left}", "(b.png){right}")

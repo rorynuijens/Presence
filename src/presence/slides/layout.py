@@ -12,11 +12,9 @@ deck of them look like one deck. A writer who wants a particular picture
 somewhere particular says so in an attribute block after the tag, and that
 one decision is deferred to; see ``image_attrs.py`` for the syntax.
 
-What is deferred to is the block, never the alt text. ``parse_image_layout()``
-in splitter.py still parses the retired token string — that file is read-only
-— and nothing reads its answer, here or downstream. So a document written
-against the old syntax still opens, still reads its alt text as a
-description, and still lays itself out automatically.
+What is deferred to is the block, never the alt text. A deck from before the
+block, with layout tokens in its descriptions, lays itself out automatically:
+nothing reads those tokens as instructions.
 
 AUTO_IMAGE_LAYOUT remains the answer for everything nobody pinned. An
 override is a layer over it, never a replacement for it, so a picture that
@@ -233,7 +231,7 @@ def choose_layout(cleaned_md: str, images: list,
     Pick a layout for a slide.
 
     *cleaned_md* is the slide's markdown with its images removed; *images* is
-    the list extract_images() returned; *aspects* holds each image's width /
+    the list extract_images_with_attrs() returned; *aspects* holds each image's width /
     height where it could be read, and None where it could not.
 
     *side_ordinal* is how many lone pictures come before this slide in the
