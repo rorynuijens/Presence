@@ -145,10 +145,42 @@ def test_editing_a_theme_forgets_the_frames(tmp_path, renders):
     assert len(renders) == 2
 
 
+def test_a_font_replaced_on_disk_is_used(tmp_path):
+    """Fonts are read as the stylesheet is parsed, and that is kept."""
+    fonts = DECKS.parent / "fonts"
+    font = tmp_path / "mine.ttf"
+    (tmp_path / "deck.css").write_text(
+        '@font-face { font-family: Mine; src: url("mine.ttf"); }'
+        '.slide p { font-family: Mine; }', encoding="utf-8")
+    text = "---\ncustom_css: deck.css\n---\n\n# One\n\nMill iiii\n"
+    converter = Converter()
+
+    font.write_bytes((fonts / "LiberationSans-Regular.ttf").read_bytes())
+    converter._render_frame(text, tmp_path, 0, 640)
+    font.write_bytes((fonts / "LiberationMono-Regular.ttf").read_bytes())
+    after = converter._render_frame(text, tmp_path, 0, 640)
+
+    fresh, _fold = _as_before(Converter(), text, tmp_path, 0, 640)
+    assert _difference(after.png, fresh) == 0
+
+
+def test_a_picture_the_stylesheet_names_is_replaced_too(tmp_path):
+    _photo(tmp_path / "paper.jpg", "navy")
+    (tmp_path / "deck.css").write_text(
+        '.slide { background-image: url("paper.jpg") !important; }', encoding="utf-8")
+    text = "---\ncustom_css: deck.css\n---\n\n# One\n"
+    converter = Converter()
+    first = converter._render_frame(text, tmp_path, 0, 640)
+    _photo(tmp_path / "paper.jpg", "darkred", size=(2401, 1600))
+    second = converter._render_frame(text, tmp_path, 0, 640)
+
+    assert _difference(first.png, second.png) > 5
+
+
 def test_a_picture_the_stylesheet_names_is_not_shrunk(tmp_path):
     _photo(tmp_path / "paper.jpg")
     (tmp_path / "deck.css").write_text(
-        '.slide { background-image: url("paper.jpg"); }', encoding="utf-8")
+        '.slide { background-image: url("paper.jpg") !important; }', encoding="utf-8")
     text = "---\ncustom_css: deck.css\n---\n\n# One\n"
     converter = Converter()
     before, _fold = _as_before(converter, text, tmp_path, 0, 640)
