@@ -86,10 +86,10 @@ def test_a_colour_survives_the_picker_unchanged(hex_value):
 
 
 def test_the_editor_reads_named_colours_into_its_picker(gtk):
-    from presence.theme_editor import _hex_to_rgba, _rgba_to_hex
-    assert _rgba_to_hex(_hex_to_rgba("navy")) == "#000080"
-    assert _rgba_to_hex(_hex_to_rgba("#808080")) == "#808080"
-    assert _rgba_to_hex(_hex_to_rgba("nonsense")) == "#808080"
+    from presence.theme_editor.rows import hex_to_rgba, rgba_to_hex
+    assert rgba_to_hex(hex_to_rgba("navy")) == "#000080"
+    assert rgba_to_hex(hex_to_rgba("#808080")) == "#808080"
+    assert rgba_to_hex(hex_to_rgba("nonsense")) == "#808080"
 
 
 def test_the_manage_list_warns_about_a_theme_written_with_names(gtk):

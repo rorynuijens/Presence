@@ -56,22 +56,22 @@ def test_pictures_are_drawn_one_at_a_time_and_each_is_released(
 
 def test_closing_the_editor_ends_its_web_process(gtk, monkeypatch):
     from gi.repository import Adw
-    import presence.theme_editor as te
-    if te.WebKit is None:
+    from presence.theme_editor import ThemeEditor, preview
+    if preview.WebKit is None:
         pytest.skip("WebKitGTK is not installed")
 
-    editor = te.ThemeEditor(Adw.Window())
-    webview, ended = editor._webview, []
+    editor = ThemeEditor(Adw.Window())
+    webview, ended = editor._preview._webview, []
     # A stand-in for the call itself: no page is loaded here, so there is no
     # process yet for WebKit to report the end of.
-    monkeypatch.setattr(te.WebKit.WebView, "terminate_web_process",
+    monkeypatch.setattr(preview.WebKit.WebView, "terminate_web_process",
                         lambda view: ended.append(view))
     editor.emit("closed")
 
     assert ended == [webview]
     assert webview.get_parent() is None
-    assert editor._webview is None
+    assert editor._preview._webview is None
     # A preview already on its way when the dialog closed does nothing.
-    editor._render_preview()
+    editor._preview._render()
     editor.emit("closed")
     assert ended == [webview]

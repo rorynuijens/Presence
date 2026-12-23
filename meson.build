@@ -15,22 +15,33 @@ install_data('data/io.github.rorynuijens.Presence.metainfo.xml',
 python = import('python')
 py = python.find_installation()
 
-py.install_sources(
-  run_command('find', 'src/presence', '-maxdepth', '1', '-name', '*.py', check: true).stdout().strip().split('\n'),
-  subdir: 'presence'
-)
-py.install_sources(
-  run_command('find', 'src/presence/slides', '-name', '*.py', check: true).stdout().strip().split('\n'),
-  subdir: 'presence/slides'
-)
-py.install_sources(
-  run_command('find', 'src/presence/model', '-name', '*.py', check: true).stdout().strip().split('\n'),
-  subdir: 'presence/model'
-)
+# One entry per package; tests/test_module_size.py fails on a missing one.
+packages = [
+  'presence',
+  'presence/model',
+  'presence/slides',
+  'presence/theme_editor',
+]
+foreach package : packages
+  py.install_sources(
+    run_command('find', 'src' / package, '-maxdepth', '1', '-name', '*.py', check: true).stdout().strip().split('\n'),
+    subdir: package
+  )
+endforeach
 
 # The interface, compiled into the package's own folder, which is where
 # resources.py looks however Presence was installed.
-ui_names = ['settings-dialog', 'shortcuts']
+ui_names = [
+  'callout-row',
+  'colour-row',
+  'font-button',
+  'font-popover',
+  'palette-button',
+  'settings-dialog',
+  'shortcuts',
+  'theme-editor',
+  'theme-preview',
+]
 ui_blueprints = []
 ui_compiled = []
 foreach name : ui_names

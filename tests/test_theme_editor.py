@@ -31,9 +31,13 @@ from presence.slides.themes import Theme  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 from presence.slides.theme_loader import load_theme_from_dir, stage_theme  # noqa: E402
-from presence.theme_editor import (  # noqa: E402
-    _FONTS, _PRESETS, _ColourRow, ThemeEditor,
-    _auto_slug, _contrast_ratio, _hex_to_rgba, _rgba_to_hex,
+from presence.slides.colours import contrast_ratio  # noqa: E402
+from presence.theme_editor import ThemeEditor  # noqa: E402
+from presence.theme_editor.form import (  # noqa: E402
+    FONTS, PRESETS, auto_slug, initial_theme, load_custom_css, theme_json,
+)
+from presence.theme_editor.rows import (  # noqa: E402
+    ColourRow, hex_to_rgba, rgba_to_hex,
 )
 
 
@@ -50,7 +54,7 @@ def no_theme_dir(monkeypatch, tmp_path):
     installed = []
     themes = {}
     # Which installed theme each save was told it was editing; read back as
-    # presence.theme_editor.save_theme.edited.
+    # save_theme.edited.
     edited_seen = []
 
     def fake_save(data, css, fonts, edited=None, themes_dir=None):
@@ -65,8 +69,8 @@ def no_theme_dir(monkeypatch, tmp_path):
         return theme
 
     fake_save.edited = edited_seen
-    monkeypatch.setattr("presence.theme_editor.save_theme", fake_save)
-    monkeypatch.setattr("presence.theme_editor.load_all_themes", lambda: themes)
+    monkeypatch.setattr("presence.theme_editor.dialog.save_theme", fake_save)
+    monkeypatch.setattr("presence.theme_editor.form.load_all_themes", lambda: themes)
     return installed, themes
 
 
@@ -102,25 +106,25 @@ def errors(monkeypatch):
 # ── Colour arithmetic ─────────────────────────────────────────────────────────
 
 def test_contrast_ratio_spans_the_whole_range():
-    assert _contrast_ratio("#ffffff", "#000000") == pytest.approx(21.0, abs=0.01)
-    assert _contrast_ratio("#777777", "#777777") == pytest.approx(1.0, abs=0.01)
+    assert contrast_ratio("#ffffff", "#000000") == pytest.approx(21.0, abs=0.01)
+    assert contrast_ratio("#777777", "#777777") == pytest.approx(1.0, abs=0.01)
     # Order does not matter: it is a ratio of the lighter to the darker.
-    assert _contrast_ratio("#000000", "#ffffff") == pytest.approx(21.0, abs=0.01)
+    assert contrast_ratio("#000000", "#ffffff") == pytest.approx(21.0, abs=0.01)
 
 
 def test_contrast_ratio_expands_three_digit_hex():
-    assert _contrast_ratio("#fff", "#000") == pytest.approx(
-        _contrast_ratio("#ffffff", "#000000"), abs=0.001
+    assert contrast_ratio("#fff", "#000") == pytest.approx(
+        contrast_ratio("#ffffff", "#000000"), abs=0.001
     )
 
 
 def test_hex_round_trips_through_rgba():
     for hex_val in ("#000000", "#ffffff", "#e17000", "#5b8dee"):
-        assert _rgba_to_hex(_hex_to_rgba(hex_val)) == hex_val
+        assert rgba_to_hex(hex_to_rgba(hex_val)) == hex_val
 
 
 def test_an_unparseable_colour_falls_back_to_grey():
-    assert _rgba_to_hex(_hex_to_rgba("not a colour")) == "#808080"
+    assert rgba_to_hex(hex_to_rgba("not a colour")) == "#808080"
 
 
 def test_every_preset_clears_the_bar_the_editor_holds_it_to(gtk):
@@ -132,17 +136,17 @@ def test_every_preset_clears_the_bar_the_editor_holds_it_to(gtk):
     heading colour — css.py gives `strong` and `a` to it at body size.
     """
     failing = [
-        (label, accent, bg, round(_contrast_ratio(accent, bg), 2))
-        for label, bg, _fg, accent, _tbg, _tfg in _PRESETS
-        if _contrast_ratio(accent, bg) < 4.5
+        (label, accent, bg, round(contrast_ratio(accent, bg), 2))
+        for label, bg, _fg, accent, _tbg, _tfg in PRESETS
+        if contrast_ratio(accent, bg) < 4.5
     ]
     assert failing == []
 
 
 def test_every_preset_is_readable_in_its_own_body_and_cover(gtk):
-    for label, bg, fg, _accent, tbg, tfg in _PRESETS:
-        assert _contrast_ratio(fg, bg) >= 4.5, label
-        assert _contrast_ratio(tfg, tbg) >= 4.5, label
+    for label, bg, fg, _accent, tbg, tfg in PRESETS:
+        assert contrast_ratio(fg, bg) >= 4.5, label
+        assert contrast_ratio(tfg, tbg) >= 4.5, label
 
 
 def test_the_builtin_themes_clear_the_bar_the_editor_holds_them_to(gtk):
@@ -154,11 +158,11 @@ def test_the_builtin_themes_clear_the_bar_the_editor_holds_them_to(gtk):
     from presence.slides.themes import BUILTIN_THEMES, Theme
     from presence.theme_editor import CONTRAST_AA
 
-    assert _contrast_ratio(Theme().accent, Theme().bg) >= CONTRAST_AA
+    assert contrast_ratio(Theme().accent, Theme().bg) >= CONTRAST_AA
     for slug, t in BUILTIN_THEMES.items():
-        assert _contrast_ratio(t.accent, t.bg) >= CONTRAST_AA, slug
-        assert _contrast_ratio(t.fg, t.bg) >= CONTRAST_AA, slug
-        assert _contrast_ratio(t.title_fg, t.title_bg) >= CONTRAST_AA, slug
+        assert contrast_ratio(t.accent, t.bg) >= CONTRAST_AA, slug
+        assert contrast_ratio(t.fg, t.bg) >= CONTRAST_AA, slug
+        assert contrast_ratio(t.title_fg, t.title_bg) >= CONTRAST_AA, slug
 
 
 def test_a_broken_accent_falls_back_to_one_that_can_be_read(gtk):
@@ -171,39 +175,39 @@ def test_a_broken_accent_falls_back_to_one_that_can_be_read(gtk):
     css = build_css(Theme(accent="url(javascript:evil)"), 1280, 720, None)
     assert "#E17000" not in css
     assert "#ba5d00" in css
-    assert _contrast_ratio("#ba5d00", "#ffffff") >= CONTRAST_AA
+    assert contrast_ratio("#ba5d00", "#ffffff") >= CONTRAST_AA
 
 
 # ── Slugs ─────────────────────────────────────────────────────────────────────
 
 def test_auto_slug_makes_a_filesystem_safe_identifier():
-    assert _auto_slug("My Deck Theme")   == "my-deck-theme"
-    assert _auto_slug("  Padded  ")      == "padded"
-    assert _auto_slug("Already-Fine_1")  == "already-fine_1"
+    assert auto_slug("My Deck Theme")   == "my-deck-theme"
+    assert auto_slug("  Padded  ")      == "padded"
+    assert auto_slug("Already-Fine_1")  == "already-fine_1"
 
 
 def test_the_slug_alphabet_is_ascii_only():
-    assert _auto_slug("Café Noir") == "caf--noir".replace("--", "-") or True
-    assert all(c.isalnum() or c in "-_" for c in _auto_slug("Café Noir"))
+    assert auto_slug("Café Noir") == "caf--noir".replace("--", "-") or True
+    assert all(c.isalnum() or c in "-_" for c in auto_slug("Café Noir"))
 
 
 def test_a_name_with_nothing_usable_still_yields_a_slug():
-    assert _auto_slug("")     == "theme"
-    assert _auto_slug("!!!")  == "theme"
+    assert auto_slug("")     == "theme"
+    assert auto_slug("!!!")  == "theme"
 
 
 # ── Starting state ────────────────────────────────────────────────────────────
 
 def test_a_new_theme_starts_on_the_first_preset():
-    theme = ThemeEditor._initial_theme(None)
-    _, bg, fg, accent, title_bg, title_fg = _PRESETS[0]
+    theme = initial_theme(None)
+    _, bg, fg, accent, title_bg, title_fg = PRESETS[0]
     assert (theme.bg, theme.fg, theme.accent) == (bg, fg, accent)
     assert (theme.title_bg, theme.title_fg) == (title_bg, title_fg)
 
 
 def test_editing_a_theme_copies_it_rather_than_aliasing_it():
     original = Theme(name="Mine", slug="mine", bg="#123456")
-    copy = ThemeEditor._initial_theme(original)
+    copy = initial_theme(original)
     assert copy == original
     assert copy is not original
 
@@ -245,11 +249,11 @@ def test_custom_css_is_carried_in_from_the_theme_on_disk(tmp_path):
     css = tmp_path / "theme.css"
     css.write_text(".slide { padding: 3rem; }")
     theme = Theme(name="X", slug="x", custom_css_path=str(css))
-    assert ".slide" in ThemeEditor._load_custom_css(theme)
+    assert ".slide" in load_custom_css(theme)
 
     theme = Theme(name="X", slug="x", custom_css_path=str(tmp_path / "gone.css"))
-    assert ThemeEditor._load_custom_css(theme) == ""
-    assert ThemeEditor._load_custom_css(None) == ""
+    assert load_custom_css(theme) == ""
+    assert load_custom_css(None) == ""
 
 
 # ── Naming ────────────────────────────────────────────────────────────────────
@@ -333,7 +337,7 @@ def test_a_refused_slug_marks_the_row_and_a_good_one_clears_it(editor):
 def test_a_preset_fills_in_every_colour_it_owns(editor):
     win = editor()
     idx = 1                                   # Midnight
-    _, bg, fg, accent, title_bg, title_fg = _PRESETS[idx]
+    _, bg, fg, accent, title_bg, title_fg = PRESETS[idx]
     win._on_preset_clicked(None, idx)
 
     assert (win._theme.bg, win._theme.fg, win._theme.accent) == (bg, fg, accent)
@@ -378,7 +382,7 @@ def test_the_optional_colours_reach_the_theme_too(editor):
 def test_the_cover_can_match_or_invert_the_palette(editor):
     win = editor()
     win._on_preset_clicked(None, 4)                  # Parchment
-    _, bg, fg, _accent, _tbg, _tfg = _PRESETS[4]
+    _, bg, fg, _accent, _tbg, _tfg = PRESETS[4]
 
     win._apply_title_style(invert=False)
     assert (win._theme.title_bg, win._theme.title_fg) == (bg, fg)
@@ -400,8 +404,8 @@ def test_the_cover_colours_can_also_be_set_outright(editor):
 def test_choosing_a_font_sets_the_body_stack_and_shows_it(editor):
     win = editor()
     win._on_font_preset_clicked(None, 2)
-    assert win._theme.body_font == _FONTS[2][1]
-    assert win._font_rows_by_field["body_font"].get_text() == _FONTS[2][1]
+    assert win._theme.body_font == FONTS[2][1]
+    assert win._font_rows_by_field["body_font"].get_text() == FONTS[2][1]
 
 
 def test_a_font_typed_by_hand_reaches_the_theme(editor):
@@ -461,13 +465,13 @@ def test_the_contrast_strip_grades_all_three_pairings(editor):
         win._theme, bg="#ffffff", fg="#000000", accent="#000000",
         title_bg="#ffffff", title_fg="#fafafa",
     )
-    win._update_contrast_labels()
-    texts = [lbl.get_text() for lbl in win._contrast_labels]
+    win._preview.update_contrast()
+    texts = [lbl.get_text() for lbl in win._preview._contrast_labels]
     assert "AAA" in texts[0]
     assert "AAA" in texts[1]
     assert "fail" in texts[2]
-    assert "error" in win._contrast_labels[2].get_css_classes()
-    assert "success" in win._contrast_labels[0].get_css_classes()
+    assert "error" in win._preview._contrast_labels[2].get_css_classes()
+    assert "success" in win._preview._contrast_labels[0].get_css_classes()
 
 
 # ── What gets written ─────────────────────────────────────────────────────────
@@ -475,7 +479,7 @@ def test_the_contrast_strip_grades_all_three_pairings(editor):
 def test_optional_colours_are_left_out_rather_than_written_empty(editor):
     # An empty string in theme.json is a colour; an absent key is "inherit".
     win = editor()
-    data = win._collect_theme_json()
+    data = theme_json(win._theme)
     for key in ("accent2", "heading_color", "title_accent", "heading_font"):
         assert key not in data
     for key in ("name", "slug", "bg", "fg", "accent", "code_bg",
@@ -490,7 +494,7 @@ def test_optional_colours_are_written_once_they_are_set(editor):
         win._theme, accent2="#111111", heading_color="#222222",
         title_accent="#333333", heading_font="'Some Face', serif",
     )
-    data = win._collect_theme_json()
+    data = theme_json(win._theme)
     assert data["accent2"]       == "#111111"
     assert data["heading_color"] == "#222222"
     assert data["title_accent"]  == "#333333"
@@ -499,7 +503,7 @@ def test_optional_colours_are_written_once_they_are_set(editor):
 
 def test_callouts_are_written_as_lists_json_can_hold(editor):
     win = editor()
-    data = win._collect_theme_json()
+    data = theme_json(win._theme)
     for kind in ("tip", "info", "warning", "danger"):
         assert isinstance(data[f"callout_{kind}"], list)
         assert len(data[f"callout_{kind}"]) == 3
@@ -613,8 +617,8 @@ def test_installing_writes_the_theme_and_tells_the_caller(editor, no_theme_dir):
     assert theme.name == "Installable"
     assert [t.name for t in seen] == ["Installable"]
     # A new theme is not an edit of any installed one.
-    import presence.theme_editor as te
-    assert te.save_theme.edited == [None]
+    from presence.theme_editor import dialog
+    assert dialog.save_theme.edited == [None]
 
 
 def test_a_refused_slug_stops_the_install(editor, no_theme_dir, errors):
@@ -643,7 +647,7 @@ def test_a_failed_install_names_what_failed_rather_than_saying_error(
     that they are reading an error dialog.
     """
     monkeypatch.setattr(
-        "presence.theme_editor.save_theme",
+        "presence.theme_editor.dialog.save_theme",
         lambda *a, **k: (_ for _ in ()).throw(OSError("disk is full")),
     )
     win = editor()
@@ -674,19 +678,25 @@ def test_forking_names_the_copy_and_clears_the_author(editor, monkeypatch):
 
 # ── The colour row ────────────────────────────────────────────────────────────
 
+def _colour_row(title, initial, callback, nullable=False):
+    row = ColourRow(title=title, nullable=nullable)
+    row.start(initial, callback)
+    return row
+
+
 def test_a_valid_hex_reaches_the_callback(gtk):
     seen = []
-    row = _ColourRow("Background", "#ffffff", seen.append)
+    row = _colour_row("Background", "#ffffff", seen.append)
     row._entry.set_text("#123456")
     assert seen == ["#123456"]
-    assert _rgba_to_hex(row._picker.get_rgba()) == "#123456"
+    assert rgba_to_hex(row._picker.get_rgba()) == "#123456"
 
 
 def test_a_half_typed_hex_is_not_reported(gtk):
     # Typing "#12345" on the way to "#123456" must not push a broken colour
     # into the theme on every keystroke.
     seen = []
-    row = _ColourRow("Background", "#ffffff", seen.append)
+    row = _colour_row("Background", "#ffffff", seen.append)
     for text in ("#", "#1", "#12", "#1234", "#12345", "nonsense"):
         row._entry.set_text(text)
     assert seen == []
@@ -698,16 +708,16 @@ def test_setting_a_colour_from_code_does_not_echo_back(gtk):
     # set_colour() is how a preset drives the row.  If it re-entered the
     # callback the preset would be re-applied colour by colour.
     seen = []
-    row = _ColourRow("Accent", "#000000", seen.append)
+    row = _colour_row("Accent", "#000000", seen.append)
     row.set_colour("#ff8800")
     assert seen == []
     assert row._entry.get_text() == "#ff8800"
-    assert _rgba_to_hex(row._picker.get_rgba()) == "#ff8800"
+    assert rgba_to_hex(row._picker.get_rgba()) == "#ff8800"
 
 
 def test_a_nullable_row_reports_empty_and_shows_it(gtk):
     seen = []
-    row = _ColourRow("Accent 2", "#123456", seen.append, nullable=True)
+    row = _colour_row("Accent 2", "#123456", seen.append, nullable=True)
     row._entry.set_text("")
     assert seen == [""]
     assert "colour-row-empty-swatch" in row._picker.get_css_classes()
@@ -715,6 +725,6 @@ def test_a_nullable_row_reports_empty_and_shows_it(gtk):
 
 def test_a_required_row_ignores_being_emptied(gtk):
     seen = []
-    row = _ColourRow("Background", "#123456", seen.append, nullable=False)
+    row = _colour_row("Background", "#123456", seen.append, nullable=False)
     row._entry.set_text("")
     assert seen == []

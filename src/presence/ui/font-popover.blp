@@ -1,0 +1,29 @@
+using Gtk 4.0;
+translation-domain "presence";
+// The system's fonts, with a filter.  FontPopover fills the list.
+template $PresenceFontPopover: Gtk.Popover {
+  Gtk.Box {
+    orientation: vertical;
+    spacing: 6;
+    margin-top: 8;
+    margin-bottom: 8;
+    margin-start: 8;
+    margin-end: 8;
+    width-request: 220;
+
+    Gtk.SearchEntry search {
+      placeholder-text: _("Filter fonts…");
+    }
+
+    Gtk.ScrolledWindow {
+      hscrollbar-policy: never;
+      height-request: 260;
+
+      Gtk.ListBox families {
+        styles [
+          "boxed-list",
+        ]
+      }
+    }
+  }
+}

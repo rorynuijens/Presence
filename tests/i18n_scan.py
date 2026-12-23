@@ -203,7 +203,11 @@ def blueprint_files() -> list[Path]:
 
 
 def frontend_files() -> list[Path]:
-    return sorted(p for p in FRONTEND.glob("*.py") if p.name not in SKIP)
+    """Every module of the window: all but the two libraries under it."""
+    return sorted(
+        p for p in FRONTEND.rglob("*.py")
+        if p.name not in SKIP
+        and p.relative_to(FRONTEND).parts[0] not in ("slides", "model"))
 
 
 def all_unmarked() -> list[Unmarked]:

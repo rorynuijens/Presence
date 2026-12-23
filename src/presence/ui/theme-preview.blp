@@ -1,0 +1,101 @@
+using Gtk 4.0;
+translation-domain "presence";
+// The live preview and the contrast check under it.  The web view goes in
+// after top_line when WebKit is installed; no_webkit is what shows without.
+template $PresenceThemePreview: Gtk.Box {
+  orientation: vertical;
+  vexpand: true;
+
+  Gtk.Box {
+    spacing: 8;
+    margin-start: 12;
+    margin-end: 12;
+    margin-top: 8;
+    margin-bottom: 8;
+
+    Gtk.Label {
+      label: _("Live preview");
+      xalign: 0;
+      hexpand: true;
+
+      styles [
+        "heading",
+      ]
+    }
+
+    Gtk.DropDown slide_drop {
+      model: Gtk.StringList {
+        strings [
+          _("Content slide"),
+          _("Title slide"),
+          _("Callout slide"),
+        ]
+      };
+
+      accessibility {
+        label: _("Slide shown in the preview");
+      }
+    }
+  }
+
+  Gtk.Separator top_line {}
+
+  Gtk.Label no_webkit {
+    label: _("Install WebKitGTK for a live preview.");
+    valign: center;
+    vexpand: true;
+
+    styles [
+      "dim-label",
+    ]
+  }
+
+  Gtk.Separator {}
+
+  Gtk.Box {
+    orientation: vertical;
+    spacing: 3;
+    margin-start: 12;
+    margin-end: 12;
+    margin-top: 6;
+    margin-bottom: 6;
+
+    accessibility {
+      label: _("Contrast check results");
+    }
+
+    Gtk.Label {
+      label: _("Contrast check");
+      xalign: 0;
+
+      styles [
+        "caption",
+        "dim-label",
+      ]
+    }
+
+    Gtk.Label body_contrast {
+      xalign: 0;
+
+      styles [
+        "caption",
+      ]
+    }
+
+    Gtk.Label accent_contrast {
+      xalign: 0;
+
+      styles [
+        "caption",
+      ]
+    }
+
+    Gtk.Label title_contrast {
+      xalign: 0;
+
+      styles [
+        "caption",
+      ]
+    }
+  }
+}

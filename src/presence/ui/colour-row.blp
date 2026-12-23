@@ -1,0 +1,26 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// A colour picker beside its hex value.  ColourRow.start() sets both.
+template $PresenceColourRow: Adw.ActionRow {
+  [suffix]
+  Gtk.Box {
+    spacing: 6;
+    valign: center;
+
+    Gtk.ColorDialogButton picker {
+      valign: center;
+
+      dialog: Gtk.ColorDialog {
+        with-alpha: false;
+      };
+    }
+
+    Gtk.Entry entry {
+      max-length: 7;
+      width-chars: 8;
+      hexpand: false;
+      valign: center;
+    }
+  }
+}

@@ -191,7 +191,7 @@ def test_saving_from_the_editor_keeps_the_themes_folder(gtk, themes_dir,
     from presence.theme_editor import ThemeEditor
     folder = _theme_folder(themes_dir)
     theme = load_theme_from_dir(folder)
-    monkeypatch.setattr("presence.theme_editor.load_all_themes",
+    monkeypatch.setattr("presence.theme_editor.form.load_all_themes",
                         lambda: {"harbour": theme})
     parent = gtk.Window()
     win = ThemeEditor(parent, existing_theme=theme)
