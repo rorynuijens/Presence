@@ -7,12 +7,14 @@ Three things are kept between renders (decision 0001):
 *  **The parsed stylesheet.**  It used to travel inside the page, so
    WeasyPrint read it again on every keystroke, and that was most of the
    layout time.  It is now parsed once and handed to ``render()``.  The page
-   has no other stylesheet, so nothing about the cascade changes.
+   has no other stylesheet, so nothing about the cascade changes.  Its fonts
+   are read while it is parsed, so it is parsed again when one changes.
 *  **Screen-sized copies of large pictures.**  WeasyPrint asks its URL
    fetcher for each picture, and for one the slide shows the fetcher answers
    with a copy no larger than the strip can show.  A picture a theme's
-   stylesheet names is left alone: its own size can matter to the layout.  The policy still decides what may be read, and
-   the page, the layout and the build are untouched.
+   stylesheet names is left alone: its own size can matter to the layout.
+   The policy still decides what may be read, and the page, the layout and
+   the build are untouched.
 *  **Finished frames.**  A slide whose page has not changed, and whose files
    have not changed either, is not drawn again.
 
@@ -120,6 +122,35 @@ def screen_copy(data: bytes, box: tuple[int, int]) -> "tuple[bytes, str] | None"
     return out.getvalue(), "image/png" if transparent else "image/jpeg"
 
 
+def _unchanged(files: dict) -> bool:
+    """Whether every file in *files* is still in the state noted for it."""
+    return all(file_state(path) == state for path, state in files.items())
+
+
+def _noting_fetcher(sources, files: dict):
+    """
+    The class of the policy's own fetcher, noting in *files* the state of
+    every file it is asked for, and whether it was asked for a web address.
+    """
+    confined = sources.fetcher_class()
+
+    class _NotingFetcher(confined):
+        went_online = False
+
+        def fetch(self, url, headers=None):
+            parsed = urlparse(url)
+            if parsed.scheme == "file":
+                # Noted before reading, so a file that is missing now is
+                # seen to arrive.
+                path = Path(url2pathname(parsed.path))
+                files[path] = file_state(path)
+            elif parsed.scheme in ("http", "https"):
+                self.went_online = True
+            return super().fetch(url, headers)
+
+    return _NotingFetcher
+
+
 class LiveRenderer:
     """
     Draws one slide's page, remembering what it can for the next one.
@@ -138,7 +169,8 @@ class LiveRenderer:
         each store is replaced rather than emptied: a render already under
         way finishes with the ones it started with.
         """
-        self._sheet: tuple | None = None        # (key, CSS, FontConfiguration)
+        # (key, CSS, FontConfiguration, the files it read)
+        self._sheet: tuple | None = None
         self._frames = _Lru(FRAMES_KEPT)
         self._copies = _Lru(COPIES_KEPT)
 
@@ -150,18 +182,19 @@ class LiveRenderer:
         *html*, styled by *css*.  *html* carries no stylesheet of its own.
         """
         key = (hashlib.sha256(html.encode()).digest(),
-               hashlib.sha256(css.encode()).digest(), base_url, width_px)
+               hashlib.sha256(css.encode()).digest(), base_url,
+               sources.allow_remote, width_px)
         frames = self._frames
         kept = frames.recall(key)
         if kept is not None:
             png, fold, files = kept
-            if all(file_state(path) == state for path, state in files.items()):
+            if _unchanged(files):
                 return png, fold
 
         import weasyprint
 
-        files: dict = {}
-        sheet, fonts = self._stylesheet(css, base_url, sources)
+        sheet, fonts, sheet_files = self._stylesheet(css, base_url, sources)
+        files = dict(sheet_files)
         box = (width_px, round(width_px * size[1] / size[0]))
         pictures = {_picture_key(html_module.unescape(src), base_url)
                     for src in _IMG_SRC.findall(html)}
@@ -182,19 +215,24 @@ class LiveRenderer:
         return png, fold
 
     def _stylesheet(self, css: str, base_url: str, sources):
-        """*css*, parsed, reading what it names under the deck's policy."""
+        """
+        *css*, parsed under the deck's policy, with its fonts and the state
+        of each file it read.
+        """
         import weasyprint
         from weasyprint.text.fonts import FontConfiguration
 
         key = (css, base_url, sources.allow_remote)
         kept = self._sheet
-        if kept is None or kept[0] != key:
+        if kept is None or kept[0] != key or not _unchanged(kept[3]):
+            files: dict = {}
             fonts = FontConfiguration()
             sheet = weasyprint.CSS(
                 string=css, base_url=base_url,
-                url_fetcher=sources.fetcher(), font_config=fonts)
-            kept = self._sheet = (key, sheet, fonts)
-        return kept[1], kept[2]
+                url_fetcher=_noting_fetcher(sources, files)(),
+                font_config=fonts)
+            kept = self._sheet = (key, sheet, fonts, files)
+        return kept[1:]
 
     def _fetcher(self, sources, box, files: dict, pictures: set):
         """
@@ -204,29 +242,20 @@ class LiveRenderer:
         from weasyprint.urls import URLFetcherResponse
 
         copies = self._copies
-        confined = sources.fetcher_class()
 
-        class _ScreenFetcher(confined):
-            went_online = False
-
+        class _ScreenFetcher(_noting_fetcher(sources, files)):
             def fetch(self, url, headers=None):
                 parsed = urlparse(url)
-                path = state = None
-                if parsed.scheme == "file":
-                    path = Path(url2pathname(parsed.path))
-                    # Noted before reading, so a file that is missing now is
-                    # seen to arrive.
-                    state = files[path] = file_state(path)
-                elif parsed.scheme in ("http", "https"):
-                    self.went_online = True
-
                 response = super().fetch(url, headers)
                 if (parsed.scheme not in ("file", "data")
                         or _picture_key(url, "") not in pictures):
                     return response
 
-                copy_key = ((path, state, box) if path is not None else
-                            (hashlib.sha256(url.encode()).digest(), box))
+                if parsed.scheme == "file":
+                    path = Path(url2pathname(parsed.path))
+                    copy_key = (path, files[path], box)
+                else:
+                    copy_key = (hashlib.sha256(url.encode()).digest(), box)
                 kept = copies.recall(copy_key)
                 if kept is None:
                     data = response.read()

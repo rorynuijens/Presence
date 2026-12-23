@@ -142,10 +142,12 @@ Phase 3 chose option A: WeasyPrint stays, for the screen as well as for paper. T
 - [x] A per-slide HTML-hash → PNG cache, for cursor moves.
 - [ ] Then see whether `LIVE_MS` can come down from 150 ms. That debounce is the larger share of what the writer waits for.
 
-*Status:* the three caches are in. On a two-core cloud machine with a
-stand-in 40-slide deck (the spike's deck is not on `main`), render time went
-from 153 ms median / 346 ms p95 to about 60–70 / 105–140 ms. `LIVE_MS` is
-unchanged until the p95 has been measured on real hardware.
+*Status:* the three caches are in. Measured on 2026-12-23 on the development
+machine, on the spike's 40-slide deck at 960 px, render only: p95 went from
+192 ms to 84 ms in the Light theme and from 291 ms to 58 ms in Tokyo, so the
+criterion below is met. The first drawing of a slide with large photographs
+still takes longer (p95 about 150 ms), because the screen-sized copies are
+made then. `LIVE_MS` is unchanged at 150 ms.
 
 **Exit criteria:** keystroke → frame p95 ≤ 100 ms on the spike's 40-slide deck (render only), golden output unchanged, and the live frame identical to today's apart from picture resolution.
 
