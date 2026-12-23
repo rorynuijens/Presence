@@ -142,7 +142,7 @@ msgstr "Wijzigingen in \"{display_name}\" opslaan?"
 
 #: src/presence/document_questions.py:56
 msgid "Your changes will be lost if you don't save them."
-msgstr "Uw wijzigingen gaan verloren als u ze niet opslaat."
+msgstr "Je wijzigingen gaan verloren als je ze niet opslaat."
 
 #: src/presence/document_questions.py:57 src/presence/document_questions.py:71
 #: src/presence/document_questions.py:83 src/presence/export_controller.py:178
@@ -181,7 +181,7 @@ msgstr "De wijzigingen in “{display_name}” vervangen?"
 
 #: src/presence/document_questions.py:81
 msgid "Another program changed this file after you opened it. Saving will replace its changes with yours."
-msgstr "Een ander programma heeft dit bestand gewijzigd nadat u het opende. Opslaan vervangt die wijzigingen door de uwe."
+msgstr "Een ander programma heeft dit bestand gewijzigd nadat je het opende. Opslaan vervangt die wijzigingen door die van jou."
 
 #: src/presence/document_questions.py:84
 msgid "Reload"
@@ -318,7 +318,7 @@ msgstr "Onthulstappen exporteren?"
 
 #: src/presence/export_controller.py:174
 msgid "Some slides show their content one piece at a time. The PDF can have a page for every step, the way you will present it, or show each slide once, complete."
-msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De PDF kan een pagina per stap hebben, zoals u presenteert, of elke dia één keer tonen, volledig."
+msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De PDF kan een pagina per stap hebben, zoals je presenteert, of elke dia één keer tonen, volledig."
 
 #: src/presence/export_controller.py:179
 msgid "One page per slide"
@@ -415,7 +415,7 @@ msgstr "Spreektekst exporteren als"
 
 #: src/presence/export_controller.py:444
 msgid "Your speaker notes, with each slide's title above them. Markdown keeps your formatting; plain text takes it out, for apps that do not read Markdown."
-msgstr "Uw sprekersnotities, met de titel van elke dia erboven. Markdown behoudt uw opmaak; platte tekst haalt die weg, voor apps die geen Markdown lezen."
+msgstr "Je sprekersnotities, met de titel van elke dia erboven. Markdown behoudt je opmaak; platte tekst haalt die weg, voor apps die geen Markdown lezen."
 
 #: src/presence/export_controller.py:449
 msgid "Plain text"
@@ -609,7 +609,7 @@ msgstr "{label} (P)"
 
 #: src/presence/settings_dialog.py:109
 msgid "Your system is set to reduce motion, so slides cut instead."
-msgstr "Uw systeem is ingesteld op minder beweging, dus dia’s wisselen zonder overgang."
+msgstr "Je systeem is ingesteld op minder beweging, dus dia’s wisselen zonder overgang."
 
 #: src/presence/slide_controller.py:103
 msgid "Slide deleted"
@@ -1068,7 +1068,7 @@ msgstr "Thema verwijderen?"
 #: src/presence/theme_manager_ui.py:421
 #, python-brace-format
 msgid "'{display_name}' will be removed from your themes folder."
-msgstr "‘{display_name}’ wordt uit uw themamap verwijderd."
+msgstr "‘{display_name}’ wordt uit je themamap verwijderd."
 
 #: src/presence/theme_manager_ui.py:424 src/presence/ui/theme-row.blp:67
 msgid "Uninstall"
@@ -1206,7 +1206,7 @@ msgstr "Hand-out…"
 
 #: src/presence/ui/export-popover.blp:53
 msgid "Your slides and script, to read or print"
-msgstr "Uw dia’s en spreektekst, om te lezen of af te drukken"
+msgstr "Je dia’s en spreektekst, om te lezen of af te drukken"
 
 #: src/presence/ui/export-popover.blp:63 src/presence/ui/main-window.blp:266
 msgid "Script…"
@@ -1214,7 +1214,7 @@ msgstr "Spreektekst…"
 
 #: src/presence/ui/export-popover.blp:64
 msgid "Your speaker notes, as text"
-msgstr "Uw sprekersnotities, als tekst"
+msgstr "Je sprekersnotities, als tekst"
 
 #: src/presence/ui/find-bar.blp:33 src/presence/ui/find-bar.blp:36
 msgid "Previous match"
@@ -1553,7 +1553,7 @@ msgstr "Gedrag"
 
 #: src/presence/ui/settings-dialog.blp:91
 msgid "How the editor responds while you write"
-msgstr "Hoe de editor reageert terwijl u schrijft"
+msgstr "Hoe de editor reageert terwijl je schrijft"
 
 #: src/presence/ui/settings-dialog.blp:94
 msgid "Syntax highlighting"
@@ -1561,7 +1561,7 @@ msgstr "Syntaxiskleuring"
 
 #: src/presence/ui/settings-dialog.blp:95
 msgid "Colour-code Markdown as you type"
-msgstr "Markdown kleuren terwijl u typt"
+msgstr "Markdown kleuren terwijl je typt"
 
 #: src/presence/ui/settings-dialog.blp:99
 msgid "Line numbers"
@@ -1737,7 +1737,7 @@ msgstr "Nog geen dia’s"
 
 #: src/presence/ui/sidebar.blp:65
 msgid "Start writing to see your slides here."
-msgstr "Begin met schrijven om hier uw dia’s te zien."
+msgstr "Begin met schrijven om hier je dia’s te zien."
 
 #: src/presence/ui/slide-row.blp:39
 msgid "No speaker notes"
@@ -1781,7 +1781,7 @@ msgstr "Volledig scherm"
 
 #: src/presence/ui/talk-timer.blp:34
 msgid "How your elapsed time compares with the script up to this slide"
-msgstr "Hoe uw verstreken tijd zich verhoudt tot de spreektekst tot aan deze dia"
+msgstr "Hoe je verstreken tijd zich verhoudt tot de spreektekst tot aan deze dia"
 
 #: src/presence/ui/talk-timer.blp:46
 msgid "Time on this slide"
@@ -1937,7 +1937,7 @@ msgstr "Typografie"
 
 #: src/presence/ui/theme-editor.blp:173
 msgid "One font carries the whole deck unless you say otherwise"
-msgstr "Eén lettertype draagt de hele presentatie, tenzij u anders kiest"
+msgstr "Eén lettertype draagt de hele presentatie, tenzij je anders kiest"
 
 #: src/presence/ui/theme-editor.blp:191
 msgid "Body font"
