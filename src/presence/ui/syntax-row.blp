@@ -1,0 +1,29 @@
+using Gtk 4.0;
+translation-domain "presence";
+// One entry of the syntax reference: what it makes, and what to type.
+template $PresenceSyntaxRow: Gtk.Box {
+  spacing: 8;
+  margin-top: 3;
+  margin-bottom: 3;
+
+  Gtk.Label name {
+    xalign: 0;
+    hexpand: true;
+
+    styles [
+      "caption",
+    ]
+  }
+
+  Gtk.Label syntax {
+    xalign: 1;
+    ellipsize: start;
+    max-width-chars: 18;
+
+    styles [
+      "caption",
+      "monospace",
+      "dim-label",
+    ]
+  }
+}

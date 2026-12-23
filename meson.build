@@ -36,11 +36,21 @@ ui_names = [
   'colour-row',
   'font-button',
   'font-popover',
+  'image-panel',
+  'inspector',
   'palette-button',
   'settings-dialog',
   'shortcuts',
+  'swatch-card',
+  'syntax-reference',
+  'syntax-row',
+  'theme-chooser',
   'theme-editor',
+  'theme-panel',
   'theme-preview',
+  'theme-row',
+  'themes-page',
+  'welcome-page',
 ]
 ui_blueprints = []
 ui_compiled = []

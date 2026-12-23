@@ -18,16 +18,15 @@ the picture the writer just clicked, and must not read as that writer
 setting seven values — it would write the block back, mark the document
 modified and start a build, on nothing but a click.  Every setter here is
 wrapped in ``handler_block_by_func``, and the rows are ``Adw.ComboRow``
-rather than toggle groups precisely because a toggle group's initial
-``set_active`` fires during construction: that is the bug that had the theme
-wizard resetting the theme it was opened on.
+rather than toggle groups because a toggle group's initial ``set_active``
+fires while the panel is being built.
 
 Signals
 -------
 attrs-changed  (block: str)   — the formatted block, "" for automatic
 """
 
-import logging
+from __future__ import annotations
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -35,9 +34,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GObject, Gdk
 
 from .i18n import _
+from .resources import ui_path
 from .slides.image_attrs import IMAGE_ALIGNMENTS, format_attrs
-
-log = logging.getLogger(__name__)
 
 # Each row is (token written to the document, label shown to the writer).
 # "" is Automatic — the absence of a token, not a token meaning "auto".
@@ -84,12 +82,7 @@ _NO_TINT_SWATCH = Gdk.RGBA()
 _NO_TINT_SWATCH.parse("#b5b5b5")
 
 
-def _combo(title: str, options: list) -> Adw.ComboRow:
-    row = Adw.ComboRow(title=title)
-    row.set_model(Gtk.StringList.new([label for _, label in options]))
-    return row
-
-
+@Gtk.Template(resource_path=ui_path("image-panel"))
 class ImagePanel(Gtk.Box):
     """
     The controls for the picture under the writer's cursor.
@@ -99,15 +92,26 @@ class ImagePanel(Gtk.Box):
     write, because the editor owns the buffer.
     """
 
+    __gtype_name__ = "PresenceImagePanel"
+
     __gsignals__ = {
         "attrs-changed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
     }
 
-    _WIDTH = 300
+    _desc:        Gtk.Label     = Gtk.Template.Child("description")
+    _pos_row:     Adw.ComboRow  = Gtk.Template.Child("pos_row")
+    _fit_row:     Adw.ComboRow  = Gtk.Template.Child("fit_row")
+    _align_row:   Adw.ComboRow  = Gtk.Template.Child("align_row")
+    _filter_row:  Adw.ComboRow  = Gtk.Template.Child("filter_row")
+    _opacity:     Gtk.Scale     = Gtk.Template.Child("opacity_scale")
+    _opacity_val: Gtk.Label     = Gtk.Template.Child("opacity_val")
+    _tint_row:    Adw.ActionRow = Gtk.Template.Child("tint_row")
+    _tint_btn:    Gtk.ColorDialogButton = Gtk.Template.Child("tint_btn")
+    _tint_clear:  Gtk.Button    = Gtk.Template.Child("tint_clear")
+    _reset:       Gtk.Button    = Gtk.Template.Child("reset")
 
     def __init__(self) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self.set_size_request(self._WIDTH, -1)
+        super().__init__()
 
         # What the picture currently says. Rebuilt from the rows on every
         # change, so the block written back is always the whole answer rather
@@ -115,136 +119,17 @@ class ImagePanel(Gtk.Box):
         self._attrs: dict = {}
         self._loading = False
 
-        self._build()
-
-    # ── Construction ─────────────────────────────────────────────────────
-
-    def _build(self) -> None:
-        scroller = Gtk.ScrolledWindow()
-        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroller.set_vexpand(True)
-
-        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-
-        # The picture's description, so the writer can tell which one this is
-        # without looking back at the text. Not editable here: alt text is a
-        # sentence about the picture and belongs in the document, where it
-        # reads in context.
-        self._desc = Gtk.Label(label="")
-        self._desc.set_xalign(0)
-        self._desc.set_wrap(True)
-        self._desc.set_margin_start(12)
-        self._desc.set_margin_end(12)
-        self._desc.set_margin_top(12)
-        self._desc.set_margin_bottom(4)
-        self._desc.add_css_class("dim-label")
-        self._desc.add_css_class("caption")
-        body.append(self._desc)
-
-        place_group = Adw.PreferencesGroup(title=_("Placement"))
-        # Said once, here, rather than as a subtitle on each row: in a 300px
-        # panel a two-line title squeezes the value into "Autom…", which is
-        # the half the writer is reading.  It earns the space because
-        # alignment is the control most likely to look broken — under Cover
-        # a picture can only move along the edge it actually overflows, so
-        # Top and Bottom do nothing to a wide picture in a tall frame.
-        place_group.set_description(
-            _("Cover crops to fill the frame; Contain fits the whole picture. "
-            "Alignment sets which part is kept, or which edge it rests "
-            "against."))
-        place_group.set_margin_start(12)
-        place_group.set_margin_end(12)
-        place_group.set_margin_top(8)
-
-        self._pos_row = _combo("Position", _PLACEMENTS)
-        self._pos_row.connect("notify::selected", self._on_changed)
-        place_group.add(self._pos_row)
-
-        self._fit_row = _combo("Fit", _FITS)
-        self._fit_row.connect("notify::selected", self._on_changed)
-        place_group.add(self._fit_row)
-
-        # No subtitles on these rows: the panel is 300px and a two-line
-        # title squeezes the value into "Autom…", which is the half the
-        # writer is actually reading.
-        self._align_row = _combo("Alignment", _ALIGNMENTS)
-        self._align_row.connect("notify::selected", self._on_changed)
-        place_group.add(self._align_row)
-        body.append(place_group)
-
-        look_group = Adw.PreferencesGroup(title=_("Appearance"))
-        look_group.set_margin_start(12)
-        look_group.set_margin_end(12)
-        look_group.set_margin_top(12)
-
-        self._filter_row = _combo("Filter", _FILTERS)
-        self._filter_row.connect("notify::selected", self._on_changed)
-        look_group.add(self._filter_row)
-
-        # Opacity — the "Logo size" row's shape: a scale and its value as the
-        # row's suffix, so the number is readable while dragging.
-        self._opacity_row = Adw.ActionRow(title=_("Opacity"))
-        self._opacity = Gtk.Scale.new_with_range(
-            Gtk.Orientation.HORIZONTAL, 0, 100, 5)
-        self._opacity.set_hexpand(True)
-        self._opacity.set_draw_value(False)
-        self._opacity.set_value(100)
-        self._opacity.set_increments(5, 25)
-        self._opacity.set_valign(Gtk.Align.CENTER)
-        self._opacity.connect("value-changed", self._on_changed)
-
-        self._opacity_val = Gtk.Label(label="100%")
-        self._opacity_val.set_width_chars(5)
-        self._opacity_val.set_xalign(1)
-        self._opacity_val.add_css_class("caption")
-        self._opacity_val.set_valign(Gtk.Align.CENTER)
-
-        op_suffix = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        op_suffix.set_valign(Gtk.Align.CENTER)
-        op_suffix.append(self._opacity)
-        op_suffix.append(self._opacity_val)
-        self._opacity_row.add_suffix(op_suffix)
-        look_group.add(self._opacity_row)
-
-        # Tint — the "Logo" row's shape: a chooser and a clear button, since
-        # "no tint" has to be reachable in one click once one is set.
-        self._tint_row = Adw.ActionRow(title=_("Tint"))
-        self._tint_row.set_subtitle(_("None"))
-        self._tint_btn = Gtk.ColorDialogButton()
-        self._tint_btn.set_dialog(Gtk.ColorDialog(with_alpha=False))
-        self._tint_btn.set_valign(Gtk.Align.CENTER)
         self._tint_btn.set_rgba(_NO_TINT_SWATCH)
+        for row, options in ((self._pos_row, _PLACEMENTS),
+                             (self._fit_row, _FITS),
+                             (self._align_row, _ALIGNMENTS),
+                             (self._filter_row, _FILTERS)):
+            row.set_model(Gtk.StringList.new([label for _token, label in options]))
+            row.connect("notify::selected", self._on_changed)
+        self._opacity.connect("value-changed", self._on_changed)
         self._tint_btn.connect("notify::rgba", self._on_tint_picked)
-
-        self._tint_clear = Gtk.Button(icon_name="edit-clear-symbolic")
-        self._tint_clear.add_css_class("flat")
-        self._tint_clear.set_valign(Gtk.Align.CENTER)
-        self._tint_clear.set_tooltip_text(_("Remove tint"))
-        self._tint_clear.set_visible(False)
         self._tint_clear.connect("clicked", self._on_tint_cleared)
-
-        tint_suffix = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        tint_suffix.set_valign(Gtk.Align.CENTER)
-        tint_suffix.append(self._tint_btn)
-        tint_suffix.append(self._tint_clear)
-        self._tint_row.add_suffix(tint_suffix)
-        look_group.add(self._tint_row)
-        body.append(look_group)
-
-        # One button back to the default, because seven rows individually
-        # returned to Automatic is a chore and the writer's actual intent
-        # ("never mind") is a single thought.
-        self._reset = Gtk.Button(label=_("Reset to automatic"))
-        self._reset.add_css_class("flat")
-        self._reset.set_margin_start(12)
-        self._reset.set_margin_end(12)
-        self._reset.set_margin_top(16)
-        self._reset.set_margin_bottom(12)
         self._reset.connect("clicked", self._on_reset)
-        body.append(self._reset)
-
-        scroller.set_child(body)
-        self.append(scroller)
 
     # ── Being told ───────────────────────────────────────────────────────
 
@@ -284,36 +169,20 @@ class ImagePanel(Gtk.Box):
 
     def _select(self, row: Adw.ComboRow, options: list, token: str) -> None:
         """Set *row* to *token* without the change reading as a choice."""
-        index = next((i for i, (tok, _) in enumerate(options) if tok == token), 0)
-        try:
-            row.handler_block_by_func(self._on_changed)
-            row.set_selected(index)
-            row.handler_unblock_by_func(self._on_changed)
-        except TypeError:                      # not connected yet
-            row.set_selected(index)
+        index = next((i for i, (tok, _label) in enumerate(options) if tok == token), 0)
+        row.handler_block_by_func(self._on_changed)
+        row.set_selected(index)
+        row.handler_unblock_by_func(self._on_changed)
 
-    def _show_tint(self, tint: "str | None") -> None:
+    def _show_tint(self, tint: str | None) -> None:
+        """Show *tint*, or the neutral swatch where there is none."""
         rgba = Gdk.RGBA()
-        if tint and rgba.parse(tint):
-            try:
-                self._tint_btn.handler_block_by_func(self._on_tint_picked)
-                self._tint_btn.set_rgba(rgba)
-                self._tint_btn.handler_unblock_by_func(self._on_tint_picked)
-            except TypeError:
-                self._tint_btn.set_rgba(rgba)
-            self._tint_row.set_subtitle(tint)
-            self._tint_clear.set_visible(True)
-        else:
-            # Back to the neutral swatch: leaving the last colour showing
-            # would say this picture is tinted when it is not.
-            try:
-                self._tint_btn.handler_block_by_func(self._on_tint_picked)
-                self._tint_btn.set_rgba(_NO_TINT_SWATCH)
-                self._tint_btn.handler_unblock_by_func(self._on_tint_picked)
-            except TypeError:
-                self._tint_btn.set_rgba(_NO_TINT_SWATCH)
-            self._tint_row.set_subtitle(_("None"))
-            self._tint_clear.set_visible(False)
+        tinted = bool(tint) and rgba.parse(tint)
+        self._tint_btn.handler_block_by_func(self._on_tint_picked)
+        self._tint_btn.set_rgba(rgba if tinted else _NO_TINT_SWATCH)
+        self._tint_btn.handler_unblock_by_func(self._on_tint_picked)
+        self._tint_row.set_subtitle(tint if tinted else _("None"))
+        self._tint_clear.set_visible(tinted)
 
     # ── Choosing ─────────────────────────────────────────────────────────
 

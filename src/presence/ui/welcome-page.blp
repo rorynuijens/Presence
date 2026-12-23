@@ -1,0 +1,72 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// What a window shows before it holds a document.
+template $PresenceWelcomePage: Adw.Bin {
+  Adw.StatusPage status {
+    title: _("Presence");
+    description: _("Write a talk in Markdown and present it.");
+
+    styles [
+      "compact",
+    ]
+
+    Adw.Clamp {
+      maximum-size: 420;
+
+      Gtk.Box {
+        orientation: vertical;
+        spacing: 12;
+
+        Gtk.Box {
+          spacing: 12;
+          halign: center;
+
+          Gtk.Button new_button {
+            label: _("Start new");
+
+            styles [
+              "pill",
+              "suggested-action",
+            ]
+          }
+
+          Gtk.Button open_button {
+            label: _("Open…");
+
+            styles [
+              "pill",
+            ]
+          }
+        }
+
+        Gtk.Box recent_box {
+          orientation: vertical;
+          spacing: 6;
+          margin-top: 24;
+
+          Gtk.Label {
+            label: _("Recent");
+            xalign: 0;
+
+            styles [
+              "heading",
+            ]
+          }
+
+          Gtk.ListBox recent_list {
+            selection-mode: none;
+
+            accessibility {
+              label: _("Recent decks");
+            }
+
+            styles [
+              "boxed-list",
+            ]
+          }
+        }
+      }
+    }
+  }
+}

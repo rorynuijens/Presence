@@ -1,0 +1,54 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// Everything about themes in one dialog.  Choosing one is the front page;
+// making, installing and removing them is a page pushed on top of it.
+template $PresenceThemeChooser: Adw.Dialog {
+  title: _("Themes");
+  content-width: 560;
+  content-height: 640;
+
+  Adw.NavigationView navigation {
+    Adw.NavigationPage {
+      title: _("Themes");
+
+      child: Adw.ToolbarView {
+        [top]
+        Adw.HeaderBar {
+          [end]
+          Gtk.Button manage_btn {
+            label: _("Manage");
+            tooltip-text: _("Add, edit or remove themes");
+          }
+        }
+
+        content: Gtk.ScrolledWindow {
+          hscrollbar-policy: never;
+          vexpand: true;
+
+          Gtk.FlowBox swatches {
+            selection-mode: none;
+            homogeneous: true;
+            column-spacing: 6;
+            row-spacing: 6;
+            margin-start: 12;
+            margin-end: 12;
+            margin-bottom: 12;
+            max-children-per-line: 3;
+            min-children-per-line: 3;
+          }
+        };
+      };
+    }
+  }
+}
+
+// Pushed onto the view by the Manage button.
+Adw.NavigationPage manage_page {
+  title: _("Manage Themes");
+
+  child: Adw.ToolbarView manage_view {
+    [top]
+    Adw.HeaderBar {}
+  };
+}

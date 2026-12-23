@@ -20,7 +20,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from presence.slides.themes import Theme  # noqa: E402
-from presence.theme_panel import ThemePanel, _SwatchCard, _apply_bg  # noqa: E402
+from presence.theme_chooser import SwatchCard, apply_bg, bg_providers  # noqa: E402
+from presence.theme_panel import ThemePanel  # noqa: E402
 
 
 THEMES = {
@@ -116,14 +117,7 @@ def _signals(panel):
 
 def _cards(panel):
     """The swatch cards currently in the chooser's grid, in order."""
-    out = []
-    child = panel._swatch_flow.get_first_child()
-    while child is not None:
-        inner = child.get_child() if hasattr(child, "get_child") else child
-        if isinstance(inner, _SwatchCard):
-            out.append(inner)
-        child = child.get_next_sibling()
-    return out
+    return list(panel._chooser.cards())
 
 
 # ── Attaching ─────────────────────────────────────────────────────────────────
@@ -217,7 +211,7 @@ def test_the_card_being_switched_off_is_not_a_choice(panel):
     p = panel(theme="light")
     seen = _signals(p)
     card = next(c for c in _cards(p) if c.slug == "light")
-    p._on_swatch_toggled(card, "light")     # card is active
+    p._chooser._on_toggled(card)     # card is active
     seen.clear()
 
     card.set_active(False)
@@ -393,10 +387,10 @@ def test_the_chooser_is_built_once_and_reused(panel, monkeypatch):
     monkeypatch.setattr("gi.repository.Adw.Dialog.present",
                         lambda self, parent=None: None)
     p._on_change_theme()
-    first = p._theme_dialog
+    first = p._chooser
     assert first is not None
     p._on_change_theme()
-    assert p._theme_dialog is first
+    assert p._chooser is first
 
 
 @pytest.fixture
@@ -429,13 +423,13 @@ def test_the_chooser_reaches_the_manage_page_without_a_second_dialog(chooser):
     while choosing one lived here.  Both are pages of one navigation view now.
     """
     p = chooser()
-    assert p._theme_nav.get_visible_page().get_title() == "Themes"
+    assert p._chooser.navigation.get_visible_page().get_title() == "Themes"
 
     p._on_manage_themes()
-    assert p._theme_nav.get_visible_page().get_title() == "Manage Themes"
+    assert p._chooser.navigation.get_visible_page().get_title() == "Manage Themes"
 
-    p._theme_nav.pop()
-    assert p._theme_nav.get_visible_page().get_title() == "Themes"
+    p._chooser.navigation.pop()
+    assert p._chooser.navigation.get_visible_page().get_title() == "Themes"
 
 
 def test_the_manage_page_is_told_to_refresh_this_panel(chooser, monkeypatch):
@@ -465,15 +459,14 @@ def test_refreshing_from_the_manage_page_reloads_the_swatches(panel):
 # ── The swatch card ───────────────────────────────────────────────────────────
 
 def test_a_card_carries_the_slug_it_stands_for(gtk):
-    card = _SwatchCard("berlin", "Berlin", "#1a1a2e", "#5b8dee")
+    card = SwatchCard("berlin", "Berlin", "#1a1a2e", "#5b8dee")
     assert card.slug == "berlin"
     assert "card" in card.get_css_classes()
 
 
 def test_one_css_provider_per_colour_not_per_widget(gtk):
-    from presence.theme_panel import _bg_provider_cache
-    _apply_bg(gtk.Box(), "#abcdef")
-    provider = _bg_provider_cache["#abcdef"]
-    _apply_bg(gtk.Box(), "#abcdef")
-    _apply_bg(gtk.Box(), "#abcdef")
-    assert _bg_provider_cache["#abcdef"] is provider
+    apply_bg(gtk.Box(), "#abcdef")
+    provider = bg_providers["#abcdef"]
+    apply_bg(gtk.Box(), "#abcdef")
+    apply_bg(gtk.Box(), "#abcdef")
+    assert bg_providers["#abcdef"] is provider

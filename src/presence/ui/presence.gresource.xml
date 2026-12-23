@@ -6,10 +6,20 @@
     <file>colour-row.ui</file>
     <file>font-button.ui</file>
     <file>font-popover.ui</file>
+    <file>image-panel.ui</file>
+    <file>inspector.ui</file>
     <file>palette-button.ui</file>
     <file>settings-dialog.ui</file>
     <file>shortcuts.ui</file>
+    <file>swatch-card.ui</file>
+    <file>syntax-reference.ui</file>
+    <file>syntax-row.ui</file>
+    <file>theme-chooser.ui</file>
     <file>theme-editor.ui</file>
+    <file>theme-panel.ui</file>
     <file>theme-preview.ui</file>
+    <file>theme-row.ui</file>
+    <file>themes-page.ui</file>
+    <file>welcome-page.ui</file>
   </gresource>
 </gresources>

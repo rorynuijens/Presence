@@ -9,6 +9,8 @@ Preferences holds settings; a theme library is content.  So
 ``ThemePanel``, whose swatches have to follow an install or an uninstall.
 """
 
+from __future__ import annotations
+
 import hashlib
 import threading
 from pathlib import Path
@@ -16,17 +18,19 @@ from pathlib import Path
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, GLib, GdkPixbuf, Gdk, Gio
+from gi.repository import Adw, Gio, GLib, Gtk
 
+from .app_utils import png_bytes_to_texture
 from .i18n import _
-from .slides.theme_loader import (load_all_themes, install_theme,
-                                        uninstall_theme, user_themes_dir,
-                                        ThemeExistsError)
-from .slides.themes import BUILTIN_THEMES, Theme
-
 from .memory import release_unused
-from .slides.colours import contrast_ratio as _contrast_ratio
-from .theme_editor import ThemeEditor, CONTRAST_AA
+from .resources import ui_path
+from .slides.colours import contrast_ratio
+from .slides.theme_loader import (ThemeExistsError, install_theme,
+                                  load_all_themes, uninstall_theme,
+                                  user_themes_dir)
+from .slides.themes import BUILTIN_THEMES, Theme
+from .theme_editor import CONTRAST_AA, ThemeEditor
+
 
 # ── Thumbnail cache ───────────────────────────────────────────────────────────
 
@@ -39,8 +43,7 @@ class ThumbCache:
     """
 
     def __init__(self) -> None:
-        from gi.repository import GLib as _GLib
-        self._dir = Path(_GLib.get_user_cache_dir()) / "presence" / "theme-thumbs"
+        self._dir = Path(GLib.get_user_cache_dir()) / "presence" / "theme-thumbs"
         self._dir.mkdir(parents=True, exist_ok=True)
         # One picture is drawn at a time.  The chooser asks for every theme
         # at once, and laying them all out side by side held a font map and
@@ -161,92 +164,47 @@ class ThumbCache:
 _thumb_cache = ThumbCache()
 
 
-# ── Public builder ────────────────────────────────────────────────────────────
+# ── The page ──────────────────────────────────────────────────────────────────
+
+@Gtk.Template(resource_path=ui_path("themes-page"))
+class ThemesPage(Adw.PreferencesPage):
+    """The page itself; what its buttons do is in the functions below."""
+
+    __gtype_name__ = "PresenceThemesPage"
+
+    _new_btn:      Gtk.Button           = Gtk.Template.Child("new_btn")
+    _install_btn:  Gtk.Button           = Gtk.Template.Child("install_btn")
+    _folder_row:   Adw.ActionRow        = Gtk.Template.Child("folder_row")
+    _folder_btn:   Gtk.Button           = Gtk.Template.Child("folder_btn")
+    _themes_group: Adw.PreferencesGroup = Gtk.Template.Child("themes_group")
+
+    def __init__(self, parent_window, converter, refresher) -> None:
+        super().__init__()
+        self._parent_window = parent_window
+        self._converter     = converter
+        self._refresher     = refresher
+        self._folder_row.set_subtitle(str(user_themes_dir()))
+
+        self._new_btn.connect("clicked", lambda *_args: ThemeEditor(
+            parent_window,
+            on_installed=lambda t: _on_installed(t, self, converter),
+        ).present(parent_window))
+        self._install_btn.connect(
+            "clicked", lambda *_args: _on_install(parent_window, self, converter))
+        self._folder_btn.connect(
+            "clicked", lambda *_args: _open_themes_folder(parent_window))
+
 
 def build_themes_page(parent_window, converter,
                       refresher=None) -> Adw.PreferencesPage:
     """
     Build the "Manage themes" page.
 
-    This page handles installing, uninstalling and locating theme packages.
-    Theme *selection* is the job of the chooser that pushes this page — there
-    is no "Use this theme" button here, to avoid the split-controls
-    anti-pattern.
-
     *refresher* is told (``refresh_themes()``) whenever the installed set
     changes, so the chooser's swatches follow.
     """
-    page = Adw.PreferencesPage()
-    page.set_title(_("Manage themes"))
-    page.set_icon_name("preferences-desktop-appearance-symbolic")
-
-    # ── Install group ─────────────────────────────────────────────────────────
-    install_group = Adw.PreferencesGroup(title=_("Install a theme"))
-    install_group.set_description(
-        _("Themes are folders or .zip files containing a theme.json file")
-    )
-
-    new_theme_row = Adw.ActionRow(
-        title=_("Create new theme"),
-        subtitle=_("Design a theme with the visual editor"),
-    )
-    new_theme_btn = Gtk.Button(label=_("New theme…"))
-    new_theme_btn.add_css_class("flat")
-    new_theme_btn.set_valign(Gtk.Align.CENTER)
-    new_theme_btn.connect(
-        "clicked",
-        lambda *_: ThemeEditor(
-            parent_window,
-            on_installed=lambda t: _on_installed(t, page, converter),
-        ).present(parent_window),
-    )
-    new_theme_row.add_suffix(new_theme_btn)
-    install_group.add(new_theme_row)
-
-    install_row = Adw.ActionRow(
-        title=_("Install from file"),
-        subtitle=_("Choose a .zip or folder"),
-    )
-    install_btn = Gtk.Button(label=_("Install…"))
-    install_btn.add_css_class("flat")
-    install_btn.set_valign(Gtk.Align.CENTER)
-    install_btn.connect("clicked", lambda *_: _on_install(parent_window,
-                                                           page, converter))
-    install_row.add_suffix(install_btn)
-    install_group.add(install_row)
-
-    folder_row = Adw.ActionRow(
-        title=_("Open themes folder"),
-        subtitle=str(user_themes_dir()),
-    )
-    folder_btn = Gtk.Button()
-    folder_btn.set_child(
-        Gtk.Image.new_from_icon_name("folder-open-symbolic")
-    )
-    folder_btn.update_property(
-        [Gtk.AccessibleProperty.LABEL], [_("Open themes folder")]
-    )
-    folder_btn.add_css_class("flat")
-    folder_btn.set_valign(Gtk.Align.CENTER)
-    folder_btn.connect("clicked", lambda *_: _open_themes_folder(parent_window))
-    folder_row.add_suffix(folder_btn)
-    install_group.add(folder_row)
-
-    page.add(install_group)
-
-    # ── Installed themes list ─────────────────────────────────────────────────
-    themes_group = Adw.PreferencesGroup(title=_("Installed themes"))
-    themes_group.set_description(_("Built-in themes cannot be removed"))
-    themes_group._presence_rows = []
-    page.add(themes_group)
-
-    _populate_themes(themes_group, parent_window, converter, refresher)
-
-    page._themes_group  = themes_group
-    page._parent_window = parent_window
-    page._converter     = converter
-    page._refresher     = refresher
-
+    page = ThemesPage(parent_window, converter, refresher)
+    _populate_themes(page._themes_group, parent_window, converter, refresher)
     return page
 
 
@@ -260,126 +218,90 @@ def _populate_themes(group: Adw.PreferencesGroup, parent_window,
 
     all_themes = load_all_themes()
     for slug, theme in sorted(all_themes.items()):
-        row = _build_theme_row(theme, parent_window, converter, group,
-                               is_builtin=(slug in BUILTIN_THEMES),
-                               refresher=refresher)
+        row = ThemeRow(theme, parent_window, converter, group,
+                       is_builtin=(slug in BUILTIN_THEMES),
+                       refresher=refresher)
         group.add(row)
         group._presence_rows.append(row)
 
 
-def _build_theme_row(theme: Theme, parent_window, converter,
-                     group: Adw.PreferencesGroup,
-                     is_builtin: bool, refresher=None) -> Adw.ExpanderRow:
-    row = Adw.ExpanderRow(
-        title=theme.name,
-        subtitle=_("{author}  ·  v{version}").format(author=theme.author, version=theme.version),
-    )
+@Gtk.Template(resource_path=ui_path("theme-row"))
+class ThemeRow(Adw.ExpanderRow):
+    """One installed theme: its picture, its description and its actions."""
 
-    # A theme whose accent cannot be read says so on its own row.  The
-    # accent is h1-h3, `strong`, `a` and the table header fill, so below the
-    # bar it is body text nobody at the back of the room can read — and the
-    # only place that was visible before was the editor, which you have to
-    # open the theme to reach.  The ratio comes from slides/colours.py and
-    # the bar from the editor, so the two cannot disagree.
-    try:
-        ratio = _contrast_ratio(theme.accent, theme.bg)
-    except Exception:
-        ratio = None
-    if ratio is not None and ratio < CONTRAST_AA:
+    __gtype_name__ = "PresenceThemeRow"
+
+    _warning_icon:    Gtk.Image     = Gtk.Template.Child("warning_icon")
+    _warning_row:     Adw.ActionRow = Gtk.Template.Child("warning_row")
+    _stack:           Gtk.Stack     = Gtk.Template.Child("stack")
+    _spinner:         Gtk.Spinner   = Gtk.Template.Child("spinner")
+    _thumb:           Gtk.Picture   = Gtk.Template.Child("thumb")
+    _description_row: Adw.ActionRow = Gtk.Template.Child("description_row")
+    _actions_row:     Adw.ActionRow = Gtk.Template.Child("actions_row")
+    _edit_btn:        Gtk.Button    = Gtk.Template.Child("edit_btn")
+    _uninstall_btn:   Gtk.Button    = Gtk.Template.Child("uninstall_btn")
+
+    def __init__(self, theme: Theme, parent_window, converter,
+                 group: Adw.PreferencesGroup, is_builtin: bool,
+                 refresher=None) -> None:
+        super().__init__()
+        self.set_title(theme.name)
+        self.set_subtitle(_("{author}  ·  v{version}").format(
+            author=theme.author, version=theme.version))
+        self._warn_about_contrast(theme)
+        _thumb_cache.get_async(theme, converter.ratio, self._on_thumb)
+
+        if theme.description:
+            self._description_row.set_title(theme.description)
+        else:
+            self.remove(self._description_row)
+
+        if is_builtin:
+            self.remove(self._actions_row)
+            return
+        self._edit_btn.connect("clicked", lambda *_args: ThemeEditor(
+            parent_window,
+            existing_theme=theme,
+            on_installed=lambda _theme: _after_change(
+                group, parent_window, converter, refresher),
+        ).present(parent_window))
+        self._uninstall_btn.connect("clicked", lambda btn: _on_uninstall(
+            theme.slug, btn.get_root() or parent_window, group, converter,
+            refresher))
+
+    def _warn_about_contrast(self, theme: Theme) -> None:
+        """
+        Say so on the row when the theme's accent cannot be read.
+
+        The accent is h1-h3, `strong`, `a` and the table header fill, so
+        below the bar it is body text nobody at the back of the room can
+        read.  The ratio comes from slides/colours.py and the bar from the
+        editor, so the two cannot disagree.
+        """
+        try:
+            ratio = contrast_ratio(theme.accent, theme.bg)
+        except Exception:
+            ratio = None
+        if ratio is None or ratio >= CONTRAST_AA:
+            self.remove(self._warning_row)
+            return
         warning = _(
             "Headings, bold text and links sit at {ratio:.1f}:1 on this "
             "theme's background — below the {minimum}:1 minimum."
         ).format(ratio=ratio, minimum=CONTRAST_AA)
-        icon = Gtk.Image.new_from_icon_name("dialog-warning-symbolic")
-        icon.add_css_class("warning")
-        icon.set_tooltip_text(warning)
-        icon.update_property(
-            [Gtk.AccessibleProperty.LABEL], [_("Low contrast: {warning}").format(warning=warning)]
-        )
-        row.add_prefix(icon)
+        self._warning_icon.set_tooltip_text(warning)
+        self._warning_icon.update_property(
+            [Gtk.AccessibleProperty.LABEL],
+            [_("Low contrast: {warning}").format(warning=warning)])
+        self.add_prefix(self._warning_icon)
+        self._warning_row.set_subtitle(warning)
 
-        warn_row = Adw.ActionRow(title=_("Low contrast"), subtitle=warning)
-        warn_row.add_css_class("warning")
-        warn_row.set_activatable(False)
-        row.add_row(warn_row)
-
-    thumb = Gtk.Picture()
-    thumb.set_size_request(213, 120)
-    thumb.set_content_fit(Gtk.ContentFit.CONTAIN)
-    thumb.set_margin_top(8)
-    thumb.set_margin_bottom(8)
-    thumb.set_valign(Gtk.Align.CENTER)
-
-    spinner = Gtk.Spinner()
-    spinner.start()
-    spinner.set_size_request(32, 32)
-    spinner.set_valign(Gtk.Align.CENTER)
-    spinner.set_halign(Gtk.Align.CENTER)
-
-    stack = Gtk.Stack()
-    stack.add_named(spinner, "spinner")
-    stack.add_named(thumb,   "thumb")
-    stack.set_visible_child_name("spinner")
-    stack.set_margin_start(12)
-    stack.set_margin_end(12)
-
-    thumb_row = Adw.ActionRow(title=_("Preview"))
-    thumb_row.add_suffix(stack)
-
-    def _on_thumb(png_bytes):
-        if png_bytes:
-            try:
-                loader = GdkPixbuf.PixbufLoader.new_with_type("png")
-                loader.write(png_bytes)
-                loader.close()
-                texture = Gdk.Texture.new_for_pixbuf(loader.get_pixbuf())
-                thumb.set_paintable(texture)
-                stack.set_visible_child_name("thumb")
-            except Exception:
-                pass
-        spinner.stop()
-        stack.set_visible_child_name("thumb")
-
-    _thumb_cache.get_async(theme, converter.ratio, _on_thumb)
-    row.add_row(thumb_row)
-
-    if theme.description:
-        desc_row = Adw.ActionRow(title=theme.description)
-        desc_row.set_sensitive(False)
-        row.add_row(desc_row)
-
-    # "Use this theme" removed — theme selection lives in the Slides tab to
-    # avoid the split-controls anti-pattern.  This page only manages packages.
-    if not is_builtin:
-        actions_row = Adw.ActionRow()
-
-        edit_btn = Gtk.Button(label=_("Edit…"))
-        edit_btn.add_css_class("flat")
-        edit_btn.set_valign(Gtk.Align.CENTER)
-        edit_btn.connect(
-            "clicked",
-            lambda *_: ThemeEditor(
-                parent_window,
-                existing_theme=theme,
-                on_installed=lambda t: _after_change(
-                    group, parent_window, converter, refresher
-                ),
-            ).present(parent_window),
-        )
-        actions_row.add_suffix(edit_btn)
-
-        del_btn = Gtk.Button(label=_("Uninstall"))
-        del_btn.add_css_class("destructive-action")
-        del_btn.add_css_class("flat")
-        del_btn.set_valign(Gtk.Align.CENTER)
-        del_btn.connect("clicked", lambda btn, *_: _on_uninstall(
-            theme.slug, btn.get_root() or parent_window, group, converter,
-            refresher,
-        ))
-        actions_row.add_suffix(del_btn)
-        row.add_row(actions_row)
-
-    return row
+    def _on_thumb(self, png_bytes: bytes | None) -> None:
+        texture = png_bytes_to_texture(png_bytes) if png_bytes else None
+        if texture is not None:
+            self._thumb.set_paintable(texture)
+        self._spinner.stop()
+        self._stack.set_visible_child_name("thumb")
 
 
 # ── Actions ───────────────────────────────────────────────────────────────────
