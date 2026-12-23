@@ -45,3 +45,7 @@ in `POTFILES` and merges it into every language.
 release that changes it. Terms: *dia* (slide), *presentatie* (deck),
 *sprekersnotities* (speaker notes), *spreektekst* (script), *presentator*
 (presenter), *thema* (theme), *opbouwen* (build).
+
+## Form of address
+
+Dutch speaks to the writer as "je" and "jou", not "u".
