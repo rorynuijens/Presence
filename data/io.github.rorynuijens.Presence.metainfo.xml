@@ -76,6 +76,17 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.11.0" date="2026-12-23">
+      <description>
+        <p>Slides about slides: examples in code now stay as you wrote them.</p>
+        <ul>
+          <li>Dividers, steps, pictures and slide settings inside a code block are shown as text, also when the code is indented or part of a list.</li>
+          <li>A divider indented by four or more spaces no longer starts a new slide.</li>
+          <li>Two dividers in a row count as one, and a divider on the last line no longer turns the text above it into a heading.</li>
+          <li>The mark for speaker notes also works on the first or last line of a slide.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.10.3" date="2026-12-23">
       <description>
         <p>A fix for the theme editor, and friendlier Dutch.</p>
