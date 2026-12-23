@@ -4,7 +4,9 @@
   <gresource prefix="/io/github/rorynuijens/Presence/ui">
     <file>callout-row.ui</file>
     <file>colour-row.ui</file>
+    <file>editor.ui</file>
     <file>export-popover.ui</file>
+    <file>find-bar.ui</file>
     <file>font-button.ui</file>
     <file>font-popover.ui</file>
     <file>image-panel.ui</file>
@@ -22,6 +24,7 @@
     <file>swatch-card.ui</file>
     <file>syntax-reference.ui</file>
     <file>syntax-row.ui</file>
+    <file>table-popover.ui</file>
     <file>talk-timer.ui</file>
     <file>teleprompter.ui</file>
     <file>theme-chooser.ui</file>

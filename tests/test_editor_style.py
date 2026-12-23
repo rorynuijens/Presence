@@ -16,8 +16,8 @@ import pytest
 
 pytest.importorskip("gi")
 
-from presence.editor import (  # noqa: E402
-    _SCHEMES_DARK, _SCHEMES_LIGHT, _TAG_COLOURS,
+from presence.editor.colours import (  # noqa: E402
+    SCHEMES_DARK, SCHEMES_LIGHT, TAG_COLOURS,
 )
 
 
@@ -75,12 +75,12 @@ def _tag_colour(editor, name: str) -> str:
 
 def test_a_dark_desktop_opens_a_dark_editor(style, editor):
     style.dark()
-    assert _scheme_id(editor()) == _SCHEMES_DARK[0]
+    assert _scheme_id(editor()) == SCHEMES_DARK[0]
 
 
 def test_a_light_desktop_opens_a_light_editor(style, editor):
     style.light()
-    assert _scheme_id(editor()) == _SCHEMES_LIGHT[0]
+    assert _scheme_id(editor()) == SCHEMES_LIGHT[0]
 
 
 # ── And that it keeps following ───────────────────────────────────────────────
@@ -88,13 +88,13 @@ def test_a_light_desktop_opens_a_light_editor(style, editor):
 def test_the_editor_follows_the_system_both_ways(style, editor):
     style.light()
     ed = editor()
-    assert _scheme_id(ed) == _SCHEMES_LIGHT[0]
+    assert _scheme_id(ed) == SCHEMES_LIGHT[0]
 
     style.dark()
-    assert _scheme_id(ed) == _SCHEMES_DARK[0]
+    assert _scheme_id(ed) == SCHEMES_DARK[0]
 
     style.light()
-    assert _scheme_id(ed) == _SCHEMES_LIGHT[0]
+    assert _scheme_id(ed) == SCHEMES_LIGHT[0]
 
 
 def test_the_tags_the_buffer_colours_itself_follow_too(style, editor):
@@ -106,13 +106,13 @@ def test_the_tags_the_buffer_colours_itself_follow_too(style, editor):
     """
     style.light()
     ed = editor()
-    light = {name: _tag_colour(ed, name) for name in _TAG_COLOURS}
+    light = {name: _tag_colour(ed, name) for name in TAG_COLOURS}
 
     style.dark()
-    dark = {name: _tag_colour(ed, name) for name in _TAG_COLOURS}
+    dark = {name: _tag_colour(ed, name) for name in TAG_COLOURS}
 
-    assert set(light) == set(_TAG_COLOURS)
-    for name in _TAG_COLOURS:
+    assert set(light) == set(TAG_COLOURS)
+    for name in TAG_COLOURS:
         assert light[name] != dark[name], f"{name} did not follow the style"
 
 
@@ -129,7 +129,7 @@ def test_the_bundled_schemes_are_installed(gtk, editor):
 
     editor()
     manager = GtkSource.StyleSchemeManager.get_default()
-    for name in (_SCHEMES_LIGHT[0], _SCHEMES_DARK[0]):
+    for name in (SCHEMES_LIGHT[0], SCHEMES_DARK[0]):
         assert manager.get_scheme(name) is not None, name
 
 
@@ -143,7 +143,7 @@ def test_neither_scheme_pins_the_selection_colour(gtk, editor):
 
     editor()
     manager = GtkSource.StyleSchemeManager.get_default()
-    for name in (_SCHEMES_LIGHT[0], _SCHEMES_DARK[0]):
+    for name in (SCHEMES_LIGHT[0], SCHEMES_DARK[0]):
         scheme = manager.get_scheme(name)
         assert scheme.get_style("selection") is None, name
         assert scheme.get_style("cursor") is None, name

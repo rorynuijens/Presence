@@ -1,0 +1,27 @@
+using Gtk 4.0;
+translation-domain "presence";
+// A grid to pick a table's size from.  table_popover.py draws the cells.
+template $PresenceTablePopover: Gtk.Popover {
+  has-arrow: true;
+  autohide: true;
+
+  child: Gtk.Box {
+    orientation: vertical;
+    spacing: 6;
+    margin-top: 10;
+    margin-bottom: 10;
+    margin-start: 10;
+    margin-end: 10;
+
+    Gtk.Label size_label {
+      label: _("Insert table");
+
+      styles [
+        "caption",
+        "dim-label",
+      ]
+    }
+
+    Gtk.DrawingArea grid {}
+  };
+}

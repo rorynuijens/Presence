@@ -53,12 +53,12 @@ def test_there_is_a_band_above_every_slide_the_deck_has(gtk, name):
     text = DOCS[name]
     editor = Editor()
     editor.set_text(text)
-    editor._update_badge_starts()
+    editor.blocks.rescan()
 
     slides = split_slides(parse_frontmatter(text)[1])
     deck = parse_deck(text)
     lines = text.split("\n")
-    bands = editor._sep_bands
+    bands = editor.blocks.sep_bands
     # One band per slide, less the first when nothing fences it off.
     has_settings = deck.settings_lines is not None
     assert len(bands) == len(slides) - (0 if has_settings else 1) or (
@@ -74,30 +74,30 @@ def test_a_fenced_rule_and_a_long_rule_draw_no_band(gtk):
     from presence.editor import Editor
     editor = Editor()
     editor.set_text(DOCS["fenced"])
-    editor._update_badge_starts()
-    assert [line for _n, line, _t in editor._sep_bands] == [6]
+    editor.blocks.rescan()
+    assert [line for _n, line, _t in editor.blocks.sep_bands] == [6]
 
     editor.set_text(DOCS["long_sep"])
-    editor._update_badge_starts()
-    assert editor._sep_bands == []          # one slide, as the strip says
+    editor.blocks.rescan()
+    assert editor.blocks.sep_bands == []          # one slide, as the strip says
 
 
 def test_a_settings_block_of_any_length_opens_the_first_slide(gtk):
     from presence.editor import Editor
     editor = Editor()
     editor.set_text(DOCS["long_settings"])
-    editor._update_badge_starts()
-    assert [line for _n, line, _t in editor._sep_bands] == [61, 65]
-    assert editor._first_body_line() == 62
+    editor.blocks.rescan()
+    assert [line for _n, line, _t in editor.blocks.sep_bands] == [61, 65]
+    assert editor.text.first_body_line() == 62
 
 
 def test_a_block_that_is_not_settings_is_a_slide(gtk):
     from presence.editor import Editor
     editor = Editor()
     editor.set_text(DOCS["not_settings"])
-    editor._update_badge_starts()
-    assert editor._first_body_line() == 0
-    assert [t for _n, _l, t in editor._sep_bands] == ["Two"]
+    editor.blocks.rescan()
+    assert editor.text.first_body_line() == 0
+    assert [t for _n, _l, t in editor.blocks.sep_bands] == ["Two"]
 
 
 # ── A keystroke touches only its own lines ────────────────────────────────────

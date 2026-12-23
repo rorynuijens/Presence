@@ -114,19 +114,19 @@ def formats(*gtypes):
 
 def test_a_picture_alone_pastes_as_a_picture(gtk):
     from gi.repository import Gdk
-    from presence.editor import Editor
-    assert Editor._clipboard_has_picture(FakeClipboard(formats(Gdk.Texture)))
+    from presence.editor.pictures import Pictures
+    assert Pictures._clipboard_has_picture(FakeClipboard(formats(Gdk.Texture)))
 
 
 def test_text_wins_when_the_clipboard_offers_both(gtk):
     from gi.repository import Gdk, GObject
-    from presence.editor import Editor
+    from presence.editor.pictures import Pictures
     both = FakeClipboard(formats(Gdk.Texture, GObject.TYPE_STRING))
-    assert not Editor._clipboard_has_picture(both)
+    assert not Pictures._clipboard_has_picture(both)
 
 
 def test_text_alone_pastes_as_text(gtk):
     from gi.repository import GObject
-    from presence.editor import Editor
-    assert not Editor._clipboard_has_picture(
+    from presence.editor.pictures import Pictures
+    assert not Pictures._clipboard_has_picture(
         FakeClipboard(formats(GObject.TYPE_STRING)))

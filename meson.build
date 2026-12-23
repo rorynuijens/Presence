@@ -20,6 +20,7 @@ packages = [
   'presence',
   'presence/model',
   'presence/slides',
+  'presence/editor',
   'presence/presenter', 'presence/theme_editor',
 ]
 foreach package : packages
@@ -34,7 +35,9 @@ endforeach
 ui_names = [
   'callout-row',
   'colour-row',
+  'editor',
   'export-popover',
+  'find-bar',
   'font-button',
   'font-popover',
   'image-panel',
@@ -52,6 +55,7 @@ ui_names = [
   'swatch-card',
   'syntax-reference',
   'syntax-row',
+  'table-popover',
   'talk-timer',
   'teleprompter',
   'theme-chooser',

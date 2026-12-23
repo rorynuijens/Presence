@@ -1,0 +1,139 @@
+using Gtk 4.0;
+translation-domain "presence";
+// Find, and replace when it is asked for.
+template $PresenceFindBar: Gtk.Box {
+  orientation: vertical;
+
+  Gtk.Separator {}
+
+  Gtk.Box {
+    spacing: 6;
+    margin-start: 8;
+    margin-end: 8;
+    margin-top: 4;
+    margin-bottom: 4;
+
+    Gtk.Image {
+      icon-name: "edit-find-symbolic";
+    }
+
+    Gtk.SearchEntry search_entry {
+      hexpand: true;
+      placeholder-text: _("Find…");
+    }
+
+    Gtk.Label match_label {
+      styles [
+        "dim-label",
+        "caption",
+      ]
+    }
+
+    Gtk.Button previous_btn {
+      tooltip-text: _("Previous match");
+
+      accessibility {
+        label: _("Previous match");
+      }
+
+      styles [
+        "flat",
+      ]
+
+      child: Gtk.Image {
+        icon-name: "go-up-symbolic";
+      };
+    }
+
+    Gtk.Button next_btn {
+      tooltip-text: _("Next match");
+
+      accessibility {
+        label: _("Next match");
+      }
+
+      styles [
+        "flat",
+      ]
+
+      child: Gtk.Image {
+        icon-name: "go-down-symbolic";
+      };
+    }
+
+    Gtk.ToggleButton case_btn {
+      label: _("Aa");
+      tooltip-text: _("Match case");
+
+      accessibility {
+        label: _("Match case");
+      }
+
+      styles [
+        "flat",
+      ]
+    }
+
+    Gtk.ToggleButton regex_btn {
+      label: ".*"; // untranslated
+      tooltip-text: _("Regular expression");
+
+      accessibility {
+        label: _("Regular expression");
+      }
+
+      styles [
+        "flat",
+      ]
+    }
+
+    Gtk.Button close_btn {
+      tooltip-text: _("Close find bar (Escape)");
+
+      accessibility {
+        label: _("Close find bar");
+      }
+
+      styles [
+        "flat",
+      ]
+
+      child: Gtk.Image {
+        icon-name: "window-close-symbolic";
+      };
+    }
+  }
+
+  Gtk.Box replace_row {
+    spacing: 6;
+    margin-start: 8;
+    margin-end: 8;
+    margin-bottom: 4;
+    visible: false;
+
+    Gtk.Image {
+      icon-name: "edit-find-replace-symbolic";
+    }
+
+    Gtk.Entry replace_entry {
+      hexpand: true;
+      placeholder-text: _("Replace with…");
+    }
+
+    Gtk.Button replace_btn {
+      label: _("Replace");
+
+      styles [
+        "flat",
+      ]
+    }
+
+    Gtk.Button replace_all_btn {
+      label: _("Replace all");
+
+      styles [
+        "flat",
+      ]
+    }
+  }
+}

@@ -1,7 +1,10 @@
 src/presence/build_coordinator.py
 src/presence/built_pdf.py
 src/presence/document_controller.py
-src/presence/editor.py
+src/presence/editor/find_bar.py
+src/presence/editor/image_files.py
+src/presence/editor/pictures.py
+src/presence/editor/table_popover.py
 src/presence/export_controller.py
 src/presence/image_panel.py
 src/presence/inspector.py
@@ -22,7 +25,9 @@ src/presence/theme_editor/rows.py
 src/presence/theme_manager_ui.py
 src/presence/theme_panel.py
 src/presence/ui/callout-row.blp
+src/presence/ui/editor.blp
 src/presence/ui/export-popover.blp
+src/presence/ui/find-bar.blp
 src/presence/ui/font-popover.blp
 src/presence/ui/image-panel.blp
 src/presence/ui/inspector.blp
@@ -34,6 +39,7 @@ src/presence/ui/sidebar.blp
 src/presence/ui/slide-overview.blp
 src/presence/ui/slide-row.blp
 src/presence/ui/slideshow-window.blp
+src/presence/ui/table-popover.blp
 src/presence/ui/talk-timer.blp
 src/presence/ui/theme-chooser.blp
 src/presence/ui/theme-editor.blp
