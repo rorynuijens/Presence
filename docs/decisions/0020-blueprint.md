@@ -20,10 +20,11 @@ dynamic or drawn. `settings_dialog.py` and `shortcuts.py` went first.
 - **The compiler is pinned in the Flatpak manifest**, although the GNOME SDK
   has one, because Blueprint is still 0.x. CI fetches the same version from
   the manifest with `build-aux/get-blueprint.sh`.
-- **`Gtk.ShortcutsWindow` stays for now.** It is deprecated, and
-  `compile-ui.sh --strict` allows exactly that warning. Its replacement,
-  `Adw.ShortcutsDialog`, looks different, and this phase changes nothing a
-  person can see.
+- **The shortcuts are an `Adw.ShortcutsDialog`**, since 23 December 2026. The
+  phase itself kept the deprecated `Gtk.ShortcutsWindow`, because it changed
+  nothing a person can see and the dialog looks different. The dialog needs
+  libadwaita 1.8, so the window does too. `compile-ui.sh --strict` now allows
+  no warning at all.
 
 **Consequences.** Running the window from a checkout needs a compile step;
 `build-aux/dev.sh` does it, and so does the test suite. GTK translates `.blp`

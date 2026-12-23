@@ -46,12 +46,8 @@ $blueprint batch-compile "$work" "$ui" "$ui"/*.blp >"$work/log" 2>&1 || {
     exit 1
 }
 if [ "$mode" = --strict ]; then
-    # Gtk.ShortcutsWindow and its parts are deprecated.  Their replacement,
-    # Adw.ShortcutsDialog, looks different, so moving to it is a change of
-    # its own (docs/decisions/0020-blueprint.md).
     warnings=$(sed 's/\x1b\[[0-9;]*m//g' "$work/log" \
-        | grep --no-group-separator -A1 -E '^(warning|upgrade): ' \
-        | sed -E '/^warning: Gtk\.Shortcuts(Window|Section|Group|Shortcut) is deprecated$/,+1d')
+        | grep --no-group-separator -A1 -E '^(warning|upgrade): ' || true)
     if [ -n "$warnings" ]; then
         printf '%s\n' "$warnings" >&2
         exit 1

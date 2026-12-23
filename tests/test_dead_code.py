@@ -1,7 +1,7 @@
 """
 test_dead_code.py — Code that could not run stays gone, and one piece now runs (#28).
 
-Presence needs GTK 4.12 or later and libadwaita 1.4 or later (the Flatpak
+Presence needs GTK 4.12 or later and libadwaita 1.8 or later (the Flatpak
 has GTK 4.22).  Fallbacks for anything older were code no build could
 reach: CssProvider.load_from_data() for when load_from_string() is
 missing, and a hand-built row for when Adw.SpinRow is missing.

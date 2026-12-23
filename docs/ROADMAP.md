@@ -269,15 +269,15 @@ Things to keep in mind when this starts:
 
 ## Found, not scheduled
 
-- **Headings wrap early under negative `letter-spacing`** *(found 22 Dec, by
-  the Phase 3 spike)*. A WeasyPrint bug, in 68.1 and still in 70.0: in a column flexbox, an item
-  with negative `letter-spacing` is measured one line taller than it is, and
-  when centred, too narrow, so it really does wrap. The built-in cover title
-  and `h1` use negative spacing (`slides/css.py`), as do 15 of the 27
-  installed themes. Every cover title longer than a word or two wraps, and
-  every `h1` has a spare line under it. The fix moves golden snapshots. See
-  `docs/decisions/0001-rendering-engine.md`, point 1.
-
+- **Installing with meson adds no `presence` command**, so the menu entry it
+  installs has nothing to start *(found 23 Dec)*. The Flatpak installs with
+  pip and is not affected.
+- ~~**Headings wrap early under negative `letter-spacing`.**~~ Worked around
+  in 1.10.2 (PR #27): Presence writes the spacing in whole pixels. The bug is
+  WeasyPrint's, so a theme that sets a fraction of a pixel still meets it
+  (`THEME-CONTRACT.md`).
+- ~~**The shortcuts window used a deprecated GTK component.**~~ It is an
+  `Adw.ShortcutsDialog` since 23 Dec.
 - ~~`Editor._get_line_text` reads a truly empty line as the *next* line's
   text, so the blank line above a `---` is tagged with it.~~ Fixed by refactor
   Phase 2: the bands and the divider tags come from the model's line numbers,
