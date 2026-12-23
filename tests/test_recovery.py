@@ -136,6 +136,7 @@ class FakeWindow:
         self.builds  = FakeBuilds()
         self.clock   = FakeClock()
         self.auto_convert = False
+        self.opening = self                 # asked for refresh_recent() only
         self.title   = None
         self.errors  = []
         self.toasts  = []
@@ -144,7 +145,7 @@ class FakeWindow:
     def show_error(self, message):   self.errors.append(message)
     def show_toast(self, message, timeout=None): self.toasts.append(message)
     def set_document_title(self, title): self.title = title
-    def refresh_recent_actions(self): pass
+    def refresh_recent(self): pass
     def hold_file_dialog(self, dialog): pass
     # Enough for _already_open_elsewhere(), which asks the app what other
     # windows are holding before it opens a second copy of a file.

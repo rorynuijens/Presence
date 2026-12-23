@@ -1,0 +1,289 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// The main window: header, banners, the strip, the editor and the inspector.
+template $PresenceMainWindow: Adw.ApplicationWindow {
+  // The toolbar view is the window's own content, not inside the toast
+  // overlay, so that libadwaita can join the header to the window's chrome.
+  content: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      [start]
+      Gtk.MenuButton menu_btn {
+        icon-name: "open-menu-symbolic";
+        tooltip-text: _("Main menu");
+        menu-model: app_menu;
+      }
+
+      [start]
+      Gtk.ToggleButton sidebar_btn {
+        icon-name: "sidebar-show-symbolic";
+        tooltip-text: _("Show slide panel (F9)");
+        active: true;
+      }
+
+      // No New, Save, Undo or Redo here: each has a universal key and a menu
+      // entry.  Opening is the one a newcomer cannot guess a shortcut for.
+
+      [start]
+      Gtk.Button open_btn {
+        tooltip-text: _("Open… (Ctrl+O)");
+
+        accessibility {
+          label: _("Open");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Image {
+          icon-name: "document-open-symbolic";
+        };
+      }
+
+      title-widget: Adw.WindowTitle title_label {
+        title: _("Untitled");
+      };
+
+      [end]
+      Gtk.ToggleButton theme_panel_btn {
+        icon-name: "sidebar-show-right-symbolic";
+        tooltip-text: _("Show inspector (F10)");
+
+        accessibility {
+          label: _("Show inspector");
+        }
+
+        styles [
+          "flat",
+        ]
+      }
+
+      [end]
+      Gtk.MenuButton share_btn {
+        tooltip-text: _("Export… (Ctrl+P for PDF)");
+
+        popover: $PresenceExportPopover export_popover {};
+
+        accessibility {
+          label: _("Export");
+        }
+
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Stack share_stack {
+          transition-type: crossfade;
+
+          Gtk.StackPage {
+            name: "idle";
+
+            child: Gtk.Image {
+              icon-name: "document-send-symbolic";
+            };
+          }
+
+          Gtk.StackPage {
+            name: "busy";
+
+            child: Gtk.Spinner share_spinner {};
+          }
+        };
+      }
+
+      [end]
+      Gtk.Button present_button {
+        tooltip-text: _("Present (F5)");
+
+        accessibility {
+          label: _("Present");
+        }
+
+        styles [
+          "suggested-action",
+        ]
+
+        child: Gtk.Stack present_stack {
+          transition-type: crossfade;
+
+          Gtk.StackPage {
+            name: "idle";
+
+            child: Gtk.Image {
+              icon-name: "media-playback-start-symbolic";
+            };
+          }
+
+          Gtk.StackPage {
+            name: "busy";
+
+            child: Gtk.Spinner present_spinner {};
+          }
+        };
+      }
+
+      // Last, so it sits beside Present: it says whether what Present and
+      // Export act on is up to date, and clicking it rebuilds.  The build
+      // coordinator writes everything it shows.
+
+      [end]
+      Gtk.Button build_chip {
+        styles [
+          "flat",
+        ]
+
+        child: Gtk.Box {
+          spacing: 6;
+
+          Gtk.Stack chip_stack {
+            Gtk.StackPage {
+              name: "icon";
+
+              child: Gtk.Image chip_icon {
+                icon-name: "object-select-symbolic";
+              };
+            }
+
+            Gtk.StackPage {
+              name: "spinner";
+
+              child: Gtk.Spinner chip_spinner {};
+            }
+          }
+
+          Gtk.Label chip_label {
+            label: _("Up to date");
+
+            styles [
+              "caption",
+            ]
+          }
+        };
+      }
+    }
+
+    // For messages that stay until dealt with.
+
+    [top]
+    Adw.Banner banner {
+      button-label: _("Close");
+    }
+
+    // Says when another program has changed the open file.  The document
+    // controller watches the file and owns the words and the button.
+
+    [top]
+    Adw.Banner disk_banner {}
+
+    content: Adw.ToastOverlay toast_overlay {
+      // The welcome page and the editor take turns.
+      child: Gtk.Stack pages {
+        Gtk.StackPage {
+          name: "editor";
+
+          child: Adw.OverlaySplitView left_split {
+            sidebar: $PresenceSidebar sidebar {};
+
+            content: Gtk.Box {
+              $PresenceEditor editor {
+                width-request: 360;
+                hexpand: true;
+                vexpand: true;
+              }
+
+              // Not visible until it is opened: revealing alone only clips
+              // the drawing, and the panel's width would still count towards
+              // the window's minimum.
+              Gtk.Revealer inspector_revealer {
+                transition-type: slide_left;
+                visible: false;
+                hexpand: false;
+
+                Gtk.Box {
+                  Gtk.Separator {
+                    orientation: vertical;
+                  }
+
+                  $PresenceInspector inspector {}
+                }
+              }
+            };
+          };
+        }
+
+        Gtk.StackPage {
+          name: "welcome";
+
+          child: $PresenceWelcomePage welcome {};
+        }
+      };
+    };
+  };
+
+  // Too narrow for the strip beside the text: the strip becomes a drawer and
+  // the chip keeps only its icon.  window.py moves the width with the
+  // thumbnail size, because what matters is the room left for the text.
+  Adw.Breakpoint narrow_breakpoint {
+    condition ("max-width: 1px")
+
+    setters {
+      left_split.collapsed: true;
+      chip_label.visible: false;
+    }
+  }
+}
+
+menu app_menu {
+  section {
+    // One entry per starter deck, added in window.py.
+    submenu starters_menu {
+      label: _("New window");
+    }
+
+    item (_("Open…"), "win.open")
+    item (_("Save"), "win.save")
+    item (_("Save as…"), "win.save-as")
+  }
+
+  section {
+    item (_("Undo"), "win.undo")
+    item (_("Redo"), "win.redo")
+  }
+
+  // A mode to turn on while writing, so it is here and not in Settings.
+  section {
+    item (_("Focus mode"), "win.focus-mode")
+  }
+
+  submenu {
+    label: _("Export");
+    item (_("PDF…"), "win.export")
+    item (_("HTML…"), "win.export-html")
+    item (_("Images…"), "win.export-images")
+    item (_("Handout…"), "win.export-handout")
+    item (_("Script…"), "win.export-script")
+  }
+
+  section {
+    item (_("Rehearse"), "win.rehearse")
+  }
+
+  section {
+    item (_("Open the built PDF"), "win.open-pdf")
+    item (_("Show output folder"), "win.show-output")
+    item (_("Copy PDF path"), "win.copy-pdf-path")
+  }
+
+  // The files opened last, added in window.py.
+  submenu recent_menu {
+    label: _("Recent files");
+  }
+
+  section {
+    item (_("Keyboard shortcuts"), "win.shortcuts")
+    item (_("Settings…"), "app.preferences")
+    item (_("About Presence"), "app.about")
+  }
+}

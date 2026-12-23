@@ -53,6 +53,8 @@ from .session import (save_recent_file,
 if TYPE_CHECKING:                       # imported for the annotations only
     from .build_coordinator import BuildCoordinator
     from .editor import Editor
+    from .open_controller import OpenController
+    from .panel_controller import PanelController
     from .prefs import PresentationPrefs
     from .settle_clock import SettleClock
 
@@ -78,15 +80,16 @@ class DocumentHost(Protocol):
     documents:      "DocumentController"
     clock:          SettleClock
     prefs:          "PresentationPrefs"
+    # A theme installed from a bundle has to appear in its theme list.
+    panels:         PanelController
+    # And a file that was opened or saved, in the recent files.
+    opening:        OpenController
 
     def show_toast(self, message: str, timeout: int = ...,
                    button: str | None = ..., on_button=...) -> None: ...
     def show_error(self, message: str) -> None: ...
-    # A theme installed from a bundle has to appear in the theme list.
-    def refresh_themes(self) -> None: ...
     def set_document_title(self, name: str) -> None: ...
     def hold_file_dialog(self, dialog: Gtk.FileDialog | None) -> None: ...
-    def refresh_recent_actions(self) -> None: ...
     def get_application(self) -> Gtk.Application: ...
     # A recovered draft is a second document, so it needs somewhere to go
     # when this window is already holding one.  Restoring it in place would
@@ -438,7 +441,7 @@ class DocumentController:
         display = self.pres_path or path        # known: file_path is *path*
         win.set_document_title(display.name)
         save_recent_file(display)
-        win.refresh_recent_actions()
+        win.opening.refresh_recent()
 
         # Defer the initial conversion by one idle cycle so the window is
         # fully realised before WeasyPrint starts.
@@ -832,7 +835,7 @@ class DocumentController:
         except (ValueError, OSError) as e:
             win.show_error(_("Could not install the theme: {error}").format(error=e))
             return
-        win.refresh_themes()
+        win.panels.refresh_themes()
         win.show_toast(_("Theme “{name}” installed").format(name=theme.name))
 
     def _in_bundle(self, path: Path) -> bool:

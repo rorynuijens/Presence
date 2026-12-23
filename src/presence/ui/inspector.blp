@@ -28,5 +28,21 @@ template $PresenceInspector: Gtk.Box {
     transition-type: crossfade;
     transition-duration: 120;
     vexpand: true;
+
+    Gtk.StackPage {
+      name: "slide";
+
+      child: $PresenceThemePanel theme_panel {
+        vexpand: true;
+      };
+    }
+
+    Gtk.StackPage {
+      name: "image";
+
+      child: $PresenceImagePanel image_panel {
+        vexpand: true;
+      };
+    }
   }
 }

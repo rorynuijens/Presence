@@ -106,7 +106,7 @@ def _submenu_items(menu, label):
 
 def test_the_menu_offers_every_starter(window):
     win, _made = window
-    items = _submenu_items(win._build_app_menu(), "New window")
+    items = _submenu_items(win._menu_btn.get_menu_model(), "New window")
 
     assert items == [(s.label, "win.new-from", s.key) for s in STARTERS]
 

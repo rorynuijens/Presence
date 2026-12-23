@@ -33,6 +33,7 @@ class BundleWindow(FakeWindow):
         super().__init__(text)
         self.toast_buttons = []
         self.theme_refreshes = 0
+        self.panels = self
 
     def show_toast(self, message, timeout=None, button=None, on_button=None):
         self.toasts.append(message)

@@ -34,10 +34,12 @@ endforeach
 ui_names = [
   'callout-row',
   'colour-row',
+  'export-popover',
   'font-button',
   'font-popover',
   'image-panel',
   'inspector',
+  'main-window',
   'palette-button',
   'settings-dialog',
   'shortcuts',

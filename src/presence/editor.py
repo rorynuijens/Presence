@@ -305,6 +305,8 @@ class Editor(Gtk.Box):
             only that the text moved.
     """
 
+    __gtype_name__ = "PresenceEditor"
+
     __gsignals__ = {
         "changed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
         # Something the writer needs told about, raised from a place with no
@@ -324,7 +326,9 @@ class Editor(Gtk.Box):
     _STEP_SPACE = 8
 
     def __init__(self) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        super().__init__()
+        # Set here: a constructor argument is lost when a template builds this.
+        self.set_orientation(Gtk.Orientation.VERTICAL)
         self.set_hexpand(True)
         self.set_vexpand(True)
 

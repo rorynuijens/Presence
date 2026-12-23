@@ -50,12 +50,15 @@ class WelcomePage(Adw.Bin):
     recent_list: Gtk.ListBox    = Gtk.Template.Child("recent_list")
     _recent_box: Gtk.Box        = Gtk.Template.Child("recent_box")
 
-    def __init__(self, on_new: Callable[[], None],
-                 on_open: Callable[[], None],
-                 on_open_recent: Callable[[Path], None]) -> None:
+    def __init__(self) -> None:
         super().__init__()
-        self._on_open_recent = on_open_recent
         self.status.set_icon_name(APP_ID)
+
+    def start(self, on_new: Callable[[], None],
+              on_open: Callable[[], None],
+              on_open_recent: Callable[[Path], None]) -> None:
+        """Say who is told of each of the three choices."""
+        self._on_open_recent = on_open_recent
         self.new_button.connect("clicked", lambda *_args: on_new())
         self.open_button.connect("clicked", lambda *_args: on_open())
 

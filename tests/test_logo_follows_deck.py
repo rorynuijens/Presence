@@ -142,7 +142,7 @@ def test_choosing_a_logo_for_a_deck_that_names_one_edits_the_deck(window, tmp_pa
     picked.write_bytes(_PNG_B)
     app_logo = win.converter.logo_path
 
-    assert win._on_panel_logo(picked) is True
+    assert win.panels.on_logo(picked) is True
     meta = parse_frontmatter(win.editor.get_text())[0]
     assert meta["logo"] == "assets/new-logo.png"
     assert (doc.parent / "assets" / "new-logo.png").read_bytes() == _PNG_B
@@ -151,14 +151,14 @@ def test_choosing_a_logo_for_a_deck_that_names_one_edits_the_deck(window, tmp_pa
 
 def test_removing_a_deck_s_logo_writes_an_empty_key(window):
     win, _doc = window("---\nlogo: old.png\ntheme: dark\n---\n# One\n")
-    assert win._on_panel_logo(None) is True
+    assert win.panels.on_logo(None) is True
     assert parse_frontmatter(win.editor.get_text())[0] == {"logo": "", "theme": "dark"}
 
 
 def test_a_deck_without_the_key_leaves_the_choice_to_the_app(window, tmp_path):
     win, _doc = window("---\ntitle: Talk\n---\n# One\n")
     before = win.editor.get_text()
-    assert win._on_panel_logo(tmp_path / "x.png") is False
+    assert win.panels.on_logo(tmp_path / "x.png") is False
     assert win.editor.get_text() == before
 
 
@@ -166,12 +166,12 @@ def test_the_panel_shows_the_logo_the_deck_renders(window):
     from presence.model import parse_deck
     win, doc = window("---\nlogo: mark.png\n---\n# One\n")
     (doc.parent / "mark.png").write_bytes(_PNG_B)
-    win.sync_panel_to_document(parse_deck(win.editor.get_text()))
-    assert win._theme_panel._logo_row.get_subtitle() == "mark.png"
+    win.panels.sync_to_document(parse_deck(win.editor.get_text()))
+    assert win._inspector.theme_panel._logo_row.get_subtitle() == "mark.png"
 
     win.editor.set_text("---\nlogo: \"\"\n---\n# One\n")
-    win.sync_panel_to_document(parse_deck(win.editor.get_text()))
-    assert win._theme_panel._logo_row.get_subtitle() == "None"
+    win.panels.sync_to_document(parse_deck(win.editor.get_text()))
+    assert win._inspector.theme_panel._logo_row.get_subtitle() == "None"
 
 
 def test_the_panel_asks_the_document_before_touching_the_app_s_logo(gtk):

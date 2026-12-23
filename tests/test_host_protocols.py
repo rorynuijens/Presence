@@ -1,10 +1,10 @@
 """
 test_host_protocols.py — The seam between the window and its controllers.
 
-`BuildCoordinator`, `DocumentController`, `ExportController` and `SettleClock`
-each declare a Protocol saying exactly what they need from the window they
-belong to — `BuildHost`, `DocumentHost`, `ExportHost`, `ClockHost`.  This file
-is what makes those declarations true, in both directions:
+Every controller the window has (`SEAMS` below) declares a Protocol saying
+exactly what it needs from the window it belongs to — `BuildHost`,
+`DocumentHost` and so on.  This file is what makes those declarations true,
+in both directions:
 
 *  Everything a Host promises, `MainWindow` provides.  A rename on the window
    that a controller still calls is a control that silently does nothing,
@@ -36,11 +36,17 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from presence.build_coordinator import BuildCoordinator, BuildHost      # noqa: E402
+from presence.built_pdf import BuiltPdf, PdfHost                         # noqa: E402
 from presence.document_controller import (DocumentController,           # noqa: E402
                                           DocumentHost)
 from presence.export_controller import ExportController, ExportHost     # noqa: E402
+from presence.layout_controller import LayoutController, LayoutHost      # noqa: E402
+from presence.open_controller import OpenController, OpenHost            # noqa: E402
+from presence.panel_controller import PanelController, PanelHost         # noqa: E402
 from presence.settle_clock import SettleClock, ClockHost                # noqa: E402
 from presence.settings_dialog import SettingsDialog, SettingsHost      # noqa: E402
+from presence.slide_controller import SlideController, SlideHost         # noqa: E402
+from presence.talk_controller import TalkController, TalkHost            # noqa: E402
 from presence.presenter import (PresenterHost, PresenterWindow,        # noqa: E402
                                 SlideshowWindow)
 from presence.theme_editor import ThemeEditor, ThemeEditorHost         # noqa: E402
@@ -51,6 +57,12 @@ SEAMS = {
     "DocumentController": (DocumentController, DocumentHost),
     "ExportController":   (ExportController,   ExportHost),
     "SettleClock":        (SettleClock,        ClockHost),
+    "SlideController":    (SlideController,    SlideHost),
+    "PanelController":    (PanelController,    PanelHost),
+    "TalkController":     (TalkController,     TalkHost),
+    "OpenController":     (OpenController,     OpenHost),
+    "LayoutController":   (LayoutController,   LayoutHost),
+    "BuiltPdf":           (BuiltPdf,           PdfHost),
 }
 
 # The dialogs and the presenter, which hold the window under other names.
@@ -122,7 +134,7 @@ def _window_reaches(cls, locals_=("win",), fields=("_win",)) -> list:
 def test_every_seam_declares_something():
     """Guards the parsers: empty sets would make every test below pass."""
     for name, (_cls, protocol) in SEAMS.items():
-        assert len(_protocol_members(protocol)) >= 5, name
+        assert len(_protocol_members(protocol)) >= 4, name
     assert len(_window_members()) > 50
 
 

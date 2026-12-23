@@ -134,8 +134,10 @@ def test_activating_a_row_runs_its_export_and_closes_the_popover(window,
     # straight to it now, with no window method in between.
     monkeypatch.setattr(ExportController, "export_handout",
                         lambda self, *a: called.append("handout"))
-    # The popover is rebuilt so the row closes over the patched method.
-    popover = win._build_share_popover()
+    # A second popover, so the row is bound to the patched method.
+    from presence.export_popover import ExportPopover
+    popover = ExportPopover()
+    popover.start(win.exports)
     down = []
     monkeypatch.setattr(Gtk.Popover, "popdown", lambda self: down.append(self))
 
@@ -167,7 +169,7 @@ def test_the_menu_names_the_app_in_its_about_item(window):
     header-menu item the HIG spells out.
     """
     _app, win = window
-    menu = win._build_app_menu()
+    menu = win._menu_btn.get_menu_model()
     labels = []
     for section in range(menu.get_n_items()):
         link = menu.get_item_link(section, "section")

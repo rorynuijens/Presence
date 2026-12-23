@@ -4,10 +4,12 @@
   <gresource prefix="/io/github/rorynuijens/Presence/ui">
     <file>callout-row.ui</file>
     <file>colour-row.ui</file>
+    <file>export-popover.ui</file>
     <file>font-button.ui</file>
     <file>font-popover.ui</file>
     <file>image-panel.ui</file>
     <file>inspector.ui</file>
+    <file>main-window.ui</file>
     <file>palette-button.ui</file>
     <file>settings-dialog.ui</file>
     <file>shortcuts.ui</file>
