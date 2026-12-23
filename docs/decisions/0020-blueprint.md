@@ -30,3 +30,9 @@ dynamic or drawn. `settings_dialog.py` and `shortcuts.py` went first.
 text through the C library, which uses the catalogue only when the system's
 locale is installed and is not `C`, as for GTK's own text. The `_()` calls in
 Python do not have that limit.
+
+**Since Phase 5 (23 December 2026)** every static tree is in Blueprint. Three
+things stay in Python on purpose: rows and swatches made from data, areas that
+are drawn, and the editor's text view, which is GtkSourceView only where that
+is installed. A widget of ours inside a template gets no constructor
+arguments, so it is given its collaborators afterwards, through a method.

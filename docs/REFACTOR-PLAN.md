@@ -203,6 +203,15 @@ Suggested splits:
 - `slides/html.py`: one module per slide kind (`title`, `text`, `image`, `two_image`, `gallery`) behind a dispatch on `LayoutPlan.kind`.
 **Exit criteria:** golden tests unchanged, no file over 600 lines (add a test that enforces it), every static widget tree lives in a `.blp`, and the public import paths used by tests still work, or the tests are updated in the move commit.
 
+**Result (23 Dec 2026):** done. The golden tests are unchanged, the longest module is `document_controller.py` at 591 lines, and `tests/test_module_size.py` keeps the limit and checks meson's package list. Differences from the tasks:
+
+- Moving, Blueprint and tidying went in as one commit per group of files, not three per file.
+- `window.py` (544 lines) gave its action handlers to six new controllers, because the existing ones did not own them. The presenter and the editor split into more parts than listed; `CLAUDE.md` names them.
+- `theme_loader.py`, `converter.py` and `document_controller.py` were also over the limit and are split too.
+- `deck_to_html()` lost its `theme_bg` argument, which changed nothing in the page.
+- One behaviour change: the theme editor's font search now filters. It raised an error on every keystroke before.
+- Tests that borrowed methods from `Editor` now use the parts directly.
+
 ---
 
 ## Phase 6: Syntax cleanup (behaviour change: needs Rory's OK)
