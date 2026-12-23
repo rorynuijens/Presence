@@ -259,15 +259,17 @@ What reads differently from 1.10.3:
 
 **Why:** it's 404 lines, and much of it is history ("used to…", "the pin is gone", "was mode 444"). That costs context every session and describes code that no longer exists.
 
-- [ ] Rewrite `CLAUDE.md` to under 150 lines, current state only:
+- [x] Rewrite `CLAUDE.md` to under 150 lines, current state only:
   1. Scope rules (unchanged).
   2. Architecture map: `model/` → `render/` → UI, and which package owns what.
   3. Invariants (CLI without GTK, golden tests, one `Deck` snapshot per settle, theme contract).
   4. How to run, test and release.
   5. Code style.
-- [ ] Move the history into `docs/decisions/NNNN-*.md` (one short record per decision: context, decision, consequence). Useful candidates: offscreen backend removal, presenter hotplug, settle clock, buffer-not-file builds, image attribute blocks.
+- [x] Move the history into `docs/decisions/NNNN-*.md` (one short record per decision: context, decision, consequence). Useful candidates: offscreen backend removal, presenter hotplug, settle clock, buffer-not-file builds, image attribute blocks.
 
 **Exit criteria:** `CLAUDE.md` is under 150 lines, and every statement in it is true of the current code.
+
+**Result (23 Dec 2026):** done: from 602 lines and about 15,000 words to 140 lines and 1,100. There is no `render/` package, so the map describes `slides/`, which does that work. The reasons are in decision notes 0022 to 0030, and how a module works is in its docstring. `tests/test_docs.py` holds the length, and checks that every file, module and note `CLAUDE.md` names exists.
 
 ---
 
