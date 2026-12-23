@@ -15,6 +15,8 @@ stand-in window of test_document_controller.py.
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from presence.document_controller import DocumentController
 from presence.slides import bundle
 from tests.test_document_controller import FakeWindow, tmp_session  # noqa: F401
@@ -82,7 +84,8 @@ def test_the_bundle_is_never_packed_from_another_folder(tmp_path):
     doc.open_pres_file(pres, offer_theme=False)
     doc.file_path = md                      # the state 1.8.1 left behind
 
-    doc.pack_pres(overwrite=True)
+    with pytest.raises(OSError):            # and a save says that it failed
+        doc.pack_pres(overwrite=True)
 
     assert pres.read_bytes() == before
     assert not pres.with_suffix(".pres~").exists()

@@ -71,7 +71,7 @@ deck; do not split or search the text again (0017).
 | Lay it out and read it back | `pagination`, `live` (one slide while typing), `convert` (the CLI) |
 | Say what went wrong | `diagnostics` |
 | Hand it over | `thumbnails_render`, `handout`, `self_contained`, `script_export`, `bundle` |
-| Keep it safe | `sources` (what a deck may load), `archive` (unpacking), `utils.open_picture` |
+| Keep it safe | `sources` (what a deck may load), `archive` (unpacking), `files` (writing), `utils.open_picture` |
 | Work on the text | `slide_ops`, `spellscope`, `script`, `rehearsal`, `starters` |
 
 **The window** is everything else. `window.py` is layout and wiring; each fact
@@ -79,7 +79,7 @@ belongs to the class that changes it:
 
 | Owner | Of |
 |---|---|
-| `document_controller` | The file: path, unsaved changes, saving, `.pres` bundles |
+| `document_controller` | The file: path, unsaved changes, saving, `.pres` bundles (`save_as` asks where) |
 | `build_coordinator` | When a build runs, its results, and who waits for it |
 | `settle_clock` | When typing becomes a picture; the current slide |
 | `converter` | Rendering on worker threads: `convert()` and `render_slide_async()` |
@@ -101,7 +101,7 @@ belongs to the class that changes it:
 - **A build reads the editor's text, never the file**, and leaves only the PDF
   behind. Saving does not build, and building does not save (0024).
 - **Nothing written is lost.** Saving may finish later, so what must follow it
-  goes in `on_done` (0025).
+  goes in `on_done`. Write a document with `files.write_file()` (0025).
 - **A deck is untrusted.** Every `weasyprint.HTML()` gets a `SourcePolicy`
   fetcher, every picture goes through `open_picture()`, every zip through
   `archive.py`, every colour through `colours.safe()` (0026).

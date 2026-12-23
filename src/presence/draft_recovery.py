@@ -24,6 +24,7 @@ from .document_questions import ask_restore_autosave, ask_restore_draft
 from .i18n import _
 from .session import (delete_untitled_recovery, list_untitled_recoveries,
                       recovery_dir, recovery_path_for, untitled_recovery_path)
+from .slides.files import write_file
 
 if TYPE_CHECKING:
     from .document_controller import DocumentController, DocumentHost
@@ -68,7 +69,7 @@ class DraftRecovery:
                 recovery_dir().mkdir(parents=True, exist_ok=True)
                 display = self._documents.display_path
                 path = recovery_path_for(display) if display else self.draft_path
-                path.write_text(win.editor.get_text(), encoding="utf-8")
+                write_file(path, win.editor.get_text())
                 # A brief toast, so the writer knows the work is safe.
                 win.show_toast(_("Autosaved"), timeout=2)
             except OSError as e:

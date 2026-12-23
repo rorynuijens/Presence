@@ -135,7 +135,7 @@ def test_save_as_markdown_takes_a_bundles_files_out_with_it(tmp_path, themes_dir
     doc.open_pres_file(pres)
     out = tmp_path / "loose"
     out.mkdir()
-    doc._save_as_markdown(out / "talk.md")
+    doc.save_as_markdown(out / "talk.md")
     assert (out / "talk.md").read_text() == DECK
     for rel in ("logo.png", "custom.css", "assets/photos/beach.png"):
         assert (out / rel).is_file(), rel

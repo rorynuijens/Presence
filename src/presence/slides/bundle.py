@@ -18,6 +18,7 @@ tests can use them directly.
 
 from __future__ import annotations
 
+import filecmp
 import shutil
 import zipfile
 from pathlib import Path
@@ -90,32 +91,48 @@ def referenced_files(text: str, folder: Path) -> list[Path]:
     return found
 
 
-def copy_deck_files(text: str, old_folder: Path, new_folder: Path) -> list[str]:
+def copy_deck_files(text: str, old_folder: Path, new_folder: Path,
+                    whole_assets: bool = True) -> list[str]:
     """
     Copy what the deck needs from *old_folder* into *new_folder*.
 
     The whole ``assets/`` folder goes, and the deck's own ``theme/``, plus each file the
     deck points at from anywhere else in its folder, kept at the same
-    relative place so the deck's addresses still work.  Returns the
-    problems as sentences; an empty list means everything was copied.
+    relative place so the deck's addresses still work.  Without
+    *whole_assets*, only the pictures in use go: a loose deck may share its
+    ``assets/`` with others.
+
+    A file that is already in *new_folder* is never replaced, because it may
+    belong to another deck.  Returns the problems as sentences; an empty list
+    means everything the deck needs is there.
     """
     problems: list[str] = []
-    for sub in ("assets", DECK_THEME_DIR):
+
+    def copy_new(src: str, dest: str) -> str:
+        if not Path(dest).exists():
+            return shutil.copy2(src, dest)
+        if not filecmp.cmp(src, dest, shallow=False):
+            rel = Path(dest).relative_to(new_folder)
+            problems.append(f"{rel} is already there, and is a different file")
+        return dest
+
+    for sub in ("assets", DECK_THEME_DIR) if whole_assets else (DECK_THEME_DIR,):
         old_sub = old_folder / sub
         if old_sub.is_dir():
             try:
-                shutil.copytree(old_sub, new_folder / sub, dirs_exist_ok=True)
+                shutil.copytree(old_sub, new_folder / sub, dirs_exist_ok=True,
+                                copy_function=copy_new)
             except OSError as e:
                 problems.append(f"Could not copy {sub}/: {e}")
     root = old_folder.resolve()
     for path in referenced_files(text, old_folder):
         rel = path.relative_to(root)
+        if whole_assets and rel.parts[0] == "assets":
+            continue                    # went with the folder
         dest = new_folder / rel
-        if dest.exists():
-            continue
         try:
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, dest)
+            copy_new(str(path), str(dest))
         except OSError as e:
             problems.append(f"Could not copy {rel}: {e}")
     return problems

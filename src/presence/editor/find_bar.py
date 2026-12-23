@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, GObject, Gtk
+from gi.repository import Gdk, GLib, GObject, Gtk
 
-from ..i18n import _
+from ..i18n import _, ngettext
 from ..resources import ui_path
 from .actions import selected_text, selection_bounds
 from .source_view import GtkSource
@@ -47,6 +47,10 @@ class FindBar(Gtk.Box):
         self._buffer: Gtk.TextBuffer | None = None
         self._search_settings = None
         self._search_context  = None
+        # Around the match that was found last.
+        self._match: tuple[Gtk.TextMark, Gtk.TextMark] | None = None
+        # What Replace all did, shown until the next search.
+        self._notice = ""
 
     def attach(self, view: Gtk.TextView) -> None:
         """Find in *view*.  Without GtkSourceView the bar finds nothing."""
@@ -58,12 +62,17 @@ class FindBar(Gtk.Box):
             self._search_context = GtkSource.SearchContext.new(
                 self._buffer, self._search_settings)
             self._search_context.set_highlight(True)
-            self._search_entry.connect("search-changed", self._on_search_changed)
+            # Counting a long deck takes a moment, and finishes by itself.
+            self._search_context.connect("notify::occurrences-count",
+                                         self._update_match_label)
+            self._buffer.connect("notify::cursor-position",
+                                 self._update_match_label)
+            self._search_entry.connect("search-changed", self._search)
             self._search_entry.connect("activate", self._find_next)
             self._previous_btn.connect("clicked", self._find_prev)
             self._next_btn.connect("clicked", self._find_next)
-            self._case_btn.connect("toggled", self._on_case_toggled)
-            self._regex_btn.connect("toggled", self._on_regex_toggled)
+            self._case_btn.connect("toggled", self._search)
+            self._regex_btn.connect("toggled", self._search)
             self._replace_entry.connect("activate", self._replace_one)
             self._replace_btn.connect("clicked", self._replace_one)
             self._replace_all_btn.connect("clicked", self._replace_all)
@@ -76,11 +85,13 @@ class FindBar(Gtk.Box):
     def open(self, replace: bool) -> None:
         """Take the keyboard, with the replace row or without it."""
         self._replace_row.set_visible(replace)
-        self._search_entry.grab_focus()
         if not replace:
             selected, has_sel = selected_text(self._buffer)
             if has_sel:
                 self._search_entry.set_text(selected)
+        self._search_entry.grab_focus()
+        # Closing the bar ended the search but kept the word.
+        self._search()
 
     def clear(self) -> None:
         """Stop marking matches."""
@@ -95,63 +106,111 @@ class FindBar(Gtk.Box):
 
     # ── Finding ───────────────────────────────────────────────────────────────
 
-    def _on_search_changed(self, entry: Gtk.SearchEntry) -> None:
-        self._search_settings.set_search_text(entry.get_text())
-        self._update_match_label()
-
-    def _on_case_toggled(self, button: Gtk.ToggleButton) -> None:
-        self._search_settings.set_case_sensitive(button.get_active())
-        self._update_match_label()
-
-    def _on_regex_toggled(self, button: Gtk.ToggleButton) -> None:
-        self._search_settings.set_regex_enabled(button.get_active())
+    def _search(self, *_args) -> None:
+        """Look for what the bar says now."""
+        if self._search_settings is None:
+            return
+        self._notice = ""
+        self._search_settings.set_search_text(self._search_entry.get_text())
+        self._search_settings.set_case_sensitive(self._case_btn.get_active())
+        self._search_settings.set_regex_enabled(self._regex_btn.get_active())
         self._update_match_label()
 
     def _find_next(self, *_args) -> None:
-        self._select_match(self._search_context.forward)
+        self._select_match(forward=True)
 
     def _find_prev(self, *_args) -> None:
-        self._select_match(self._search_context.backward)
+        self._select_match(forward=False)
 
-    def _select_match(self, search) -> None:
-        """Select the match *search* finds from the cursor, if there is one."""
-        cursor = self._buffer.get_iter_at_mark(self._buffer.get_insert())
-        found, start, end, _wrapped = search(cursor)
+    def _select_match(self, forward: bool) -> None:
+        """
+        Select the next match, or the previous one, if there is one.
+
+        The search starts past the match that was found last.  Enter can come
+        before the entry has reported its new text, so that is read first.
+        """
+        self._search()
+        context = self._search_context
+        search = context.forward if forward else context.backward
+        before, after = self._selected()
+        start = after if forward else before
+        found, first, end, _wrapped = search(start)
         if found:
-            self._buffer.select_range(start, end)
-            self._view.scroll_to_iter(start, 0.1, True, 0.5, 0.5)
+            for mark in self._match or ():
+                self._buffer.delete_mark(mark)
+            self._match = (self._buffer.create_mark(None, first, True),
+                           self._buffer.create_mark(None, end, False))
+            self._buffer.select_range(first, end)
+            self._view.scroll_to_iter(first, 0.1, True, 0.5, 0.5)
         self._update_match_label()
 
-    def _update_match_label(self) -> None:
+    def _selected(self) -> tuple[Gtk.TextIter, Gtk.TextIter]:
+        """
+        The start and end of the selection, or the cursor twice.
+
+        One widget at a time holds the selection, and the entry can take it by
+        selecting its own text.  The cursor is then still where the match that
+        was found last begins, and that match is the answer.
+        """
+        bounds = selection_bounds(self._buffer)
+        if bounds is not None:
+            return bounds
+        cursor = self._buffer.get_iter_at_mark(self._buffer.get_insert())
+        if self._match is not None:
+            start, end = map(self._buffer.get_iter_at_mark, self._match)
+            if start.equal(cursor):
+                return start, end
+        return cursor, cursor.copy()
+
+    def _update_match_label(self, *_args) -> None:
+        """Say which match is selected, or how many there are."""
+        if self._notice or not self._search_settings.get_search_text():
+            self._match_label.set_text(self._notice)
+            return
         count = self._search_context.get_occurrences_count()
-        if not self._search_settings.get_search_text():
-            self._match_label.set_text("")
-        elif count == 0:
+        if count == 0:
             self._match_label.set_text(_("No results"))
-        elif count == -1:
+            return
+        position = -1
+        if count > 0:
+            position = self._search_context.get_occurrence_position(
+                *self._selected())
+        if count < 0:
             self._match_label.set_text("…")
+        elif position > 0:
+            self._match_label.set_text(
+                _("{position} of {count}").format(position=position, count=count))
         else:
             self._match_label.set_text(
-                f"{count} result{'s' if count != 1 else ''}")
+                ngettext("{count} result", "{count} results", count)
+                .format(count=count))
 
     # ── Replacing ─────────────────────────────────────────────────────────────
 
     def _replace_one(self, *_args) -> None:
-        replacement = self._replace_entry.get_text()
         bounds = selection_bounds(self._buffer)
         if bounds is not None:
             start, end = bounds
             try:
-                self._search_context.replace(start, end, replacement, -1)
-            except Exception:
-                self._match_label.set_text(_("Replace failed"))
+                if self._search_context.replace(
+                        start, end, self._replace_entry.get_text(), -1):
+                    # Go on after the new text, which may hold the old word.
+                    self._buffer.place_cursor(end)
+            except GLib.Error:
+                self._show_notice(_("Replace failed"))
                 return
         self._find_next()
 
     def _replace_all(self, *_args) -> None:
+        self._search()
         try:
             count = self._search_context.replace_all(
                 self._replace_entry.get_text(), -1)
-            self._match_label.set_text(f"Replaced {count}")
-        except Exception:
-            self._match_label.set_text("Error")
+        except GLib.Error:
+            self._show_notice(_("Replace failed"))
+            return
+        self._show_notice(_("Replaced {count}").format(count=count))
+
+    def _show_notice(self, text: str) -> None:
+        self._notice = text
+        self._update_match_label()

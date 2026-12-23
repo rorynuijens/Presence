@@ -2,10 +2,16 @@
 cli.py — Command-line interface and watch mode.
 """
 
+from __future__ import annotations
+
 import argparse
+import os
 import sys
 import threading
+import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .themes       import ASPECT_RATIOS
 from .theme_install import ThemeExistsError, install_theme
@@ -15,7 +21,8 @@ from .diagnostics  import describe_failure
 from .utils        import timestamp
 from .version      import app_version
 
-_convert_lock = threading.Lock()
+if TYPE_CHECKING:                       # watchdog is optional
+    from watchdog.observers.api import BaseObserver
 
 
 def main() -> None:
@@ -151,85 +158,103 @@ def _install_theme_cmd(args: argparse.Namespace) -> None:
 
 # ── Watch mode ────────────────────────────────────────────────────────────────
 
+#: How long a file must be left alone before it counts as saved.
+_QUIET_SECONDS = 0.3
+_POLL_SECONDS  = 1.0
+
+
 def _run_convert(args: argparse.Namespace, theme_dir: Path | None) -> None:
-    with _convert_lock:
-        try:
-            print(f"\n[{timestamp()}] Converting '{args.input}' → '{args.output}'"
-                  f"  [theme={args.theme or 'from the deck'}, "
-                  f"ratio={args.ratio or 'from the deck'}]")
-            convert(args.input, args.output, args.theme, args.ratio,
-                    args.logo, args.thumbnails, theme_dir=theme_dir)
-            print("Done ✓")
-        except Exception as exc:
-            print(f"Error: {describe_failure(exc)}", file=sys.stderr)
+    try:
+        print(f"\n[{timestamp()}] Converting '{args.input}' → '{args.output}'"
+              f"  [theme={args.theme or 'from the deck'}, "
+              f"ratio={args.ratio or 'from the deck'}]")
+        convert(args.input, args.output, args.theme, args.ratio,
+                args.logo, args.thumbnails, theme_dir=theme_dir)
+        print("Done ✓")
+    except Exception as exc:
+        print(f"Error: {describe_failure(exc)}", file=sys.stderr)
 
 
 def _watch(args: argparse.Namespace, theme_dir: Path | None) -> None:
+    target = args.input.resolve()
     try:
-        from watchdog.observers import Observer      # noqa: F401
-        _watch_watchdog(args, theme_dir)
+        observer, wait = _watch_events(target)
+        how = ""
     except ImportError:
         print("watchdog not installed — using polling "
               "(pip install watchdog for faster detection)")
-        _watch_polling(args, theme_dir)
+        observer, wait = None, _watch_by_polling(target)
+        how = f" (polling every {_POLL_SECONDS}s)"
+    print(f"Watching '{target}' for changes{how} — press Ctrl-C to stop")
+    try:
+        _run_convert(args, theme_dir)
+        while True:
+            wait()
+            if target.exists():     # else it is being replaced, or is gone
+                _run_convert(args, theme_dir)
+    except KeyboardInterrupt:
+        print("\nWatch mode stopped.")
+    finally:
+        if observer is not None:
+            observer.stop()
+            observer.join()
 
 
-def _watch_watchdog(args: argparse.Namespace, theme_dir: Path | None) -> None:
-    import time
-    from watchdog.observers import Observer
+def _watch_events(target: Path) -> tuple[BaseObserver, Callable[[], None]]:
+    """
+    Watch *target* with watchdog.
+
+    Returns the observer, and a function that waits for the next save.  A
+    save during a build is remembered, so the wait after it ends at once.
+    """
     from watchdog.events import FileSystemEventHandler
+    from watchdog.observers import Observer
 
-    target = args.input.resolve()
+    changed = threading.Event()
 
     class _Handler(FileSystemEventHandler):
-        def __init__(self) -> None:
-            self._last = 0.0
-
+        # Many editors write a new file and move it over the old one, so the
+        # file can be created or arrive by a move, and never be "modified".
         def on_modified(self, event) -> None:
-            if Path(event.src_path).resolve() != target:
-                return
-            now = time.monotonic()
-            if now - self._last < 0.5:
-                return
-            self._last = now
-            threading.Thread(target=_run_convert,
-                             args=(args, theme_dir), daemon=True).start()
+            self._note(event.src_path)
+
+        def on_created(self, event) -> None:
+            self._note(event.src_path)
+
+        def on_moved(self, event) -> None:
+            self._note(event.dest_path)
+
+        def _note(self, path: str | bytes) -> None:
+            if Path(os.fsdecode(path)) == target:
+                changed.set()
+
+    def wait() -> None:
+        changed.wait()
+        while changed.is_set():     # one save is often several events
+            changed.clear()
+            time.sleep(_QUIET_SECONDS)
 
     observer = Observer()
     observer.schedule(_Handler(), str(target.parent), recursive=False)
     observer.start()
-    print(f"Watching '{target}' for changes — press Ctrl-C to stop")
-    _run_convert(args, theme_dir)
-
-    try:
-        while observer.is_alive():
-            observer.join(timeout=1)
-    except KeyboardInterrupt:
-        observer.stop()
-
-    observer.join()
-    print("\nWatch mode stopped.")
+    return observer, wait
 
 
-def _watch_polling(args: argparse.Namespace, theme_dir: Path | None) -> None:
-    import time
+def _watch_by_polling(target: Path) -> Callable[[], None]:
+    """A function that waits for the next save of *target* by looking at it."""
+    def stamp() -> tuple[int, int, int] | None:
+        try:
+            st = target.stat()
+        except OSError:
+            return None
+        return st.st_mtime_ns, st.st_size, st.st_ino
 
-    target   = args.input.resolve()
-    interval = 1.0
-    print(f"Watching '{target}' for changes "
-          f"(polling every {interval}s) — press Ctrl-C to stop")
-    _run_convert(args, theme_dir)
+    seen = stamp()
 
-    last_mtime = target.stat().st_mtime
-    try:
-        while True:
-            time.sleep(interval)
-            try:
-                mtime = target.stat().st_mtime
-            except FileNotFoundError:
-                continue
-            if mtime != last_mtime:
-                last_mtime = mtime
-                _run_convert(args, theme_dir)
-    except KeyboardInterrupt:
-        print("\nWatch mode stopped.")
+    def wait() -> None:
+        nonlocal seen
+        while (now := stamp()) is None or now == seen:
+            time.sleep(_POLL_SECONDS)
+        seen = now
+
+    return wait
