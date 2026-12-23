@@ -14,7 +14,7 @@ What differs is only how much of the document each pass covers:
    Seconds, background thread, drives the sidebar, export and presenter.
 
 Both take the document as *text*, and both share the theme/CSS resolution
-in ``_render_context()``, which is cached so no pass rebuilds a stylesheet it
+in ``render_context.py``, which is cached so no pass rebuilds a stylesheet it
 already has.  Taking text means no build has to put the buffer on disk
 first, so Present and the exports never save the writer's document without
 being asked.
@@ -40,36 +40,19 @@ except ImportError:
 
 from .memory import release_unused
 from .model import parse_deck
-from .slides.css import build_css
+from .render_context import AppDefaults, RenderContext, RenderContexts
 from .slides.html import deck_to_html
 from .slides.live import LiveRenderer
-from .slides.themes import ASPECT_RATIOS
-from .slides.theme_loader import (file_state, load_all_themes, theme_fingerprint,
-                                  theme_roots, with_deck_theme)
+from .slides.theme_loader import theme_roots
 from .slides.sources import SourcePolicy, wants_remote_images
 from .slides.self_contained import self_contained
 from .slides.frontmatter import parse_frontmatter
-from .slides.utils import encode_logo, safe_subpath
 from .slides.pagination import page_the_deck
 from .slides.diagnostics import build_warnings
 from .slides.thumbnails_render import render_thumbnails
 from .slides.diagnostics import describe_failure
 
 log = logging.getLogger(__name__)
-
-
-@dataclasses.dataclass(frozen=True)
-class RenderContext:
-    """Everything needed to turn slide Markdown into HTML, minus the Markdown."""
-    css:      str
-    width:    int
-    height:   int
-    theme_bg: str
-    logo_b64: str | None
-    # Set when the theme the document asked for was not installed, so the
-    # build can say which palette it actually used.  Cached with the rest of
-    # the context, which is right: the same document gets the same answer.
-    theme_warning: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -121,11 +104,9 @@ class Converter(GObject.Object):
         self._slide_info:   list             = []
         self._warnings:     list             = []
         self._thumbnails:   list             = []
-        # Cache for _render_context(); keyed by everything that affects the
-        # stylesheet.  Guarded because the background thread reads it too.
-        self._ctx_lock:  threading.Lock       = threading.Lock()
-        self._ctx_key:   tuple | None         = None
-        self._ctx_value: RenderContext | None = None
+        # The stylesheet, kept from one render to the next.  The background
+        # thread asks for it too.
+        self._contexts = RenderContexts()
         # Live frames.  One worker at a time and at most one waiting
         # request: a keystroke arriving mid-render replaces the pending
         # request rather than queueing behind it, so the strip can never
@@ -279,7 +260,7 @@ class Converter(GObject.Object):
         base_url = _base_url(base_dir)
         html, _info = deck_to_html(
             deck, "", ctx.logo_b64,
-            width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
+            width=ctx.width, height=ctx.height,
             base_url=base_url,
             only_index=index,
             sources=sources,
@@ -300,122 +281,16 @@ class Converter(GObject.Object):
     def invalidate_render_cache(self) -> None:
         """Drop the cached stylesheet — call after editing a theme on disk."""
         self._live.forget()
-        with self._ctx_lock:
-            self._ctx_key = None
-            self._ctx_value = None
+        self._contexts.forget()
 
     # ── Shared rendering setup ────────────────────────────────────────────────
 
-    def _render_context(self, meta: dict, base_dir: Path) -> RenderContext:
-        """
-        Resolve theme, geometry, logo and stylesheet for a document.
-
-        The result is cached on the cache key below, so repeated preview
-        renders of the same document reuse one stylesheet string rather than
-        re-reading fonts and re-running Pygments on every keystroke.
-        """
-        theme_name = meta.get("theme", self.theme)
-        ratio      = meta.get("ratio", self.ratio)
-
-        logo_path = self.logo_path
-        if "logo" in meta:
-            # A deck that names its logo decides, as it does its theme and
-            # ratio; an empty `logo:` means none.  The app's own logo is for
-            # decks that say nothing.  Read only from the deck's own folder,
-            # so an untrusted .md file cannot exfiltrate arbitrary files.
-            logo_path = None
-            if meta.get("logo") and base_dir is not None:
-                logo_path = safe_subpath(base_dir, str(meta["logo"])) or None
-
-        extra_css = None
-        if meta.get("custom_css") and base_dir is not None:
-            extra_css = safe_subpath(base_dir, meta["custom_css"])
-
-        all_themes = with_deck_theme(load_all_themes(), base_dir)
-        # A theme named in the frontmatter that is not installed is a typo,
-        # not a reason to refuse to render — but the deck comes back in a
-        # palette the writer did not choose, which looks like nothing went
-        # wrong at all.  Fall back to the app's own default, then to whatever
-        # is installed, and say so either way.
-        theme_warning: str | None = None
-        theme = all_themes.get(theme_name)
-        if theme is None:
-            theme = all_themes.get(self.theme) or next(
-                iter(all_themes.values()), None
-            )
-            if theme is not None:
-                theme_warning = (
-                    f"Theme '{theme_name}' is not installed — "
-                    f"using {theme.name}."
-                )
-        if theme is None:
-            raise ValueError(
-                f"Theme '{theme_name}' not found and no themes are installed."
-            )
-
-        # Keyed on what the files hold, not only on their names, so a theme,
-        # logo or stylesheet edited on disk is picked up on the next render.
-        key = (theme_name, ratio, theme.slug, theme.source_dir,
-               theme_fingerprint(theme),
-               str(logo_path) if logo_path else None,
-               file_state(logo_path) if logo_path else (),
-               self.logo_scale,
-               str(extra_css) if extra_css else None,
-               file_state(extra_css) if extra_css else (),
-               str(base_dir))
-        with self._ctx_lock:
-            if self._ctx_key == key and self._ctx_value is not None:
-                return self._ctx_value
-
-        width, height = ASPECT_RATIOS.get(ratio, ASPECT_RATIOS["16:9"])
-        logo_b64 = encode_logo(logo_path) if logo_path else None
-
-        # Per-presentation custom CSS — copy theme before mutating to
-        # avoid corrupting the cached Theme object.
-        tmp_css_path: str | None = None
-        if extra_css is not None:
-            if extra_css.exists():
-                if theme.custom_css_path:
-                    combined = (
-                        Path(theme.custom_css_path).read_text(encoding="utf-8")
-                        + "\n\n/* Presentation override */\n"
-                        + extra_css.read_text(encoding="utf-8")
-                    )
-                    fd, tmp = tempfile.mkstemp(suffix=".css")
-                    try:
-                        os.write(fd, combined.encode("utf-8"))
-                    finally:
-                        os.close(fd)
-                    tmp_css_path = tmp
-                    theme = dataclasses.replace(theme, custom_css_path=tmp)
-                else:
-                    theme = dataclasses.replace(
-                        theme, custom_css_path=str(extra_css)
-                    )
-
-        try:
-            # build_css() inlines the custom stylesheet into the returned
-            # string, so the temp file is not needed once it returns.
-            ctx = RenderContext(
-                css=build_css(theme, width, height, logo_b64,
-                              logo_scale=self.logo_scale),
-                width=width,
-                height=height,
-                theme_bg=theme.bg,
-                logo_b64=logo_b64,
-                theme_warning=theme_warning,
-            )
-        finally:
-            if tmp_css_path is not None:
-                try:
-                    Path(tmp_css_path).unlink(missing_ok=True)
-                except OSError:
-                    pass
-
-        with self._ctx_lock:
-            self._ctx_key   = key
-            self._ctx_value = ctx
-        return ctx
+    def _render_context(self, meta: dict,
+                        base_dir: "Path | None") -> RenderContext:
+        """What a deck with the settings *meta* renders with."""
+        return self._contexts.resolve(
+            meta, base_dir, AppDefaults(self.theme, self.ratio,
+                                        self.logo_path, self.logo_scale))
 
     # ── Background thread ─────────────────────────────────────────────────────
 
@@ -437,7 +312,7 @@ class Converter(GObject.Object):
 
         html, slide_info = deck_to_html(
             deck, ctx.css, ctx.logo_b64,
-            width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
+            width=ctx.width, height=ctx.height,
             base_url=_base_url(base_dir),
             reveal=reveal,
             sources=sources,

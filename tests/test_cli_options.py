@@ -12,13 +12,14 @@ given is None, the deck decides, and one that is given wins.
 as the place it went, which for a zip is a folder called ``theme.zip``.
 """
 
+import re
 import json
 import sys
 import zipfile
 
 import pytest
 
-from presence.slides import theme_loader
+from presence.slides import theme_install, theme_loader
 
 pytestmark = pytest.mark.skipif(
     __import__("importlib").util.find_spec("weasyprint") is None,
@@ -50,10 +51,10 @@ def seen(monkeypatch):
     asked = []
     real = convert_mod.deck_to_html
 
-    def spy(deck, css, logo_b64, *, width, height, theme_bg, **kw):
-        asked.append(((width, height), theme_bg))
-        return real(deck, css, logo_b64, width=width, height=height,
-                    theme_bg=theme_bg, **kw)
+    def spy(deck, css, logo_b64, *, width, height, **kw):
+        background = re.search(r"--p-bg:\s*(.*?);", css)[1]
+        asked.append(((width, height), background))
+        return real(deck, css, logo_b64, width=width, height=height, **kw)
 
     monkeypatch.setattr(convert_mod, "deck_to_html", spy)
     return asked
@@ -99,7 +100,7 @@ def test_installing_a_theme_prints_the_folder_it_went_into(tmp_path, monkeypatch
     themes = tmp_path / "themes"
     monkeypatch.setattr(theme_loader, "user_themes_dir", lambda: themes)
     monkeypatch.setattr("presence.slides.cli.install_theme",
-                        lambda src, replace=False: theme_loader.install_theme(
+                        lambda src, replace=False: theme_install.install_theme(
                             src, themes, replace=replace))
     archive = tmp_path / "download.zip"
     with zipfile.ZipFile(archive, "w") as zf:

@@ -5,7 +5,7 @@ Two things are being defended here, and they pull in opposite directions.
 
 **Colour has to be baked into the pixels.** WeasyPrint 68 drops CSS `filter`
 and every blend mode at parse time, so a greyscale written as a stylesheet
-rule is a greyscale that silently does not happen. `_apply_img_effects()`
+rule is a greyscale that silently does not happen. `apply_img_effects()`
 re-encodes the file and hands back a data URI, which is the only mechanism
 that works in the PDF — and therefore in the thumbnails and the slideshow,
 which are pictures of the PDF.

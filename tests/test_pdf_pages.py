@@ -43,8 +43,7 @@ def deck_pdf():
     ctx = Converter(theme="light")._render_context(meta, Path("/tmp"))
     html, _info = deck_to_html(Deck.from_slides(split_slides(body), meta),
                                     ctx.css, None,
-                                    width=ctx.width, height=ctx.height,
-                                    theme_bg=ctx.theme_bg)
+                                    width=ctx.width, height=ctx.height)
     return weasyprint.HTML(string=html).write_pdf()
 
 

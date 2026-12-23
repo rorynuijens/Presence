@@ -48,8 +48,7 @@ def _as_before(converter, text, base, index, width):
     ctx = converter._render_context(deck.meta, base)
     sources = converter._sources(deck.meta, base)
     page, _info = deck_to_html(
-        deck, ctx.css, ctx.logo_b64, width=ctx.width, height=ctx.height,
-        theme_bg=ctx.theme_bg, base_url=_base_url(base), only_index=index,
+        deck, ctx.css, ctx.logo_b64, width=ctx.width, height=ctx.height, base_url=_base_url(base), only_index=index,
         sources=sources)
     document = weasyprint.HTML(
         string=page, base_url=_base_url(base),

@@ -171,20 +171,20 @@ def test_two_windows_autosave_to_two_files():
     second, win_b = controller("a different talk entirely")
     first.modified = second.modified = True
 
-    first.autosave()
-    second.autosave()
+    first.recovery.autosave()
+    second.recovery.autosave()
 
-    assert (untitled_recovery_path(first._untitled_token).read_text()
+    assert (first.recovery.draft_path.read_text()
             == "the talk I am writing")
-    assert (untitled_recovery_path(second._untitled_token).read_text()
+    assert (second.recovery.draft_path.read_text()
             == "a different talk entirely")
 
 
 def test_saving_a_draft_retires_its_recovery_file(tmp_path):
     doc, win = controller("words")
     doc.modified = True
-    doc.autosave()
-    draft = untitled_recovery_path(doc._untitled_token)
+    doc.recovery.autosave()
+    draft = doc.recovery.draft_path
     assert draft.exists()
 
     doc.file_path = tmp_path / "talk.md"
@@ -196,8 +196,8 @@ def test_saving_a_draft_retires_its_recovery_file(tmp_path):
 def test_opening_a_document_retires_the_draft_it_replaces(tmp_path):
     doc, win = controller("words")
     doc.modified = True
-    doc.autosave()
-    draft = untitled_recovery_path(doc._untitled_token)
+    doc.recovery.autosave()
+    draft = doc.recovery.draft_path
 
     src = tmp_path / "talk.md"
     src.write_text("# Something else\n")
@@ -209,9 +209,9 @@ def test_opening_a_document_retires_the_draft_it_replaces(tmp_path):
 def test_a_window_does_not_offer_itself_its_own_draft():
     doc, win = controller("words")
     doc.modified = True
-    doc.autosave()
+    doc.recovery.autosave()
 
-    assert doc.pending_untitled_draft() is None
+    assert doc.recovery.pending_draft() is None
 
 
 def test_the_newest_abandoned_draft_is_the_one_offered():
@@ -219,19 +219,19 @@ def test_the_newest_abandoned_draft_is_the_one_offered():
     newest = _write(untitled_recovery_path("newer"), "newer")
     doc, win = controller()
 
-    assert doc.pending_untitled_draft() == newest
+    assert doc.recovery.pending_draft() == newest
 
 
 def test_adopting_a_draft_restores_it_and_takes_over_the_file():
     draft = _write(untitled_recovery_path("stranded"), "the lost words")
     doc, win = controller()
 
-    doc.adopt_draft("the lost words", draft)
+    doc.recovery.adopt("the lost words", draft)
 
     assert win.editor.get_text() == "the lost words"
     assert doc.modified is True, "a restored draft is still unsaved"
     assert not draft.exists(), "the old file is not left to be offered twice"
-    assert (untitled_recovery_path(doc._untitled_token).read_text()
+    assert (doc.recovery.draft_path.read_text()
             == "the lost words")
 
 
@@ -242,7 +242,7 @@ def test_a_draft_never_replaces_a_document_the_window_is_holding(tmp_path):
     doc.load_into_editor(src)
     draft = _write(untitled_recovery_path("stranded"), "the lost words")
 
-    doc._restore_draft(draft)
+    doc.recovery.restore(draft)
 
     assert win.editor.get_text() == "# The document I actually opened\n"
     assert len(win.made) == 1, "the draft gets a window of its own"
@@ -253,7 +253,7 @@ def test_an_empty_window_takes_the_draft_itself():
     draft = _write(untitled_recovery_path("stranded"), "the lost words")
     doc, win = controller()
 
-    doc._restore_draft(draft)
+    doc.recovery.restore(draft)
 
     assert win.editor.get_text() == "the lost words"
     assert win.made == []
@@ -290,7 +290,7 @@ def dialogs(monkeypatch):
         class ResponseAppearance:
             SUGGESTED = DESTRUCTIVE = None
 
-    monkeypatch.setattr("presence.document_controller.Adw", FakeAdw)
+    monkeypatch.setattr("presence.document_questions.Adw", FakeAdw)
     return made
 
 
@@ -302,7 +302,7 @@ def test_a_newer_autosave_of_an_opened_document_is_offered(tmp_path, dialogs):
     recovery = _write(recovery_path_for(src), "what was really typed")
     os.utime(recovery, (time.time() + 10, time.time() + 10))
 
-    doc._check_recovery_after_open(src)
+    doc.recovery.check_after_open(src)
 
     assert len(dialogs) == 1
     dialogs[0].answer("restore")
@@ -316,7 +316,7 @@ def test_an_older_autosave_is_not_offered(tmp_path, dialogs):
     doc, win = controller()
     doc.load_into_editor(src)
 
-    doc._check_recovery_after_open(src)
+    doc.recovery.check_after_open(src)
 
     assert dialogs == []
 
@@ -328,7 +328,7 @@ def test_nothing_is_offered_when_the_open_did_not_land(tmp_path, dialogs):
     os.utime(recovery, (time.time() + 10, time.time() + 10))
     doc, win = controller()          # never opened anything
 
-    doc._check_recovery_after_open(src)
+    doc.recovery.check_after_open(src)
 
     assert dialogs == []
 
@@ -352,7 +352,7 @@ def test_every_opened_document_is_checked_for_a_newer_autosave(
 
     # ``in`` compares with ``==``: two bound methods of the same function on
     # the same instance are equal but never identical.
-    assert (doc._check_recovery_after_open, (src.resolve(),)) in scheduled
+    assert (doc.recovery.check_after_open, (src.resolve(),)) in scheduled
 
 
 # ── The three answers ─────────────────────────────────────────────────────────
@@ -361,7 +361,7 @@ def test_a_draft_can_be_kept_restored_or_discarded(dialogs):
     draft = _write(untitled_recovery_path("stranded"), "the lost words")
     doc, win = controller()
 
-    doc.ask_restore_draft(draft)
+    doc.recovery.ask_restore(draft)
 
     assert dialogs[0].responses == ["later", "discard", "restore"]
     assert dialogs[0].close == "later"
@@ -372,7 +372,7 @@ def test_not_now_leaves_the_draft_for_the_next_launch(dialogs):
     doc, win = controller()
     settled = []
 
-    doc.ask_restore_draft(draft, on_settled=lambda: settled.append(True))
+    doc.recovery.ask_restore(draft, on_settled=lambda: settled.append(True))
     dialogs[0].answer("later")
 
     assert draft.exists()
@@ -383,7 +383,7 @@ def test_discarding_a_draft_removes_it(dialogs):
     draft = _write(untitled_recovery_path("stranded"), "the lost words")
     doc, win = controller()
 
-    doc.ask_restore_draft(draft)
+    doc.recovery.ask_restore(draft)
     dialogs[0].answer("discard")
 
     assert not draft.exists()
@@ -394,7 +394,7 @@ def test_restoring_from_the_dialog_puts_the_words_back(dialogs):
     doc, win = controller()
     settled = []
 
-    doc.ask_restore_draft(draft, on_settled=lambda: settled.append(True))
+    doc.recovery.ask_restore(draft, on_settled=lambda: settled.append(True))
     dialogs[0].answer("restore")
 
     assert win.editor.get_text() == "the lost words"

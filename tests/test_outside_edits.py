@@ -86,7 +86,7 @@ def test_nothing_happens_while_the_file_is_untouched(tmp_path):
 
     doc.check_disk()
 
-    assert not doc.changed_on_disk()
+    assert not doc.disk.changed()
     assert banner.revealed is False
     assert win.editor.user_actions == 0
 
@@ -104,7 +104,7 @@ def test_a_clean_document_takes_the_new_version_as_one_undoable_step(tmp_path):
     assert doc.modified is False
     assert banner.revealed is False
     assert win.toasts                              # and the writer is told
-    assert not doc.changed_on_disk()
+    assert not doc.disk.changed()
 
 
 def test_unsaved_edits_are_never_replaced_without_asking(tmp_path):
@@ -174,7 +174,7 @@ def test_save_anyway_writes_and_runs_the_continuation(tmp_path):
 
     assert path.read_text() == "# Mine\n"
     assert done == [True]
-    assert not doc.changed_on_disk()
+    assert not doc.disk.changed()
 
 
 def test_this_windows_own_save_is_not_a_change_made_elsewhere(tmp_path):
@@ -207,7 +207,7 @@ def test_the_file_watch_notices_without_being_asked(tmp_path):
     from gi.repository import GLib
 
     doc, win, _banner, path = opened(tmp_path)
-    assert doc._monitor is not None
+    assert doc.disk._monitor is not None
 
     change_elsewhere(path, "# From outside\n")
     ctx = GLib.MainContext.default()
@@ -218,4 +218,4 @@ def test_the_file_watch_notices_without_being_asked(tmp_path):
 
     assert win.editor.get_text() == "# From outside\n"
     doc.shut_down()
-    assert doc._monitor is None
+    assert doc.disk._monitor is None

@@ -144,7 +144,7 @@ def laid_out(tmp_path_factory):
     ctx = Converter()._render_context(meta, base)
     html, _info = deck_to_html(
         parse_deck(SPILLING_DECK), ctx.css, None,
-        width=ctx.width, height=ctx.height, theme_bg=ctx.theme_bg,
+        width=ctx.width, height=ctx.height,
         base_url=str(base),
     )
     document = weasyprint.HTML(string=html, base_url=str(base)).render()

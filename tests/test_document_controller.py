@@ -263,7 +263,7 @@ def test_autosave_writes_a_recovery_copy(tmp_path):
     doc.file_path = src
     doc.modified = True
 
-    doc.autosave()
+    doc.recovery.autosave()
 
     assert recovery_path_for(src).read_text() == "edited but not saved"
 
@@ -276,7 +276,7 @@ def test_autosave_does_nothing_for_an_unmodified_document(tmp_path):
     doc.file_path = src
     doc.modified = False
 
-    doc.autosave()
+    doc.recovery.autosave()
 
     assert not recovery_path_for(src).exists()
     assert win.toasts == []
@@ -288,9 +288,9 @@ def test_autosave_keeps_an_untitled_draft_too(tmp_path):
     doc, win = controller("a draft with no home yet")
     doc.modified = True
 
-    doc.autosave()
+    doc.recovery.autosave()
 
-    written = untitled_recovery_path(doc._untitled_token)
+    written = doc.recovery.draft_path
     assert written.read_text() == "a draft with no home yet"
 
 

@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 from PIL import EpsImagePlugin, Image, UnidentifiedImageError
 
-from presence.slides import html as html_mod
+from presence.slides import image_effects
 from presence.slides.utils import PICTURE_FORMATS, image_aspect, open_picture
 
 # The module, not the function of the same name that slides/__init__ exports.
@@ -108,8 +108,8 @@ def test_a_disguised_picture_has_no_shape(gs_enabled, disguised):
                                     {"filter": "blur", "blur": 4}])
 def test_a_treatment_is_not_baked_from_a_disguised_picture(gs_enabled, disguised,
                                                          layout):
-    html_mod._baked.cache_clear()
-    src = html_mod._apply_img_effects("assets/photo.png", str(disguised), layout)
+    image_effects._baked.cache_clear()
+    src = image_effects.apply_img_effects("assets/photo.png", str(disguised), layout)
     assert src == "assets/photo.png"     # left as it was, not baked
     assert not gs_enabled.exists(), gs_enabled.read_text()
 

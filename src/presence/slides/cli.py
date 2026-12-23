@@ -8,8 +8,8 @@ import threading
 from pathlib import Path
 
 from .themes       import ASPECT_RATIOS
-from .theme_loader import (load_all_themes, install_theme, user_themes_dir,
-                           ThemeExistsError)
+from .theme_install import ThemeExistsError, install_theme
+from .theme_loader import load_all_themes, user_themes_dir
 from .convert      import convert
 from .diagnostics  import describe_failure
 from .utils        import timestamp

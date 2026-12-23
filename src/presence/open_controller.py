@@ -189,6 +189,6 @@ class OpenController:
 
     def _offer_untitled_draft(self) -> None:
         """Ask about the newest abandoned draft, if there is one."""
-        draft = self._win.documents.pending_untitled_draft()
+        draft = self._win.documents.recovery.pending_draft()
         if draft is not None:
-            self._win.documents.ask_restore_draft(draft)
+            self._win.documents.recovery.ask_restore(draft)

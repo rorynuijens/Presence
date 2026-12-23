@@ -14,7 +14,6 @@ import pytest
 
 from presence.slides import colours
 from presence.slides.css import _safe_colour
-from presence.slides.html import _safe_bg
 
 ACCEPTED = ["#abc", "#abcd", "#aabbcc", "#aabbccdd", "  #0a3d62 ", "navy",
             "RebeccaPurple", "transparent", "rgb(10, 20, 30)",
@@ -39,9 +38,8 @@ def test_what_is_refused_falls_back(value):
 
 @pytest.mark.parametrize("value", ACCEPTED + REFUSED[:-2])
 def test_the_stylesheet_and_the_slide_background_agree(value):
-    # They are the same check now; before, " #fff " and "#abcde" split them.
-    assert (_safe_colour(value, "#ffffff") == value.strip()) == \
-        (_safe_bg(value) == value.strip()) == colours.is_colour(value)
+    assert ((_safe_colour(value, "#ffffff") == value.strip())
+            == colours.is_colour(value))
 
 
 def test_a_colour_reads_the_same_whichever_way_it_is_written():
@@ -118,7 +116,7 @@ def test_the_swatches_never_write_a_theme_value_into_gtk_css_unchecked(gtk):
 
 def test_a_tint_is_read_by_the_same_rules(tmp_path):
     from PIL import Image
-    from presence.slides.html import _baked
+    from presence.slides.image_effects import _baked
     src = tmp_path / "white.png"
     Image.new("RGB", (8, 8), (255, 255, 255)).save(src)
     st = src.stat()

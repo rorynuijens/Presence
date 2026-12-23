@@ -1,6 +1,9 @@
 src/presence/build_coordinator.py
 src/presence/built_pdf.py
+src/presence/carried_theme.py
 src/presence/document_controller.py
+src/presence/document_questions.py
+src/presence/draft_recovery.py
 src/presence/editor/find_bar.py
 src/presence/editor/image_files.py
 src/presence/editor/pictures.py

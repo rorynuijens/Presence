@@ -28,7 +28,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from ..i18n import _
 from ..resources import ui_path
-from ..slides.theme_loader import save_theme, stage_theme, theme_fonts
+from ..slides.theme_install import save_theme, stage_theme, theme_fonts
 from ..slides.themes import BUILTIN_THEMES, Theme
 from .css_view import css_view
 from .font_popover import FontPopover
