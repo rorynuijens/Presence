@@ -17,12 +17,12 @@ from __future__ import annotations
 import re
 
 from .frontmatter import frontmatter_span, parse_frontmatter
+from .syntax import code_spans
 
 #: Used when the deck names no language.  Presence's own interface is English,
 #: and so is the HTML it writes when ``lang`` is absent.
 DEFAULT_LANGUAGE = "en"
 
-_FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
 _INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 # A picture tag in full: description, source and attribute block together.
 # The description is words, but alt text is written to be read by a screen
@@ -48,7 +48,7 @@ def _merge(ranges: "list[tuple[int, int]]") -> "list[tuple[int, int]]":
 def unchecked_ranges(text: str) -> "list[tuple[int, int]]":
     """
     The stretches of *text* a spell checker should skip, sorted and
-    non-overlapping: the frontmatter block, fenced code, inline code, the
+    non-overlapping: the frontmatter block, code blocks, inline code, the
     source and attributes of a picture, link addresses, bare URLs and HTML
     comments (which is where ``<!-- reveal: lists -->`` lives).
     """
@@ -60,32 +60,14 @@ def unchecked_ranges(text: str) -> "list[tuple[int, int]]":
         found.append((0, span[1]))
         body_from = span[1]
 
-    # Fences first, line by line, so nothing inside one is read as markup.
-    # An unclosed fence runs to the end, as it does in the renderer.
-    fence: "str | None" = None
-    fence_start = 0
+    # Code blocks first, so nothing inside one is read as markup.
     prose: "list[tuple[int, int]]" = []     # what is left to scan for inline markup
     prose_start = body_from
-    offset = body_from
-    for line in text[body_from:].splitlines(keepends=True):
-        stripped = line.rstrip("\r\n")
-        match = _FENCE_RE.match(stripped)
-        if fence is None:
-            if match:
-                fence = match.group(1)
-                fence_start = offset
-                prose.append((prose_start, offset))
-        elif match and match.group(1)[0] == fence[0] \
-                and len(match.group(1)) >= len(fence) \
-                and not stripped.strip().strip(fence[0]):
-            found.append((fence_start, offset + len(line)))
-            fence = None
-            prose_start = offset + len(line)
-        offset += len(line)
-    if fence is not None:
-        found.append((fence_start, len(text)))
-    else:
-        prose.append((prose_start, len(text)))
+    for start, end in code_spans(text[body_from:]):
+        found.append((body_from + start, body_from + end))
+        prose.append((prose_start, body_from + start))
+        prose_start = body_from + end
+    prose.append((prose_start, len(text)))
 
     for lo, hi in prose:
         chunk = text[lo:hi]

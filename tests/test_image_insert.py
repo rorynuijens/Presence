@@ -2,7 +2,7 @@
 test_image_insert.py — Inserting a picture writes a path a slide can use.
 
 A slide's image source ends at whitespace or a closing paren
-(`splitter._IMAGE_RE`), so a picture called "My Holiday Photo.png" produces a
+(`syntax.pictures`), so a picture called "My Holiday Photo.png" produces a
 tag that parses as no image at all, and "shot(1).png" produces one truncated
 to "shot(1".  Either way the writer chose a file and got nothing on the slide.
 
@@ -27,13 +27,13 @@ from presence.editor.image_files import (
     DeckFolder, asset_name, is_portal_path, same_file)
 from presence.editor.picture_cursor import PictureCursor
 from presence.editor.pictures import Pictures
-from presence.slides.splitter import _IMAGE_RE
+from presence.slides.syntax import pictures
 
 
 def parsed_src(tag: str):
-    """What the splitter would actually read out of *tag*, or None."""
-    match = _IMAGE_RE.search(tag)
-    return match.group(2) if match else None
+    """The source the document's reading takes out of *tag*, or None."""
+    found = pictures(tag)
+    return tag[slice(*found[0].src_span)] if found else None
 
 
 # ── Naming the copy ───────────────────────────────────────────────────────────

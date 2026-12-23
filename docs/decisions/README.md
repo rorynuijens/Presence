@@ -34,3 +34,4 @@ is, so a later change can argue with the reason instead of rediscovering it.
 | 0018 | [No maths rendering](0018-no-maths.md) | 2026-12-21 |
 | 0019 | [The window is translated; the library is not](0019-translation.md) | 2026-12-22 |
 | 0020 | [Static interface in Blueprint](0020-blueprint.md) | 2026-12-23 |
+| 0021 | [Marks are read by the Markdown parser](0021-marks-from-the-parser.md) | 2026-12-23 |

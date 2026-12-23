@@ -10,18 +10,17 @@ overrule one part of the decision::
 
 Three things about the shape of that syntax are load-bearing.
 
-**It is not the alt text.** The retired syntax put layout tokens inside the
-description — ``![a red barn|background|opacity70](barn.jpg)`` — and
-``splitter.parse_image_layout()`` still parses exactly that. Nothing here
-reads its answer and nothing downstream does either, so an old document
-lays itself out automatically and its alt text is read aloud as a
-description. The two syntaxes do not meet.
+**It is not the alt text.** Decks from before the block put layout tokens
+inside the description — ``![a red barn|background|opacity70](barn.jpg)``.
+They do nothing now: ``description_of()`` leaves them out of what is read
+aloud, and that is all that knows of them.
 
 **It must stay on the image's own line.** ``renderer.py`` stamps every block
 with ``data-src-line`` and ``pagination.measure_folds()`` reads those stamps
 back to find where a slide runs out of room, so a pre-pass that changed the
-line count would move every fold below it. ``take_image_attrs()`` therefore
-strips the block in place and the pattern cannot span a newline.
+line count would move every fold below it. Taking a picture out therefore
+keeps any line break inside its tag, and the block cannot span one.
+``syntax.py`` finds the tags; this module says what the block means.
 
 **Every override is a layer over AUTO_IMAGE_LAYOUT, never a replacement.**
 An image with no block resolves to exactly that dict, which is why a deck
@@ -36,13 +35,12 @@ from __future__ import annotations
 
 import re
 
-from .splitter import _IMAGE_RE
-from .layout   import AUTO_IMAGE_LAYOUT
+from . import syntax
+from .layout import AUTO_IMAGE_LAYOUT
 
 __all__ = ["IMAGE_PLACEMENTS", "IMAGE_FITS", "IMAGE_ALIGNMENTS",
            "IMAGE_FILTERS", "DEFAULT_BLUR",
-           "IMAGE_WITH_ATTRS_RE", "IMAGE_ATTRS_GROUP",
-           "parse_attrs", "format_attrs", "take_image_attrs",
+           "parse_attrs", "format_attrs",
            "description_of",
            "extract_images_with_attrs"]
 
@@ -76,18 +74,6 @@ _MAX_BLUR    = 20
 _OPACITY_RE = re.compile(r'^opacity(\d{1,3})$')
 _BLUR_RE    = re.compile(r'^blur(\d{1,2})$')
 _TINT_RE    = re.compile(r'^tint-(#[0-9a-fA-F]{3,8}|[a-zA-Z]{2,30})$')
-
-# An image tag with an optional attribute block glued to its closing paren.
-# Built from the splitter's own pattern so the two cannot drift: that file is
-# read-only and its idea of where a source ends is the one the document is
-# actually parsed by. Its two groups are alt and src, so the block is 3.
-_ATTR_BLOCK = r'(?:\{([^}\n]*)\})?'
-IMAGE_WITH_ATTRS_RE = re.compile(_IMAGE_RE.pattern + _ATTR_BLOCK)
-
-# Which group of IMAGE_WITH_ATTRS_RE holds the block, given that the
-# splitter's pattern contributes the groups before it. Published because the
-# editor matches against the same pattern to find the tag it is rewriting.
-IMAGE_ATTRS_GROUP = _IMAGE_RE.groups + 1
 
 
 def parse_attrs(token_str: str) -> dict:
@@ -188,52 +174,16 @@ def description_of(alt: str) -> str:
 
 def _is_retired_token(part: str) -> bool:
     """True when *part* is one of the old alt-text layout tokens."""
-    from .splitter import (IMAGE_POSITIONS, IMAGE_FADE_DIRS, IMAGE_FIT,
-                           IMAGE_FOCAL)
-    token = part.lower()
-    if token in IMAGE_POSITIONS or token in IMAGE_FIT or token in IMAGE_FOCAL:
-        return True
-    if token in ("gradient", "nogradient", "flip-h", "flip-v"):
-        return True
-    if token.startswith("fade-") and token[5:] in IMAGE_FADE_DIRS:
-        return True
-    return bool(_RETIRED_TOKEN_RE.match(token))
+    return bool(_RETIRED_TOKEN_RE.match(part.lower()))
 
 
-# The old tokens that carried a number or a colour: 30, opacity70,
-# grayscale100, blur4, zoom150, tint-navy.
 _RETIRED_TOKEN_RE = re.compile(
-    r'^(?:\d{1,3}|opacity\d{1,3}|grayscale\d{1,3}|blur\d{1,2}|zoom\d{1,3}'
+    r'^(?:left|right|top|bottom|background|cover|contain'
+    r'|focal-(?:top|center|bottom)|fade-(?:left|right|top|bottom)'
+    r'|gradient|nogradient|flip-h|flip-v'
+    r'|\d{1,3}|opacity\d{1,3}|grayscale\d{1,3}|blur\d{1,2}|zoom\d{1,3}'
     r'|tint-(?:#[0-9a-f]{3,8}|[a-z]{2,30}))$'
 )
-
-
-def take_image_attrs(slide_md: str) -> "tuple[str, list[dict]]":
-    """
-    Strip every attribute block out of *slide_md*, in document order.
-
-    The image tags themselves are left exactly where they are, for the
-    splitter to remove — this only takes the braces off the end. Nothing here
-    may add or remove a line: what comes back is fed to the renderer, whose
-    per-block ``data-src-line`` stamps are what the editor's fold marker and
-    the overflow warning are both measured against.
-
-    Returns the markdown without the blocks, and one override dict per image
-    (empty where that image carried no block).
-    """
-    overrides: list[dict] = []
-
-    def _take(m: re.Match) -> str:
-        block = m.group(IMAGE_ATTRS_GROUP)
-        overrides.append(parse_attrs(block) if block is not None else {})
-        if block is None:
-            return m.group(0)
-        # Keep everything up to the opening brace and drop the rest: when the
-        # optional group matched, the closing brace is the match's last
-        # character, so what is left is exactly the image tag.
-        return m.group(0)[:m.start(IMAGE_ATTRS_GROUP) - m.start() - 1]
-
-    return IMAGE_WITH_ATTRS_RE.sub(_take, slide_md), overrides
 
 
 def extract_images_with_attrs(slide_md: str) -> "tuple[str, list[dict]]":
@@ -242,6 +192,7 @@ def extract_images_with_attrs(slide_md: str) -> "tuple[str, list[dict]]":
 
     Every caller that needs a slide's pictures comes through here, so the
     ``{…}`` block after a picture is never mistaken for words on the slide.
+    A picture tag inside code is an example of one, and stays where it is.
 
     Each picture comes back as a dict with four keys:
 
@@ -254,19 +205,15 @@ def extract_images_with_attrs(slide_md: str) -> "tuple[str, list[dict]]":
     always has a position in it, even when nobody chose one, so reading it
     would treat every picture as if the writer had placed it.
     """
-    from .splitter import extract_images   # local: keeps the import cheap
-
-    stripped, overrides = take_image_attrs(slide_md)
-    cleaned, images = extract_images(stripped)
-    # The alt text of each picture, in the same order the splitter found
-    # them — its pattern is the one this module's pattern is built from.
-    alts = [m.group(1) for m in _IMAGE_RE.finditer(stripped)]
-
-    for i, img in enumerate(images):
-        override = overrides[i] if i < len(overrides) else {}
-        # What the picture shows, in words, for anyone who cannot see it.
-        img["alt"]    = description_of(alts[i] if i < len(alts) else "")
-        img["attrs"]  = dict(override)
-        img["layout"] = {**AUTO_IMAGE_LAYOUT, "filter": None, **override}
-
-    return cleaned, images
+    found = syntax.pictures(slide_md)
+    images = []
+    for p in found:
+        block = slide_md[slice(*p.attrs_span)] if p.attrs_span else ""
+        attrs = parse_attrs(block)
+        images.append({
+            "src":    slide_md[slice(*p.src_span)],
+            "alt":    description_of(slide_md[slice(*p.alt_span)]),
+            "attrs":  attrs,
+            "layout": {**AUTO_IMAGE_LAYOUT, "filter": None, **attrs},
+        })
+    return syntax.cut(slide_md, [(p.start, p.end) for p in found]).strip(), images

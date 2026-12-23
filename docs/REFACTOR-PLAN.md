@@ -218,12 +218,24 @@ Suggested splits:
 
 **Why:** two image syntaxes coexist. The retired alt-text tokens are still parsed by `splitter.parse_image_layout()`, and nothing reads the result. Slide, column and step separators are split with hand-written fence-aware regex.
 
-- [ ] Write `docs/SYNTAX.md`: the one authoritative spec for `---`, `|||`, `+++`, `<!-- … -->` directives, `{…}` image attributes, notes and frontmatter keys.
-- [ ] Move separators and attribute blocks into **markdown-it-py plugins**, so they're parsed once as tokens and never by regex over raw text. Fence handling then comes from the CommonMark parser for free.
-- [ ] Delete `parse_image_layout()` and the token path. Keep the golden deck with old tokens: it must still render identically to its untokened twin (that's the existing promise in `test_layout_render.py`).
+- [x] Write `docs/SYNTAX.md`: the one authoritative spec for `---`, `|||`, `+++`, `<!-- … -->` directives, `{…}` image attributes, notes and frontmatter keys.
+- [x] Move separators and attribute blocks into **markdown-it-py plugins**, so they're parsed once as tokens and never by regex over raw text. Fence handling then comes from the CommonMark parser for free.
+- [x] Delete `parse_image_layout()` and the token path. Keep the golden deck with old tokens: it must still render identically to its untokened twin (that's the existing promise in `test_layout_render.py`).
 - [ ] Optional: `presence-cli --migrate` rewrites old alt tokens to plain alt text.
 
 **Exit criteria:** `SYNTAX.md` exists, there are no regex slide splitters left, and the golden tests are unchanged.
+
+**Result (23 Dec 2026):** done; the golden tests are unchanged. `docs/decisions/0021-marks-from-the-parser.md` has the reasoning. One pattern still looks for `---` lines, as a hint of where to read next; the parser decides. `--migrate` was not built, because the old tokens do nothing.
+
+What reads differently from 1.10.3:
+
+- A mark, picture or setting in any kind of code is left as text: fenced, indented by four spaces, inside a list, and for pictures also between backticks.
+- A mark indented by four spaces or more is no longer a mark.
+- Two `---` in a row count as one. The second used to start a slide with a drawn line across the top.
+- `---` on the last line no longer turns the words above it into a heading.
+- `^^^` on a slide's first or last line works; it used to be shown as text.
+- A `# comment` in a code block is not taken for the slide's title.
+- A picture tag over two lines no longer shifts the line numbers below it.
 
 ---
 

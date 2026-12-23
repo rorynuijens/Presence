@@ -30,6 +30,8 @@ import copy
 import functools
 import re
 
+from .syntax import cut, directives
+
 # YAML 1.1 (used by PyYAML's safe_load) treats bare colon-separated integers
 # as sexagesimal numbers.  The formula is: each group × 60^position, summed
 # left-to-right.  Two-part ratios with a single-digit second segment become
@@ -50,12 +52,6 @@ _RATIO_COERCE: dict = {
     "4:3":   "4:3",
     "16:10": "16:10",
 }
-
-# Matches <!-- key: value --> anywhere in a slide
-_DIRECTIVE_RE = re.compile(
-    r'^\s*<!--\s*([\w-]+)\s*:\s*(.+?)\s*-->', re.MULTILINE
-)
-
 
 def _find_frontmatter_block(text: str) -> tuple[str, str] | None:
     """
@@ -132,22 +128,12 @@ def extract_slide_directives(slide_md: str) -> dict[str, str]:
     Extract HTML comment directives from a slide's Markdown.
 
     Returns a dict of { key: value } for every <!-- key: value --> comment
-    found anywhere in the slide.
+    that begins a line outside code.
 
     Currently recognised keys:
         theme   — "dark" or "light" (per-slide appearance override)
     """
-    return {
-        m.group(1).lower(): m.group(2).strip()
-        for m in _DIRECTIVE_RE.finditer(slide_md)
-    }
-
-
-# The same comment, matched from its own line so that removing it cannot eat
-# the blank lines above it.
-_DIRECTIVE_LINE_RE = re.compile(
-    r'^([ \t]*)<!--\s*[\w-]+\s*:\s*.+?-->[ \t]*', re.MULTILINE
-)
+    return {key: value for key, value, _start, _end in directives(slide_md)}
 
 
 def strip_slide_directives(slide_md: str) -> str:
@@ -160,7 +146,12 @@ def strip_slide_directives(slide_md: str) -> str:
     text.  Only the comment is taken, never the line, because every line
     number after it is a fold measurement and a reveal step boundary.
     """
-    return _DIRECTIVE_LINE_RE.sub(r'\1', slide_md)
+    spans = []
+    for _key, _value, start, end in directives(slide_md):
+        while slide_md[end:end + 1] in (" ", "\t"):
+            end += 1
+        spans.append((start, end))
+    return cut(slide_md, spans)
 
 
 def _normalise(meta: dict) -> dict:

@@ -15,7 +15,7 @@ line would move every fold below it. Stripping happens in place.
 import pytest
 
 from presence.slides.image_attrs import (DEFAULT_BLUR, format_attrs,
-                                         parse_attrs, take_image_attrs,
+                                         parse_attrs,
                                          extract_images_with_attrs)
 from presence.slides.layout import AUTO_IMAGE_LAYOUT, choose_layout
 
@@ -93,32 +93,31 @@ def test_the_default_blur_is_written_without_its_number():
 
 # ── Taking it out of the document ────────────────────────────────────────────
 
-def test_the_block_leaves_and_the_tag_stays():
-    md = "![a red barn](barn.jpg){left sepia}"
-    out, overrides = take_image_attrs(md)
-    assert out == "![a red barn](barn.jpg)"
-    assert overrides == [{"position": "left", "filter": "sepia"}]
+def test_the_tag_leaves_with_its_block():
+    out, images = extract_images_with_attrs(
+        "before ![a red barn](barn.jpg){left sepia} after")
+    assert out == "before  after"
+    assert images[0]["src"] == "barn.jpg"
+    assert images[0]["alt"] == "a red barn"
+    assert images[0]["attrs"] == {"position": "left", "filter": "sepia"}
 
 
-def test_stripping_never_changes_the_line_count():
-    """A fold is a line number; a pre-pass that moved one would move them all."""
+def test_taking_a_picture_out_never_changes_the_line_count():
+    """A fold is a line number; losing one would move every fold after it."""
     md = ("## Heading\n\n![a](a.png){left}\n\ntext\n\n"
-          "![b](b.png){background darken}\n\nmore\n")
-    out, _ = take_image_attrs(md)
+          "![a description\nover two lines](b.png){background darken}\n\nmore")
+    out, _ = extract_images_with_attrs(md)
     assert out.count("\n") == md.count("\n")
-    assert len(out.splitlines()) == len(md.splitlines())
 
 
-def test_a_picture_with_no_block_reports_an_empty_override():
-    _, overrides = take_image_attrs("![a](a.png)\n\n![b](b.png){full}")
-    assert overrides == [{}, {"position": "full"}]
+def test_a_picture_with_no_block_pins_nothing():
+    _, images = extract_images_with_attrs("![a](a.png)\n\n![b](b.png){full}")
+    assert [i["attrs"] for i in images] == [{}, {"position": "full"}]
 
 
 def test_braces_that_follow_no_picture_are_left_alone():
     md = "Some text {not an attribute block} and more."
-    out, overrides = take_image_attrs(md)
-    assert out == md
-    assert overrides == []
+    assert extract_images_with_attrs(md) == (md, [])
 
 
 # ── The default is the whole point ───────────────────────────────────────────

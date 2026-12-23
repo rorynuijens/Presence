@@ -38,9 +38,7 @@ from __future__ import annotations
 
 import re
 
-# Imported rather than restated: what counts as "inside a fenced code block"
-# is the splitter's rule, and a second copy of it here could only drift.
-from .splitter import _fence_aware_split
+from . import syntax
 
 # The marker, on a line of its own.  One of the family: --- splits slides,
 # ||| splits columns, ^^^ starts the script, +++ holds the rest back.
@@ -51,38 +49,11 @@ STEP_MARKER = "+++"
 # inline style.
 HIDDEN_CLASS = "not-yet"
 
-# Every line start.  Matched against the fence-aware splitter to find which
-# lines of a slide are ordinary text and which are inside a code block.
-_LINE_START = re.compile(r'^', re.MULTILINE)
-
-# A list item at the left margin.  Nested items belong to the step their
-# parent item opens, so the indentation is deliberately not allowed for.
-_TOP_ITEM_RE = re.compile(r'^(?:[-*+]|\d{1,3}[.)])[ \t]')
-
 # Values of the reveal key that mean "one step per list item", and the ones
 # that mean "not on this slide" — a per-slide directive has to be able to
 # say no to a deck-wide frontmatter key.
 _LIST_MODES = frozenset(("list", "lists", "items", "bullets"))
 _OFF_MODES  = frozenset(("none", "off", "no", "false"))
-
-
-def open_lines(text: str) -> list[int]:
-    """
-    The lines of *text* that are not inside a fenced code block.
-
-    Derived from the splitter's own fence handling by splitting on a
-    zero-width match at every line start: the parts it hands back are the
-    text between consecutive *open* line starts, so their lengths add up to
-    exactly the offsets of those lines and nothing has to re-implement what
-    a fence is.
-    """
-    parts = _fence_aware_split(text, _LINE_START)
-    offsets: list[int] = []
-    running = 0
-    for part in parts[:-1]:
-        running += len(part)
-        offsets.append(running)
-    return [text.count("\n", 0, offset) for offset in offsets]
 
 
 def wants_lists(directives: dict | None, meta: dict | None) -> bool:
@@ -122,32 +93,29 @@ def plan(slide_md: str, directives: dict | None = None,
     if not slide_md:
         return slide_md, []
 
-    lines  = slide_md.splitlines()
-    ends_nl = slide_md.endswith("\n")
-    opened = open_lines(slide_md)
-
-    marker_lines = [
-        ln for ln in opened
-        if ln < len(lines) and lines[ln].strip() == STEP_MARKER
-    ]
-    boundaries = set(marker_lines)
-
+    reading    = syntax.read(slide_md)
+    markers    = reading.lines_of(syntax.STEP)
+    boundaries = set(markers)
     if wants_lists(directives, meta):
-        boundaries.update(
-            ln for ln in opened
-            if ln < len(lines) and _TOP_ITEM_RE.match(lines[ln])
-        )
-
+        boundaries.update(reading.items)
     if not boundaries:
         return slide_md, []
 
-    for ln in marker_lines:
-        lines[ln] = ""
-    text = "\n".join(lines) + ("\n" if ends_nl else "")
-
     # A boundary at the very top would open with a blank slide, which is
     # never what was meant; one past the last line can never hide anything.
-    return text, sorted(b for b in boundaries if 0 < b < len(lines))
+    count = len(slide_md.splitlines())
+    return (_blank(slide_md, markers),
+            sorted(b for b in boundaries if 0 < b < count))
+
+
+def _blank(text: str, lines: "tuple[int, ...]") -> str:
+    """*text* with *lines* emptied, so every other line keeps its number."""
+    if not lines:
+        return text
+    out = text.split("\n")
+    for ln in lines:
+        out[ln] = ""
+    return "\n".join(out)
 
 
 def strip_markers(text: str) -> str:
@@ -160,11 +128,7 @@ def strip_markers(text: str) -> str:
     """
     if STEP_MARKER not in text:
         return text
-    lines = text.splitlines()
-    for ln in open_lines(text):
-        if ln < len(lines) and lines[ln].strip() == STEP_MARKER:
-            lines[ln] = ""
-    return "\n".join(lines) + ("\n" if text.endswith("\n") else "")
+    return _blank(text, syntax.read(text).lines_of(syntax.STEP))
 
 
 # ── Marking a fragment ───────────────────────────────────────────────────────

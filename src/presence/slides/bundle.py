@@ -23,7 +23,8 @@ import zipfile
 from pathlib import Path
 
 from .frontmatter import parse_frontmatter
-from .image_attrs import IMAGE_WITH_ATTRS_RE
+from .splitter import split_slides
+from .syntax import pictures
 from .theme_loader import DECK_THEME_DIR, load_theme_from_dir, theme_folder
 
 # The name of the deck inside the bundle.
@@ -77,8 +78,9 @@ def referenced_files(text: str, folder: Path) -> list[Path]:
     paths that climb out of *folder* are left out, because they do not
     belong to the deck's folder and would not travel with it.
     """
-    meta, _ = parse_frontmatter(text)
-    sources = [m.group(2) for m in IMAGE_WITH_ATTRS_RE.finditer(text)]
+    meta, body = parse_frontmatter(text)
+    sources = [slide[slice(*p.src_span)] for slide in split_slides(body)
+               for p in pictures(slide)]
     sources += [str(meta[k]) for k in ("logo", "custom_css") if meta.get(k)]
     found: list[Path] = []
     for src in sources:

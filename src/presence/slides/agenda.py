@@ -20,9 +20,7 @@ from __future__ import annotations
 import html as _html
 import re
 
-from . import reveal as _reveal
-
-AGENDA_RE = re.compile(r"^[ \t]*<!--[ \t]*agenda[ \t]*-->[ \t]*$")
+from . import syntax
 
 # Letters only, so Markdown leaves it exactly as it is.
 _TOKEN = "PresenceAgendaPlaceholder"
@@ -33,9 +31,7 @@ def agenda_lines(text: str) -> "tuple[int, ...]":
     """The lines of *text* holding ``<!-- agenda -->`` outside code."""
     if "agenda" not in text:
         return ()
-    lines = text.splitlines()
-    return tuple(ln for ln in _reveal.open_lines(text)
-                 if ln < len(lines) and AGENDA_RE.match(lines[ln]))
+    return syntax.read(text).lines_of(syntax.AGENDA)
 
 
 def mark(slide_md: str) -> str:

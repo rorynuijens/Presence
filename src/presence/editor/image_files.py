@@ -14,7 +14,7 @@ import shutil
 from pathlib import Path
 
 from ..i18n import _, ngettext
-from ..slides.image_attrs import IMAGE_WITH_ATTRS_RE
+from ..model import parse_deck
 
 log = logging.getLogger(__name__)
 
@@ -160,8 +160,9 @@ class DeckFolder:
         folder = self.document.parent.resolve()
 
         changes = []
-        for m in IMAGE_WITH_ATTRS_RE.finditer(text):
-            src = Path(m.group(2))
+        for p in (p for s in parse_deck(text).slides for p in s.pictures):
+            start, end = p.src_span
+            src = Path(text[start:end])
             if not src.is_absolute():
                 continue
             try:
@@ -172,7 +173,7 @@ class DeckFolder:
                 continue
             copied = self.copy_in(src)
             if copied is not None:
-                changes.append((m.start(2), m.end(2), copied))
+                changes.append((start, end, copied))
 
         # Last first, so the positions of the earlier ones stay right.
         for start, end, copied in reversed(changes):

@@ -21,20 +21,19 @@ Pure Python, no GTK: the command-line tool and the tests use it too.
 from __future__ import annotations
 
 import bisect
-import re
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
 
 from ..slides import reveal as _reveal
+from ..slides import syntax
 from ..slides.agenda import agenda_lines
 from ..slides.frontmatter import (extract_slide_directives, frontmatter_span,
                                   parse_frontmatter, strip_slide_directives)
 from ..slides.image_attrs import extract_images_with_attrs
 from ..slides.rehearsal import slide_key
 from ..slides.script import Timing, slide_timing
-from ..slides.splitter import (_SLIDE_SEP, _strip_inline_markdown,
-                               extract_speaker_notes, infer_slide_title,
-                               is_title_slide, open_matches)
+from ..slides.splitter import (_strip_inline_markdown, extract_speaker_notes,
+                               infer_slide_title, is_title_slide)
 
 
 # What a slide says depends on nothing but its own text, and the editor reads
@@ -52,42 +51,22 @@ def _title_of(body: str, index: int) -> str:
     return infer_slide_title(body, fallback=f"Slide {index + 1}")
 
 
-# A heading line.
-_HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$")
-
-
-@lru_cache(maxsize=4096)
 def _section_of(body: str) -> "str | None":
     """
     The section a slide opens: the text of its first heading when that is a
     single ``#``, or None.  Headings inside code do not count, and neither
     does a slide whose first heading is ``##`` or deeper.
     """
-    lines = body.splitlines()
-    for ln in _reveal.open_lines(body):
-        if ln >= len(lines):
-            continue
-        m = _HEADING_RE.match(lines[ln])
-        if m:
-            if len(m.group(1)) != 1:
-                return None
-            return _strip_inline_markdown(m.group(2).strip()) or None
+    for level, words in syntax.read(body).headings:
+        return (_strip_inline_markdown(words) or None) if level == 1 else None
     return None
 
 
-@lru_cache(maxsize=4096)
-def _agenda_in(body: str) -> "tuple[int, ...]":
-    return agenda_lines(body)
-
-
-@lru_cache(maxsize=4096)
 def _step_lines_in(body: str) -> "tuple[int, ...]":
     """The lines of *body* holding a ``+++`` outside code."""
     if _reveal.STEP_MARKER not in body:
         return ()
-    lines = body.splitlines()
-    return tuple(ln for ln in _reveal.open_lines(body)
-                 if ln < len(lines) and lines[ln].strip() == _reveal.STEP_MARKER)
+    return syntax.read(body).lines_of(syntax.STEP)
 
 
 @dataclass(frozen=True)
@@ -211,7 +190,7 @@ class Slide:
     @property
     def has_agenda(self) -> bool:
         """Whether the slide asks for an agenda with ``<!-- agenda -->``."""
-        return bool(_agenda_in(self.body))
+        return bool(agenda_lines(self.body))
 
     @property
     def step_marker_lines(self) -> "tuple[int, ...]":
@@ -222,6 +201,17 @@ class Slide:
         # that many lines below.  An indent stripped off the front moves no
         # line.
         return tuple(self.start_line + ln for ln in _step_lines_in(self.body))
+
+    @property
+    def pictures(self) -> "tuple[syntax.Picture, ...]":
+        """
+        Every picture tag on the slide and in its script, by where it is in
+        the document.
+        """
+        # An indent stripped off the front is the only difference between the
+        # slide's text and the document's.
+        by = self.end - len(self.source)
+        return tuple(p.moved(by) for p in syntax.pictures(self.source))
 
     # ── Identity and timing ──────────────────────────────────────────────────
 
@@ -313,6 +303,13 @@ class Deck:
         """Whether the deck opens with a cover, which is not numbered."""
         return bool(self.slides) and is_title_slide(self.slides[0].source, 0)
 
+    def pictures_between(self, start: int, end: int) -> "list[syntax.Picture]":
+        """The picture tags that lie wholly within *start*..*end*."""
+        if not self.slides:
+            return []
+        return [p for s in self.slides[self.slide_at(start):self.slide_at(end) + 1]
+                for p in s.pictures if start <= p.start and p.end <= end]
+
     @cached_property
     def side_ordinals(self) -> "tuple[int, ...]":
         """
@@ -364,7 +361,7 @@ def parse_deck(text: str) -> Deck:
     Read *text* into a :class:`Deck`.
 
     A slide's text is found where it actually is: the settings block is cut
-    off the front, the rest is split on ``---`` lines outside code fences,
+    off the front, the rest is split on ``---`` lines outside code,
     and each piece keeps its own position.  Nothing is found by searching
     for it afterwards, which would land on the first place the same words
     appear — the settings block, if a slide repeats its title.
@@ -395,8 +392,8 @@ def parse_deck(text: str) -> Deck:
 
     opening = fence_close
     part_start = 0
-    for m in open_matches(body, _SLIDE_SEP) + [None]:
-        part_end = m.start() if m is not None else len(body)
+    for divider in [*syntax.dividers(body), None]:
+        part_end = divider[0] if divider is not None else len(body)
         part = body[part_start:part_end]
         source = part.strip()
         if source:
@@ -408,12 +405,10 @@ def parse_deck(text: str) -> Deck:
             slides.append(Slide(index=len(slides), source=source, start=start,
                                 end=end, start_line=line_of(start),
                                 opening_line=opening, meta=meta))
-        if m is not None:
-            # The match starts on the newline before the ---, so the --- is
-            # on the line after it.
-            opening = line_of(body_start + m.start()) + 1
+        if divider is not None:
+            opening = line_of(body_start + divider[0])
             separators.add(opening)
-            part_start = m.end()
+            part_start = divider[1]
 
     return Deck(text=text, meta=meta, slides=tuple(slides),
                 separator_lines=frozenset(separators), settings_lines=settings)
