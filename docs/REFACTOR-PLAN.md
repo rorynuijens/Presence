@@ -241,11 +241,17 @@ What reads differently from 1.10.3:
 
 ## Phase 7: Packaging and project hygiene
 
-- [ ] Once the releases that carry the end-of-life rebase have shipped (Phase 1b), remove the old-ref step from `publish-repo.sh`. Keep the desktop and metainfo migration lines.
-- [ ] `meson.build`: replace `run_command('find', …)` with explicit source lists (or `install_subdir`), so stray files never ship.
-- [ ] Single version source: keep `test_version.py`, but generate the meson version from `pyproject.toml` (`run_command` reading it) so a release bumps two files, not three.
-- [ ] Add `ruff` and `pyright` (basic mode) to CI. Fix or suppress current findings in a separate PR first.
+- [x] Once the releases that carry the end-of-life rebase have shipped (Phase 1b), remove the old-ref step from `publish-repo.sh`. Keep the desktop and metainfo migration lines.
+- [x] `meson.build`: replace `run_command('find', …)` with explicit source lists (or `install_subdir`), so stray files never ship.
+- [x] Single version source: keep `test_version.py`, but generate the meson version from `pyproject.toml` (`run_command` reading it) so a release bumps two files, not three.
+- [x] Add `ruff` and `pyright` (basic mode) to CI. Fix or suppress current findings in a separate PR first.
 - [ ] The README disclaimer says "not ready for usage". Update it when 2.0 ships.
+
+**Result (23 Dec 2026):** done, apart from the README line, which waits for 2.0. That line no longer says "not ready for usage"; it says "early software".
+- The old ref is gone from `publish-repo.sh`, thirteen releases after the ID changed. Decision 0000 says what that means for an install still on the old ID.
+- `meson.build` names every module, and `tests/test_meson.py` holds the list to `src/`. It reads its version through `build-aux/version.py`.
+- ruff runs pyflakes, pycodestyle, bugbear and pyupgrade; import sorting was left off. pyright checks our own code, not calls into GTK, because PyGObject has no types (`typings/`).
+- None of what they found was a fault a user could meet.
 
 ---
 

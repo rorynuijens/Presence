@@ -106,9 +106,10 @@ theme went into (`Theme.source_dir`), not the source's own name.
 `app_version()` is what the About dialog and `presence-cli --version` show; a
 source checkout reads its own `pyproject.toml`, an installed copy its package
 metadata. Both used to say a hard-coded `1.0.0` through two releases.
-`test_version.py` holds `meson.build` and the newest metainfo `<release>` to
-the same number and fails if a source file writes a version of its own — so a
-release bumps three files: `pyproject.toml`, `meson.build`, the metainfo.
+`meson.build` reads it through `build-aux/version.py`. `test_version.py` holds
+the newest metainfo `<release>` to the same number and fails if a source file
+writes a version of its own — so a release bumps two files: `pyproject.toml`
+and the metainfo.
 
 ## Running tests
 
@@ -215,6 +216,18 @@ existed it did: `presence/__init__.py` imported the window, and
 now loads `Application` only when asked, and the theme loader follows
 `$XDG_DATA_HOME` by hand where GLib is not installed.
 
+**Lint.** CI also runs ruff and pyright, both configured in `pyproject.toml`
+and pinned in its `lint` extra:
+
+```bash
+.venv/bin/pip install -c constraints.txt -e ".[lint]"
+.venv/bin/ruff check
+.venv/bin/pyright
+```
+
+PyGObject ships no types, so `typings/` tells pyright that whatever is
+imported from `gi` exists, and nothing from GTK is checked. The checks for
+`None` are on in `slides/` and `model/` only.
 
 ## Code Style
 - Follow PEP 8 style guidelines
@@ -260,9 +273,9 @@ area, and the text view itself, whose class depends on what is installed.
 
 ## Architecture
 
-**No module is over 600 lines.** `test_module_size.py` holds that, and that
-every package is in `meson.build`'s `packages`; a pip install finds a new one
-by itself and meson does not. A file that outgrows it is split by what its
+**No module is over 600 lines.** `test_module_size.py` holds that. **A new
+module is also listed in `meson.build`**, by name, under its package: a pip
+install finds it by itself and meson does not (`test_meson.py`). A file that outgrows it is split by what its
 parts are about.
 
 The codebase lives entirely under `src/presence/` and splits into two layers:
@@ -313,7 +326,7 @@ The codebase lives entirely under `src/presence/` and splits into two layers:
 **`src/presence/`** (GTK 4 / Libadwaita frontend):
 
 - `application.py` / `window.py` — app lifecycle and main window. The window is layout and wiring: its tree is `ui/main-window.blp`, its keys `accelerators.py`, and what an action does belongs to a controller, each with its own Host protocol: `slide_controller.py` (`win.slides`: move, add, duplicate, delete), `panel_controller.py` (`win.panels`: between the inspector and the document), `talk_controller.py` (`win.talks`: present and rehearse), `built_pdf.py` (`win.pdf`), `open_controller.py` (`win.opening`: starters, the chooser, recent files, an abandoned draft) and `layout_controller.py` (`win.layout`: the strip, the inspector, the window's size, and remembering them).
-- `app_id.py` — **the application ID, written once**: `io.github.rorynuijens.Presence`, and `RESOURCE_BASE` for GResource paths. No GTK import. The files that cannot import it — manifest, desktop file, metainfo, `meson.build`, `publish-repo.sh` — are held to it by `test_app_id.py`, which also fails if the ID used until 1.4.0 appears anywhere but the three migration lines (decision 0000).
+- `app_id.py` — **the application ID, written once**: `io.github.rorynuijens.Presence`, and `RESOURCE_BASE` for GResource paths. No GTK import. The files that cannot import it — manifest, desktop file, metainfo, `meson.build`, `publish-repo.sh` — are held to it by `test_app_id.py`, which also fails if the ID used until 1.4.0 appears anywhere but the migration lines in the desktop file and the metainfo (decision 0000).
 - `editor/` — GtkSourceView-based Markdown editor. `view.py` is the widget, what the app asks of it, and the order one change runs in: `changed` first, then the tags, then the slide bands and wash. The rest works on a plain buffer or on strings, so it is tested without a widget: `buffer_text.py` (the text and its `Deck`, read once per edit, and which lines the edit touched), `markup_tags.py`, `slide_blocks.py` (bands, wash, focus mode), `line_overlays.py` (drawing them, and the folds), `actions.py` over `formatting.py`, `find_bar.py`, `table_popover.py`, `image_files.py` (copying next to the deck), `pictures.py` (chooser, drop, paste), `picture_cursor.py`, `spelling.py`, `colours.py`, `source_view.py`. The toolbar carries slide-structure inserts only; formatting lives in its overflow menu and the text context menu, both driven by the `editor.*` action group. The image button opens a file chooser directly — there is nothing to configure on the way in. Alt text highlights as one description. Both the chooser and drag-and-drop go through `DeckFolder.copy_in()` (`image_files.py`), which copies the picture next to the document under a name a picture tag can carry: `syntax.py` ends an image source at whitespace or a closing paren, so `asset_name()` turns "My Holiday Photo.png" into `My-Holiday-Photo.png` and "shot(1).png" into `shot-1.png`. Without it those tags parse as no image, or as a truncated path. A different picture of the same name gets a numeric suffix rather than replacing what an existing tag points at.
 
   **Pasting a picture.** `paste-clipboard` (Ctrl+V and the context menu's Paste alike) is intercepted only when the clipboard offers a texture and no text — an office app that offers both most likely meant the text. `paste_picture()` names it `pasted-<date>-<time>.png` and sends it through `DeckFolder.copy_in()`, so it follows the drag-and-drop naming; an unsaved draft holds it in `session.pasted_dir()` and the first save's `adopt_outside_pictures()` brings it in. The tag goes in as `![](…)` with the cursor inside the brackets: alt text is a description, and Presence cannot write one. `prune_recovery_files()` sweeps `pasted_dir()` with the drafts that point at it.

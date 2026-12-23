@@ -70,6 +70,7 @@ typeCheckingMode = "basic"
 # GTK is unchecked and our own code around it is not.
 stubPath = "typings"
 reportMissingImports = "warning"        # an optional library may be absent
+reportMissingModuleSource = false       # gi has a stub here and no source in CI
 # The window's parts are handed to a controller after it is made, so nearly
 # every one of these is a widget that is there by the time it is used.
 reportOptionalMemberAccess = false

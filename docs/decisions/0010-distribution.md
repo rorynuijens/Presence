@@ -17,8 +17,8 @@ update from it without trouble.
 **Consequences.**
 - The GitHub Release must exist before the roughly ten-minute build finishes,
   so create it right after pushing the tag.
-- A release bumps the version in `pyproject.toml`, `meson.build` and the
-  metainfo; `tests/test_version.py` checks they agree.
+- A release bumps the version in `pyproject.toml` and the metainfo;
+  `tests/test_version.py` checks they agree. meson reads `pyproject.toml`.
 - Flathub is deferred. The blocker was the app ID `io.gitlab.gtk4_apps1.Presence`,
   which claimed a GitLab namespace. Since 1.4.0 it is
   `io.github.rorynuijens.Presence`, the form Flathub requires (0000).
