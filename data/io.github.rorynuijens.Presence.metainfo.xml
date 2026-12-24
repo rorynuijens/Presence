@@ -76,6 +76,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.14.0" date="2026-12-24">
+      <description>
+        <p>Saving a presentation with many photos no longer holds up the window.</p>
+        <ul>
+          <li>You can keep typing while a bundle is saved, and closing the window waits until it is done.</li>
+          <li>A bundle that has not changed is not written again.</li>
+          <li>Autosaving is silent, and tells you only when it does not work.</li>
+          <li>Changes you discarded are not offered again the next time you open the document.</li>
+          <li>A bundle or theme that is locked with a password, or damaged, gives a clear message.</li>
+          <li>A picture with a very old date no longer stops a bundle from being saved, or a theme from being exported.</li>
+          <li>The preview in the theme editor no longer loads anything from the internet.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.13.0" date="2026-12-24">
       <description>
         <p>Opens decks from any editor, and says what is wrong with their settings.</p>
