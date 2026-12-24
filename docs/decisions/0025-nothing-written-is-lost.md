@@ -10,6 +10,12 @@
 - **A write is whole or not at all** (1.12). `slides/files.py` writes the new
   version beside the old one and swaps them. A save that did not reach the
   bundle has failed: the document stays unsaved and keeps its autosave.
+  Every file Presence keeps is written this way (1.14); a test says so.
+- **A bundle is packed on a thread** (1.14, `bundle_packer.py`). Until it is on
+  the disk the document counts as unsaved, and closing waits for it. Words
+  typed meanwhile stay unsaved. Whoever removes the working folder first calls
+  `packer.finish()`, or files would be missing from the bundle. A bundle whose
+  folder has not changed is not written.
 - **A file keeps its form** (1.13). `files.read_text()` remembers the encoding,
   the byte order mark and the line endings, and a save writes them back. A file
   that is not Unicode is read as Windows-1252, which gives every byte back
@@ -22,6 +28,10 @@
   `Application.quit()` ends the app without asking any of them.
 - **Discard does not clear "unsaved".** Only what follows does, so cancelling
   a file chooser leaves the words unsaved and closing asks again.
+- **An autosave lives as long as its words are unsaved** (1.14). Saving and
+  discarding both delete it, and so does choosing to keep the saved version.
+  Closing that question without an answer keeps it. Autosaving says nothing
+  unless it fails.
 - **Every document is autosaved**, under its path, or under a token while it
   has no name. A recovered draft never replaces an open document. It can be
   restored, discarded or left for the next start. Files older than 30 days

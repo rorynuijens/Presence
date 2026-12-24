@@ -2,8 +2,9 @@
 files.py — Reading a text as it was written, and writing it back whole.
 
 Opening a file for writing empties it first, so a full disk or a crash at that
-moment costs the writer the old version as well as the new.  :func:`write_file`
-writes the new version beside the old one, and swaps them once it is complete.
+moment costs the writer the old version as well as the new.  :func:`write_file`,
+which every file Presence keeps goes through, writes the new version beside the
+old one, and swaps them once it is complete.
 
 A deck may come from any editor.  :func:`read_text` says how its characters
 and line endings were stored next to what it says, so that a save changes only
@@ -17,8 +18,11 @@ import os
 import secrets
 import shutil
 import stat
+import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import IO
 
 #: The folder does not take a second file, though the file itself may still be
 #: writable: a locked folder, or a file mounted on its own.
@@ -103,16 +107,34 @@ def read_text(path: Path) -> tuple[str, TextFormat]:
     return text, TextFormat(encoding, mark, newline)
 
 
-def write_file(path: Path, data: str | bytes) -> None:
+def write_file(path: Path, data: str | bytes, sync: bool = True) -> None:
     """
     Make *data* the contents of *path*, or raise OSError and leave it alone.
 
-    Text is written as UTF-8.  A link is followed, and the file keeps its
-    permissions.  Where a swap is impossible, or would change more than the
-    contents (a file with a second name, or one owned by somebody else), the
-    file is written in place.
+    Text is written as UTF-8.  See :func:`write_with`, which this is the
+    simple form of.
     """
     raw = data.encode("utf-8") if isinstance(data, str) else data
+
+    def write(file: IO[bytes]) -> None:
+        file.write(raw)
+    write_with(path, write, sync)
+
+
+def write_with(path: Path, write: Callable[[IO[bytes]], None],
+               sync: bool = True) -> None:
+    """
+    Make what *write* puts into the file it is given the contents of *path*.
+
+    If that raises, *path* stays as it was.  A link is followed, and the file
+    keeps its permissions.  Where a swap is impossible, or would change more
+    than the contents (a file with a second name, or one owned by somebody
+    else), the file is written in place.
+
+    Without *sync* the disk may take its time.  The file is still never half
+    written, but after a power cut it may be the old one; that is for files
+    nobody would miss.
+    """
     target = Path(os.path.realpath(path))
     try:
         before = target.stat()
@@ -125,28 +147,44 @@ def write_file(path: Path, data: str | bytes) -> None:
             raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
         if (not stat.S_ISREG(before.st_mode) or before.st_nlink > 1
                 or before.st_uid != os.getuid()):
-            target.write_bytes(raw)
+            _write_in_place(target, write)
             return
 
     tmp = target.with_name(f".presence-{secrets.token_hex(6)}~")
     try:
-        _write_new(tmp, raw)
+        _write_new(tmp, write, sync)
         if before is not None:
             shutil.copystat(target, tmp)
             os.utime(tmp)               # all of it but the time
         os.replace(tmp, target)
     except OSError as e:
         tmp.unlink(missing_ok=True)
-        if e.errno not in _NO_ROOM_BESIDE:
-            e.filename, e.filename2 = str(path), None   # not the name of *tmp*
+        # *write* may have failed to read something, which is not about *path*.
+        ours = e.filename in (None, str(tmp))
+        if not (ours and e.errno in _NO_ROOM_BESIDE):
+            if ours:
+                e.filename, e.filename2 = str(path), None   # not *tmp*'s name
             raise
-        target.write_bytes(raw)
+        _write_in_place(target, write)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
-def _write_new(path: Path, raw: bytes) -> None:
-    """Write a new file, and wait until it is really on the disk."""
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
-    with os.fdopen(fd, "wb") as f:
-        f.write(raw)
-        f.flush()
-        os.fsync(f.fileno())
+def _write_new(path: Path, write: Callable[[IO[bytes]], None], sync: bool) -> None:
+    """Write a new file, and with *sync* wait until it is really on the disk."""
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o666)
+    with os.fdopen(fd, "w+b") as f:
+        write(f)
+        if sync:
+            f.flush()
+            os.fsync(f.fileno())
+
+
+def _write_in_place(path: Path, write: Callable[[IO[bytes]], None]) -> None:
+    """Empty *path* only once everything that goes in it is at hand."""
+    with tempfile.TemporaryFile() as ready:
+        write(ready)
+        ready.seek(0)
+        with path.open("wb") as f:
+            shutil.copyfileobj(ready, f)

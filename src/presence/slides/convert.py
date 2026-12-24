@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 
 from .theme_loader   import theme_roots
 from .sources        import SourcePolicy, wants_remote_images
-from .files          import read_text
+from .files          import read_text, write_file
 from .html           import deck_to_html
 from .thumbnails     import build_thumbnail_index
 from .pagination     import page_the_deck
@@ -123,7 +123,7 @@ def convert(
         if index in paged.fragmented:
             info["clipped"] = True
 
-    output_path.write_bytes(paged.pdf)
+    write_file(output_path, paged.pdf)
     log.info("PDF written: %s", output_path)
 
     # Nothing here stops a deck being produced, and none of it is

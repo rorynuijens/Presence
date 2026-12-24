@@ -32,6 +32,7 @@ from gi.repository import Gtk, Adw, Gio, GLib
 from .i18n import _, ngettext
 from .app_utils import make_file_filter, make_filter_store
 from .model import parse_deck
+from .slides.files import write_file
 from .slides.script_export import MARKDOWN, PLAIN, script_of
 
 if TYPE_CHECKING:                       # imported for the annotations only
@@ -288,7 +289,7 @@ class ExportController:
             try:
                 page, kept = win.converter.self_contained_html(
                     src_path, text, base_dir)
-                dest.write_text(page, encoding="utf-8")
+                write_file(dest, page)
             except OSError as exc:
                 GLib.idle_add(_done, None, str(exc))
                 return
@@ -351,7 +352,7 @@ class ExportController:
                 if not png:
                     continue
                 try:
-                    (folder / f"{stem}_{i + 1:02d}.png").write_bytes(png)
+                    write_file(folder / f"{stem}_{i + 1:02d}.png", png, sync=False)
                     saved += 1
                 except OSError as e:
                     log.warning("Could not write slide PNG: %s", e)
@@ -417,7 +418,7 @@ class ExportController:
 
         def _done(data: bytes) -> bool:
             try:
-                dest.write_bytes(data)
+                write_file(dest, data)
                 win.show_toast(_("Handout exported → {name}").format(name=dest.name))
             except OSError as e:
                 win.show_toast(_("Could not write the handout: {error}").format(error=e))
@@ -477,7 +478,7 @@ class ExportController:
         deck = parse_deck(win.editor.get_text())
         text = script_of(deck, form, fallback_title=self._document_stem("Script"))
         try:
-            dest.write_text(text, encoding="utf-8")
+            write_file(dest, text)
         except OSError as e:
             win.show_toast(_("Could not export the script: {error}").format(error=e.strerror or e))
             return

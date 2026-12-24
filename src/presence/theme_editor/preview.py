@@ -60,10 +60,24 @@ Body text with **bold** and *italic* words.
 """
 
 
+#: What the page may load: only what is written into it.  Decision 0026.
+_POLICY = ("default-src 'none'; style-src 'unsafe-inline'; "
+           "img-src data:; font-src data:")
+
+
+def _stay_here(_webview, decision, kind) -> bool:
+    """Follow nothing.  The page itself comes from load_html()."""
+    if (kind == WebKit.PolicyDecisionType.NAVIGATION_ACTION
+            and decision.get_navigation_action().get_request().get_uri()
+            == "about:blank"):
+        return False
+    decision.ignore()
+    return True
+
+
 def _new_webview() -> Gtk.Widget:
-    """A web view that runs no script and keeps nothing."""
+    """A web view that runs no script, keeps nothing and loads nothing."""
     settings = WebKit.Settings()
-    settings.set_allow_file_access_from_file_urls(True)
     settings.set_enable_javascript(False)
     settings.set_enable_page_cache(False)
     if _WEBKIT_VERSION == 6:
@@ -73,6 +87,7 @@ def _new_webview() -> Gtk.Widget:
         ctx = WebKit.WebContext.new_ephemeral()
         webview = WebKit.WebView.new_with_context(ctx)
         webview.set_settings(settings)
+    webview.connect("decide-policy", _stay_here)
     webview.set_hexpand(True)
     webview.set_vexpand(True)
     return webview
@@ -178,6 +193,9 @@ class ThemePreview(Gtk.Box):
             width, height = ASPECT_RATIOS["16:9"]
             css = build_css(theme, width, height, logo_b64=None)
 
+            # So that no CSS can end the style element and go on as HTML.
+            css = css.replace("</", "<\\/")
+
             body = _slide_html(slide_type)
 
             SCALE = 0.3125
@@ -197,6 +215,7 @@ class ThemePreview(Gtk.Box):
             html = (
                 "<!DOCTYPE html><html lang='en'><head>"
                 "<meta charset='UTF-8'>"
+                f'<meta http-equiv="Content-Security-Policy" content="{_POLICY}">'
                 f"<style>{css}</style>{scale_css}"
                 "</head><body>"
                 f"<div class='slide-wrapper'>{body}</div>"

@@ -15,6 +15,7 @@ from gi.repository import Gdk, Gio, GLib, GObject, Gtk
 
 from ..i18n import _
 from ..session import pasted_dir
+from ..slides.files import write_file
 from .buffer_text import BufferText
 from .image_files import (IMAGE_EXTS, UNSAFE_IN_SRC, DeckFolder,
                           description_from, is_portal_path, name_list)
@@ -181,7 +182,7 @@ class Pictures:
             while held.exists():
                 held = cache / f"pasted-{stamp}-{counter}.png"
                 counter += 1
-            held.write_bytes(png)
+            write_file(held, png)
         except OSError as exc:
             log.warning("Could not keep the pasted picture: %s", exc)
             self._notify(_("The pasted picture could not be saved."))

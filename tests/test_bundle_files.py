@@ -25,6 +25,8 @@ PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
        b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\x0f"
        b"\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82")
 
+pytestmark = pytest.mark.usefixtures("pack_at_once")
+
 
 class BundleWindow(FakeWindow):
     """The stand-in, plus the toast button and theme refresh bundles use."""

@@ -2,8 +2,8 @@
 pres_folder.py — A .pres bundle's working folder.
 
 A bundle is a folder pretending to be a file: while one is open it is
-unpacked in a temporary folder, and every save packs that folder again.
-This is the disk half of that.  Which bundle is open is
+unpacked in a temporary folder, and every save packs that folder again
+(:mod:`bundle_packer`).  This is the folder itself.  Which bundle is open is
 :mod:`document_controller`'s, and what goes in one is ``slides/bundle.py``'s.
 """
 
@@ -13,17 +13,16 @@ import logging
 import os
 import shutil
 import tempfile
-import zipfile
 from pathlib import Path
 
 from .slides import bundle
 from .slides.archive import (PRES_MAX_BYTES, PRES_MAX_ENTRIES, ArchiveRefused,
-                             safe_extract)
+                             open_zip, safe_extract)
 
 log = logging.getLogger(__name__)
 
 #: What :func:`unpack` raises for a file that is not a bundle it can open.
-UNPACK_ERRORS = (zipfile.BadZipFile, ArchiveRefused, OSError)
+UNPACK_ERRORS = (ArchiveRefused, OSError)
 
 
 def make_folder() -> Path:
@@ -44,7 +43,7 @@ def unpack(pres_path: Path, folder: Path) -> None:
     It is checked first (see slides/archive.py), so a file that would unpack
     to something enormous is refused rather than allowed to fill the disk.
     """
-    with zipfile.ZipFile(pres_path, "r") as zf:
+    with open_zip(pres_path) as zf:
         safe_extract(zf, folder, max_bytes=PRES_MAX_BYTES,
                      max_entries=PRES_MAX_ENTRIES)
 
@@ -57,25 +56,6 @@ def holds(folder: Path | None, path: Path) -> bool:
         return path.resolve().is_relative_to(folder.resolve())
     except (OSError, RuntimeError):
         return False
-
-
-def pack(pres_path: Path, slides: Path) -> None:
-    """
-    Pack the folder *slides* is in over the bundle at *pres_path*.
-
-    The zip is written beside the bundle and then moved over it, so a failed
-    write never leaves half a file.  Raises OSError if it was not written.
-    """
-    tmp = pres_path.with_suffix(".pres~")
-    try:
-        bundle.pack(tmp, slides.parent, slides)
-        tmp.replace(pres_path)
-    except OSError:
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
-        raise
 
 
 def fill(folder: Path, text: str, slides: Path | None,

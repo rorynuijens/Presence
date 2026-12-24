@@ -10,6 +10,7 @@ import html as _html
 from pathlib import Path
 
 from .colours import safe as _safe_colour, with_alpha
+from .files import write_file
 
 
 def build_thumbnail_index(
@@ -130,7 +131,7 @@ def build_thumbnail_index(
 </html>"""
 
     index_path = output_path.with_name(output_path.stem + "_index.html")
-    index_path.write_text(index_html, encoding="utf-8")
+    write_file(index_path, index_html)
     return index_path
 
 

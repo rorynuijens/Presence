@@ -15,7 +15,11 @@
   (GHSA-r543-q48m-4c9j). `utils.open_picture()` opens `PICTURE_FORMATS` only.
   WeasyPrint 70 refuses EPS too, but that depends on import order.
 - **Zips are checked before unpacking**: total size, number of entries, and
-  names that climb out of the folder (`archive.py`).
+  names that climb out of the folder (`archive.py`). `open_zip()` turns every
+  way a zip can be unreadable into one refusal with a reason (1.14).
+- **The theme editor's preview loads nothing** (1.14). It is a web view, so
+  `SourcePolicy` does not reach it: a content policy, a refusal to follow any
+  link, and CSS that cannot close its own `<style>` do.
 - **Colours are parsed, not trusted.** `colours.safe()` accepts what
   `colours.parse()` can read, before anything is written into a stylesheet.
   It is the only definition of a colour, so every check agrees.

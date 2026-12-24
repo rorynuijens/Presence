@@ -17,7 +17,6 @@ from __future__ import annotations
 import dataclasses
 import tempfile
 import threading
-import zipfile
 from pathlib import Path
 from typing import Protocol
 from collections.abc import Callable
@@ -29,6 +28,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from ..i18n import _
 from ..resources import ui_path
+from ..slides.archive import write_zip
 from ..slides.theme_install import save_theme, stage_theme, theme_fonts
 from ..slides.themes import BUILTIN_THEMES, Theme
 from .css_view import css_view
@@ -539,13 +539,11 @@ class ThemeEditor(Adw.Dialog):
                 with tempfile.TemporaryDirectory() as tmp_root:
                     theme_dir = Path(tmp_root) / slug
                     self._write_to_dir(theme_dir)
-                    with zipfile.ZipFile(zip_path, "w",
-                                         compression=zipfile.ZIP_DEFLATED) as zf:
-                        for f in sorted(theme_dir.rglob("*")):
-                            if f.is_file():
-                                zf.write(f, f.relative_to(tmp_root))
+                    write_zip(zip_path, [
+                        (f, f.relative_to(tmp_root).as_posix())
+                        for f in sorted(theme_dir.rglob("*")) if f.is_file()])
                 GLib.idle_add(_done)
-            except (OSError, zipfile.BadZipFile) as exc:
+            except (OSError, ValueError) as exc:
                 GLib.idle_add(_err, str(exc))
 
         def _done():

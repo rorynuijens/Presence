@@ -121,6 +121,18 @@ def isolated_session(tmp_path, monkeypatch):
     monkeypatch.setattr(session, "_data_dir", lambda: data)
 
 
+@pytest.fixture
+def pack_at_once(monkeypatch):
+    """Bundles are packed by the time pack() returns, for tests of what is in them."""
+    from presence.bundle_packer import BundlePacker
+    pack = BundlePacker.pack
+
+    def pack_and_wait(self, *args, **kwargs) -> None:
+        pack(self, *args, **kwargs)
+        self.finish()
+    monkeypatch.setattr(BundlePacker, "pack", pack_and_wait)
+
+
 # Serial number for test application ids — see app_factory.
 _app_serial = 0
 

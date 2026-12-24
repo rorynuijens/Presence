@@ -1,5 +1,5 @@
 """
-archive.py — Unpack a zip file without letting it take over the disk.
+archive.py — Zip files: writing one, and unpacking one safely.
 
 Presence opens two kinds of zip: a ``.pres`` bundle and a theme package.
 Both can arrive from someone else, so both are checked before anything is
@@ -20,8 +20,14 @@ links need no check of their own.
 
 from __future__ import annotations
 
+import lzma
 import zipfile
+import zlib
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
+
+from .files import write_with
 
 # A bundle carries the deck's photographs, so it may be large.
 PRES_MAX_BYTES   = 2 * 1024 ** 3        # 2 GiB unpacked
@@ -36,6 +42,46 @@ class ArchiveRefused(ValueError):
     """A zip that is not safe to unpack.  The message says why, for the writer."""
 
 
+#: Files that are compressed already.  Doing it again only takes time.
+_COMPRESSED = frozenset((
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".pdf", ".woff", ".woff2",
+    ".mp4", ".webm", ".mp3", ".ogg", ".zip"))
+
+
+def write_zip(path: Path, files: Iterable[tuple[Path, str]]) -> None:
+    """
+    Write a zip at *path* holding *files*, each with its name in the zip.
+
+    A date a zip cannot store, before 1980, becomes the nearest it can.
+    """
+    def write(out) -> None:
+        with zipfile.ZipFile(out, "w", strict_timestamps=False) as zf:
+            for file, name in files:
+                zf.write(file, name, compress_type=(
+                    zipfile.ZIP_STORED if file.suffix.lower() in _COMPRESSED
+                    else zipfile.ZIP_DEFLATED))
+    write_with(path, write)
+
+
+@contextmanager
+def open_zip(path: Path) -> Iterator[zipfile.ZipFile]:
+    """
+    *path* opened as a zip, or :class:`ArchiveRefused`, now or while reading.
+
+    Python's zipfile has an exception of a different kind for each way a zip
+    can be unusual.  Here they are all the same one, with a reason in it.
+    """
+    try:
+        with zipfile.ZipFile(path) as zf:
+            yield zf
+    except zipfile.BadZipFile as e:
+        raise ArchiveRefused("It is damaged, or not a zip file.") from e
+    except (RuntimeError, NotImplementedError, EOFError,
+            zlib.error, lzma.LZMAError) as e:
+        raise ArchiveRefused(
+            "It is damaged, or packed in a way Presence cannot read.") from e
+
+
 def _megabytes(n: int) -> str:
     return f"{n / 1024 ** 2:,.0f} MB"
 
@@ -47,7 +93,7 @@ def check_archive(zf: zipfile.ZipFile, *, max_bytes: int,
 
     Refuses a zip with more than *max_entries* entries, or one that would
     unpack to more than *max_bytes*, or one with a name that would climb
-    out of the folder it is unpacked into.
+    out of the folder it is unpacked into, or one locked with a password.
     """
     infos = zf.infolist()
     if len(infos) > max_entries:
@@ -59,6 +105,9 @@ def check_archive(zf: zipfile.ZipFile, *, max_bytes: int,
         raise ArchiveRefused(
             f"It would unpack to {_megabytes(total)}. The most Presence "
             f"will unpack is {_megabytes(max_bytes)}.")
+    if any(info.flag_bits & 0x1 for info in infos):
+        raise ArchiveRefused("It is locked with a password. Unlock it with "
+                             "the program that made it, and try again.")
     for info in infos:
         name = PurePosixPath(info.filename.replace("\\", "/"))
         if name.is_absolute() or ".." in name.parts:

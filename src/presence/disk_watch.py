@@ -20,7 +20,11 @@ from gi.repository import Gio, GLib
 log = logging.getLogger(__name__)
 
 
-def stamp_of(path: Path | None) -> tuple[int, int] | None:
+#: A file's modified time and size.
+Stamp = tuple[int, int]
+
+
+def stamp_of(path: Path | None) -> Stamp | None:
     """(modified time, size) for *path*, or None if it is not there."""
     if path is None:
         return None
@@ -41,7 +45,7 @@ class DiskWatch:
         # The file as this window last read or wrote it, as (modified time,
         # size).  A different answer later means another program — git,
         # another editor — has changed it.
-        self._stamp:   tuple[int, int] | None = None
+        self._stamp:   Stamp | None           = None
         self._monitor: Gio.FileMonitor | None = None
         self._watched: Path | None            = None
         self._settle_source: int | None       = None
@@ -56,13 +60,18 @@ class DiskWatch:
     def exists(self) -> bool:
         return stamp_of(self._path_of()) is not None
 
-    def note_write(self) -> None:
-        """The file as it is now is this window's own doing."""
-        self._stamp = stamp_of(self._path_of())
+    def note_write(self, stamp: Stamp | None = None) -> None:
+        """
+        The file as it is now is this window's own doing.
 
-    def remember(self) -> None:
+        A file written a moment ago, on a thread, is noted by the *stamp* it
+        had then, so that a change since still counts as somebody else's.
+        """
+        self._stamp = stamp or stamp_of(self._path_of())
+
+    def remember(self, stamp: Stamp | None = None) -> None:
         """Note the file as it is now, and watch it from here on."""
-        self.note_write()
+        self.note_write(stamp)
         self.clear_banner()
         path = self._path_of()
         if path != self._watched:

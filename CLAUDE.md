@@ -72,7 +72,7 @@ deck; do not split or search the text again (0017).
 | Lay it out and read it back | `pagination`, `live` (one slide while typing), `convert` (the CLI) |
 | Say what went wrong | `diagnostics` |
 | Hand it over | `thumbnails_render`, `handout`, `self_contained`, `script_export`, `bundle` |
-| Keep it safe | `sources` (what a deck may load), `archive` (unpacking), `files` (read, write), `utils.open_picture` |
+| Keep it safe | `sources` (what a deck may load), `archive` (zips), `files` (read, write), `utils.open_picture` |
 | Work on the text | `slide_ops`, `spellscope`, `script`, `rehearsal`, `starters` |
 
 **The window** is everything else. `window.py` is layout and wiring; each fact
@@ -80,7 +80,8 @@ belongs to the class that changes it:
 
 | Owner | Of |
 |---|---|
-| `document_controller` | The file: path, unsaved changes, saving, `.pres` bundles (`save_as` asks where) |
+| `document_controller` | The file: path, unsaved changes, saving, `.pres` bundles (`save_as` moves it) |
+| `bundle_packer` | Writing a `.pres` on a thread, one at a time; `finish()` before removing its folder |
 | `build_coordinator` | When a build runs, its results, and who waits for it |
 | `settle_clock` | When typing becomes a picture; the current slide |
 | `converter` | Rendering on worker threads: `convert()` and `render_slide_async()` |

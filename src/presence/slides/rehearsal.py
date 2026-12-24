@@ -26,6 +26,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, UTC
 from pathlib import Path
 
+from .files import write_file
+
 # Shorter than this on a slide is passing through it, not presenting it:
 # the speaker skipping ahead to find their place, or stepping back to check.
 MIN_SECONDS = 2.0
@@ -117,9 +119,7 @@ class Rehearsal:
 
     def write(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(self.to_json(), encoding="utf-8")
-        tmp.replace(path)
+        write_file(path, self.to_json())
 
 
 # ── Naming a slide ────────────────────────────────────────────────────────────
