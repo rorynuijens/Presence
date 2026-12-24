@@ -93,8 +93,8 @@ class SettleClock:
     SETTLE_MS = 400
     #: Shorter fuse for the picture, which has to keep up with typing.
     LIVE_MS   = 150
-    #: How often the insertion point is read.
-    CURSOR_MS = 300
+    #: How soon a cursor that moved is looked at, and how often while it moves.
+    CURSOR_MS = 100
     #: Pause after the size slider stops moving before re-rendering at it.
     RESIZE_MS = 250
 
@@ -108,6 +108,8 @@ class SettleClock:
         self._live_source:   int | None = None
         self._resize_source: int | None = None
         self._cursor_source: int | None = None
+        #: Whether the cursor is followed: between start() and stop().
+        self._following:     bool       = False
 
         # The three texts this class keeps apart, and why.  _pending is the
         # buffer as last reported: the newest truth there is.  _published is
@@ -123,20 +125,20 @@ class SettleClock:
         #: word count are showing.  One reading, handed to all of them.
         self.deck: Deck = parse_deck("")
 
-        # The deck the cursor poll reads, kept so an unchanged document is
-        # not read again three times a second.
+        # The deck the cursor was last looked up in, kept so an unchanged
+        # document is not read again for every move.
         self._cursor_deck: Deck | None = None
 
     # ── Running ───────────────────────────────────────────────────────────────
 
     def start(self) -> None:
         """Begin following the cursor.  Idempotent."""
-        if self._cursor_source is None:
-            self._cursor_source = GLib.timeout_add(
-                self.CURSOR_MS, self._poll_cursor)
+        self._following = True
+        self._follow_soon()
 
     def stop(self) -> None:
         """Release every timer.  The window calls this on the way out."""
+        self._following = False
         for attr in ("_settle_source", "_live_source",
                      "_resize_source", "_cursor_source"):
             self._cancel(attr)
@@ -152,6 +154,10 @@ class SettleClock:
         self._win.mark_modified()
         self._arm("_live_source",   self.LIVE_MS,   self.refresh)
         self._arm("_settle_source", self.SETTLE_MS, self._settle)
+
+    def on_cursor_moved(self, _editor) -> None:
+        """The cursor went somewhere else, or the text around it changed."""
+        self._follow_soon()
 
     def document_replaced(self, text: str, slide: int | None = None) -> None:
         """
@@ -221,6 +227,8 @@ class SettleClock:
         win.panels.sync_to_document(deck)
         win.update_word_count(deck)
         win.builds.update_chip()
+        # The cursor's slide may only now have a row to select.
+        self._follow_soon()
         return True
 
     def _deck_for(self, text: str) -> Deck:
@@ -236,6 +244,8 @@ class SettleClock:
         """Ask for the slide under the cursor, at the text last reported."""
         for attr in ("_live_source", "_resize_source"):
             self._cancel(attr)
+        # The strip may have been opened or resized, which moves its rows.
+        self._follow_soon()
 
         width = self._win.layout.live_render_width()
         if width is None:               # strip put away, or nothing to draw with
@@ -280,7 +290,19 @@ class SettleClock:
 
     # ── Which slide the cursor is in ──────────────────────────────────────────
 
-    def _poll_cursor(self) -> bool:
+    def _follow_soon(self) -> None:
+        """
+        Look at the cursor in a moment.
+
+        A timer already running is left to run, so the strip keeps up while
+        an arrow key is held down.  Nothing runs while the cursor rests,
+        which leaves the strip where the writer scrolled it.
+        """
+        if self._following and self._cursor_source is None:
+            self._arm("_cursor_source", self.CURSOR_MS, self._follow_cursor)
+
+    def _follow_cursor(self) -> None:
+        """Show the slide the cursor is in, and render it if it is another."""
         try:
             win    = self._win
             text   = win.editor.get_text()
@@ -307,11 +329,10 @@ class SettleClock:
 
             # Which picture the writer is on, for an inspector already
             # showing one.  The editor reports only when the answer moves,
-            # and opening the panel is a click's business, not a poll's.
+            # and opening the panel is a click's business, not this one's.
             win.editor.check_cursor_for_image()
         except Exception:
             log.debug("Cursor sync error", exc_info=True)
-        return GLib.SOURCE_CONTINUE
 
     # ── Timers ────────────────────────────────────────────────────────────────
 

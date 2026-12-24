@@ -104,12 +104,12 @@ def test_moving_the_slider_is_not_answered_from_the_cache(converter):
     ('logo: "a.png"', "assets/b.png"),
     ("logo: 'a.png'", ""),
     ("logo:", "assets/b.png"),     # used to become "logo:assets/b.png"
-    ("logo:", ""),                 # a bare key is null, read as "None"
+    ("logo:", ""),                 # a bare key says none already
     ("logo: a.png", ""),
 ])
 def test_the_key_reads_back_as_what_was_written(line, wanted):
     text = f"---\ntitle: Talk\n{line}\nlang: en\n---\n# One\n"
-    new = set_frontmatter_string(text, "logo", wanted)
+    new = set_frontmatter_string(text, "logo", wanted) or text
     meta = parse_frontmatter(new)[0]
     assert meta == {"title": "Talk", "logo": wanted, "lang": "en"}
 

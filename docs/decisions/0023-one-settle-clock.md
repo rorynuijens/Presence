@@ -21,5 +21,7 @@ already on its way.
   largest size, so moving the slider never renders the deck again.
 - A slide is matched to its picture by content, not by position, so a moved
   slide keeps its picture and a changed one is marked out of date.
+- The cursor is followed when it moves, not polled (1.13). While it rests,
+  nothing runs and nothing scrolls the strip.
 - A keystroke re-tags only the lines it touched. The full pass runs when
   typing pauses.

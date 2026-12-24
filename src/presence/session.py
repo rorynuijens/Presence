@@ -16,6 +16,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 log = logging.getLogger(__name__)
 
@@ -63,18 +64,14 @@ def save_window_state(state: dict) -> None:
 
 
 def load_window_state() -> dict:
-    try:
-        data = _load_raw()
-        return {
-            "width":               int(data.get("window_width",       1400)),
-            "height":              int(data.get("window_height",      860)),
-            "maximized":           bool(data.get("window_maximized",  False)),
-            "theme_panel_visible": bool(data.get("window_theme_panel", False)),
-            "thumbnail_size":      int(data.get("window_thumb_size",  320)),
-        }
-    except (OSError, json.JSONDecodeError, TypeError, ValueError):
-        return {"width": 1400, "height": 860, "maximized": False,
-                "theme_panel_visible": False, "thumbnail_size": 320}
+    data = _load_raw()
+    return {
+        "width":               _value(data, "window_width",       1400),
+        "height":              _value(data, "window_height",      860),
+        "maximized":           _value(data, "window_maximized",   False),
+        "theme_panel_visible": _value(data, "window_theme_panel", False),
+        "thumbnail_size":      _value(data, "window_thumb_size",  320),
+    }
 
 
 # ── Editor preferences ────────────────────────────────────────────────────────
@@ -102,49 +99,36 @@ def save_editor_prefs(prefs: dict) -> None:
     _update({_EDITOR_KEY_MAP[k]: v for k, v in prefs.items() if k in _EDITOR_KEY_MAP})
 
 
+_EDITOR_DEFAULTS: dict[str, Any] = {
+    "theme":            "light",
+    "ratio":            "16:9",
+    "logo":             "",
+    "logo_scale":       1.0,
+    "font_size":        13,
+    "line_length":      64,
+    "syntax_highlight": True,
+    "line_numbers":     True,
+    "highlight_line":   True,
+    "auto_indent":      True,
+    "spaces_tabs":      True,
+    "focus_mode":       False,
+}
+
+
 def load_editor_prefs() -> dict:
-    try:
-        data = _load_raw()
-        return {
-            "theme":            str(data.get("editor_theme",            "light")),
-            "ratio":            str(data.get("editor_ratio",            "16:9")),
-            "logo":             str(data.get("editor_logo",             "")),
-            "logo_scale":       float(data.get("editor_logo_scale",     1.0)),
-            "font_size":        int(data.get("editor_font_size",        13)),
-            # line_length must be in the try branch too — omitting it here
-            # caused the saved value to be ignored whenever the session file
-            # existed, silently falling back to the except-branch default.
-            "line_length":      int(data.get("editor_line_length",      64)),
-            "syntax_highlight": bool(data.get("editor_syntax_highlight", True)),
-            "line_numbers":     bool(data.get("editor_line_numbers",     True)),
-            "highlight_line":   bool(data.get("editor_highlight_line",   True)),
-            "auto_indent":      bool(data.get("editor_auto_indent",      True)),
-            "spaces_tabs":      bool(data.get("editor_spaces_tabs",      True)),
-            "focus_mode":       bool(data.get("editor_focus_mode",       False)),
-        }
-    except (OSError, json.JSONDecodeError, TypeError, ValueError):
-        return {
-            "theme": "light", "ratio": "16:9", "logo": "", "logo_scale": 1.0,
-            "font_size": 13,
-            "syntax_highlight": True, "line_numbers": True,
-            "highlight_line": True, "auto_indent": True, "spaces_tabs": True,
-            "line_length": 64, "focus_mode": False,
-        }
+    data = _load_raw()
+    return {name: _value(data, _EDITOR_KEY_MAP[name], default)
+            for name, default in _EDITOR_DEFAULTS.items()}
 
 
 # ── Recent files ──────────────────────────────────────────────────────────────
 
 def save_recent_file(path: Path) -> None:
     p = str(Path(path).resolve())
-    try:
-        with _session_lock:
-            data    = _load_raw_unlocked()
-            recents = data.get("recent_files", [])
-            recents = [r for r in recents if r != p]
-            recents.insert(0, p)
-            _write_unlocked(data | {"recent_files": recents[:_MAX_RECENT]})
-    except (OSError, json.JSONDecodeError):
-        pass
+    with _session_lock:
+        data    = _load_raw_unlocked()
+        recents = [p, *(r for r in _recents(data) if r != p)]
+        _write_unlocked(data | {"recent_files": recents[:_MAX_RECENT]})
 
 
 def load_recent_files() -> list[str]:
@@ -153,17 +137,21 @@ def load_recent_files() -> list[str]:
     A single existence check here avoids the TOCTOU inconsistency where
     _rebuild_recent_menu did a second Path.exists() call after this one.
     """
+    return [r for r in _recents(_load_raw())
+            if Path(r).is_absolute() and _exists(Path(r))][:_MAX_RECENT]
+
+
+def _recents(data: dict) -> list[str]:
+    """The recent files *data* names, whatever else is in the list."""
+    found = data.get("recent_files")
+    return [r for r in found if isinstance(r, str)] if isinstance(found, list) else []
+
+
+def _exists(path: Path) -> bool:
     try:
-        data = _load_raw()
-        recents = data.get("recent_files", [])
-        return [
-            r for r in recents
-            if isinstance(r, str)
-            and Path(r).is_absolute()
-            and Path(r).exists()
-        ][:_MAX_RECENT]
-    except (OSError, json.JSONDecodeError):
-        return []
+        return path.exists()
+    except (OSError, ValueError):       # too long, or not a path at all
+        return False
 
 
 # ── Recovery ──────────────────────────────────────────────────────────────────
@@ -355,23 +343,39 @@ def save_presentation_prefs(prefs: dict) -> None:
 
 def load_presentation_prefs() -> dict:
     """Return presentation preferences with safe defaults."""
-    try:
-        data = _load_raw()
-        return {
-            # 0 = no target (count-up only)
-            "timer_minutes":        int(data.get("pres_timer_minutes",      0)),
-            "auto_convert":         bool(data.get("pres_auto_convert",      False)),
-            "presenter_notes_font": int(data.get("pres_notes_font",         22)),
-            "speaking_rate":        int(data.get("pres_speaking_rate",      110)),
-            "crossfade":            bool(data.get("pres_crossfade",         False)),
-        }
-    except (OSError, json.JSONDecodeError, TypeError, ValueError):
-        return {"timer_minutes": 0, "auto_convert": False,
-                "presenter_notes_font": 22, "speaking_rate": 110,
-                "crossfade": False}
+    data = _load_raw()
+    return {
+        # 0 = no target (count-up only)
+        "timer_minutes":        _value(data, "pres_timer_minutes", 0),
+        "auto_convert":         _value(data, "pres_auto_convert",  False),
+        "presenter_notes_font": _value(data, "pres_notes_font",    22),
+        "speaking_rate":        _value(data, "pres_speaking_rate", 110),
+        "crossfade":            _value(data, "pres_crossfade",     False),
+    }
 
 
 # ── Internal helpers ──────────────────────────────────────────────────────────
+
+def _value(data: dict, key: str, default: Any) -> Any:
+    """
+    The setting *key*, or *default* when it is missing or damaged.
+
+    Each value is judged on its own, so one bad one does not reset the rest.
+    A whole number may serve as a fraction; nothing else changes type.
+    """
+    value = data.get(key, default)
+    if isinstance(default, float) and type(value) is int:
+        value = float(value) if abs(value) < _MAX_NUMBER else default
+    if type(value) is not type(default):
+        return default
+    # Python reads "Infinity" and numbers of any size; GTK takes 32 bits.
+    if isinstance(value, (int, float)) and not abs(value) < _MAX_NUMBER:
+        return default
+    return value
+
+
+_MAX_NUMBER = 2 ** 31
+
 
 def _load_raw() -> dict:
     with _session_lock:
@@ -379,14 +383,19 @@ def _load_raw() -> dict:
 
 
 def _load_raw_unlocked() -> dict:
-    """Read session JSON without acquiring the lock (caller must hold it)."""
-    sf = _session_file()
-    if sf.exists():
-        try:
-            return json.loads(sf.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            return {}
-    return {}
+    """
+    Read session JSON without acquiring the lock (caller must hold it).
+
+    A file that is missing, damaged or not a set of settings reads as none.
+    """
+    try:
+        data = json.loads(_session_file().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, RecursionError) as e:
+        log.warning("The settings could not be read, so the defaults are used: %s", e)
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def _update(changes: dict) -> None:

@@ -47,8 +47,8 @@ class PictureCursor:
         """
         Report the picture the cursor is in, if that has changed.
 
-        Cheap enough for the cursor poll to call on every tick: the deck is
-        read once per edit however often this asks, and it only reports when
+        Cheap enough to call every time the cursor moves: the deck is read
+        once per edit however often this asks, and it only reports when
         the answer moved, which is the same shape as SlideBlocks.mark().
         *force* reports even when the line has not changed, which is what a
         click wants — clicking the picture you are already on should still

@@ -14,7 +14,7 @@ What differs is only how much of the document each pass covers:
    Seconds, background thread, drives the sidebar, export and presenter.
 
 Both take the document as *text*, and both share the theme/CSS resolution
-in ``render_context.py``, which is cached so no pass rebuilds a stylesheet it
+in ``slides/render_context.py``, which is cached so no pass rebuilds a stylesheet it
 already has.  Taking text means no build has to put the buffer on disk
 first, so Present and the exports never save the writer's document without
 being asked.
@@ -40,7 +40,6 @@ except ImportError:
 
 from .memory import release_unused
 from .model import parse_deck
-from .render_context import AppDefaults, RenderContext, RenderContexts
 from .slides.html import deck_to_html
 from .slides.live import LiveRenderer
 from .slides.theme_loader import theme_roots
@@ -48,6 +47,8 @@ from .slides.sources import SourcePolicy, wants_remote_images
 from .slides.self_contained import self_contained
 from .slides.frontmatter import parse_frontmatter
 from .slides.pagination import page_the_deck
+from .slides.render_context import (AppDefaults, RenderContext,
+                                    RenderContexts)
 from .slides.diagnostics import build_warnings
 from .slides.thumbnails_render import render_thumbnails
 from .slides.diagnostics import describe_failure
@@ -301,7 +302,7 @@ class Converter(GObject.Object):
 
         Shared by the build and by the one-page-per-slide export, so both
         read pictures under the same rules and lay slides out the same way.
-        Returns (render context, slide count, html, slide_info, document).
+        Returns (render context, deck, html, slide_info, document).
         """
         deck = parse_deck(raw_text)
         ctx = self._render_context(deck.meta, base_dir)
@@ -326,7 +327,7 @@ class Converter(GObject.Object):
             string=html, base_url=_base_url(base_dir),
             url_fetcher=sources.fetcher(),
         ).render()
-        return ctx, len(deck), html, slide_info, document
+        return ctx, deck, html, slide_info, document
 
     def _build(self, raw_text: str, base_dir: Path | None,
                output_path: Path) -> None:
@@ -344,8 +345,9 @@ class Converter(GObject.Object):
             # reveals in steps gets a page for each step.  The handout and
             # the exported images take each slide complete: both read
             # page_index, which is the slide's last step.
-            ctx, n_slides, html, slide_info, wp_doc = self._lay_out(
+            ctx, deck, html, slide_info, wp_doc = self._lay_out(
                 raw_text, base_dir, reveal=True)
+            n_slides = len(deck)
 
             html_path = self._html_output()
             html_path.write_text(html, encoding="utf-8")
@@ -368,7 +370,8 @@ class Converter(GObject.Object):
                 info["step_pages"] = steps
                 info["clipped"]    = index in paged.fragmented
 
-            warnings = build_warnings(slide_info, ctx.theme_warning)
+            warnings = build_warnings(slide_info, ctx.warnings,
+                                      deck.settings_problem)
 
             duration   = time.monotonic() - t0
             html_uri   = html_path.as_uri()
@@ -404,9 +407,9 @@ class Converter(GObject.Object):
         """
         def _export() -> None:
             try:
-                _ctx, n_slides, _html, _info, document = self._lay_out(
+                _ctx, deck, _html, _info, document = self._lay_out(
                     text, base_dir, reveal=False)
-                dest.write_bytes(page_the_deck(document, n_slides).pdf)
+                dest.write_bytes(page_the_deck(document, len(deck)).pdf)
                 GLib.idle_add(callback, None)
             except Exception as exc:              # reported to the writer
                 log.exception("One-page-per-slide export failed")

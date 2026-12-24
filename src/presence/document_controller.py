@@ -42,7 +42,8 @@ from .i18n import _
 from .save_as import SaveAsChooser
 from .session import delete_recovery_file, save_recent_file
 from .slides import bundle
-from .slides.files import write_file
+from .slides.diagnostics import encoding_warning
+from .slides.files import NotTextError, TextFormat, read_text, write_file
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .build_coordinator import BuildCoordinator
@@ -108,6 +109,8 @@ class DocumentController:
         self.pres_temp_dir: Path | None = None
         # Whether the buffer has moved on from what is on disk.
         self.modified:      bool        = False
+        # How the file stores its text, and so how a save writes it.
+        self.stored:        TextFormat  = TextFormat()
 
         #: Its autosaves.
         self.recovery = DraftRecovery(window, self)
@@ -198,11 +201,10 @@ class DocumentController:
         path = self.file_path
         if path is None:
             return
-        try:
-            text = path.read_text(encoding="utf-8")
-        except OSError as e:
-            win.show_error(_("Could not reload: {error}").format(error=e))
+        read = self._read(path)
+        if read is None:
             return
+        text, self.stored = read
         cursor = win.editor.get_cursor_offset()
         win.editor.set_text_as_user_action(text)
         win.editor.place_cursor_at_offset(cursor)
@@ -275,29 +277,30 @@ class DocumentController:
 
     def load_into_editor(self, path: Path) -> None:
         """Read *path* into the editor and start the first build."""
-        text = self._read(path)
-        if text is None:
+        read = self._read(path)
+        if read is None:
             return
         # A file from outside the unpacked bundle is a document of its own,
         # so the bundle is let go.  Kept, it would have the next build pack
         # this file's folder into the old .pres.
         if pres_folder.holds(self.pres_temp_dir, path):
-            self._show(path, text, self.pres_path, self.pres_temp_dir)
+            self._show(path, read, self.pres_path, self.pres_temp_dir)
         else:
-            self._show(path, text)
+            self._show(path, read)
 
-    def _read(self, path: Path) -> str | None:
-        """The text of *path*, or None after saying why it cannot be read."""
+    def _read(self, path: Path) -> tuple[str, TextFormat] | None:
+        """*path* as text, or None after saying why it cannot be read."""
         try:
-            return path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as e:
+            return read_text(path)
+        except (OSError, NotTextError) as e:
             self._win.show_error(_("Could not open file: {error}").format(error=e))
             return None
 
-    def _show(self, path: Path, text: str, pres_path: Path | None = None,
-              folder: Path | None = None) -> None:
-        """Make *text*, read from *path*, this window's document."""
+    def _show(self, path: Path, read: tuple[str, TextFormat],
+              pres_path: Path | None = None, folder: Path | None = None) -> None:
+        """Make what was *read* from *path* this window's document."""
         win = self._win
+        text, self.stored = read
 
         # This window has moved on to a real document; whatever nameless
         # draft it was autosaving is not coming back here.
@@ -311,10 +314,8 @@ class DocumentController:
         self.output_path = path.with_suffix(".pdf")
         win.editor.set_base_path(path)
         win.editor.set_text(text)
-        # set_text() suppresses the editor's change signals — a replaced
-        # buffer is not an edit — so the clock is told outright.  It brings
-        # the strip, the inspector, the word count and the header chip up to
-        # this document and starts its first render, at slide 1.
+        # set_text() is not an edit, so the clock is told outright.  It brings
+        # everything that shows the document up to it, starting at slide 1.
         win.clock.document_replaced(text, slide=0)
         self.modified = False
         self.disk.remember()
@@ -322,9 +323,11 @@ class DocumentController:
         win.set_document_title(display.name)
         save_recent_file(display)
         win.opening.refresh_recent()
+        if self.stored.guessed:
+            win.show_toast(GLib.markup_escape_text(encoding_warning(display.name)),
+                           timeout=0)
 
-        # Defer the initial conversion by one idle cycle so the window is
-        # fully realised before WeasyPrint starts.
+        # One idle cycle later, when the window is on screen.
         if self._initial_convert_source is not None:
             GLib.source_remove(self._initial_convert_source)
         self._initial_convert_source = GLib.idle_add(self._deferred_initial_convert)
@@ -387,7 +390,8 @@ class DocumentController:
             return True
         try:
             text = win.editor.get_text()
-            write_file(path, text)
+            self.stored = self.stored.fitting(text)
+            write_file(path, self.stored.encode(text))
             if self.pres_path:
                 # A save refreshes the bundle's copy of its theme; a build's
                 # re-pack does not need to, since the theme has not moved.
@@ -401,9 +405,8 @@ class DocumentController:
             win.set_document_title(display.name)
             # The saved file is newer than any autosave of it.
             delete_recovery_file(display)
-            # The draft has a home now, so the nameless copy of it is not a
-            # safety net; it is a duplicate that would be offered back as if
-            # it were lost.
+            # The draft has a home now, so its nameless copy would only be
+            # offered back as if it were lost.
             self.recovery.forget_draft()
             self.disk.remember()
         except OSError as e:
@@ -533,11 +536,11 @@ class DocumentController:
             win.show_error(_("Invalid .pres file: 'slides.md' not found inside."))
             pres_folder.remove(folder)
             return
-        text = self._read(md_path)
-        if text is None:
+        read = self._read(md_path)
+        if read is None:
             pres_folder.remove(folder)
             return
-        self._show(md_path, text, pres_path, folder)
+        self._show(md_path, read, pres_path, folder)
         if offer_theme:
             offer_carried_theme(win, folder)
 

@@ -65,7 +65,7 @@ def no_deck(path):
 
 def unreadable_deck(path):
     with zipfile.ZipFile(path, "w") as zf:
-        zf.writestr("slides.md", b"caf\xe9")
+        zf.writestr("slides.md", b"\x89PNG\0\0")
 
 
 @pytest.mark.parametrize("damage", [not_a_zip, no_deck, unreadable_deck])

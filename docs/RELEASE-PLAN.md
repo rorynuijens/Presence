@@ -78,6 +78,8 @@ since 1.11.0 (PRs #35 to #39).
 - **I5. The strip stays where you scroll it.** *Easier, leaner.* The cursor is
   polled three times a second even when nothing happens, and each poll scrolls
   the strip back to the current slide. Follow the cursor when it moves.
+  *(Found while building: the strip was asked to scroll but never did, not even
+  to the cursor's slide. It does now, and a deck opens on its first slide.)*
   `settle_clock.py:283`
 - **I6. One place works out theme, ratio, logo and stylesheet.** *Reuse.* The
   window and the CLI each have their own and disagree: `ratio: 21:9` is

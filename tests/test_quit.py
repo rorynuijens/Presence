@@ -36,6 +36,7 @@ def quitting(app_factory, monkeypatch):
     def window(text="# A deck\n", modified=False):
         win = MainWindow(application=app)
         win.editor.set_text(text)
+        win.clock.document_replaced(text)
         if modified:
             win.mark_modified()
 

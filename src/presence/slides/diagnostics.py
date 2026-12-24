@@ -7,14 +7,20 @@ off, and nobody can tell why:
 * the text runs past the bottom of the slide,
 * a picture's file isn't there,
 * a picture is somewhere the deck isn't allowed to read, or on the web,
-* the theme named in the frontmatter isn't installed.
+* the theme, ratio, logo or stylesheet the deck names can't be used,
+* the settings at the top can't be read.
 
 So the build says each one in words. The sentences are written here, once,
 so the command line and the window say exactly the same thing.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import PurePath
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .frontmatter import SettingsProblem
 
 
 def _join(names: list[str], limit: int = 4) -> str:
@@ -134,15 +140,63 @@ def agenda_warning(slide_info: list[dict]) -> str | None:
             f"starts with a single # heading.")
 
 
+# ── The deck's settings ───────────────────────────────────────────────────────
+
+def settings_warning(problem: SettingsProblem | None) -> str | None:
+    """
+    One sentence when the settings block could not be read, if it could not.
+
+    The block is then a slide, and the deck comes back without its theme.
+    """
+    if problem is None:
+        return None
+    said = (f"The settings at the top cannot be read, because of line "
+            f"{problem.line} ({_shorten(problem.text, 60)}).")
+    return f"{said} {problem.hint}".rstrip()
+
+
+def theme_warning(name: str, used: str) -> str:
+    return f"Theme '{name}' is not installed — using {used}."
+
+
+def ratio_warning(ratio: str, used: str, known: Sequence[str]) -> str:
+    choices = f"{', '.join(known[:-1])} or {known[-1]}"
+    return f"Ratio '{ratio}' is not one of {choices} — using {used}."
+
+
+def logo_warning(name: str, in_folder: bool) -> str:
+    """*in_folder*: the deck names it, so it has to be in the deck's folder."""
+    where = " in the presentation's folder" if in_folder else ""
+    return (f"Logo not shown: {name}. It has to be a PNG, JPEG or SVG "
+            f"file{where}, of 5 MB at most.")
+
+
+def stylesheet_warning(name: str) -> str:
+    return (f"Stylesheet not used: {name}. It has to be a CSS file in the "
+            f"presentation's folder.")
+
+
+def encoding_warning(name: str) -> str:
+    """Said when a file is opened, since its letters may have been misread."""
+    return (f"{name} is not stored as Unicode, so it was read as Western "
+            f"European text. Check its accented letters.")
+
+
 def build_warnings(slide_info: list[dict],
-                   theme_warning: str | None = None) -> list[str]:
+                   setting_warnings: Sequence[str] = (),
+                   problem: SettingsProblem | None = None) -> list[str]:
     """
     Everything worth saying about a build that otherwise succeeded.
+
+    *setting_warnings* are what working out the theme, ratio, logo and
+    stylesheet had to say, and *problem* is what is wrong with the block
+    they are in (``Deck.settings_problem``).
 
     Both engines fill *slide_info* the same way, so the CLI's stderr and the
     window's banner are built from one function over one set of facts.
     """
-    return [w for w in (theme_warning,
+    return [w for w in (settings_warning(problem),
+                        *setting_warnings,
                         overflow_warning(slide_info),
                         missing_image_warning(slide_info),
                         blocked_image_warning(slide_info),
@@ -191,7 +245,8 @@ def describe_failure(exc: BaseException) -> str:
 
 def _first_line(exc: BaseException) -> str:
     text = str(exc).strip().splitlines()
-    line = text[0].strip() if text else ""
-    if len(line) > _FIRST_LINE_LIMIT:
-        line = line[:_FIRST_LINE_LIMIT - 1].rstrip() + "…"
-    return line
+    return _shorten(text[0].strip() if text else "", _FIRST_LINE_LIMIT)
+
+
+def _shorten(line: str, limit: int) -> str:
+    return line if len(line) <= limit else line[:limit - 1].rstrip() + "…"
