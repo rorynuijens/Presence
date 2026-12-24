@@ -27,8 +27,9 @@ from functools import cached_property, lru_cache
 from ..slides import reveal as _reveal
 from ..slides import syntax
 from ..slides.agenda import agenda_lines
-from ..slides.frontmatter import (extract_slide_directives, frontmatter_span,
-                                  parse_frontmatter, strip_slide_directives)
+from ..slides.frontmatter import (SettingsProblem, extract_slide_directives,
+                                  frontmatter_span, parse_frontmatter,
+                                  settings_problem, strip_slide_directives)
 from ..slides.image_attrs import extract_images_with_attrs
 from ..slides.rehearsal import slide_key
 from ..slides.script import Timing, slide_timing
@@ -238,7 +239,8 @@ class Deck:
     ``separator_lines`` are the lines the editor marks as dividers: every
     ``---`` that splits slides, and the two that fence the settings block.
     ``settings_lines`` are those two, ``(opening, closing)``, or None when
-    the document has no settings block.
+    the document has no settings block.  ``settings_problem`` says why a block
+    that was meant as settings is not one, and is a slide instead.
     """
 
     text: str
@@ -246,6 +248,7 @@ class Deck:
     slides: tuple[Slide, ...]
     separator_lines: frozenset[int] = frozenset()
     settings_lines: tuple[int, int] | None = None
+    settings_problem: SettingsProblem | None = None
 
     # ── Built from slides that were split elsewhere ──────────────────────────
 
@@ -411,4 +414,5 @@ def parse_deck(text: str) -> Deck:
             part_start = divider[1]
 
     return Deck(text=text, meta=meta, slides=tuple(slides),
-                separator_lines=frozenset(separators), settings_lines=settings)
+                separator_lines=frozenset(separators), settings_lines=settings,
+                settings_problem=None if body_start else settings_problem(text))

@@ -16,42 +16,78 @@ Per-slide directives (first line of a slide block as an HTML comment):
 extract_slide_directives() is called by html.py for each slide before rendering.
 """
 
+from __future__ import annotations
+
+import copy
+import functools
+import re
 import sys
+from dataclasses import dataclass
+from typing import Any
+
+from .syntax import cut, directives
 
 try:
     import yaml
+    from yaml.composer import ComposerError
     _YAML_AVAILABLE = True
 except ImportError:
     _YAML_AVAILABLE = False
     print("Warning: pip install pyyaml  — frontmatter parsing disabled",
           file=sys.stderr)
 
-import copy
-import functools
-import re
 
-from .syntax import cut, directives
+@dataclass(frozen=True)
+class SettingsProblem:
+    """Why a settings block could not be read, for the writer to look at."""
+    line: int           #: in the document, counted from 1
+    text: str           #: what that line says
+    hint: str = ""      #: what to do about it, when that is known
 
-# YAML 1.1 (used by PyYAML's safe_load) treats bare colon-separated integers
-# as sexagesimal numbers.  The formula is: each group × 60^position, summed
-# left-to-right.  Two-part ratios with a single-digit second segment become
-# integers:
-#   16:9  →  16×60 + 9 = 969
-#    4:3  →   4×60 + 3 = 243
-# PyYAML does not apply sexagesimal parsing to "16:10" and keeps it as the
-# string "16:10"; the integer 970 therefore never occurs and is absent below.
-# We coerce every form — integer and string — to the canonical "W:H" string.
-_RATIO_COERCE: dict = {
-    # Integer keys — what yaml.safe_load produces for unquoted two-part ratios
-    969: "16:9",   # 16×60 + 9
-    243: "4:3",    # 4×60  + 3
-    # String keys — pre-stringified or already-canonical variants
-    "969":  "16:9",
-    "243":  "4:3",
-    "16:9":  "16:9",
-    "4:3":   "4:3",
-    "16:10": "16:10",
-}
+
+if _YAML_AVAILABLE:
+    #: How deep lists and settings may nest.  Real ones nest once or twice.
+    _MAX_DEPTH = 20
+
+    class _SettingsLoader(yaml.SafeLoader):
+        """
+        YAML as a settings block needs it.
+
+        Only ``true``, ``no`` and an empty value mean something other than
+        what was typed.  Numbers, dates and times stay text: YAML would make
+        969 of ``16:9``, drop the last digit of ``1.10``, and stop at
+        ``2026-02-30``, a date that does not exist.
+
+        A deck may come from anyone, so nesting has a limit, and a reference
+        may repeat a word but not a list: lists of references to lists grow
+        tenfold with every line.
+        """
+
+        _depth = 0
+
+        def compose_node(self, parent, index):
+            repeats = self.check_event(yaml.AliasEvent)
+            if self._depth >= _MAX_DEPTH:
+                raise ComposerError(
+                    None, None, "nested too deeply", self.peek_event().start_mark)
+            self._depth += 1
+            try:
+                mark = self.peek_event().start_mark
+                node = super().compose_node(parent, index)
+            finally:
+                self._depth -= 1
+            if repeats and not isinstance(node, yaml.ScalarNode):
+                raise ComposerError(
+                    None, None, "a reference to a list or a group", mark)
+            return node
+
+    _TAG = "tag:yaml.org,2002:"
+    _SettingsLoader.yaml_implicit_resolvers = {
+        first: [(tag, pattern) for tag, pattern in known
+                if tag in (_TAG + "bool", _TAG + "null", _TAG + "merge")]
+        for first, known in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+
 
 def _find_frontmatter_block(text: str) -> tuple[str, str] | None:
     """
@@ -87,25 +123,83 @@ def _load_block(text: str) -> tuple[dict, str] | None:
     if block is None:
         return None
     yaml_block, remaining = block
-    meta = _read_yaml(yaml_block.strip())
+    meta, _error = _read_yaml(yaml_block.strip())
     if not isinstance(meta, dict):
         return None
     return copy.deepcopy(meta), remaining
 
 
 @functools.lru_cache(maxsize=32)
-def _read_yaml(block: str):
+def _read_yaml(block: str) -> tuple[Any, Exception | None]:
     """
-    What YAML makes of *block*, or None when it cannot read it.
+    What YAML makes of *block*, or None and the reason it cannot read it.
 
     Remembered, because the editor reads the deck on every keystroke and
     the settings block at the top almost never changes.  Callers get a copy
     (see :func:`_load_block`), since the answer is a dict they may change.
     """
     try:
-        return yaml.safe_load(block)
-    except yaml.YAMLError:
+        return yaml.load(block, Loader=_SettingsLoader), None
+    except (yaml.YAMLError, ValueError, TypeError, LookupError,
+            AttributeError) as exc:
+        # The last four are how PyYAML answers a value that does not fit the
+        # type a tag such as ``!!int`` gives it.
+        return None, exc
+
+
+#: The first line of a block that was meant as settings: ``key:``.
+_KEY_RE = re.compile(r"[A-Za-z_][\w-]*[ \t]*:(?:[ \t]|$)")
+
+
+def settings_problem(text: str) -> SettingsProblem | None:
+    """
+    What is wrong with the settings block at the top of *text*, if anything.
+
+    Such a block stays in the deck as a slide, and none of its settings
+    count.  Only a block that opens with a ``key:`` was meant as settings; a
+    slide between two dividers has no problem.
+    """
+    if not _YAML_AVAILABLE:
         return None
+    found = _find_frontmatter_block(text)
+    if found is None:
+        return None
+    block = found[0].strip()
+    written = [line for line in block.splitlines()
+               if line.strip() and not line.lstrip().startswith("#")]
+    if not written or not _KEY_RE.match(written[0]):
+        return None
+    _meta, error = _read_yaml(block)
+    if error is None:
+        return None
+
+    lines = block.split("\n")
+    index = min(_line_of(error), len(lines) - 1)
+    line = lines[index]
+    hint = ""
+    if re.search(r":\s.*:(\s|$)", line):
+        hint = "Put quotes around a value that has a colon in it."
+    elif re.match(r" *\t", line):
+        hint = "Use spaces instead of a tab."
+    before = text[:text.index(block, text.index("---") + 3)].count("\n")
+    return SettingsProblem(before + index + 1, line.strip(), hint)
+
+
+def _line_of(error: Exception) -> int:
+    """
+    The line of the block *error* is about, counted from 0.
+
+    For a quote or a bracket that is never closed, and a line without a
+    colon, YAML notices only further down; it then also says where that
+    began, which is the line to look at.
+    """
+    context = getattr(error, "context", None) or ""
+    began = getattr(error, "context_mark", None)
+    noticed = getattr(error, "problem_mark", None)
+    mark = noticed or began
+    if began is not None and ("scanning" in context or "flow" in context):
+        mark = began
+    return mark.line if mark is not None else 0
 
 
 def parse_frontmatter(text: str) -> tuple[dict, str]:
@@ -155,12 +249,13 @@ def strip_slide_directives(slide_md: str) -> str:
 
 
 def _normalise(meta: dict) -> dict:
-    if "ratio" in meta:
-        raw = meta["ratio"]
-        meta["ratio"] = _RATIO_COERCE.get(raw, str(raw))
-    for key in ("theme", "logo", "custom_css"):
+    """The settings that name something, as text; one left empty is ``""``."""
+    for key in ("theme", "ratio", "logo", "custom_css"):
         if key in meta:
-            meta[key] = str(meta[key])
+            value = meta[key]
+            if isinstance(value, list):
+                value = ", ".join(str(item) for item in value)
+            meta[key] = "" if value is None else str(value)
     return meta
 
 
@@ -182,7 +277,7 @@ def frontmatter_span(text: str) -> tuple[int, int] | None:
 
 
 @functools.lru_cache(maxsize=32)
-def _key_line_re(key: str) -> "re.Pattern[str]":
+def _key_line_re(key: str) -> re.Pattern[str]:
     """
     The pattern for *key*'s line in a settings block, in three parts: up to
     the value, the value, and the spaces and line ending after it.  A deck

@@ -43,12 +43,16 @@ class Editor(Gtk.Box):
             How long an edit is worth waiting for is not this widget's to
             decide.  :class:`settle_clock.SettleClock` owns that; this says
             only that the text moved.
+        cursor-moved  — the cursor went somewhere else in the text, or the
+            text around it changed, replaced documents included.  Emitted
+            while an edit is still going on, so look a moment later.
     """
 
     __gtype_name__ = "PresenceEditor"
 
     __gsignals__ = {
         "changed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
+        "cursor-moved": (GObject.SignalFlags.RUN_FIRST, None, ()),
         # Something the writer needs told about, raised from a place with no
         # window reference of its own. The window turns it into a toast.
         "notify-user": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
@@ -128,6 +132,11 @@ class Editor(Gtk.Box):
         self._buffer.connect("changed", self.tags.retag_changed)
         self._buffer.connect("changed", self._on_blocks_moved)
         self._buffer.connect("mark-set", self._on_cursor_moved)
+        # Both, because a document swapped for another can leave the cursor
+        # at the same offset.  Never blocked, unlike "changed" above.
+        for signal in ("notify::cursor-position", "changed"):
+            self._buffer.connect(signal,
+                                 lambda *_args: self.emit("cursor-moved"))
 
     def _publish_actions(self) -> None:
         self.actions.commands |= {
@@ -292,9 +301,11 @@ class Editor(Gtk.Box):
             self._buffer.end_user_action()
 
     def set_text(self, text: str) -> None:
-        """Show another document."""
+        """Show another document, with the cursor at its start."""
         with self._unannounced():
             self._buffer.set_text(text)
+            # GTK leaves it at the end, and the strip follows the cursor.
+            self._buffer.place_cursor(self._buffer.get_start_iter())
         GLib.idle_add(self._on_blocks_moved)
 
     def set_text_as_user_action(self, text: str) -> None:

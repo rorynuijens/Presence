@@ -82,10 +82,8 @@ def test_an_unknown_theme_still_produces_a_deck(tmp_path, caplog):
 
 def test_no_themes_at_all_is_still_an_error(tmp_path, monkeypatch):
     """The fallback needs something to fall back to."""
-    # `presence.slides.convert` is the re-exported function, not the
-    # module — slides/__init__.py shadows it.
-    convert_mod = sys.modules["presence.slides.convert"]
-    monkeypatch.setattr(convert_mod, "load_all_themes", lambda **kw: {})
+    context_mod = sys.modules["presence.slides.render_context"]
+    monkeypatch.setattr(context_mod, "load_all_themes", lambda **kw: {})
 
     source = tmp_path / "talk.md"
     source.write_text(DECK)

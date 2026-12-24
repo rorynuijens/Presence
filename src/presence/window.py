@@ -201,6 +201,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.editor.connect_undo_notify(self._on_undo_state_changed)
         self.editor.set_insert_image_callback(self._on_insert_image)
         self.editor.connect("changed", self.clock.on_editor_changed)
+        self.editor.connect("cursor-moved", self.clock.on_cursor_moved)
         self.editor.connect("notify-user", self._on_editor_notify_user)
         self._welcome.start(
             on_new=self.opening.start_here,

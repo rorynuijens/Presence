@@ -76,6 +76,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.13.0" date="2026-12-24">
+      <description>
+        <p>Opens decks from any editor, and says what is wrong with their settings.</p>
+        <ul>
+          <li>A file keeps its encoding and line endings when you save it, and one that is not Unicode opens too.</li>
+          <li>When the settings at the top of a deck cannot be read, Presence names the line that is wrong.</li>
+          <li>Dates, times and numbers in the settings stay as you typed them, and an impossible date no longer causes an error.</li>
+          <li>An unknown ratio, or a logo or stylesheet that cannot be used, is now mentioned, in the window and on the command line.</li>
+          <li>The slide strip scrolls to the slide you are writing, and otherwise stays where you put it.</li>
+          <li>A deck opens on its first slide.</li>
+          <li>A damaged settings file no longer stops Presence from starting.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.12.0" date="2026-12-23">
       <description>
         <p>Safer saving, and a find bar that finds.</p>

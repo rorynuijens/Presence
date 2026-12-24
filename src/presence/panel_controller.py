@@ -19,6 +19,7 @@ from gi.repository import Gtk
 from .i18n import _
 from .model import Deck
 from .slides.frontmatter import parse_frontmatter, set_frontmatter_string
+from .slides.render_context import deck_ratio
 from .slides.utils import safe_subpath
 
 if TYPE_CHECKING:                       # imported for the annotations only
@@ -96,7 +97,7 @@ class PanelController:
             self._shown_theme = theme
             self._inspector.theme_panel.select_theme(theme)
 
-        ratio = str(meta.get("ratio") or self._win.converter.ratio)
+        ratio = deck_ratio(meta, self._win.converter.ratio)
         if ratio != self._shown_ratio:
             self._shown_ratio = ratio
             self._inspector.theme_panel.select_ratio(ratio)

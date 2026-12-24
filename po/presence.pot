@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 16:04+0300\n"
+"POT-Creation-Date: 2026-12-24 10:40+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -76,55 +76,50 @@ msgstr ""
 msgid "Theme “{name}” installed"
 msgstr ""
 
-#: src/presence/document_controller.py:58 src/presence/ui/main-window.blp:46
+#: src/presence/document_controller.py:59 src/presence/ui/main-window.blp:46
 msgid "Untitled"
 msgstr ""
 
-#: src/presence/document_controller.py:179
+#: src/presence/document_controller.py:182
 #, python-brace-format
 msgid "“{name}” was changed by another program"
 msgstr ""
 
-#: src/presence/document_controller.py:204
-#, python-brace-format
-msgid "Could not reload: {error}"
-msgstr ""
-
-#: src/presence/document_controller.py:250
+#: src/presence/document_controller.py:252
 #, python-brace-format
 msgid "Cannot open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:294
+#: src/presence/document_controller.py:296
 #, python-brace-format
 msgid "Could not open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:410
+#: src/presence/document_controller.py:413
 #, python-brace-format
 msgid "Could not save: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:486
+#: src/presence/document_controller.py:489
 #, python-brace-format
 msgid "Saved, but not every file came along: {problems}"
 msgstr ""
 
-#: src/presence/document_controller.py:527
+#: src/presence/document_controller.py:530
 #, python-brace-format
 msgid "Could not open '{name}': {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:533
+#: src/presence/document_controller.py:536
 msgid "Invalid .pres file: 'slides.md' not found inside."
 msgstr ""
 
-#: src/presence/document_controller.py:550
+#: src/presence/document_controller.py:553
 #, python-brace-format
 msgid "Could not create temp directory: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:575
+#: src/presence/document_controller.py:578
 msgid "the bundle's working folder is gone"
 msgstr ""
 
@@ -594,7 +589,7 @@ msgstr ""
 msgid "Presence bundle"
 msgstr ""
 
-#: src/presence/panel_controller.py:145
+#: src/presence/panel_controller.py:146
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr ""
 
@@ -2163,7 +2158,7 @@ msgstr ""
 msgid "Built-in themes cannot be removed"
 msgstr ""
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:496
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:497
 msgid "Presence"
 msgstr ""
 
@@ -2184,18 +2179,18 @@ msgid "Recent decks"
 msgstr ""
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:471
+#: src/presence/window.py:472
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr ""
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:474
+#: src/presence/window.py:475
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr ""
 
-#: src/presence/window.py:477
+#: src/presence/window.py:478
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"

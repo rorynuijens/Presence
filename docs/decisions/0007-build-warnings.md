@@ -11,9 +11,16 @@ gap the writer cannot tell from intent.
 per problem, from facts both engines record the same way. The CLI logs them to
 stderr; the window shows them in a one-line banner.
 
-**An uninstalled theme is a typo, not a refusal.** Both engines fall back and
-say which theme they used. The CLI falls back to `light`, the window to the
-app's own theme setting, so the two may pick different fallbacks; both say so.
+**A setting that cannot be used is a typo, not a refusal.** An uninstalled
+theme, an unknown ratio, a missing logo or stylesheet: the deck is built
+without it, and the build says so. `slides/render_context.py` works this out
+for the window and the CLI (1.13); before that each had its own copy, and
+`ratio: 21:9` was silently 16:9 in one and an error in the other. The fallback
+is the caller's default, which is the app's own setting in the window and
+`light` and `16:9` in the CLI.
+
+**A settings block that cannot be read names its line** (1.13). It stays in the
+deck as a slide, because nothing the writer typed is dropped.
 
 **Consequences.** A new problem the slides cannot show belongs in
 `diagnostics.py`, not in either frontend.

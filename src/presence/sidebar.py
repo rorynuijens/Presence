@@ -74,6 +74,8 @@ class Sidebar(Gtk.Box):
     def __init__(self) -> None:
         super().__init__()
         self._rows: list[SlideRow] = []
+        #: The slide the cursor is in, as last told to scroll_to_index().
+        self._followed: int = -1
         self._converting: bool = False   # tracks thumbnail-load state
         # The document the rows were last read from, so a settings change can
         # re-time them without the window handing the text over again.
@@ -290,6 +292,10 @@ class Sidebar(Gtk.Box):
             row.set_stale(is_stale)
             row.set_converting(self._converting and is_stale)
 
+        # A build of an older text can take the selected row away for a moment.
+        if self._list.get_selected_row() is None and 0 <= self._followed < len(facts):
+            self.select_row_quietly(self._rows[self._followed])
+
         self._update_stack()
         return sum(1 for o in overflows[:len(facts)] if o)
 
@@ -304,8 +310,9 @@ class Sidebar(Gtk.Box):
         """
         Scroll the list so the row at *index* is visible, and select it,
         without emitting slide-selected (cursor sync must not cause re-entry).
-        Called by the cursor poll (settle_clock.py).
+        Called by the settle clock when the cursor has moved.
         """
+        self._followed = index
         if not (0 <= index < len(self._rows)):
             return
         row = self._rows[index]
@@ -316,23 +323,19 @@ class Sidebar(Gtk.Box):
             self._list.select_row(row)
         finally:
             self._list.handler_unblock_by_func(self._on_row_activated)
-        # Scroll the row into view — GTK4 ListBox rows expose this via
-        # the underlying Adjustment of the parent ScrolledWindow.
+        # On idle, when a row that was only just added has its place.
         GLib.idle_add(self._scroll_row_into_view, row)
 
     def _scroll_row_into_view(self, row: Gtk.ListBoxRow) -> bool:
         """Scroll *row* into the visible viewport of the list."""
-        adj = None
-        parent = self._list.get_parent()
-        if isinstance(parent, Gtk.ScrolledWindow):
-            adj = parent.get_vadjustment()
-        if adj is None:
+        # Not the list's parent: GTK puts a viewport between the two.
+        scroller = self._list.get_ancestor(Gtk.ScrolledWindow)
+        placed, bounds = row.compute_bounds(self._list)
+        if scroller is None or not placed or bounds.get_height() == 0:
             return GLib.SOURCE_REMOVE
-        alloc = row.get_allocation()
-        if alloc.height == 0:
-            return GLib.SOURCE_REMOVE
-        row_top    = alloc.y
-        row_bottom = alloc.y + alloc.height
+        adj = scroller.get_vadjustment()
+        row_top    = bounds.get_y()
+        row_bottom = row_top + bounds.get_height()
         view_top    = adj.get_value()
         view_bottom = view_top + adj.get_page_size()
         if row_top < view_top:

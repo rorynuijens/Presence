@@ -10,6 +10,11 @@
 - **A write is whole or not at all** (1.12). `slides/files.py` writes the new
   version beside the old one and swaps them. A save that did not reach the
   bundle has failed: the document stays unsaved and keeps its autosave.
+- **A file keeps its form** (1.13). `files.read_text()` remembers the encoding,
+  the byte order mark and the line endings, and a save writes them back. A file
+  that is not Unicode is read as Windows-1252, which gives every byte back
+  unchanged, and the writer is told. It becomes UTF-8 only when a new letter
+  does not fit. A file with mixed line endings gets the one it uses most.
 - **A document moves only when that worked** (1.12). Opening reads the new
   file before letting go of the old one, and a failed Save as stays where it
   was. Save as never replaces a picture that is already in the new folder.

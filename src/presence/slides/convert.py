@@ -5,24 +5,20 @@ All error conditions raise exceptions rather than calling sys.exit() so that
 this module is safe to call from a background thread or library context.
 """
 
-import dataclasses
 import logging
-import tempfile
-import os
 from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-from .themes       import ASPECT_RATIOS
-from .theme_loader import load_all_themes, theme_roots, with_deck_theme
-from .sources      import SourcePolicy, wants_remote_images
-from .css          import build_css
-from .html         import deck_to_html
-from .thumbnails   import build_thumbnail_index
-from .pagination   import page_the_deck
-from .diagnostics  import build_warnings
-from .utils        import encode_logo, safe_subpath
-
+from .theme_loader   import theme_roots
+from .sources        import SourcePolicy, wants_remote_images
+from .files          import read_text
+from .html           import deck_to_html
+from .thumbnails     import build_thumbnail_index
+from .pagination     import page_the_deck
+from .diagnostics    import build_warnings, encoding_warning
+from .render_context import (DEFAULT_RATIO, DEFAULT_THEME, AppDefaults,
+                             RenderContexts)
 
 
 def convert(
@@ -37,185 +33,108 @@ def convert(
     """
     Convert *input_path* (Markdown) to *output_path* (PDF).
 
-    *theme_name* and *ratio* are what the caller asked for; None means it
-    asked for nothing, and the deck's frontmatter decides, then the
-    defaults (``light``, ``16:9``).  A value that was asked for wins over
-    the frontmatter, whatever it is.
+    *theme_name*, *ratio* and *logo_path* are what the caller asked for; None
+    means it asked for nothing, and the deck's frontmatter decides, then the
+    defaults (``light``, ``16:9``, no logo).  A value that was asked for wins
+    over the frontmatter, whatever it is.
 
-    Raises ValueError for invalid arguments, ImportError for missing
-    dependencies, and OSError for I/O failures.
+    Raises ValueError for a deck without slides or a file that is not text,
+    ImportError for missing dependencies, and OSError for I/O failures.
     """
     # Imported here: presence.model is built from this package's modules,
     # and this package loads convert() as it starts.
     from ..model import parse_deck
 
-    raw_text = input_path.read_text(encoding="utf-8")
+    raw_text, stored = read_text(input_path)
+    if stored.guessed:
+        log.warning("%s", encoding_warning(input_path.name))
 
     # ── 1. The document, read ─────────────────────────────────────────────────
     deck = parse_deck(raw_text)
     meta = deck.meta
 
-    if theme_name is None:
-        theme_name = str(meta.get("theme") or "light")
-    if ratio is None:
-        ratio = str(meta.get("ratio") or "16:9")
-    # Logo from frontmatter: restrict to paths within the document directory.
-    # Absolute paths are rejected to prevent exfiltrating arbitrary files
-    # (e.g. ~/.ssh/id_rsa) into the generated PDF.
-    if meta.get("logo") and not logo_path:
-        safe = safe_subpath(input_path.parent, meta["logo"])
-        if safe:
-            logo_path = safe
+    # ── 2. Theme, ratio, logo and stylesheet ──────────────────────────────────
+    # Worked out where the window does it.  What was asked for is taken out of
+    # the deck's settings, so that it wins.
+    asked = {"theme": theme_name, "ratio": ratio, "logo": logo_path}
+    look = RenderContexts(theme_dir).resolve(
+        {key: value for key, value in meta.items() if asked.get(key) is None},
+        input_path.parent,
+        AppDefaults(theme_name or DEFAULT_THEME, ratio or DEFAULT_RATIO, logo_path))
 
-    # ── 2. Load themes ────────────────────────────────────────────────────────
-    all_themes = with_deck_theme(load_all_themes(extra_dir=theme_dir),
-                                 input_path.parent)
-
-    # A theme named in the frontmatter that is not installed is a typo, not
-    # a reason to produce no deck at all.  Fall back the way the window does
-    # — to the requested default, then to whatever is installed — and warn,
-    # because the slides come back in a palette nobody chose and nothing
-    # about them looks wrong.
-    theme_warning: str | None = None
-    if theme_name not in all_themes:
-        if not all_themes:
-            raise ValueError(
-                f"Unknown theme '{theme_name}' and no themes are installed."
-            )
-        fallback = ("light" if "light" in all_themes
-                    else sorted(all_themes)[0])
-        theme_warning = (
-            f"Theme '{theme_name}' is not installed — using "
-            f"{all_themes[fallback].name}. "
-            f"Available: {sorted(all_themes)}"
-        )
-        theme_name = fallback
-    if ratio not in ASPECT_RATIOS:
+    # ── 3. Slides ─────────────────────────────────────────────────────────
+    slides = deck.slides
+    if not slides:
         raise ValueError(
-            f"Unknown ratio '{ratio}'. Choices: {list(ASPECT_RATIOS)}"
+            "No slides found. Separate slides with `---` in your Markdown."
         )
 
-    theme         = all_themes[theme_name]
-    width, height = ASPECT_RATIOS[ratio]
+    log.info("Found %d slide(s)", len(slides))
+    if deck.first_is_title:
+        log.info("Slide 1 detected as title slide")
 
-    # ── 3. Logo ───────────────────────────────────────────────────────────────
-    logo_b64 = encode_logo(logo_path) if logo_path else None
-    if logo_path and not logo_b64:
-        log.warning("Logo not found or unsupported: %s", logo_path)
+    # What this deck may read: its own folder, the theme folders, and
+    # the web only if it asks.  The same rules the window uses.
+    sources = SourcePolicy(input_path.parent,
+                           extra_roots=theme_roots(theme_dir),
+                           allow_remote=wants_remote_images(meta))
 
-    # ── 4. Per-presentation custom CSS ────────────────────────────────────────
-    # Use a local variable for the temp path so cleanup is explicit and
-    # does not rely on `dir()` or `locals()` inspection.
-    tmp_css_path: str | None = None
+    html, slide_info = deck_to_html(
+        deck, look.css, look.logo_b64,
+        width=look.width, height=look.height,
+        base_url=str(input_path.parent),
+        # The PDF and the HTML deck are the talk as it was given, so a
+        # slide that reveals gets a page per step.  The handout and the
+        # exported images are materials *about* the talk and take each
+        # slide complete; both read page_index, which is the last step.
+        reveal=True,
+        sources=sources,
+    )
+
+    # ── 4. Write PDF ───────────────────────────────────────────────────────
+    # Only the PDF is written.  Nothing else goes next to it, because a
+    # file there with the same name belongs to the writer.
     try:
-        if meta.get("custom_css"):
-            extra_css_path = safe_subpath(input_path.parent, meta["custom_css"])
-            if extra_css_path and extra_css_path.exists():
-                if theme.custom_css_path:
-                    combined = (
-                        Path(theme.custom_css_path).read_text(encoding="utf-8")
-                        + "\n\n/* Presentation override */\n"
-                        + extra_css_path.read_text(encoding="utf-8")
-                    )
-                    fd, tmp = tempfile.mkstemp(suffix=".css")
-                    try:
-                        os.write(fd, combined.encode("utf-8"))
-                    finally:
-                        os.close(fd)
-                    tmp_css_path = tmp
-                    # Never mutate the cached Theme object — use a copy (#31, #5)
-                    theme = dataclasses.replace(theme, custom_css_path=tmp)
-                else:
-                    # Same: copy instead of mutating the cached object
-                    theme = dataclasses.replace(
-                        theme, custom_css_path=str(extra_css_path)
-                    )
-            else:
-                log.warning("custom_css '%s' not found", meta["custom_css"])
+        import weasyprint
+    except ImportError as exc:
+        raise ImportError(
+            "Missing weasyprint: sudo dnf install python3-weasyprint  "
+            "(or pip install weasyprint)"
+        ) from exc
+    document = weasyprint.HTML(
+        string=html, base_url=str(input_path.parent),
+        url_fetcher=sources.fetcher(),
+    ).render()
 
-        # ── 5. CSS ────────────────────────────────────────────────────────────
-        css = build_css(theme, width, height, logo_b64)
+    n_slides = len(slides)
+    # Everything the laid-out document has to be asked, in the one order
+    # that gets right answers; see pagination.page_the_deck.  The
+    # continuation pages it drops are not slides — they are a headerless
+    # remainder starting mid-sentence, and sometimes a page holding
+    # nothing but the footer.  A slide is overflow:hidden, so the deck
+    # shows what fits; the file handed to a reader now says the same.
+    paged = page_the_deck(document, n_slides)
 
-        # ── 6. Slides ─────────────────────────────────────────────────────────
-        slides = deck.slides
-        if not slides:
-            raise ValueError(
-                "No slides found. Separate slides with `---` in your Markdown."
-            )
+    for index, (info, fold, steps) in enumerate(
+            zip(slide_info, paged.folds, paged.steps)):
+        info["fold_line"]  = fold
+        info["page_index"] = steps[-1]
+        info["step_pages"] = steps
+        if index in paged.fragmented:
+            info["clipped"] = True
 
-        log.info("Found %d slide(s)", len(slides))
-        if deck.first_is_title:
-            log.info("Slide 1 detected as title slide")
+    output_path.write_bytes(paged.pdf)
+    log.info("PDF written: %s", output_path)
 
-        # What this deck may read: its own folder, the theme folders, and
-        # the web only if it asks.  The same rules the window uses.
-        sources = SourcePolicy(input_path.parent,
-                               extra_roots=theme_roots(theme_dir),
-                               allow_remote=wants_remote_images(meta))
+    # Nothing here stops a deck being produced, and none of it is
+    # visible in the slides themselves, so it has to be said out loud.
+    for warning in build_warnings(slide_info, look.warnings,
+                                  deck.settings_problem):
+        log.warning("%s", warning)
 
-        html, slide_info = deck_to_html(
-            deck, css, logo_b64,
-            width=width, height=height,
-            base_url=str(input_path.parent),
-            # The PDF and the HTML deck are the talk as it was given, so a
-            # slide that reveals gets a page per step.  The handout and the
-            # exported images are materials *about* the talk and take each
-            # slide complete; both read page_index, which is the last step.
-            reveal=True,
-            sources=sources,
+    # ── 5. Thumbnail index ─────────────────────────────────────────────────
+    if thumbnails:
+        index_path = build_thumbnail_index(
+            slide_info, output_path, look.theme, meta
         )
-
-        # ── 7. Write PDF ───────────────────────────────────────────────────────
-        # Only the PDF is written.  Nothing else goes next to it, because a
-        # file there with the same name belongs to the writer.
-        try:
-            import weasyprint
-        except ImportError as exc:
-            raise ImportError(
-                "Missing weasyprint: sudo dnf install python3-weasyprint  "
-                "(or pip install weasyprint)"
-            ) from exc
-        document = weasyprint.HTML(
-            string=html, base_url=str(input_path.parent),
-            url_fetcher=sources.fetcher(),
-        ).render()
-
-        n_slides = len(slides)
-        # Everything the laid-out document has to be asked, in the one order
-        # that gets right answers; see pagination.page_the_deck.  The
-        # continuation pages it drops are not slides — they are a headerless
-        # remainder starting mid-sentence, and sometimes a page holding
-        # nothing but the footer.  A slide is overflow:hidden, so the deck
-        # shows what fits; the file handed to a reader now says the same.
-        paged = page_the_deck(document, n_slides)
-
-        for index, (info, fold, steps) in enumerate(
-                zip(slide_info, paged.folds, paged.steps)):
-            info["fold_line"]  = fold
-            info["page_index"] = steps[-1]
-            info["step_pages"] = steps
-            if index in paged.fragmented:
-                info["clipped"] = True
-
-        output_path.write_bytes(paged.pdf)
-        log.info("PDF written: %s", output_path)
-
-        # Nothing here stops a deck being produced, and none of it is
-        # visible in the slides themselves, so it has to be said out loud.
-        for warning in build_warnings(slide_info, theme_warning):
-            log.warning("%s", warning)
-
-        # ── 8. Thumbnail index ─────────────────────────────────────────────────
-        if thumbnails:
-            index_path = build_thumbnail_index(
-                slide_info, output_path, theme, meta
-            )
-            log.info("Thumbnail index: %s", index_path)
-
-    finally:
-        # Clean up any temporary combined CSS file
-        if tmp_css_path is not None:
-            try:
-                Path(tmp_css_path).unlink(missing_ok=True)
-            except OSError:
-                pass
+        log.info("Thumbnail index: %s", index_path)

@@ -93,7 +93,10 @@ An HTML comment at the start of a line, outside code. It is never shown.
 ## Settings for the deck
 
 A block of YAML at the very top, between two `---` lines. A block that YAML
-does not read as `key: value` pairs is not settings, and stays in the deck.
+does not read as `key: value` pairs is not settings, and stays in the deck. If
+it looks like settings, Presence names the line that is wrong. A value reads as
+you typed it, so `ratio: 16:9` and `date: 2026-03-01` need no quotes; a value
+with a colon and a space in it does: `title: "Budget: 2027"`.
 
 | Key | What it does |
 |---|---|

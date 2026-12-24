@@ -19,6 +19,9 @@
 - **Colours are parsed, not trusted.** `colours.safe()` accepts what
   `colours.parse()` can read, before anything is written into a stylesheet.
   It is the only definition of a colour, so every check agrees.
+- **Settings are read as text** (1.13). `frontmatter.py` gives YAML no numbers
+  or dates to build, a limit on nesting, and no references to lists, which
+  grow tenfold per line. A block that breaks a rule stays in the deck.
 - **An exported HTML page** carries its pictures and fonts, read through the
   same policy. What was refused is reported.
 

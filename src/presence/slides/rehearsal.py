@@ -110,9 +110,10 @@ class Rehearsal:
     @classmethod
     def read(cls, path: Path) -> Rehearsal | None:
         try:
-            return cls.from_json(path.read_text(encoding="utf-8"))
-        except OSError:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
             return None
+        return cls.from_json(text)
 
     def write(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)

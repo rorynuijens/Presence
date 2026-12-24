@@ -214,7 +214,7 @@ def test_a_clean_build_says_nothing():
 def test_every_fact_gets_its_own_sentence():
     warnings = build_warnings(
         [{"fold_line": 4, "missing_images": ["a.png"]}],
-        theme_warning="Theme 'x' is not installed — rendered in Light instead.",
+        ("Theme 'x' is not installed — using Light.",),
     )
     assert len(warnings) == 3
     assert warnings[0].startswith("Theme 'x'")

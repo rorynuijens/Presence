@@ -288,5 +288,5 @@ def test_the_window_engine_renders_a_carried_theme_without_a_warning(
     (folder / "theme" / "theme.json").write_text(json.dumps(
         {"name": "Harbour", "slug": "harbour", "accent": "#0a3d62"}))
     ctx = Converter()._render_context({"theme": "harbour"}, folder)
-    assert ctx.theme_warning is None
+    assert ctx.warnings == ()
     assert "#0a3d62" in ctx.css
