@@ -33,14 +33,15 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk
 
 from . import pres_folder
+from .bundle_packer import BundlePacker, Packed
 from .carried_theme import offer_carried_theme
-from .disk_watch import DiskWatch
+from .disk_watch import DiskWatch, Stamp
 from .document_questions import (ask_open_anyway, ask_overwrite,
                                  ask_save_changes)
 from .draft_recovery import DraftRecovery
 from .i18n import _
-from .save_as import SaveAsChooser
-from .session import delete_recovery_file, save_recent_file
+from .save_as import SaveAs
+from .session import save_recent_file
 from .slides import bundle
 from .slides.diagnostics import encoding_warning
 from .slides.files import NotTextError, TextFormat, read_text, write_file
@@ -118,7 +119,13 @@ class DocumentController:
         self.disk = DiskWatch(lambda: self.display_path, self.check_disk)
 
         #: Where to save it, when that has to be asked.
-        self.chooser = SaveAsChooser(window, self)
+        self.chooser = SaveAs(window, self)
+        #: What writes a bundle, without holding up the window.
+        self.packer = BundlePacker()
+        #: The text that is on its way to the disk, if any.
+        self.saving: str | None = None
+        # What waits for it to get there.
+        self._after_saving: list[Callable[[], None]] = []
         # The first build after an open, deferred by one idle cycle.
         self._initial_convert_source: int | None = None
 
@@ -141,7 +148,15 @@ class DocumentController:
         return self.file_path.parent if self.file_path else None
 
     def shut_down(self) -> None:
-        """Release what outlives a closed window: timers and the file watch."""
+        """
+        Release what outlives a closed window: timers and the file watch.
+
+        A bundle still being packed is waited for.  Changes that are not
+        saved by now were discarded, and so is their autosave.
+        """
+        self.packer.finish()
+        if self.modified:
+            self.recovery.forget()
         if self._initial_convert_source is not None:
             GLib.source_remove(self._initial_convert_source)
             self._initial_convert_source = None
@@ -165,8 +180,8 @@ class DocumentController:
         Called when the file watch fires and whenever the window comes back
         into focus, because not every folder can be watched.
         """
-        if not self.disk.changed():
-            return
+        if self.packer.busy or not self.disk.changed():
+            return                      # what changed it may be this window
         name = self.display_name
         if not self.disk.exists():
             self.disk.show_banner(
@@ -210,6 +225,7 @@ class DocumentController:
         win.editor.place_cursor_at_offset(cursor)
         win.clock.document_replaced(text)
         self.modified = False
+        self.recovery.forget()
         win.set_document_title(path.name)
         self.disk.remember()
         win.builds.trigger()
@@ -236,9 +252,18 @@ class DocumentController:
         next — close the window, load another file — settles it.  If that
         never happens (a file chooser is cancelled), the words are still here
         and still unsaved, and closing must ask again.
+
+        Nothing is asked while exactly these words are being saved; that only
+        has to finish.  Words typed during a save are asked about after it.
         """
+        def saved() -> None:
+            self.check_unsaved(on_save)
+
+        if self.saving is not None and self.saving == self._win.editor.get_text():
+            self._after_saving.append(saved)
+            return
         ask_save_changes(self._win, self.display_name,
-                         on_save=lambda: self.save(on_done=on_save),
+                         on_save=lambda: self.save(on_done=saved),
                          on_discard=on_discard)
 
     # ── Opening ───────────────────────────────────────────────────────────────
@@ -302,8 +327,11 @@ class DocumentController:
         win = self._win
         text, self.stored = read
 
-        # This window has moved on to a real document; whatever nameless
-        # draft it was autosaving is not coming back here.
+        # This window moves on.  What was unsaved in it was discarded, and a
+        # nameless draft is not coming back here.
+        self.packer.finish()
+        if self.modified:
+            self.recovery.forget()
         self.recovery.forget_draft()
 
         if folder != self.pres_temp_dir:
@@ -364,9 +392,10 @@ class DocumentController:
         anything that must not happen until the file exists belongs in
         *on_done*.
         """
-        return self.write_document(on_done=lambda: self._after_save(on_done))
+        return self.write_document(on_done=lambda: self.after_save(on_done))
 
-    def _after_save(self, on_done: Callable[[], None] | None) -> None:
+    def after_save(self, on_done: Callable[[], None] | None) -> None:
+        """Build, if every save should, and go on."""
         if self._win.prefs.auto_convert:
             self._win.builds.trigger()
         if on_done is not None:
@@ -380,6 +409,9 @@ class DocumentController:
         cannot simply be the next statement at the call site.  If another
         program has changed the file since it was opened, the writer is
         asked first, unless *overwrite* says they already were.
+
+        A bundle is packed on a thread, so it is not saved yet when this
+        returns; until it is, the document counts as unsaved.
         """
         win  = self._win
         path = self.file_path
@@ -388,33 +420,45 @@ class DocumentController:
         if not overwrite and self.disk.changed() and self.disk.exists():
             self._ask_overwrite(on_done)
             return True
+        text = win.editor.get_text()
         try:
-            text = win.editor.get_text()
             self.stored = self.stored.fitting(text)
             write_file(path, self.stored.encode(text))
             if self.pres_path:
-                # A save refreshes the bundle's copy of its theme; a build's
-                # re-pack does not need to, since the theme has not moved.
-                try:
-                    bundle.carry_theme(path.parent, text)
-                except OSError as e:
-                    log.warning("Could not copy the theme into the bundle: %s", e)
-                self.pack_pres(overwrite=True)
-            self.modified = False
-            display = self.pres_path or path
-            win.set_document_title(display.name)
-            # The saved file is newer than any autosave of it.
-            delete_recovery_file(display)
-            # The draft has a home now, so its nameless copy would only be
-            # offered back as if it were lost.
-            self.recovery.forget_draft()
-            self.disk.remember()
+                self.pack_pres(overwrite=True, on_done=lambda error, stamp:
+                               self.saved(text, error, stamp, on_done))
+                self.saving = text if self.packer.busy else None
+                return True
         except OSError as e:
             win.show_error(_("Could not save: {error}").format(error=e))
             return False
-        if on_done is not None:
-            on_done()
+        self.saved(text, None, None, on_done)
         return True
+
+    def saved(self, text: str, error: Exception | None,
+              stamp: Stamp | None = None,
+              on_done: Callable[[], None] | None = None) -> None:
+        """
+        *text* has reached the disk, or did not because of *error*.
+
+        What was typed in the meantime is still unsaved.  *stamp* is what a
+        bundle looked like once it was packed.
+        """
+        waiting: list[Callable[[], None]] = []
+        if self.saving is None or self.saving is text:
+            self.saving = None
+            waiting, self._after_saving = self._after_saving, []
+        if error is not None:
+            self._win.show_error(_("Could not save: {error}").format(error=error))
+            return
+        self.modified = self._win.editor.get_text() != text
+        self._win.set_document_title(
+            self.display_name + (" •" if self.modified else ""))
+        if not self.modified:
+            self.recovery.forget()
+        self.disk.remember(stamp)
+        for go_on in ([on_done] if on_done else []) + waiting:
+            go_on()
 
     def _ask_overwrite(self, on_done: Callable[[], None] | None) -> None:
         """Ask before a save writes over changes another program made."""
@@ -429,84 +473,23 @@ class DocumentController:
         return True
 
     def save_as_markdown(self, path: Path, on_done=None) -> None:
-        """
-        Save as a plain .md at *path*, and bring the deck's files along.
-
-        A deck finds its pictures from its own folder, so what it points at
-        is copied next to the new .md.  From a bundle that is all of assets/:
-        the folder it is unpacked in goes away once the bundle is let go.
-        """
-        problems: list[str] = []
-        if self.file_path and self.file_path.parent != path.parent:
-            problems = pres_folder.copy_out(
-                self._win.editor.get_text(), self.file_path.parent,
-                path.parent, whole_assets=self.pres_path is not None)
-        self._move_to(path, None, None, problems, on_done)
+        """Save as a plain .md at *path*, with the files the deck uses."""
+        self.chooser.to_markdown(path, on_done)
 
     def setup_pres_save(self, pres_path: Path,
                         on_done: Callable[[], None] | None = None) -> None:
-        """
-        Save the document as a .pres bundle at *pres_path*.
+        """Save as a .pres bundle at *pres_path*, with the files it uses."""
+        self.chooser.to_bundle(pres_path, on_done)
 
-        Makes a new working folder and fills it with what the deck uses:
-        everything from the old bundle, or, from a loose .md, assets/ and
-        each file the deck points at.
-        """
-        folder = self._make_pres_folder()
-        if folder is None:
-            return
-        problems = pres_folder.fill(folder, self._win.editor.get_text(),
-                                    self.file_path, self.pres_temp_dir)
-        self._move_to(folder / bundle.SLIDES_NAME, pres_path, folder,
-                      problems, on_done)
-
-    def _move_to(self, path: Path, pres_path: Path | None, folder: Path | None,
-                 problems: list[str], on_done: Callable[[], None] | None) -> None:
-        """
-        Save the document in a new place, which is its place from then on.
-
-        If it cannot be written there, it stays where it was.  *problems* are
-        the files that did not come along; the writer is told once it is saved.
-        """
-        win = self._win
-        was = (self.file_path, self.pres_path, self.pres_temp_dir, self.output_path)
+    def move_to(self, path: Path, pres_path: Path | None, folder: Path | None,
+                stored: TextFormat) -> None:
+        """The document is at *path* from now on: Save as has written it there."""
         self.file_path     = path
         self.pres_path     = pres_path
         self.pres_temp_dir = folder
         self.output_path   = path.with_suffix(".pdf")
-        win.editor.set_base_path(path)
-
-        # The chooser has asked about replacing the file, so this does not.
-        if not self.write_document(overwrite=True):
-            self.file_path, self.pres_path, self.pres_temp_dir, self.output_path = was
-            win.editor.set_base_path(self.file_path)
-            pres_folder.remove(folder)
-            return
-        pres_folder.remove(was[2])
-        if problems:
-            # A toast that stays: the next build would clear the banner.
-            win.show_toast(GLib.markup_escape_text(
-                _("Saved, but not every file came along: {problems}").format(
-                    problems="; ".join(problems))), timeout=0)
-        if was[0] is None and self._adopt_draft_pictures():
-            self.modified = True        # the pictures have new addresses
-            if not self.write_document(overwrite=True):
-                return
-        self._after_save(on_done)
-
-    def _adopt_draft_pictures(self) -> bool:
-        """
-        Bring a first-time-saved draft's pictures into its new folder.
-
-        A saved deck may only read its own folder, so pictures a draft
-        pointed at elsewhere on disk are copied into assets/.  Returns
-        whether that changed the text.
-        """
-        win = self._win
-        if not win.editor.adopt_outside_pictures():
-            return False
-        win.clock.document_replaced(win.editor.get_text())
-        return True
+        self.stored        = stored
+        self._win.editor.set_base_path(path)
 
     # ── .pres bundles ─────────────────────────────────────────────────────────
 
@@ -521,7 +504,7 @@ class DocumentController:
         win = self._win
         # The document that is open now keeps its own folder until this one
         # has been read: a damaged bundle must not cost the writer the other.
-        folder = self._make_pres_folder()
+        folder = self.make_pres_folder()
         if folder is None:
             return
         try:
@@ -541,10 +524,11 @@ class DocumentController:
             pres_folder.remove(folder)
             return
         self._show(md_path, read, pres_path, folder)
+        self.packer.opened(pres_path, folder)
         if offer_theme:
             offer_carried_theme(win, folder)
 
-    def _make_pres_folder(self) -> Path | None:
+    def make_pres_folder(self) -> Path | None:
         """A new working folder, or None after saying why there is not one."""
         try:
             return pres_folder.make_folder()
@@ -553,7 +537,8 @@ class DocumentController:
                 _("Could not create temp directory: {error}").format(error=e))
             return None
 
-    def pack_pres(self, overwrite: bool = False) -> None:
+    def pack_pres(self, overwrite: bool = False,
+                  on_done: Packed | None = None) -> None:
         """
         Re-pack the working folder into the .pres file.
 
@@ -564,30 +549,33 @@ class DocumentController:
         A build re-packs the bundle to carry its new PDF.  If another program
         has changed the bundle since, that is left alone: only a save, which
         has already asked, may write over it (*overwrite*).  A save also has
-        to know that it failed, so only then is OSError raised.
+        to know how it went, which *on_done* is told once it is packed.
         """
-        if not self.pres_path or not self.file_path:
+        pres_path = self.pres_path
+        if not pres_path or not self.file_path:
             return
         # Only the bundle's own working folder is ever packed.  Any other
         # folder is somewhere the writer keeps other files, and packing it
         # would put all of them in the bundle, in place of the deck.
         if not pres_folder.holds(self.pres_temp_dir, self.file_path):
             log.warning("Not re-packing %s: %s is not inside its working folder",
-                        self.pres_path.name, self.file_path)
+                        pres_path.name, self.file_path)
             if overwrite:
                 raise OSError(_("the bundle's working folder is gone"))
             return
         if not overwrite and self.disk.changed() and self.disk.exists():
             return
-        try:
-            pres_folder.pack(self.pres_path, self.file_path)
-        except OSError as e:
-            if overwrite:
-                raise
-            log.warning("Could not write .pres bundle: %s", e)
-            return
-        # That was this window's own write, not another program's.
-        self.disk.note_write()
+
+        def packed(error: Exception | None, stamp: Stamp | None) -> None:
+            if error is not None:
+                log.warning("Could not write .pres bundle: %s", error)
+            elif self.pres_path == pres_path:
+                self.disk.note_write(stamp)     # this window's own write
+            if on_done is not None:
+                on_done(error, stamp)
+
+        self.packer.pack(pres_path, self.file_path, packed, theme_text=(
+            self._win.editor.get_text() if overwrite else None))
 
     def cleanup_pres_temp(self) -> None:
         """Remove the unpacked bundle and forget where it came from."""
@@ -596,5 +584,6 @@ class DocumentController:
 
     def discard_pres_temp(self) -> None:
         """Remove the unpacked bundle, keeping the path it came from."""
+        self.packer.finish()
         pres_folder.remove(self.pres_temp_dir)
         self.pres_temp_dir = None

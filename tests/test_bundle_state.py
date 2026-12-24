@@ -21,6 +21,8 @@ from presence.document_controller import DocumentController
 from presence.slides import bundle
 from tests.test_document_controller import FakeWindow, tmp_session  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("pack_at_once")
+
 
 def _make_bundle(folder: Path) -> Path:
     """A small .pres in *folder*, with a deck and one picture."""

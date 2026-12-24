@@ -20,9 +20,9 @@ from __future__ import annotations
 
 import filecmp
 import shutil
-import zipfile
 from pathlib import Path
 
+from .archive import write_zip
 from .frontmatter import parse_frontmatter
 from .splitter import split_slides
 from .syntax import pictures
@@ -32,26 +32,31 @@ from .theme_loader import DECK_THEME_DIR, load_theme_from_dir, theme_folder
 SLIDES_NAME = "slides.md"
 
 
+def files_in(folder: Path) -> list[Path]:
+    """
+    Every file under *folder*, in order.
+
+    Symbolic links are left out, so a link can never pull in a file from
+    outside the folder.
+    """
+    return [path for path in sorted(folder.rglob("*"))
+            if path.is_file() and not path.is_symlink()]
+
+
 def pack(zip_path: Path, folder: Path, md_path: Path) -> None:
     """
-    Write *folder* into a new zip at *zip_path*, with *md_path* as the deck.
+    Write *folder* into a zip at *zip_path*, with *md_path* as the deck.
 
-    Every file under *folder* goes in, at the same place relative to it.
-    Symbolic links are left out, so a link can never pull in a file from
-    outside the folder.  So is the zip itself, when it is written inside
-    *folder*: it grows as it is read, so copying it in would never end.
+    Every file under *folder* goes in, at the same place relative to it,
+    except the zip itself when that is inside *folder*.  A bundle already at
+    *zip_path* is replaced once the new one is complete.
     """
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.write(md_path, SLIDES_NAME)
-        for path in sorted(folder.rglob("*")):
-            if path.is_symlink() or not path.is_file():
-                continue
-            if path.samefile(zip_path):
-                continue
-            rel = path.relative_to(folder).as_posix()
-            if rel == SLIDES_NAME:
-                continue
-            zf.write(path, rel)
+    inside = [(md_path, SLIDES_NAME)]
+    for path in files_in(folder):
+        name = path.relative_to(folder).as_posix()
+        if name != SLIDES_NAME and path.resolve() != zip_path.resolve():
+            inside.append((path, name))
+    write_zip(zip_path, inside)
 
 
 def _inside(folder: Path, src: str) -> Path | None:

@@ -24,12 +24,13 @@ Answer = Callable[[], object]
 def _ask(parent: Gtk.Window, heading: str, body: str,
          buttons: list[tuple[str, str]], answers: dict[str, Answer],
          suggested: str = "", destructive: str = "",
-         default: str | None = None) -> None:
+         default: str | None = None, closed: str | None = None) -> None:
     """
     Show a question with *buttons*, each an (id, label).
 
     The first button is the one that changes nothing.  Closing the question
-    means that, and it has the keyboard unless *default* names another.
+    means that, or *closed*, and it has the keyboard unless *default* names
+    another.
     """
     dialog = Adw.AlertDialog(heading=heading, body=body)
     for answer, label in buttons:
@@ -42,7 +43,7 @@ def _ask(parent: Gtk.Window, heading: str, body: str,
                                        Adw.ResponseAppearance.DESTRUCTIVE)
     safe = buttons[0][0]
     dialog.set_default_response(default or safe)
-    dialog.set_close_response(safe)
+    dialog.set_close_response(closed or safe)
     dialog.connect("response",
                    lambda _dialog, answer: answers.get(answer, lambda: None)())
     dialog.present(parent)
@@ -99,16 +100,20 @@ def ask_replace_file(parent: Gtk.Window, name: str, on_replace: Answer) -> None:
 
 
 def ask_restore_autosave(parent: Gtk.Window, name: str,
-                         on_restore: Answer) -> None:
-    """An autosave is newer than the file that was just opened."""
+                         on_restore: Answer, on_discard: Answer) -> None:
+    """
+    An autosave is newer than the file that was just opened.
+
+    Closing the question answers nothing, so it is asked again next time.
+    """
     _ask(parent,
          _("Restore autosaved version?"),
          _("An autosave of '{name}' is newer than the saved file. "
-           "Restore it to avoid losing work?").format(name=name),
-         [("cancel",  _("Keep saved version")),
+           "Keeping the saved version deletes the autosave.").format(name=name),
+         [("keep",    _("Keep saved version")),
           ("restore", _("Restore autosave"))],
-         {"restore": on_restore},
-         suggested="restore")
+         {"restore": on_restore, "keep": on_discard},
+         suggested="restore", default="restore", closed="later")
 
 
 def ask_restore_draft(parent: Gtk.Window, when: datetime, on_restore: Answer,

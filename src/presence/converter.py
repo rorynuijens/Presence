@@ -45,6 +45,7 @@ from .slides.live import LiveRenderer
 from .slides.theme_loader import theme_roots
 from .slides.sources import SourcePolicy, wants_remote_images
 from .slides.self_contained import self_contained
+from .slides.files import write_file
 from .slides.frontmatter import parse_frontmatter
 from .slides.pagination import page_the_deck
 from .slides.render_context import (AppDefaults, RenderContext,
@@ -359,7 +360,7 @@ class Converter(GObject.Object):
             paged = page_the_deck(wp_doc, n_slides)
             pdf_bytes = paged.pdf
             pages     = paged.pages
-            output_path.write_bytes(pdf_bytes)
+            write_file(output_path, pdf_bytes, sync=False)
 
             for index, (info, fold, steps) in enumerate(
                     zip(slide_info, paged.folds, paged.steps)):
@@ -409,7 +410,7 @@ class Converter(GObject.Object):
             try:
                 _ctx, deck, _html, _info, document = self._lay_out(
                     text, base_dir, reveal=False)
-                dest.write_bytes(page_the_deck(document, len(deck)).pdf)
+                write_file(dest, page_the_deck(document, len(deck)).pdf)
                 GLib.idle_add(callback, None)
             except Exception as exc:              # reported to the writer
                 log.exception("One-page-per-slide export failed")

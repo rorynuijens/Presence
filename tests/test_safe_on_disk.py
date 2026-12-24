@@ -26,12 +26,14 @@ from presence.slides.files import write_file
 from tests.test_bundle_state import _make_bundle
 from tests.test_document_controller import FakeWindow, tmp_session  # noqa: F401
 
+pytestmark = pytest.mark.usefixtures("pack_at_once")
+
 
 @pytest.fixture
 def full_disk(monkeypatch):
     """Every write of a new file runs out of space halfway."""
-    def write(path, raw):
-        path.write_bytes(raw[:3])
+    def write(path, _write, _sync):
+        path.write_bytes(b"hal")
         raise OSError(errno.ENOSPC, "No space left on device", str(path))
     monkeypatch.setattr(files, "_write_new", write)
 
@@ -118,7 +120,7 @@ def test_a_bundle_that_cannot_be_written_is_not_saved(open_bundle, monkeypatch):
     doc.recovery.autosave()
     done = []
 
-    assert doc.save(on_done=lambda: done.append(True)) is False
+    doc.save(on_done=lambda: done.append(True))
 
     assert doc.modified is True
     assert done == []
@@ -162,7 +164,9 @@ def test_a_full_disk_leaves_the_old_autosave_whole(tmp_path, full_disk):
     doc.recovery.autosave()
 
     assert draft.read_text() == "# Older\n"
-    assert win.toasts == []
+    assert len(win.toasts) == 1                 # said once, not every 30 s
+    doc.recovery.autosave()
+    assert len(win.toasts) == 1
 
 
 def test_a_file_keeps_its_permissions(tmp_path):

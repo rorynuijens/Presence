@@ -25,6 +25,7 @@ from .i18n import _
 from .memory import release_unused
 from .resources import ui_path
 from .slides.colours import contrast_ratio
+from .slides.files import write_file
 from .slides.theme_install import (ThemeExistsError, install_theme,
                                    uninstall_theme)
 from .slides.theme_loader import load_all_themes, user_themes_dir
@@ -153,7 +154,7 @@ class ThumbCache:
                 for old in self._dir.glob(f"{theme.slug}.*.png"):
                     if old != cache_file:
                         old.unlink(missing_ok=True)
-                cache_file.write_bytes(png)
+                write_file(cache_file, png, sync=False)
                 GLib.idle_add(callback, png)
                 return
         except Exception as exc:

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:40+0300\n"
+"POT-Creation-Date: 2026-12-24 16:34+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -76,174 +76,171 @@ msgstr ""
 msgid "Theme “{name}” installed"
 msgstr ""
 
-#: src/presence/document_controller.py:59 src/presence/ui/main-window.blp:46
+#: src/presence/document_controller.py:60 src/presence/ui/main-window.blp:46
 msgid "Untitled"
 msgstr ""
 
-#: src/presence/document_controller.py:182
+#: src/presence/document_controller.py:197
 #, python-brace-format
 msgid "“{name}” was changed by another program"
 msgstr ""
 
-#: src/presence/document_controller.py:252
+#: src/presence/document_controller.py:277
 #, python-brace-format
 msgid "Cannot open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:296
+#: src/presence/document_controller.py:321
 #, python-brace-format
 msgid "Could not open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:413
+#: src/presence/document_controller.py:433
+#: src/presence/document_controller.py:452
 #, python-brace-format
 msgid "Could not save: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:489
-#, python-brace-format
-msgid "Saved, but not every file came along: {problems}"
-msgstr ""
-
-#: src/presence/document_controller.py:530
+#: src/presence/document_controller.py:513
 #, python-brace-format
 msgid "Could not open '{name}': {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:536
+#: src/presence/document_controller.py:519
 msgid "Invalid .pres file: 'slides.md' not found inside."
 msgstr ""
 
-#: src/presence/document_controller.py:553
+#: src/presence/document_controller.py:537
 #, python-brace-format
 msgid "Could not create temp directory: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:578
+#: src/presence/document_controller.py:564
 msgid "the bundle's working folder is gone"
 msgstr ""
 
-#: src/presence/document_questions.py:55
+#: src/presence/document_questions.py:56
 #, python-brace-format
 msgid "Save changes to \"{display_name}\"?"
 msgstr ""
 
-#: src/presence/document_questions.py:56
+#: src/presence/document_questions.py:57
 msgid "Your changes will be lost if you don't save them."
 msgstr ""
 
-#: src/presence/document_questions.py:57 src/presence/document_questions.py:71
-#: src/presence/document_questions.py:83 src/presence/document_questions.py:95
-#: src/presence/export_controller.py:180 src/presence/export_controller.py:450
-#: src/presence/theme_manager_ui.py:365 src/presence/theme_manager_ui.py:424
+#: src/presence/document_questions.py:58 src/presence/document_questions.py:72
+#: src/presence/document_questions.py:84 src/presence/document_questions.py:96
+#: src/presence/export_controller.py:181 src/presence/export_controller.py:451
+#: src/presence/theme_manager_ui.py:366 src/presence/theme_manager_ui.py:425
 #: src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr ""
 
-#: src/presence/document_questions.py:58
+#: src/presence/document_questions.py:59
 msgid "Discard"
 msgstr ""
 
-#: src/presence/document_questions.py:59
+#: src/presence/document_questions.py:60
 #: src/presence/theme_editor/dialog.py:161 src/presence/ui/main-window.blp:246
 #: src/presence/ui/shortcuts.blp:23
 msgid "Save"
 msgstr ""
 
-#: src/presence/document_questions.py:67
+#: src/presence/document_questions.py:68
 msgid "File already open"
 msgstr ""
 
-#: src/presence/document_questions.py:68
+#: src/presence/document_questions.py:69
 #, python-brace-format
 msgid "'{name}' is already open in another window. Opening it again may cause conflicts if both windows save."
 msgstr ""
 
-#: src/presence/document_questions.py:72
+#: src/presence/document_questions.py:73
 msgid "Open anyway"
 msgstr ""
 
-#: src/presence/document_questions.py:80
+#: src/presence/document_questions.py:81
 #, python-brace-format
 msgid "Replace the changes to “{display_name}”?"
 msgstr ""
 
-#: src/presence/document_questions.py:81
+#: src/presence/document_questions.py:82
 msgid "Another program changed this file after you opened it. Saving will replace its changes with yours."
 msgstr ""
 
-#: src/presence/document_questions.py:84
+#: src/presence/document_questions.py:85
 msgid "Reload"
 msgstr ""
 
-#: src/presence/document_questions.py:85
+#: src/presence/document_questions.py:86
 msgid "Save anyway"
 msgstr ""
 
-#: src/presence/document_questions.py:93 src/presence/theme_manager_ui.py:361
+#: src/presence/document_questions.py:94 src/presence/theme_manager_ui.py:362
 #, python-brace-format
 msgid "Replace “{name}”?"
 msgstr ""
 
-#: src/presence/document_questions.py:94
+#: src/presence/document_questions.py:95
 msgid "A file with this name already exists. Saving will replace it."
 msgstr ""
 
-#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:366
+#: src/presence/document_questions.py:97 src/presence/theme_manager_ui.py:367
 #: src/presence/ui/find-bar.blp:124
 msgid "Replace"
 msgstr ""
 
-#: src/presence/document_questions.py:105
+#: src/presence/document_questions.py:110
 msgid "Restore autosaved version?"
 msgstr ""
 
-#: src/presence/document_questions.py:106
+#: src/presence/document_questions.py:111
 #, python-brace-format
-msgid "An autosave of '{name}' is newer than the saved file. Restore it to avoid losing work?"
+msgid "An autosave of '{name}' is newer than the saved file. Keeping the saved version deletes the autosave."
 msgstr ""
 
-#: src/presence/document_questions.py:108
+#: src/presence/document_questions.py:113
 msgid "Keep saved version"
 msgstr ""
 
-#: src/presence/document_questions.py:109
+#: src/presence/document_questions.py:114
 msgid "Restore autosave"
 msgstr ""
 
-#: src/presence/document_questions.py:125
+#: src/presence/document_questions.py:130
 msgid "Restore unsaved draft?"
 msgstr ""
 
 #. Translators: {day} {month} is a date, "22 December"; {time}
 #. is the time of day, "14:05".
-#: src/presence/document_questions.py:128
+#: src/presence/document_questions.py:133
 #, python-brace-format
 msgid "A draft that was never saved was left behind on {day} {month} at {time}. Restore it, or discard it for good?"
 msgstr ""
 
-#: src/presence/document_questions.py:131
+#: src/presence/document_questions.py:136
 msgid "Not now"
 msgstr ""
 
-#: src/presence/document_questions.py:132
+#: src/presence/document_questions.py:137
 msgid "Discard draft"
 msgstr ""
 
-#: src/presence/document_questions.py:133
+#: src/presence/document_questions.py:138
 msgid "Restore"
 msgstr ""
 
-#: src/presence/draft_recovery.py:74
-msgid "Autosaved"
+#: src/presence/draft_recovery.py:101
+#, python-brace-format
+msgid "Your work is not being autosaved: {error}"
 msgstr ""
 
-#: src/presence/draft_recovery.py:98
+#: src/presence/draft_recovery.py:124
 #, python-brace-format
 msgid "Could not read the autosave: {error}"
 msgstr ""
 
-#: src/presence/draft_recovery.py:144
+#: src/presence/draft_recovery.py:171
 #, python-brace-format
 msgid "Could not read the draft: {error}"
 msgstr ""
@@ -286,38 +283,38 @@ msgstr[1] ""
 msgid "Presence could not create an 'assets' folder next to '{name}', so it has nowhere to put the picture. Move the presentation into Documents, Pictures, Downloads or Desktop, or use Save as to put it there."
 msgstr ""
 
-#: src/presence/editor/pictures.py:63
+#: src/presence/editor/pictures.py:64
 msgid "Choose image"
 msgstr ""
 
-#: src/presence/editor/pictures.py:110
+#: src/presence/editor/pictures.py:111
 #, python-brace-format
 msgid "Presence could not copy '{name}' next to the presentation, and the picture's own location is temporary, so a link to it would not survive. Save the presentation into Documents, Pictures, Downloads or Desktop and add the picture again."
 msgstr ""
 
-#: src/presence/editor/pictures.py:119
+#: src/presence/editor/pictures.py:120
 #, python-brace-format
 msgid "'{name}' cannot be linked from an unsaved presentation because of the spaces or brackets in its name. Save the presentation first and Presence will copy the picture next to it."
 msgstr ""
 
-#: src/presence/editor/pictures.py:155
+#: src/presence/editor/pictures.py:156
 msgid "The clipboard's picture could not be read."
 msgstr ""
 
-#: src/presence/editor/pictures.py:187
+#: src/presence/editor/pictures.py:188
 msgid "The pasted picture could not be saved."
 msgstr ""
 
-#: src/presence/editor/pictures.py:198
+#: src/presence/editor/pictures.py:199
 msgid "Save the presentation first, then paste the picture again. Presence will put it next to the presentation."
 msgstr ""
 
-#: src/presence/editor/pictures.py:266
+#: src/presence/editor/pictures.py:267
 #, python-brace-format
 msgid "Could not read {names}. Presence may not have permission to open files in that folder."
 msgstr ""
 
-#: src/presence/editor/pictures.py:271
+#: src/presence/editor/pictures.py:272
 #, python-brace-format
 msgid "Could not add {names} to an unsaved presentation because of the spaces or brackets in the name. Save the presentation first and Presence will copy them next to it."
 msgstr ""
@@ -332,148 +329,148 @@ msgstr ""
 msgid "Insert table"
 msgstr ""
 
-#: src/presence/export_controller.py:132 src/presence/save_as.py:79
+#: src/presence/export_controller.py:133 src/presence/save_as.py:83
 #, python-brace-format
 msgid "Cannot write to '{parent}' — permission denied."
 msgstr ""
 
-#: src/presence/export_controller.py:175
+#: src/presence/export_controller.py:176
 msgid "Export reveal steps?"
 msgstr ""
 
-#: src/presence/export_controller.py:176
+#: src/presence/export_controller.py:177
 msgid "Some slides show their content one piece at a time. The PDF can have a page for every step, the way you will present it, or show each slide once, complete."
 msgstr ""
 
-#: src/presence/export_controller.py:181
+#: src/presence/export_controller.py:182
 msgid "One page per slide"
 msgstr ""
 
-#: src/presence/export_controller.py:182
+#: src/presence/export_controller.py:183
 msgid "Every step"
 msgstr ""
 
-#: src/presence/export_controller.py:197 src/presence/ui/shortcuts.blp:33
+#: src/presence/export_controller.py:198 src/presence/ui/shortcuts.blp:33
 msgid "Export PDF"
 msgstr ""
 
-#: src/presence/export_controller.py:199 src/presence/export_controller.py:376
+#: src/presence/export_controller.py:200 src/presence/export_controller.py:377
 msgid "PDF files"
 msgstr ""
 
-#: src/presence/export_controller.py:220 src/presence/export_controller.py:234
+#: src/presence/export_controller.py:221 src/presence/export_controller.py:235
 #, python-brace-format
 msgid "PDF exported → {name}"
 msgstr ""
 
-#: src/presence/export_controller.py:222
+#: src/presence/export_controller.py:223
 #, python-brace-format
 msgid "Could not export the PDF: {error}"
 msgstr ""
 
-#: src/presence/export_controller.py:244
+#: src/presence/export_controller.py:245
 msgid "Export HTML"
 msgstr ""
 
-#: src/presence/export_controller.py:246
+#: src/presence/export_controller.py:247
 msgid "HTML files"
 msgstr ""
 
-#: src/presence/export_controller.py:276
+#: src/presence/export_controller.py:277
 #, python-brace-format
 msgid "Could not export HTML: {error}"
 msgstr ""
 
-#: src/presence/export_controller.py:279
+#: src/presence/export_controller.py:280
 #, python-brace-format
 msgid "HTML exported → {name}, but {count} file could not be included"
 msgid_plural "HTML exported → {name}, but {count} files could not be included"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/export_controller.py:284
+#: src/presence/export_controller.py:285
 #, python-brace-format
 msgid "HTML exported → {name}"
 msgstr ""
 
-#: src/presence/export_controller.py:305
+#: src/presence/export_controller.py:306
 msgid "Choose export folder"
 msgstr ""
 
-#: src/presence/export_controller.py:331
+#: src/presence/export_controller.py:332
 msgid "No PDF found — convert first."
 msgstr ""
 
-#: src/presence/export_controller.py:359
+#: src/presence/export_controller.py:360
 #, python-brace-format
 msgid "{count} image exported → {folder}/"
 msgid_plural "{count} images exported → {folder}/"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/export_controller.py:374
+#: src/presence/export_controller.py:375
 msgid "Export handout"
 msgstr ""
 
-#: src/presence/export_controller.py:387
+#: src/presence/export_controller.py:388
 msgid "No build to make a handout from."
 msgstr ""
 
-#: src/presence/export_controller.py:421
+#: src/presence/export_controller.py:422
 #, python-brace-format
 msgid "Handout exported → {name}"
 msgstr ""
 
-#: src/presence/export_controller.py:423
+#: src/presence/export_controller.py:424
 #, python-brace-format
 msgid "Could not write the handout: {error}"
 msgstr ""
 
-#: src/presence/export_controller.py:428
+#: src/presence/export_controller.py:429
 #, python-brace-format
 msgid "Could not build the handout: {message}"
 msgstr ""
 
-#: src/presence/export_controller.py:445
+#: src/presence/export_controller.py:446
 msgid "Export the script as"
 msgstr ""
 
-#: src/presence/export_controller.py:446
+#: src/presence/export_controller.py:447
 msgid "Your speaker notes, with each slide's title above them. Markdown keeps your formatting; plain text takes it out, for apps that do not read Markdown."
 msgstr ""
 
-#: src/presence/export_controller.py:451
+#: src/presence/export_controller.py:452
 msgid "Plain text"
 msgstr ""
 
-#: src/presence/export_controller.py:452
+#: src/presence/export_controller.py:453
 msgid "Markdown"
 msgstr ""
 
-#: src/presence/export_controller.py:467
+#: src/presence/export_controller.py:468
 msgid "Export script"
 msgstr ""
 
-#: src/presence/export_controller.py:469 src/presence/open_controller.py:133
-#: src/presence/save_as.py:43
+#: src/presence/export_controller.py:470 src/presence/open_controller.py:133
+#: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr ""
 
-#: src/presence/export_controller.py:469
+#: src/presence/export_controller.py:470
 msgid "Text files"
 msgstr ""
 
-#: src/presence/export_controller.py:482
+#: src/presence/export_controller.py:483
 #, python-brace-format
 msgid "Could not export the script: {error}"
 msgstr ""
 
-#: src/presence/export_controller.py:484
+#: src/presence/export_controller.py:485
 #, python-brace-format
 msgid "Script exported → {name}"
 msgstr ""
 
-#: src/presence/export_controller.py:513
+#: src/presence/export_controller.py:514
 #, python-brace-format
 msgid "Could not read the built PDF: {error}"
 msgstr ""
@@ -585,7 +582,7 @@ msgstr ""
 msgid "Presence files"
 msgstr ""
 
-#: src/presence/open_controller.py:132 src/presence/save_as.py:42
+#: src/presence/open_controller.py:132 src/presence/save_as.py:46
 msgid "Presence bundle"
 msgstr ""
 
@@ -641,8 +638,13 @@ msgstr ""
 msgid "{label} (P)"
 msgstr ""
 
-#: src/presence/save_as.py:40 src/presence/ui/shortcuts.blp:28
+#: src/presence/save_as.py:44 src/presence/ui/shortcuts.blp:28
 msgid "Save as"
+msgstr ""
+
+#: src/presence/save_as.py:177
+#, python-brace-format
+msgid "Saved, but not every file came along: {problems}"
 msgstr ""
 
 #: src/presence/settings_dialog.py:109
@@ -929,7 +931,7 @@ msgstr ""
 msgid "Give the theme a name so it can be told apart from the others."
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:505 src/presence/theme_manager_ui.py:392
+#: src/presence/theme_editor/dialog.py:505 src/presence/theme_manager_ui.py:393
 #, python-brace-format
 msgid "Theme '{name}' installed"
 msgstr ""
@@ -946,16 +948,16 @@ msgstr ""
 msgid "Zip archives (*.zip)"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:552
+#: src/presence/theme_editor/dialog.py:550
 #, python-brace-format
 msgid "Exported to {name}"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:556
+#: src/presence/theme_editor/dialog.py:554
 msgid "Could not export the theme"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:577 src/presence/theme_manager_ui.py:406
+#: src/presence/theme_editor/dialog.py:575 src/presence/theme_manager_ui.py:407
 msgid "OK"
 msgstr ""
 
@@ -1012,19 +1014,19 @@ msgstr ""
 msgid "'{slug}' is already used by an installed theme"
 msgstr ""
 
-#: src/presence/theme_editor/preview.py:117
+#: src/presence/theme_editor/preview.py:132
 msgid "Body text on background"
 msgstr ""
 
-#: src/presence/theme_editor/preview.py:118
+#: src/presence/theme_editor/preview.py:133
 msgid "Accent on background"
 msgstr ""
 
-#: src/presence/theme_editor/preview.py:119
+#: src/presence/theme_editor/preview.py:134
 msgid "Title text on title slide"
 msgstr ""
 
-#: src/presence/theme_editor/preview.py:139
+#: src/presence/theme_editor/preview.py:154
 #, python-brace-format
 msgid "{name}: {ratio:.1f} to 1, {level}"
 msgstr ""
@@ -1059,51 +1061,51 @@ msgstr ""
 msgid "Use {label} for the body font — {sample}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:249
+#: src/presence/theme_manager_ui.py:250
 #, python-brace-format
 msgid "{author}  ·  v{version}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:289
+#: src/presence/theme_manager_ui.py:290
 #, python-brace-format
 msgid "Headings, bold text and links sit at {ratio:.1f}:1 on this theme's background — below the {minimum}:1 minimum."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:295
+#: src/presence/theme_manager_ui.py:296
 #, python-brace-format
 msgid "Low contrast: {warning}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:312
+#: src/presence/theme_manager_ui.py:313
 msgid "Choose theme package"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:314
+#: src/presence/theme_manager_ui.py:315
 msgid "Theme packages (folder or .zip)"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:351
+#: src/presence/theme_manager_ui.py:352
 msgid "Failed to install theme"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:362
+#: src/presence/theme_manager_ui.py:363
 msgid "A theme with the same name is already installed. Replacing it changes every deck that uses it."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:420
+#: src/presence/theme_manager_ui.py:421
 msgid "Uninstall theme?"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:421
+#: src/presence/theme_manager_ui.py:422
 #, python-brace-format
 msgid "'{display_name}' will be removed from your themes folder."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:425 src/presence/ui/theme-row.blp:67
+#: src/presence/theme_manager_ui.py:426 src/presence/ui/theme-row.blp:67
 msgid "Uninstall"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:438
+#: src/presence/theme_manager_ui.py:439
 msgid "Could not uninstall the theme"
 msgstr ""
 

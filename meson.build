@@ -31,6 +31,7 @@ sources = {
     'application.py',
     'build_coordinator.py',
     'built_pdf.py',
+    'bundle_packer.py',
     'busy_indicator.py',
     'carried_theme.py',
     'converter.py',

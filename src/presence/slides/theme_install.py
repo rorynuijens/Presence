@@ -8,12 +8,13 @@ taking one away.  Reading them back is ``theme_loader.py``'s.
 import json
 import shutil
 import tempfile
-import zipfile
 from pathlib import Path
 
 from . import theme_loader
 from .archive import (THEME_MAX_BYTES, THEME_MAX_ENTRIES, check_archive,
+                      open_zip,
                       has_root_files, top_level_names)
+from .files import write_file
 from .theme_loader import load_theme_from_dir, slugify, subfolders
 from .themes import BUILTIN_THEMES, Theme
 
@@ -116,12 +117,11 @@ def stage_theme(dest: Path, data: dict, css: str, fonts: list[Path],
         except json.JSONDecodeError:
             pass
     merged.update(data)
-    json_path.write_text(json.dumps(merged, indent=2, ensure_ascii=False),
-                         encoding="utf-8")
+    write_file(json_path, json.dumps(merged, indent=2, ensure_ascii=False))
 
     css_path = dest / "theme.css"
     if css.strip():
-        css_path.write_text(css, encoding="utf-8")
+        write_file(css_path, css)
     else:
         css_path.unlink(missing_ok=True)
 
@@ -255,7 +255,7 @@ def _stage_zip(source: Path, staging: Path) -> Path:
     because there is no way to tell which part is the theme, and unpacking
     the rest would scatter files among the other installed themes.
     """
-    with zipfile.ZipFile(source, "r") as zf:
+    with open_zip(source) as zf:
         infos = check_archive(zf, max_bytes=THEME_MAX_BYTES,
                               max_entries=THEME_MAX_ENTRIES)
         if not infos:

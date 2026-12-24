@@ -40,6 +40,7 @@ from presence.built_pdf import BuiltPdf, PdfHost                         # noqa:
 from presence.document_controller import (DocumentController,           # noqa: E402
                                           DocumentHost)
 from presence.draft_recovery import DraftRecovery                    # noqa: E402
+from presence.save_as import SaveAs                                  # noqa: E402
 from presence.export_controller import ExportController, ExportHost     # noqa: E402
 from presence.layout_controller import LayoutController, LayoutHost      # noqa: E402
 from presence.open_controller import OpenController, OpenHost            # noqa: E402
@@ -57,6 +58,7 @@ SEAMS = {
     "BuildCoordinator":   (BuildCoordinator,   BuildHost),
     "DocumentController": (DocumentController, DocumentHost),
     "DraftRecovery":      (DraftRecovery,      DocumentHost),
+    "SaveAs":             (SaveAs,             DocumentHost),
     "ExportController":   (ExportController,   ExportHost),
     "SettleClock":        (SettleClock,        ClockHost),
     "SlideController":    (SlideController,    SlideHost),

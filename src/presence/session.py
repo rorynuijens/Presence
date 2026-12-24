@@ -4,7 +4,7 @@ session.py — Persist simple session state between launches.
 Stores a JSON file at:
     $XDG_CONFIG_HOME/presence/session.json
 
-All writes are atomic (write to tempfile → os.replace) and protected by a
+All writes are atomic (see slides/files.py) and protected by a
 per-process lock so that multiple windows cannot corrupt each other's
 session data.
 """
@@ -12,11 +12,12 @@ session data.
 import json
 import logging
 import os
-import tempfile
 import threading
 import time
 from pathlib import Path
 from typing import Any
+
+from .slides.files import write_file
 
 log = logging.getLogger(__name__)
 
@@ -411,15 +412,8 @@ def _update(changes: dict) -> None:
 def _write_unlocked(data: dict) -> None:
     """Write *data* to the session file atomically (caller must hold lock)."""
     try:
-        cfg_dir = _config_dir()
-        cfg_dir.mkdir(parents=True, exist_ok=True)
-        payload = json.dumps(data, indent=2).encode("utf-8")
-        sf = _session_file()
-        fd, tmp_path = tempfile.mkstemp(dir=cfg_dir, suffix=".tmp")
-        try:
-            os.write(fd, payload)
-        finally:
-            os.close(fd)
-        os.replace(tmp_path, sf)
-    except OSError:
-        pass
+        _config_dir().mkdir(parents=True, exist_ok=True)
+        # Sliders save as they move, so this does not wait for the disk.
+        write_file(_session_file(), json.dumps(data, indent=2), sync=False)
+    except OSError as e:
+        log.warning("The settings could not be saved: %s", e)

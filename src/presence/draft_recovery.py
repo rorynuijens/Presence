@@ -4,12 +4,14 @@ draft_recovery.py — Autosaving a document, and offering it back.
 Autosave is a promise kept for every document.  A file's newer autosave is
 offered back whenever the file is opened, from anywhere.  A draft that was
 never named has no path to key on, so it autosaves under a token of its own,
-and the window offers an abandoned one back once per launch.
+and the window offers an abandoned one back once per launch.  Once the words
+are saved or thrown away, so is their autosave.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -22,7 +24,7 @@ from gi.repository import GLib
 
 from .document_questions import ask_restore_autosave, ask_restore_draft
 from .i18n import _
-from .session import (delete_untitled_recovery, list_untitled_recoveries,
+from .session import (delete_recovery_file, delete_untitled_recovery, list_untitled_recoveries,
                       recovery_dir, recovery_path_for, untitled_recovery_path)
 from .slides.files import write_file
 
@@ -43,6 +45,10 @@ class DraftRecovery:
         # has no name of its own on disk, so two windows' drafts never share
         # a file.
         self._token = uuid4().hex[:12]
+        # What the last autosave wrote, and where.
+        self._kept: tuple[Path, str] | None = None
+        # Whether the writer has been told that autosaving does not work.
+        self._told = False
 
     @property
     def draft_path(self) -> Path:
@@ -52,6 +58,14 @@ class DraftRecovery:
     def forget_draft(self) -> None:
         """Drop the nameless autosave: the window's document has a name now."""
         delete_untitled_recovery(self._token)
+        self._kept = None
+
+    def forget(self) -> None:
+        """Drop every autosave of this document: it was saved, or discarded."""
+        display = self._documents.display_path
+        if display is not None:
+            delete_recovery_file(display)
+        self.forget_draft()
 
     # ── Autosave ──────────────────────────────────────────────────────────────
 
@@ -62,18 +76,30 @@ class DraftRecovery:
         A document that has a path is keyed by it.  One that does not is
         keyed by this window's own token, because there is nothing else to
         key it by, and two drafts must never share a file.
+
+        Nothing is said while it works, and nothing is written when no word
+        has changed since the last time.
         """
-        win = self._win
-        if self._documents.modified and win.editor.get_text():
-            try:
-                recovery_dir().mkdir(parents=True, exist_ok=True)
-                display = self._documents.display_path
-                path = recovery_path_for(display) if display else self.draft_path
-                write_file(path, win.editor.get_text())
-                # A brief toast, so the writer knows the work is safe.
-                win.show_toast(_("Autosaved"), timeout=2)
-            except OSError as e:
-                log.warning("Autosave failed: %s", e)
+        text = self._win.editor.get_text()
+        if not self._documents.modified or not text:
+            return GLib.SOURCE_CONTINUE
+        display = self._documents.display_path
+        path = recovery_path_for(display) if display else self.draft_path
+        try:
+            if self._kept == (path, text) and path.exists():
+                os.utime(path)          # still in use, so not to be swept
+                return GLib.SOURCE_CONTINUE
+            recovery_dir().mkdir(parents=True, exist_ok=True)
+            write_file(path, text)
+            self._kept = (path, text)
+            self._told = False
+        except OSError as e:
+            log.warning("Autosave failed: %s", e)
+            if not self._told:
+                self._told = True
+                self._win.show_toast(GLib.markup_escape_text(
+                    _("Your work is not being autosaved: {error}").format(
+                        error=e.strerror or e)), timeout=0)
         return GLib.SOURCE_CONTINUE
 
     # ── Offering one back ─────────────────────────────────────────────────────
@@ -97,7 +123,8 @@ class DraftRecovery:
                 self._win.show_error(
                     _("Could not read the autosave: {error}").format(error=e))
 
-        ask_restore_autosave(self._win, path.name, restore)
+        ask_restore_autosave(self._win, path.name, restore,
+                             on_discard=lambda: delete_recovery_file(path))
         return GLib.SOURCE_REMOVE
 
     def pending_draft(self) -> Path | None:
