@@ -130,14 +130,111 @@ body {
 /* ── Per-slide appearance override ─────────────────────────────────────── */
 
 .slide[data-p-theme="dark"] {
+    --p-fg: #ffffff;
     background: #0d0d1a;
     color: #ffffff;
 }
 
 .slide[data-p-theme="light"] {
-    background: #1a1a2e;
-    color: #e8e8f0;
+    --p-bg: #ffffff;
+    --p-fg: #1a1a2e;
+    --p-accent: #b85c00;
+    --p-accent2: #b85c00;
+    --p-heading: #b85c00;
+    --p-title-fg: #1a1a2e;
+    --p-title-accent: #b85c00;
+    --p-code-bg: #f0f4f8;
+    background: #ffffff;
+    color: #1a1a2e;
 }
+
+.slide[data-p-theme="light"] .highlight,
+.slide[data-p-theme="light"] .highlight span {
+    color: inherit;
+    background: none;
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.slide[data-p-theme="light"] .highlight .hll { background-color: #ffffcc }
+.slide[data-p-theme="light"] .highlight { background: #f0f0f0; }
+.slide[data-p-theme="light"] .highlight .c { color: #60A0B0; font-style: italic } /* Comment */
+.slide[data-p-theme="light"] .highlight .err { border: 1px solid #F00 } /* Error */
+.slide[data-p-theme="light"] .highlight .k { color: #007020; font-weight: bold } /* Keyword */
+.slide[data-p-theme="light"] .highlight .o { color: #666 } /* Operator */
+.slide[data-p-theme="light"] .highlight .ch { color: #60A0B0; font-style: italic } /* Comment.Hashbang */
+.slide[data-p-theme="light"] .highlight .cm { color: #60A0B0; font-style: italic } /* Comment.Multiline */
+.slide[data-p-theme="light"] .highlight .cp { color: #007020 } /* Comment.Preproc */
+.slide[data-p-theme="light"] .highlight .cpf { color: #60A0B0; font-style: italic } /* Comment.PreprocFile */
+.slide[data-p-theme="light"] .highlight .c1 { color: #60A0B0; font-style: italic } /* Comment.Single */
+.slide[data-p-theme="light"] .highlight .cs { color: #60A0B0; background-color: #FFF0F0 } /* Comment.Special */
+.slide[data-p-theme="light"] .highlight .gd { color: #A00000 } /* Generic.Deleted */
+.slide[data-p-theme="light"] .highlight .ge { font-style: italic } /* Generic.Emph */
+.slide[data-p-theme="light"] .highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.slide[data-p-theme="light"] .highlight .gr { color: #F00 } /* Generic.Error */
+.slide[data-p-theme="light"] .highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.slide[data-p-theme="light"] .highlight .gi { color: #00A000 } /* Generic.Inserted */
+.slide[data-p-theme="light"] .highlight .go { color: #888 } /* Generic.Output */
+.slide[data-p-theme="light"] .highlight .gp { color: #C65D09; font-weight: bold } /* Generic.Prompt */
+.slide[data-p-theme="light"] .highlight .gs { font-weight: bold } /* Generic.Strong */
+.slide[data-p-theme="light"] .highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.slide[data-p-theme="light"] .highlight .gt { color: #04D } /* Generic.Traceback */
+.slide[data-p-theme="light"] .highlight .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.slide[data-p-theme="light"] .highlight .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.slide[data-p-theme="light"] .highlight .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.slide[data-p-theme="light"] .highlight .kp { color: #007020 } /* Keyword.Pseudo */
+.slide[data-p-theme="light"] .highlight .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.slide[data-p-theme="light"] .highlight .kt { color: #902000 } /* Keyword.Type */
+.slide[data-p-theme="light"] .highlight .m { color: #40A070 } /* Literal.Number */
+.slide[data-p-theme="light"] .highlight .s { color: #4070A0 } /* Literal.String */
+.slide[data-p-theme="light"] .highlight .na { color: #4070A0 } /* Name.Attribute */
+.slide[data-p-theme="light"] .highlight .nb { color: #007020 } /* Name.Builtin */
+.slide[data-p-theme="light"] .highlight .nc { color: #0E84B5; font-weight: bold } /* Name.Class */
+.slide[data-p-theme="light"] .highlight .no { color: #60ADD5 } /* Name.Constant */
+.slide[data-p-theme="light"] .highlight .nd { color: #555; font-weight: bold } /* Name.Decorator */
+.slide[data-p-theme="light"] .highlight .ni { color: #D55537; font-weight: bold } /* Name.Entity */
+.slide[data-p-theme="light"] .highlight .ne { color: #007020 } /* Name.Exception */
+.slide[data-p-theme="light"] .highlight .nf { color: #06287E } /* Name.Function */
+.slide[data-p-theme="light"] .highlight .nl { color: #002070; font-weight: bold } /* Name.Label */
+.slide[data-p-theme="light"] .highlight .nn { color: #0E84B5; font-weight: bold } /* Name.Namespace */
+.slide[data-p-theme="light"] .highlight .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.slide[data-p-theme="light"] .highlight .nv { color: #BB60D5 } /* Name.Variable */
+.slide[data-p-theme="light"] .highlight .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.slide[data-p-theme="light"] .highlight .w { color: #BBB } /* Text.Whitespace */
+.slide[data-p-theme="light"] .highlight .mb { color: #40A070 } /* Literal.Number.Bin */
+.slide[data-p-theme="light"] .highlight .mf { color: #40A070 } /* Literal.Number.Float */
+.slide[data-p-theme="light"] .highlight .mh { color: #40A070 } /* Literal.Number.Hex */
+.slide[data-p-theme="light"] .highlight .mi { color: #40A070 } /* Literal.Number.Integer */
+.slide[data-p-theme="light"] .highlight .mo { color: #40A070 } /* Literal.Number.Oct */
+.slide[data-p-theme="light"] .highlight .sa { color: #4070A0 } /* Literal.String.Affix */
+.slide[data-p-theme="light"] .highlight .sb { color: #4070A0 } /* Literal.String.Backtick */
+.slide[data-p-theme="light"] .highlight .sc { color: #4070A0 } /* Literal.String.Char */
+.slide[data-p-theme="light"] .highlight .dl { color: #4070A0 } /* Literal.String.Delimiter */
+.slide[data-p-theme="light"] .highlight .sd { color: #4070A0; font-style: italic } /* Literal.String.Doc */
+.slide[data-p-theme="light"] .highlight .s2 { color: #4070A0 } /* Literal.String.Double */
+.slide[data-p-theme="light"] .highlight .se { color: #4070A0; font-weight: bold } /* Literal.String.Escape */
+.slide[data-p-theme="light"] .highlight .sh { color: #4070A0 } /* Literal.String.Heredoc */
+.slide[data-p-theme="light"] .highlight .si { color: #70A0D0; font-style: italic } /* Literal.String.Interpol */
+.slide[data-p-theme="light"] .highlight .sx { color: #C65D09 } /* Literal.String.Other */
+.slide[data-p-theme="light"] .highlight .sr { color: #235388 } /* Literal.String.Regex */
+.slide[data-p-theme="light"] .highlight .s1 { color: #4070A0 } /* Literal.String.Single */
+.slide[data-p-theme="light"] .highlight .ss { color: #517918 } /* Literal.String.Symbol */
+.slide[data-p-theme="light"] .highlight .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.slide[data-p-theme="light"] .highlight .fm { color: #06287E } /* Name.Function.Magic */
+.slide[data-p-theme="light"] .highlight .vc { color: #BB60D5 } /* Name.Variable.Class */
+.slide[data-p-theme="light"] .highlight .vg { color: #BB60D5 } /* Name.Variable.Global */
+.slide[data-p-theme="light"] .highlight .vi { color: #BB60D5 } /* Name.Variable.Instance */
+.slide[data-p-theme="light"] .highlight .vm { color: #BB60D5 } /* Name.Variable.Magic */
+.slide[data-p-theme="light"] .highlight .il { color: #40A070 } /* Literal.Number.Integer.Long */
+
+.slide[data-p-theme="light"] h1, .slide[data-p-theme="light"] h2, .slide[data-p-theme="light"] h3,
+.slide[data-p-theme="light"] strong, .slide[data-p-theme="light"] a {
+    color: #b85c00;
+}
+
 
 /* ── Typography ────────────────────────────────────────────────────────── */
 

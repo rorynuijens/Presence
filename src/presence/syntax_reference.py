@@ -27,6 +27,7 @@ _SYNTAX = [
     # Inline
     (_("Bold"),            "**text**",     _("Bold text")),
     (_("Italic"),          "*text*",       _("Italic text")),
+    (_("Strikethrough"),   "~~text~~",     _("Crossed-out text")),
     (_("Code"),            "`code`",       _("Inline code")),
     (_("Link"),            "[text](url)",  _("Hyperlink")),
     (_("Comment"),         "<!-- note -->",_("Hidden comment, not on slide")),

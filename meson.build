@@ -118,6 +118,7 @@ sources = {
     'convert.py',
     'css.py',
     'css_pictures.py',
+    'css_pinned.py',
     'css_text.py',
     'diagnostics.py',
     'files.py',

@@ -41,9 +41,10 @@ def _style_names() -> frozenset:
 
 
 @lru_cache(maxsize=32)
-def get_pygments_css(style_name: str = "friendly") -> str:
+def get_pygments_css(style_name: str = "friendly",
+                     selector: str = ".highlight") -> str:
     """
-    Return the Pygments CSS for *style_name*.
+    Return the Pygments CSS for *style_name*, for code inside *selector*.
 
     Called by css.py to embed code-block highlighting in the slide CSS.
     Returns an empty string if Pygments is not installed.  The answer for
@@ -57,23 +58,23 @@ def get_pygments_css(style_name: str = "friendly") -> str:
         return ""
     try:
         safe_style = style_name if style_name in _style_names() else "friendly"
-        return _HtmlFormatter(style=safe_style).get_style_defs(".highlight")
+        return _HtmlFormatter(style=safe_style).get_style_defs(selector)
     except Exception:
         try:
-            return _HtmlFormatter(style="default").get_style_defs(".highlight")
+            return _HtmlFormatter(style="default").get_style_defs(selector)
         except Exception:
             return ""
 
 
-# ── markdown-it renderer with table support ───────────────────────────────────
+# ── markdown-it renderer with tables and strikethrough ───────────────────────────────────
 
 # Construct once at import time.
 # "commonmark" preset with html=False (the default, but stated explicitly so
 # a future markdown-it-py version change cannot silently enable raw HTML
 # pass-through, which would allow <script> tags in user Markdown to reach
 # the generated HTML and PDF).
-# enable("table") adds GFM-style pipe table support.
-_md = MarkdownIt("commonmark", {"html": False}).enable("table")
+# "table" adds GFM-style pipe tables, and "strikethrough" ~~crossed out~~.
+_md = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 
 
 def render_slide_content(markdown_text: str,

@@ -99,6 +99,7 @@ You type:
 ```markdown
 **bold**
 *italic*
+~~crossed out~~
 `code`
 [a link](https://gnome.org)
 ```
@@ -110,6 +111,8 @@ You get:
 **bold**
 
 *italic*
+
+~~crossed out~~
 
 `code`
 

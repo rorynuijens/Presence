@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 12:58+0300\n"
+"POT-Creation-Date: 2026-12-25 13:27+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -479,7 +479,7 @@ msgstr ""
 msgid "Export script"
 msgstr ""
 
-#: src/presence/export_controller.py:470 src/presence/open_controller.py:161
+#: src/presence/export_controller.py:470 src/presence/open_controller.py:167
 #: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr ""
@@ -598,24 +598,24 @@ msgstr ""
 msgid "Deck"
 msgstr ""
 
-#: src/presence/inspector.py:75 src/presence/syntax_reference.py:39
+#: src/presence/inspector.py:75 src/presence/syntax_reference.py:40
 msgid "Image"
 msgstr ""
 
-#: src/presence/open_controller.py:143
+#: src/presence/open_controller.py:145
 #, python-brace-format
 msgid "Could not open the guide: {error}"
 msgstr ""
 
-#: src/presence/open_controller.py:157 src/presence/ui/shortcuts.blp:18
+#: src/presence/open_controller.py:163 src/presence/ui/shortcuts.blp:18
 msgid "Open file"
 msgstr ""
 
-#: src/presence/open_controller.py:159
+#: src/presence/open_controller.py:165
 msgid "Presence files"
 msgstr ""
 
-#: src/presence/open_controller.py:160 src/presence/save_as.py:46
+#: src/presence/open_controller.py:166 src/presence/save_as.py:46
 msgid "Presence bundle"
 msgstr ""
 
@@ -818,95 +818,104 @@ msgid "Italic text"
 msgstr ""
 
 #: src/presence/syntax_reference.py:30
+msgid "Crossed-out text"
+msgstr ""
+
+#: src/presence/syntax_reference.py:30 src/presence/ui/editor.blp:201
+#: src/presence/ui/editor.blp:230
+msgid "Strikethrough"
+msgstr ""
+
+#: src/presence/syntax_reference.py:31
 msgid "Code"
 msgstr ""
 
-#: src/presence/syntax_reference.py:30 src/presence/ui/editor.blp:202
+#: src/presence/syntax_reference.py:31 src/presence/ui/editor.blp:202
 #: src/presence/ui/editor.blp:231
 msgid "Inline code"
 msgstr ""
 
-#: src/presence/syntax_reference.py:31
+#: src/presence/syntax_reference.py:32
 msgid "Hyperlink"
 msgstr ""
 
-#: src/presence/syntax_reference.py:31
+#: src/presence/syntax_reference.py:32
 msgid "Link"
 msgstr ""
 
-#: src/presence/syntax_reference.py:32
+#: src/presence/syntax_reference.py:33
 msgid "Comment"
 msgstr ""
 
-#: src/presence/syntax_reference.py:32
+#: src/presence/syntax_reference.py:33
 msgid "Hidden comment, not on slide"
 msgstr ""
 
-#: src/presence/syntax_reference.py:34
+#: src/presence/syntax_reference.py:35
 msgid "Bullet"
 msgstr ""
 
-#: src/presence/syntax_reference.py:34
+#: src/presence/syntax_reference.py:35
 msgid "Unordered list item"
 msgstr ""
 
-#: src/presence/syntax_reference.py:35
+#: src/presence/syntax_reference.py:36
 msgid "Numbered"
 msgstr ""
 
-#: src/presence/syntax_reference.py:35
+#: src/presence/syntax_reference.py:36
 msgid "Ordered list item"
 msgstr ""
 
-#: src/presence/syntax_reference.py:36 src/presence/ui/editor.blp:207
+#: src/presence/syntax_reference.py:37 src/presence/ui/editor.blp:207
 msgid "Blockquote"
 msgstr ""
 
-#: src/presence/syntax_reference.py:36
+#: src/presence/syntax_reference.py:37
 msgid "Quote"
 msgstr ""
 
-#: src/presence/syntax_reference.py:37 src/presence/ui/editor.blp:203
+#: src/presence/syntax_reference.py:38 src/presence/ui/editor.blp:203
 msgid "Code block"
 msgstr ""
 
-#: src/presence/syntax_reference.py:37
+#: src/presence/syntax_reference.py:38
 msgid "Fenced code block"
 msgstr ""
 
-#: src/presence/syntax_reference.py:40
+#: src/presence/syntax_reference.py:41
 msgid "The slide decides where it goes"
 msgstr ""
 
-#: src/presence/syntax_reference.py:41
+#: src/presence/syntax_reference.py:42
 msgid "Place it"
 msgstr ""
 
-#: src/presence/syntax_reference.py:43
+#: src/presence/syntax_reference.py:44
 msgid "Treat it"
 msgstr ""
 
-#: src/presence/syntax_reference.py:46
+#: src/presence/syntax_reference.py:47
 msgid "Green tip callout box"
 msgstr ""
 
-#: src/presence/syntax_reference.py:46
+#: src/presence/syntax_reference.py:47
 msgid "Tip callout"
 msgstr ""
 
-#: src/presence/syntax_reference.py:47
+#: src/presence/syntax_reference.py:48
 msgid "Blue info callout box"
 msgstr ""
 
-#: src/presence/syntax_reference.py:47
+#: src/presence/syntax_reference.py:48
 msgid "Info callout"
 msgstr ""
 
-#: src/presence/syntax_reference.py:48 src/presence/ui/theme-editor.blp:307
+#: src/presence/syntax_reference.py:49 src/presence/ui/theme-editor.blp:307
 msgid "Warning"
 msgstr ""
 
-#: src/presence/syntax_reference.py:48
+#: src/presence/syntax_reference.py:49
 msgid "Yellow warning callout box"
 msgstr ""
 
@@ -1222,10 +1231,6 @@ msgstr ""
 
 #: src/presence/ui/editor.blp:195
 msgid "Heading 3"
-msgstr ""
-
-#: src/presence/ui/editor.blp:201 src/presence/ui/editor.blp:230
-msgid "Strikethrough"
 msgstr ""
 
 #: src/presence/ui/editor.blp:208
@@ -2221,7 +2226,7 @@ msgstr ""
 msgid "Built-in themes cannot be removed"
 msgstr ""
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:506
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:510
 msgid "Presence"
 msgstr ""
 
