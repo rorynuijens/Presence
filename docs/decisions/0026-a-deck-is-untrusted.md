@@ -7,9 +7,25 @@
 **Decision.**
 - **What may be loaded** is decided by `SourcePolicy` in `sources.py`. A saved
   deck reads its own folder and the theme folders. A draft with no folder
-  reads any local file, because the writer put it there. The web needs
-  `remote_images: true`. The policy's fetcher goes to every WeasyPrint call,
+  reads any local file, because the writer put it there. The policy's fetcher goes to every WeasyPrint call,
   so a theme's `url()` or an SVG cannot get round the check.
+- **The deck asks for the web, and a person answers** (1.15). A deck that says
+  `remote_images: true` used to have given itself permission, so a stranger's
+  deck told their server the moment it was opened. Now the window asks before
+  the first build, naming the sites, and `presence-cli` has `--remote-images`.
+  The answer is for the sites that were named, those in a stylesheet included;
+  a new one is asked about when it turns up. Yes is kept with the deck's path
+  in `session.json`; no lasts until the deck is opened again.
+- **This computer's network is never reached** (1.15), whoever said yes. A
+  name can lead anywhere, so `web.py` looks it up, keeps the public addresses,
+  and connects to one of those and not to the name, which could resolve
+  differently a second time. A redirect goes through the same door. Proxies
+  are not used, because a proxy does its own looking up. The price is that web
+  pictures do not load where a proxy is the only way out.
+- **How much a picture may unpack to** is limited to 75 million pixels, or
+  300 MB (1.15). A file of 20 KB could take 2.6 GB. The limit is set in Pillow
+  itself, because WeasyPrint opens pictures without asking us, and what is
+  fetched may be 50 MB at most.
 - **What a picture may be** is a separate question. Pillow goes by a file's
   first bytes, and hands EPS to Ghostscript, which runs it
   (GHSA-r543-q48m-4c9j). `utils.open_picture()` opens `PICTURE_FORMATS` only.

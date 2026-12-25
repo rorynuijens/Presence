@@ -12,6 +12,7 @@ log = logging.getLogger(__name__)
 
 from .theme_loader   import theme_roots
 from .sources        import SourcePolicy, wants_remote_images
+from .web            import EVERY_SITE
 from .files          import read_text, write_file
 from .html           import deck_to_html
 from .thumbnails     import build_thumbnail_index
@@ -29,6 +30,7 @@ def convert(
     logo_path:   Path | None,
     thumbnails:  bool,
     theme_dir:   Path | None = None,
+    remote_images: bool = False,
 ) -> None:
     """
     Convert *input_path* (Markdown) to *output_path* (PDF).
@@ -37,6 +39,9 @@ def convert(
     means it asked for nothing, and the deck's frontmatter decides, then the
     defaults (``light``, ``16:9``, no logo).  A value that was asked for wins
     over the frontmatter, whatever it is.
+
+    *remote_images* allows a deck that asks for pictures from the web to have
+    them, from any site.
 
     Raises ValueError for a deck without slides or a file that is not text,
     ImportError for missing dependencies, and OSError for I/O failures.
@@ -73,11 +78,12 @@ def convert(
     if deck.first_is_title:
         log.info("Slide 1 detected as title slide")
 
-    # What this deck may read: its own folder, the theme folders, and
-    # the web only if it asks.  The same rules the window uses.
+    # What this deck may read: its own folder, the theme folders, and the web
+    # only if it asks and the caller allows it.  The same rules the window uses.
     sources = SourcePolicy(input_path.parent,
                            extra_roots=theme_roots(theme_dir),
-                           allow_remote=wants_remote_images(meta))
+                           deck_asks=wants_remote_images(meta),
+                           sites=EVERY_SITE if remote_images else frozenset())
 
     html, slide_info = deck_to_html(
         deck, look.css, look.logo_b64,
@@ -105,6 +111,7 @@ def convert(
         string=html, base_url=str(input_path.parent),
         url_fetcher=sources.fetcher(),
     ).render()
+    sources.report(slide_info)
 
     n_slides = len(slides)
     # Everything the laid-out document has to be asked, in the one order

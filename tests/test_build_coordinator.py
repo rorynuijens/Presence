@@ -67,6 +67,13 @@ class FakeChip:
     def stop(self):  self.spinning = False
 
 
+class NothingToAsk:
+    """A deck that wants nothing from the web (web_pictures.py)."""
+
+    def ask_first(self, _text, _then) -> bool:
+        return False
+
+
 class FakeDocuments:
     """The document state the coordinator asks about, and nothing else."""
 
@@ -75,6 +82,7 @@ class FakeDocuments:
         self.output_path = None
         self.pres_path   = None
         self.packed      = 0
+        self.web         = NothingToAsk()
 
     @property
     def base_dir(self):
@@ -98,17 +106,20 @@ class FakeWindow:
     def __init__(self, current: str = ""):
         self.editor         = FakeEditor(current)
         self.sidebar        = _Sidebar()
-        self.banner         = _Banner()
+        self.messages       = FakeMessages()
         self.present_button = _Button()
         self.documents      = FakeDocuments()
         self.prefs          = PresentationPrefs()
         self.triggered      = 0
 
 
-class _Banner:
-    def __init__(self): self.title = None; self.revealed = None
-    def set_title(self, t): self.title = t
-    def set_revealed(self, r): self.revealed = r
+class FakeMessages:
+    """What the banner was asked to show; the real one is problem_list.py's."""
+
+    def __init__(self): self.said = None; self.problems = None
+    def say(self, message): self.said = message
+    def list_problems(self, problems): self.problems = list(problems)
+    def hide(self): self.said = self.problems = None
 
 
 class _Button:
@@ -315,5 +326,4 @@ def test_a_failed_build_stops_the_spinner_and_shows_why():
     assert coord.converting is False
     assert win.chip.spinning is False
     assert win.sidebar.converting is False
-    assert win.banner.revealed is True
-    assert "slides" in win.banner.title
+    assert "slides" in win.messages.said

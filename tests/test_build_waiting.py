@@ -155,7 +155,7 @@ class _Converter:
     def __init__(self):
         self.slide_info = []
         self.thumbnails = []
-        self.warnings   = []
+        self.problems   = []
         self.ratio = "16:9"
 
 

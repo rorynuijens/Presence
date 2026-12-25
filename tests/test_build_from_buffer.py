@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 from presence.build_coordinator import BuildCoordinator
-from tests.test_build_coordinator import FakeWindow
+from tests.test_build_coordinator import FakeWindow, NothingToAsk
 
 
 class RecordingConverter:
@@ -56,6 +56,7 @@ class ExplodingDocuments:
         self.output_path = None
         self.pres_path   = None
         self.modified    = True
+        self.web         = NothingToAsk()
 
     @property
     def base_dir(self):

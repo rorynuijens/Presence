@@ -9,6 +9,9 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio
 
+from .i18n import _
+from .slides.utils import PICTURE_TYPES
+
 
 def png_bytes_to_texture(png: bytes) -> "Gdk.Texture | None":
     """
@@ -41,6 +44,15 @@ def make_file_filter(name: str, *patterns: str) -> Gtk.FileFilter:
     f.set_name(name)
     for pat in patterns:
         f.add_pattern(pat)
+    return f
+
+
+def picture_filter() -> Gtk.FileFilter:
+    """The files that can be a picture, for a file chooser."""
+    f = Gtk.FileFilter()
+    f.set_name(_("Pictures"))
+    for ext in PICTURE_TYPES:
+        f.add_suffix(ext.removeprefix("."))     # whatever its case
     return f
 
 

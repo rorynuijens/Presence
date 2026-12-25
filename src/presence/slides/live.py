@@ -36,7 +36,7 @@ from urllib.request import url2pathname
 from .pagination import measure_folds
 from .theme_loader import file_state
 from .thumbnails_render import render_page_png
-from .utils import open_picture
+from .utils import open_picture, upright, upright_size
 
 log = logging.getLogger(__name__)
 
@@ -89,20 +89,16 @@ def screen_copy(data: bytes, box: tuple[int, int]) -> tuple[bytes, str] | None:
     has a pixel for every pixel shown.  A camera's rotation is applied here,
     as WeasyPrint would have applied it to the original.
     """
-    from PIL import ImageOps
-
     try:
         image = open_picture(io.BytesIO(data))
         if getattr(image, "is_animated", False):
             return None
-        width, height = image.size
-        if image.getexif().get(0x0112, 1) >= 5:        # turned on its side
-            width, height = height, width
+        width, height = upright_size(image)
         scale = max(box[0] / width, box[1] / height)
         if scale > WORTH_COPYING:
             return None
         icc = image.info.get("icc_profile")
-        image = ImageOps.exif_transpose(image)
+        image = upright(image)
         if image.mode in ("P", "1"):
             image = image.convert("RGBA")
         image = image.resize(
@@ -183,7 +179,7 @@ class LiveRenderer:
         """
         key = (hashlib.sha256(html.encode()).digest(),
                hashlib.sha256(css.encode()).digest(), base_url,
-               sources.allow_remote, width_px)
+               sources.deck_asks, sources.sites, width_px)
         frames = self._frames
         kept = frames.recall(key)
         if kept is not None:
@@ -222,7 +218,7 @@ class LiveRenderer:
         import weasyprint
         from weasyprint.text.fonts import FontConfiguration
 
-        key = (css, base_url, sources.allow_remote)
+        key = (css, base_url, sources.deck_asks, sources.sites)
         kept = self._sheet
         if kept is None or kept[0] != key or not _unchanged(kept[3]):
             files: dict = {}

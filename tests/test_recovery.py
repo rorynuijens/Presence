@@ -18,6 +18,7 @@ The checks on the session functions are here too, rather than in
 ``tests/test_session.py``.
 """
 
+from types import SimpleNamespace
 import os
 import time
 
@@ -135,6 +136,7 @@ class FakeWindow:
         self.editor  = FakeEditor(text)
         self.builds  = FakeBuilds()
         self.clock   = FakeClock()
+        self.converter = SimpleNamespace(allowed_sites=frozenset())
         self.auto_convert = False
         self.opening = self                 # asked for refresh_recent() only
         self.title   = None

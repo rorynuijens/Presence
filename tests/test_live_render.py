@@ -176,7 +176,7 @@ class _StubbedConverter(Converter):
         self.rendered = []
         self.release = None
 
-    def _render_frame(self, text, base_dir, index, width_px):
+    def _render_frame(self, text, base_dir, index, width_px, sites):
         self.rendered.append(index)
         if self.release is not None:
             self.release.wait(timeout=5)

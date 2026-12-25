@@ -7,6 +7,7 @@ off, and nobody can tell why:
 * the text runs past the bottom of the slide,
 * a picture's file isn't there,
 * a picture is somewhere the deck isn't allowed to read, or on the web,
+* a picture is too large, or a web site didn't send it,
 * the theme, ratio, logo or stylesheet the deck names can't be used,
 * the settings at the top can't be read.
 
@@ -16,8 +17,11 @@ so the command line and the window say exactly the same thing.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import PurePath
 from typing import TYPE_CHECKING
+
+from .utils import MAX_PIXELS, PICTURE_NAMES
 
 if TYPE_CHECKING:
     from .frontmatter import SettingsProblem
@@ -27,9 +31,8 @@ def _join(names: list[str], limit: int = 4) -> str:
     """
     ``a, b, c and 2 more`` — enough to go and look, not a wall of text.
 
-    The window joins these sentences into one AdwBanner line, which is a
-    single line: a list of every offending slide would push the sentences
-    after it out of sight, which is worse than naming four and a count.
+    The command line prints these sentences one after the other, and a list of
+    every offending slide would push the ones before it out of sight.
     """
     if len(names) > limit:
         return ", ".join(names[:limit]) + f" and {len(names) - limit} more"
@@ -72,25 +75,36 @@ def missing_image_warning(slide_info: list[dict]) -> str | None:
 
 def _where(slide_info: list[dict], key: str) -> list[str]:
     """Every address under *key*, each followed by the slide it is on."""
-    return [f"{src} (slide {i + 1})"
+    return [f"{_named(src)} (slide {i + 1})"
             for i, info in enumerate(slide_info)
             for src in info.get(key) or ()]
 
 
+def _named(src: str) -> str:
+    """*src* as it can be said in a sentence."""
+    return "one written into the text" if src.startswith("data:") else src
+
+
+def _one(names: list[str]) -> str:
+    return "Picture" if len(names) == 1 else "Pictures"
+
+
 def blocked_image_warning(slide_info: list[dict]) -> str | None:
     """
-    One sentence naming the pictures the deck was not allowed to load.
+    What to say about the pictures the deck was not allowed to load, if any.
 
-    A deck may read files from its own folder, and the web only when it
-    asks to (see sources.py).  A picture outside those places is left off
-    the slide, so the writer has to be told why, and what to do about it.
+    A deck may read files from its own folder, and the web only when it asks
+    to and somebody allowed it (see sources.py).  A picture outside those
+    places is left off the slide, so the writer has to be told why, and what
+    to do about it.
     """
-    # Just the file's name: the slide number says where to look, and a full
-    # path would push the rest of the banner out of sight.
+    # Just the file's name: the slide number says where to look.
     outside = [f"{PurePath(src).name} (slide {i + 1})"
                for i, info in enumerate(slide_info)
                for src in info.get("outside_images") or ()]
     remote  = _where(slide_info, "remote_images")
+    asked   = _where(slide_info, "not_allowed_images")
+    network = _where(slide_info, "network_images")
     parts = []
     if outside:
         parts.append(
@@ -102,7 +116,35 @@ def blocked_image_warning(slide_info: list[dict]) -> str | None:
             f"Web picture not loaded: {_join(remote)}. Add "
             f"\"remote_images: true\" to the frontmatter to allow it."
         )
+    if asked:
+        parts.append(
+            f"Web picture not loaded, because it was not allowed: "
+            f"{_join(asked)}. The window asks when it opens the presentation; "
+            f"presence-cli has --remote-images."
+        )
+    if network:
+        parts.append(
+            f"Web picture not loaded: {_join(network)}. An address on this "
+            f"computer or its own network is never used."
+        )
     return " ".join(parts) or None
+
+
+def large_image_warning(slide_info: list[dict]) -> str | None:
+    """One sentence naming the pictures with too many pixels, if any."""
+    large = _where(slide_info, "large_images")
+    if not large:
+        return None
+    return (f"{_one(large)} too large to use: {_join(large)}. The most is "
+            f"{MAX_PIXELS // 1_000_000} million pixels.")
+
+
+def unloaded_image_warning(slide_info: list[dict]) -> str | None:
+    """One sentence naming the pictures that could not be fetched, if any."""
+    unloaded = _where(slide_info, "unloaded_images")
+    if not unloaded:
+        return None
+    return f"{_one(unloaded)} could not be loaded: {_join(unloaded)}."
 
 
 def background_warning(slide_info: list[dict]) -> str | None:
@@ -167,7 +209,7 @@ def ratio_warning(ratio: str, used: str, known: Sequence[str]) -> str:
 def logo_warning(name: str, in_folder: bool) -> str:
     """*in_folder*: the deck names it, so it has to be in the deck's folder."""
     where = " in the presentation's folder" if in_folder else ""
-    return (f"Logo not shown: {name}. It has to be a PNG, JPEG or SVG "
+    return (f"Logo not shown: {name}. It has to be a {PICTURE_NAMES} "
             f"file{where}, of 5 MB at most.")
 
 
@@ -182,6 +224,12 @@ def encoding_warning(name: str) -> str:
             f"European text. Check its accented letters.")
 
 
+#: Each looks through the slides for one kind of problem.
+_ABOUT_SLIDES = (overflow_warning, missing_image_warning, blocked_image_warning,
+                 large_image_warning, unloaded_image_warning,
+                 background_warning, agenda_warning)
+
+
 def build_warnings(slide_info: list[dict],
                    setting_warnings: Sequence[str] = (),
                    problem: SettingsProblem | None = None) -> list[str]:
@@ -192,16 +240,34 @@ def build_warnings(slide_info: list[dict],
     stylesheet had to say, and *problem* is what is wrong with the block
     they are in (``Deck.settings_problem``).
 
-    Both engines fill *slide_info* the same way, so the CLI's stderr and the
-    window's banner are built from one function over one set of facts.
+    One sentence for each kind of problem, naming the slides that have it.
     """
-    return [w for w in (settings_warning(problem),
-                        *setting_warnings,
-                        overflow_warning(slide_info),
-                        missing_image_warning(slide_info),
-                        blocked_image_warning(slide_info),
-                        background_warning(slide_info),
-                        agenda_warning(slide_info)) if w]
+    return [w for w in (settings_warning(problem), *setting_warnings,
+                        *(look(slide_info) for look in _ABOUT_SLIDES)) if w]
+
+
+@dataclass(frozen=True)
+class Problem:
+    """One thing to put right, and the slide it is on if it is on one."""
+    text:  str
+    slide: int | None = None
+
+
+def build_problems(slide_info: list[dict],
+                   setting_warnings: Sequence[str] = (),
+                   problem: SettingsProblem | None = None) -> list[Problem]:
+    """
+    What :func:`build_warnings` says, a slide at a time and in slide order.
+
+    The sentences are the same ones, each made for a deck in which only that
+    slide has anything the matter.
+    """
+    found = [Problem(w) for w in build_warnings([], setting_warnings, problem)]
+    for i, info in enumerate(slide_info):
+        only_this = [{}] * i + [info]
+        found += [Problem(w, i) for look in _ABOUT_SLIDES
+                  if (w := look(only_this))]
+    return found
 
 
 # ── A build that did not finish ───────────────────────────────────────────────

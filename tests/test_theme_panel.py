@@ -49,6 +49,10 @@ class FakeEditor:
 class FakeWindow:
     def __init__(self):
         self.editor = FakeEditor()
+        self.toasts = []
+
+    def show_toast(self, message, timeout=4):
+        self.toasts.append(message)
 
 
 class FakeFileList:
@@ -287,9 +291,11 @@ def test_dropping_a_picture_on_the_row_makes_it_the_logo(panel, tmp_path):
     p = panel()
     seen = _signals(p)
     logo = tmp_path / "mark.png"
+    logo.write_bytes(b"PNGDATA")
 
     assert p._on_logo_drop(None, FakeFileList(logo), 0, 0) is True
-    assert p._test_converter.logo_path == logo
+    # A copy of its own, since the file may be out of reach next time.
+    assert p._test_converter.logo_path.read_bytes() == b"PNGDATA"
     assert p._logo_row.get_subtitle() == "mark.png"
     assert ("rebuild-needed",) in seen
 
@@ -297,10 +303,13 @@ def test_dropping_a_picture_on_the_row_makes_it_the_logo(panel, tmp_path):
 def test_only_a_picture_is_accepted_as_a_logo(panel, tmp_path):
     p = panel()
     for name in ("notes.pdf", "deck.md", "archive.zip"):
+        (tmp_path / name).write_bytes(b"x")
         assert p._on_logo_drop(None, FakeFileList(tmp_path / name), 0, 0) is False
+        assert name in p._window.toasts[-1]         # never without a word
     assert p._test_converter.logo_path is None
 
     for name in ("a.png", "b.JPG", "c.jpeg", "d.svg", "e.webp"):
+        (tmp_path / name).write_bytes(b"x")
         assert p._on_logo_drop(None, FakeFileList(tmp_path / name), 0, 0) is True
 
 
@@ -319,6 +328,7 @@ def test_the_row_highlights_while_a_file_is_over_it(panel):
 
 def test_clearing_the_logo_puts_the_row_back(panel, tmp_path):
     p = panel()
+    (tmp_path / "mark.png").write_bytes(b"PNGDATA")
     p._on_logo_drop(None, FakeFileList(tmp_path / "mark.png"), 0, 0)
     seen = _signals(p)
 

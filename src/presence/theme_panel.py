@@ -26,10 +26,12 @@ from pathlib import Path
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, GObject, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from . import syntax_reference  # noqa: F401  registers the type the .blp names
-from .app_utils import png_bytes_to_texture
+from .app_utils import (make_filter_store, picture_filter,
+                        png_bytes_to_texture)
+from .editor.image_files import picture_problem, refusal
 from .i18n import _
 from .resources import ui_path
 from .slides.themes import ASPECT_RATIOS
@@ -233,12 +235,16 @@ class ThemePanel(Gtk.Box):
         """Accept a file dropped onto the logo row."""
         self._logo_row.remove_css_class("accent")
         files = file_list.get_files()
-        if not files:
-            return False
-        path = Path(files[0].get_path() or "")
-        if path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".svg", ".webp"}:
-            return False
+        return bool(files) and self._take_logo(files[0])
+
+    def _take_logo(self, gfile: Gio.File) -> bool:
+        """Use *gfile* as the logo, or say why it cannot be one."""
         if self._converter is None:
+            return False
+        path = Path(gfile.get_path() or gfile.get_basename() or "")
+        problem = picture_problem(path)
+        if problem:
+            self._window.show_toast(refusal(problem, [path.name]), timeout=6)
             return False
         self._set_logo(path)
         return True
@@ -263,13 +269,9 @@ class ThemePanel(Gtk.Box):
     def _on_choose_logo(self, *_args) -> None:
         if self._window is None:
             return
-        from .app_utils import make_file_filter, make_filter_store
         dialog = Gtk.FileDialog()
         dialog.set_title(_("Choose logo image"))
-        dialog.set_filters(make_filter_store(
-            make_file_filter(_("Images (PNG, JPEG, SVG)"),
-                             "*.png", "*.jpg", "*.jpeg", "*.svg")
-        ))
+        dialog.set_filters(make_filter_store(picture_filter()))
         # Keep a strong reference so the GC cannot collect the dialog before
         # the async callback fires. Cleared in _on_logo_chosen.
         self._active_file_dialog = dialog
@@ -281,13 +283,7 @@ class ThemePanel(Gtk.Box):
             gfile = dialog.open_finish(result)
         except GLib.Error:
             return
-        path_str = gfile.get_path()
-        if not path_str:
-            return
-        path = Path(path_str)
-        if not path.is_file():
-            return
-        self._set_logo(path)
+        self._take_logo(gfile)
 
     def _on_clear_logo(self, *_args) -> None:
         if self._converter is None:

@@ -15,11 +15,10 @@ from pathlib import Path
 
 from ..i18n import _, ngettext
 from ..model import parse_deck
+from ..slides.utils import (MAX_PIXELS, PICTURE_NAMES, PICTURE_TYPES,
+                            picture_too_large)
 
 log = logging.getLogger(__name__)
-
-IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif",
-              ".svg", ".webp", ".bmp", ".tiff"}
 
 # Characters a slide's image source cannot carry.  The syntax ends the
 # source at whitespace or a closing paren, so a picture called
@@ -79,6 +78,63 @@ def description_from(name: Path) -> str:
     return name.stem.replace("-", " ").replace("_", " ")
 
 
+# ── What cannot be used, and why ──────────────────────────────────────────────
+
+# Why a picture was turned away.  NO_FOLDER is about the document, and the
+# rest are about the picture; the two have different remedies.
+NOT_A_PICTURE, UNREADABLE, TOO_LARGE = "type", "unreadable", "too-large"
+UNSAFE_NAME, TEMPORARY, NO_FOLDER = "unsafe-name", "temporary", "no-folder"
+
+
+def picture_problem(path: Path) -> str:
+    """What stops the file *path* from being a picture, or "" for nothing."""
+    if path.suffix.lower() not in PICTURE_TYPES:
+        return NOT_A_PICTURE
+    try:
+        if not path.is_file() or not os.access(path, os.R_OK):
+            return UNREADABLE
+        return TOO_LARGE if picture_too_large(path, path.stat()) else ""
+    except OSError:
+        return UNREADABLE
+
+
+def refusal(problem: str, names: list[str], document: Path | None = None) -> str:
+    """What to tell the writer about the files *names*, which had *problem*."""
+    listed = name_list(names)
+    if problem == NOT_A_PICTURE:
+        # Translators: {types} is "PNG, JPEG, … or TIFF".
+        return _("Not a picture Presence can show: {names}. It has to be a "
+                 "{types} file.").format(names=listed, types=PICTURE_NAMES)
+    if problem == TOO_LARGE:
+        return _("Too many pixels: {names}. The most a picture can have is "
+                 "{count} million.").format(names=listed,
+                                            count=MAX_PIXELS // 1_000_000)
+    if problem == TEMPORARY:
+        # The chooser handed back a document-portal path, which is this
+        # run's alone: written into the document it would work until the
+        # app is closed and be broken when the deck is next opened.
+        return _("Presence could not copy '{name}' next to the presentation, and "
+                 "the picture's own location is temporary, so a link to it would "
+                 "not survive. Save the presentation into Documents, Pictures, "
+                 "Downloads or Desktop and add the picture again."
+                 ).format(name=listed)
+    if problem == UNSAFE_NAME:
+        # The path cannot be written into a slide as it stands and there is
+        # nowhere to put a copy.  A tag that renders nothing is worse than
+        # saying why.
+        return _("Could not add {names} to an unsaved presentation because "
+                 "of the spaces or brackets in the name. Save the presentation "
+                 "first and Presence will copy them next to it.").format(
+                     names=listed)
+    if problem == NO_FOLDER:
+        return _("Presence could not create an 'assets' folder next to '{name}', "
+                 "so it has nowhere to put the picture. Move the presentation into "
+                 "Documents, Pictures, Downloads or Desktop, or use Save as to put "
+                 "it there.").format(name=document.name if document else listed)
+    return _("Could not read {names}. Presence may not have permission "
+             "to open files in that folder.").format(names=listed)
+
+
 class DeckFolder:
     """The folder a deck's pictures go in, once the deck has one."""
 
@@ -115,35 +171,27 @@ class DeckFolder:
             log.warning("Could not copy image %s into assets: %s", src, exc)
             return None
 
-    def why_failed(self, src: Path) -> str:
+    def place(self, src: Path) -> tuple[str, str]:
         """
-        Which half of the copy is impossible: reading it, or writing it.
+        Put the picture *src* where the deck can use it.
 
-        Worth asking separately because the two have opposite remedies and
-        the wrong one wastes the writer's time.  The common case is that the
-        picture is perfectly readable and the *document* sits somewhere the
-        assets folder cannot be created, which is not the picture's folder's
-        fault.
+        Returns the address to write in the text, and what stopped it: one of
+        the two is always empty.
         """
-        if not self.document:
-            return "unsaved"
-        parent = self.document.parent
-        if is_portal_path(parent) or not os.access(parent, os.W_OK):
-            return "document"
-        try:
-            if not src.exists():
-                return "source"
-        except OSError:
-            return "source"
-        return "source" if not os.access(src, os.R_OK) else "unknown"
-
-    def cannot_write(self) -> str:
-        """What to say when assets/ cannot be made next to the document."""
-        name = self.document.name if self.document else "this presentation"
-        return (_("Presence could not create an 'assets' folder next to '{name}', "
-                  "so it has nowhere to put the picture. Move the presentation into "
-                  "Documents, Pictures, Downloads or Desktop, or use Save as to put "
-                  "it there.").format(name=name))
+        problem = picture_problem(src)
+        if problem:
+            return "", problem
+        if self.document:
+            # It can be read, so what fails now is writing the copy: under
+            # Flatpak, usually because the deck was opened from a folder the
+            # app may not write in.
+            copied = self.copy_in(src)
+            return (copied, "") if copied else ("", NO_FOLDER)
+        if is_portal_path(src):
+            return "", TEMPORARY
+        if UNSAFE_IN_SRC.search(str(src)):
+            return "", UNSAFE_NAME
+        return str(src), ""
 
     def adopt(self, text: str) -> tuple[str, int]:
         """

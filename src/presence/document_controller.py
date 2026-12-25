@@ -45,9 +45,11 @@ from .session import save_recent_file
 from .slides import bundle
 from .slides.diagnostics import encoding_warning
 from .slides.files import NotTextError, TextFormat, read_text, write_file
+from .web_pictures import WebPictures
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .build_coordinator import BuildCoordinator
+    from .converter import Converter
     from .editor import Editor
     from .open_controller import OpenController
     from .panel_controller import PanelController
@@ -75,6 +77,7 @@ class DocumentHost(Protocol):
     # of a file that is already open.
     documents:      DocumentController
     clock:          SettleClock
+    converter:      Converter
     prefs:          PresentationPrefs
     # A theme installed from a bundle has to appear in its theme list.
     panels:         PanelController
@@ -118,6 +121,8 @@ class DocumentController:
         #: Whether another program has changed it.
         self.disk = DiskWatch(lambda: self.display_path, self.check_disk)
 
+        #: The web sites it may load pictures from.
+        self.web = WebPictures(window, self)
         #: Where to save it, when that has to be asked.
         self.chooser = SaveAs(window, self)
         #: What writes a bundle, without holding up the window.
@@ -340,6 +345,7 @@ class DocumentController:
         self.pres_temp_dir = folder
         self.file_path   = path
         self.output_path = path.with_suffix(".pdf")
+        self.web.document_opened()
         win.editor.set_base_path(path)
         win.editor.set_text(text)
         # set_text() is not an edit, so the clock is told outright.  It brings
@@ -352,8 +358,7 @@ class DocumentController:
         save_recent_file(display)
         win.opening.refresh_recent()
         if self.stored.guessed:
-            win.show_toast(GLib.markup_escape_text(encoding_warning(display.name)),
-                           timeout=0)
+            win.show_toast(encoding_warning(display.name), timeout=0)
 
         # One idle cycle later, when the window is on screen.
         if self._initial_convert_source is not None:
@@ -490,6 +495,7 @@ class DocumentController:
         self.output_path   = path.with_suffix(".pdf")
         self.stored        = stored
         self._win.editor.set_base_path(path)
+        self.web.document_moved()
 
     # ── .pres bundles ─────────────────────────────────────────────────────────
 

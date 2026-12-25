@@ -1,11 +1,14 @@
 """
 pictures.py — Choosing, dropping and pasting pictures into the text.
+
+Three ways to arrive and one way in: :meth:`Pictures.bring_in` decides what is
+a picture, puts it next to the deck, and says why when it cannot.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime
 from pathlib import Path
 
@@ -13,14 +16,29 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, Gio, GLib, GObject, Gtk
 
+from ..app_utils import make_filter_store, picture_filter
 from ..i18n import _
 from ..session import pasted_dir
 from ..slides.files import write_file
 from .buffer_text import BufferText
-from .image_files import (IMAGE_EXTS, UNSAFE_IN_SRC, DeckFolder,
-                          description_from, is_portal_path, name_list)
+from .image_files import DeckFolder, description_from, refusal
 
 log = logging.getLogger(__name__)
+
+
+def _path_of(gfile: Gio.File) -> Path:
+    """Where *gfile* is; only a name, which cannot be read, if it is nowhere."""
+    return Path(gfile.get_path() or gfile.get_basename() or "")
+
+
+def _tag(src: Path, address: str) -> str:
+    """
+    The tag for *src*, described by its own name.
+
+    That is a guess, but a better starting point than an empty description,
+    and it is one word away from being right.
+    """
+    return f"![{description_from(src).strip()}]({address})"
 
 
 class Pictures:
@@ -40,35 +58,45 @@ class Pictures:
     def listen(self) -> None:
         """Take what is dropped on the view, and pictures pasted into it."""
         drop_target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        drop_target.connect("drop",   self._on_drop)
-        drop_target.connect("motion", self._on_drop_motion)
+        drop_target.connect("drop", self._on_drop)
         self._view.add_controller(drop_target)
         # Ctrl+V, and Paste in the context menu, both arrive here.
         self._view.connect("paste-clipboard", self._on_paste_clipboard)
+
+    # ── The one way in ────────────────────────────────────────────────────────
+
+    def bring_in(self, sources: Iterable[Path]) -> list[tuple[Path, str]]:
+        """
+        Put each picture where the deck can use it, however it arrived.
+
+        Returns the ones that worked, each with the address to write in the
+        text.  For every other the writer is told why, one message per reason.
+        """
+        usable: list[tuple[Path, str]] = []
+        refused: dict[str, list[str]] = {}
+        for src in sources:
+            address, problem = self._folder.place(src)
+            if problem:
+                refused.setdefault(problem, []).append(src.name)
+            else:
+                usable.append((src, address))
+        for problem, names in refused.items():
+            self._notify(refusal(problem, names, self._folder.document))
+        return usable
 
     # ── From a file chooser ───────────────────────────────────────────────────
 
     def choose(self) -> None:
         """
-        Ask for an image file and insert it at the cursor.
+        Ask for a picture and insert it at the cursor.
 
         There is nothing to configure on the way in — the slide arranges the
         picture from its own content — so the button opens the file chooser
         directly.
-
-        The file's own name becomes the description. It is a guess, but a
-        better starting point than an empty alt, and it is one word away
-        from being right.
         """
         dialog = Gtk.FileDialog.new()
         dialog.set_title(_("Choose image"))
-        img_filter = Gtk.FileFilter()
-        img_filter.set_name("Images")
-        for ext in sorted(IMAGE_EXTS):
-            img_filter.add_pattern(f"*{ext}")
-        store = Gio.ListStore.new(Gtk.FileFilter)
-        store.append(img_filter)
-        dialog.set_filters(store)
+        dialog.set_filters(make_filter_store(picture_filter()))
 
         # Keep a strong reference: Gtk.FileDialog.open() is async and the
         # dialog would otherwise be collected before the callback fires.
@@ -80,48 +108,14 @@ class Pictures:
                 gfile = dlg.open_finish(result)
             except GLib.Error:
                 return
-            path = gfile.get_path() or gfile.get_uri()
-            if not path:
-                return
-            desc = description_from(Path(path)).strip()
-            self.add(desc, path)
+            self.add(_path_of(gfile))
 
         dialog.open(self._view.get_root(), None, _on_done)
 
-    def add(self, alt: str, rel_path: str) -> None:
-        """Insert a tag for *rel_path*, copied next to the deck if it can be."""
-        src = Path(rel_path)
-        if src.is_absolute() and src.exists():
-            copied = self._folder.copy_in(src)
-            refusal = self._why_not(src) if copied is None else ""
-            if refusal:
-                self._notify(refusal)
-                return
-            rel_path = copied or rel_path
-        self._insert(f"![{alt}]({rel_path})")
-
-    def _why_not(self, src: Path) -> str:
-        """Why *src*, which could not be copied, cannot be linked to either."""
-        if self._folder.why_failed(src) == "document":
-            return self._folder.cannot_write()
-        if is_portal_path(src):
-            # The chooser handed back a document-portal path, which is this
-            # run's alone: written into the document it would work until the
-            # app is closed and be broken when the deck is next opened.
-            return _("Presence could not copy '{name}' next to the presentation, and "
-                     "the picture's own location is temporary, so a link to it would "
-                     "not survive. Save the presentation into Documents, Pictures, "
-                     "Downloads or Desktop and add the picture again."
-                     ).format(name=src.name)
-        if UNSAFE_IN_SRC.search(str(src)):
-            # The path cannot be written into a slide as it stands and there
-            # is nowhere to put a copy.  A tag that renders nothing is worse
-            # than saying why.
-            return _("'{name}' cannot be linked from an unsaved presentation because "
-                     "of the spaces or brackets in its name. Save the presentation "
-                     "first and Presence will copy the picture next to it."
-                     ).format(name=src.name)
-        return ""
+    def add(self, src: Path) -> None:
+        """Insert a tag for the picture *src* at the cursor."""
+        for _src, address in self.bring_in([src]):
+            self._insert(_tag(src, address))
 
     # ── From the clipboard ────────────────────────────────────────────────────
 
@@ -188,19 +182,13 @@ class Pictures:
             self._notify(_("The pasted picture could not be saved."))
             return None
 
-        if self._folder.document:
-            rel = self._folder.copy_in(held)
+        placed = self.bring_in([held])
+        # Only a draft goes on using it from here.
+        if self._folder.document or not placed:
             held.unlink(missing_ok=True)
-            if rel is None:
-                self._notify(self._folder.cannot_write())
-                return None
-        elif UNSAFE_IN_SRC.search(str(held)):
-            held.unlink(missing_ok=True)
-            self._notify(_("Save the presentation first, then paste the picture "
-                           "again. Presence will put it next to the presentation."))
+        if not placed:
             return None
-        else:
-            rel = str(held)
+        rel = placed[0][1]
 
         self._insert(f"![]({rel})")
         # Back up to just inside the empty brackets.
@@ -211,68 +199,9 @@ class Pictures:
 
     # ── Dropped on the text ───────────────────────────────────────────────────
 
-    def _on_drop_motion(self, target, _x, _y) -> Gdk.DragAction:
-        files = target.get_value()
-        if files is not None:
-            for gfile in files.get_files():
-                p = Path(gfile.get_path() or "")
-                if p.suffix.lower() in IMAGE_EXTS:
-                    return Gdk.DragAction.COPY
-            return 0
-        return Gdk.DragAction.COPY
-
     def _on_drop(self, _target, file_list, x: float, y: float) -> bool:
-        files = file_list.get_files()
-        if not files:
-            return False
-        inserted   = []
-        unreadable = []
-        unsafe     = []
-        nowhere    = False
-        for gfile in files:
-            path_str = gfile.get_path()
-            if not path_str:
-                continue
-            src    = Path(path_str)
-            suffix = src.suffix.lower()
-            if suffix not in IMAGE_EXTS:
-                continue
-            if self._folder.document:
-                rel = self._folder.copy_in(src)
-                if rel is None:
-                    # Two different failures, with different remedies.
-                    # Under Flatpak the usual cause is not the picture at
-                    # all: the document sits somewhere an assets folder
-                    # cannot be created, so every picture fails, and the
-                    # message must send the writer to that folder.
-                    if self._folder.why_failed(src) == "document":
-                        nowhere = True
-                    else:
-                        unreadable.append(src.name)
-                    continue
-            elif UNSAFE_IN_SRC.search(str(src)):
-                # Nowhere to copy to, and the path cannot be written into a
-                # slide as it stands.
-                unsafe.append(src.name)
-                continue
-            else:
-                rel = str(src)
-            alt = description_from(src)
-            inserted.append(f"![{alt}]({rel})")
-
-        if nowhere:
-            self._notify(self._folder.cannot_write())
-        if unreadable:
-            self._notify(
-                _("Could not read {names}. Presence may not have permission "
-                  "to open files in that folder.").format(
-                      names=name_list(unreadable)))
-        if unsafe:
-            self._notify(
-                _("Could not add {names} to an unsaved presentation because "
-                  "of the spaces or brackets in the name. Save the presentation "
-                  "first and Presence will copy them next to it.").format(
-                      names=name_list(unsafe)))
+        inserted = [_tag(src, address) for src, address in
+                    self.bring_in(map(_path_of, file_list.get_files()))]
         if not inserted:
             return False
 

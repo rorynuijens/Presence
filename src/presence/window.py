@@ -45,6 +45,7 @@ from .model import Deck
 from .open_controller import OpenController
 from .panel_controller import PanelController
 from .prefs import PresentationPrefs
+from .problem_list import MessageBanner
 from .resources import ui_path
 from .session import (load_editor_prefs, load_recent_files, load_window_state,
                       save_editor_prefs)
@@ -67,7 +68,6 @@ class MainWindow(Adw.ApplicationWindow):
 
     editor:         Editor     = Gtk.Template.Child("editor")
     sidebar:        Sidebar    = Gtk.Template.Child("sidebar")
-    banner:         Adw.Banner = Gtk.Template.Child("banner")
     present_button: Gtk.Button = Gtk.Template.Child("present_button")
 
     _menu_btn:        Gtk.MenuButton   = Gtk.Template.Child("menu_btn")
@@ -89,6 +89,7 @@ class MainWindow(Adw.ApplicationWindow):
     _starters_menu:   Gio.Menu         = Gtk.Template.Child("starters_menu")
     _recent_menu:     Gio.Menu         = Gtk.Template.Child("recent_menu")
 
+    _banner:        Adw.Banner           = Gtk.Template.Child("banner")
     _disk_banner:   Adw.Banner           = Gtk.Template.Child("disk_banner")
     _toast_overlay: Adw.ToastOverlay     = Gtk.Template.Child("toast_overlay")
     _pages:         Gtk.Stack            = Gtk.Template.Child("pages")
@@ -126,6 +127,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.prefs: PresentationPrefs = (getattr(app, "prefs", None)
                                          or PresentationPrefs.load())
 
+        self.messages  = MessageBanner(self._banner, self, self._go_to_slide)
         self.exports   = ExportController(self)
         self.documents = DocumentController(self)
         self.opening   = OpenController(self)
@@ -194,8 +196,6 @@ class MainWindow(Adw.ApplicationWindow):
         self._open_btn.connect("clicked", self.opening.ask)
         self.present_button.connect("clicked", self.talks.present)
         self._build_chip.connect("clicked", self.builds.trigger)
-        self.banner.connect("button-clicked",
-                            lambda *_args: self.banner.set_revealed(False))
 
         self.sidebar.connect("slide-selected", self._on_slide_selected)
         self.editor.connect_undo_notify(self._on_undo_state_changed)
@@ -377,6 +377,9 @@ class MainWindow(Adw.ApplicationWindow):
     # ── Other actions ─────────────────────────────────────────────────────────
 
     def _on_slide_selected(self, sidebar: Sidebar, index: int) -> None:
+        self._go_to_slide(index)
+
+    def _go_to_slide(self, index: int) -> None:
         self.editor.scroll_to_slide(index)
         # Re-render now rather than waiting for the cursor poll — a click
         # should land on the slide immediately.
@@ -527,8 +530,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def show_error(self, message: str) -> None:
         """Show a persistent error in the banner (stays until dismissed)."""
-        self.banner.set_title(message)
-        self.banner.set_revealed(True)
+        self.messages.say(message)
 
     def show_toast(self, message: str, timeout: int = 4,
                    button: str | None = None, on_button=None) -> None:
@@ -538,7 +540,8 @@ class MainWindow(Adw.ApplicationWindow):
         With *button*, the toast also offers that one action, and
         *on_button* runs if the writer clicks it.
         """
-        toast = Adw.Toast(title=message)
+        # Not markup: a message often names a file, which may have an & in it.
+        toast = Adw.Toast(title=message, use_markup=False)
         toast.set_timeout(timeout)
         if button and on_button is not None:
             toast.set_button_label(button)

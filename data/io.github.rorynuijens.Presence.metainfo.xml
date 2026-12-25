@@ -76,6 +76,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.15.0" date="2026-12-25">
+      <description>
+        <p>Presence asks before a presentation loads pictures from the web, and handles photos better.</p>
+        <ul>
+          <li>A presentation that wants pictures from the web now has to ask you, and tells you which sites. Addresses on your own network are never used. On the command line, use --remote-images.</li>
+          <li>Problems found in a presentation are shown as a list. Click one to go to its slide.</li>
+          <li>Photos taken with a phone held upright are placed upright, also with a filter.</li>
+          <li>Filters on large photos are faster, use much less memory and give smaller PDFs.</li>
+          <li>A logo can be any kind of picture a slide can show, such as WebP.</li>
+          <li>When a file you add cannot be used as a picture, Presence says why.</li>
+          <li>A picture with an extreme number of pixels is left out and named, instead of filling the memory.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.14.0" date="2026-12-24">
       <description>
         <p>Saving a presentation with many photos no longer holds up the window.</p>

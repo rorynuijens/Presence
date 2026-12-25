@@ -24,7 +24,8 @@ from pathlib import Path
 
 from presence.editor.buffer_text import BufferText
 from presence.editor.image_files import (
-    DeckFolder, asset_name, is_portal_path, same_file)
+    NO_FOLDER, UNREADABLE, DeckFolder, asset_name, is_portal_path, refusal,
+    same_file)
 from presence.editor.picture_cursor import PictureCursor
 from presence.editor.pictures import Pictures
 from presence.slides.syntax import pictures
@@ -212,6 +213,7 @@ def test_an_unsaved_presentation_says_why_it_cannot_take_the_picture(tmp_path):
 
     assert inserted == []
     assert notices and "Save the presentation first" in notices[0]
+    assert "My Holiday Photo.png" in notices[0]
 
 
 def test_an_unsaved_presentation_still_takes_a_plain_name(tmp_path):
@@ -234,7 +236,7 @@ def _insert_without_a_widget(base_path, src: Path, folder=None):
     inserted, notices = [], []
     pictures = Pictures(None, None, folder or DeckFolder(base_path),
                         inserted.append, notices.append)
-    pictures.add(src.stem, str(src))
+    pictures.add(src)
     return inserted, notices
 
 
@@ -392,9 +394,7 @@ def test_a_read_only_document_folder_is_named_as_the_problem(tmp_path):
     src.write_bytes(b"PNGDATA")
     doc_dir.chmod(0o500)                     # readable, not writable
     try:
-        ed = DeckFolder(doc)
-        assert ed.copy_in(src) is None
-        assert ed.why_failed(src) == "document"
+        assert DeckFolder(doc).place(src) == ("", NO_FOLDER)
     finally:
         doc_dir.chmod(0o700)
 
@@ -402,8 +402,7 @@ def test_a_read_only_document_folder_is_named_as_the_problem(tmp_path):
 def test_an_unreadable_picture_is_still_blamed_on_the_picture(tmp_path):
     doc = tmp_path / "talk.md"
     doc.write_text("# Talk")
-    ed = DeckFolder(doc)
-    assert ed.why_failed(tmp_path / "not-there.png") == "source"
+    assert DeckFolder(doc).place(tmp_path / "not-there.png") == ("", UNREADABLE)
 
 
 def test_a_portal_document_folder_is_recognised_without_touching_disk():
@@ -417,7 +416,7 @@ def test_a_portal_document_folder_is_recognised_without_touching_disk():
 def test_the_message_names_the_document_not_the_picture(tmp_path):
     doc = tmp_path / "presentation_TEN.md"
     doc.write_text("# Talk")
-    message = DeckFolder(doc).cannot_write()
+    message = refusal(NO_FOLDER, ["photo.png"], doc)
     assert "presentation_TEN.md" in message
     assert "assets" in message
     # The remedy is to move the deck, not to go looking at the picture.
@@ -436,9 +435,6 @@ def test_a_temporary_picture_path_is_never_written_into_the_document(tmp_path):
 
         def copy_in(self, _src):
             return None
-
-        def why_failed(self, _src):
-            return "document"
 
     doc = tmp_path / "talk.md"
     doc.write_text("# Talk")
