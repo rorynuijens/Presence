@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.15.1" date="2026-12-25">
+      <description>
+        <p>A guide that shows how to use Presence, by being a presentation itself.</p>
+        <ul>
+          <li>The first time Presence runs, it opens with the guide. If you already use Presence, press F1 to see it, or choose Guide in the menu.</li>
+          <li>F1 now opens the guide. The keyboard shortcuts are under Ctrl+?.</li>
+          <li>Words between two pairs of tildes, which is what the Strikethrough button writes, are crossed out on the slide.</li>
+          <li>Code can be read on a dark slide in a light theme.</li>
+          <li>A slide that asks to be light is light in a dark theme too. Before, nothing happened.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.15.0" date="2026-12-25">
       <description>
         <p>Presence asks before a presentation loads pictures from the web, and handles photos better.</p>
