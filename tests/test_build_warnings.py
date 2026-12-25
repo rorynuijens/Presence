@@ -20,7 +20,8 @@ set of facts so the CLI's stderr and the window's banner agree.
 import pytest
 
 from presence.model import Deck, parse_deck
-from presence.slides.diagnostics import (build_warnings, overflow_warning,
+from presence.slides.diagnostics import (Problem, build_problems,
+                                         build_warnings, overflow_warning,
                                          missing_image_warning)
 from presence.slides.frontmatter import parse_frontmatter
 from presence.slides.splitter import split_slides
@@ -237,14 +238,14 @@ class _Sidebar:
 
 
 class _Converter:
-    def __init__(self, warnings=()):
+    def __init__(self, problems=()):
         self.slide_info = []
         self.thumbnails = []
-        self.warnings   = list(warnings)
+        self.problems   = list(problems)
         self.ratio      = "16:9"
 
 
-def _complete(warnings=()):
+def _complete(problems=()):
     win = FakeWindow("text")
     win.sidebar   = _Sidebar()
     win.converter = _Converter()
@@ -252,24 +253,43 @@ def _complete(warnings=()):
     coord.trigger = lambda *a: None
     coord.building_text = "text"
     coord.set_build_folds([])
-    coord.on_complete(_Converter(warnings), 1, 0.0, "/tmp/o.pdf", "file:///o")
+    coord.on_complete(_Converter(problems), 1, 0.0, "/tmp/o.pdf", "file:///o")
     return win
 
 
-def test_the_banner_says_what_the_build_said():
-    win = _complete(["slide 2 has more text than fits.",
-                     "1 picture could not be found: nope.png (slide 3)."])
-
-    assert win.banner.revealed is True
-    assert "slide 2" in win.banner.title
-    assert "nope.png" in win.banner.title
+def test_the_banner_is_given_what_the_build_found():
+    found = [Problem("Slide 2 has more text than fits.", 1),
+             Problem("Picture not found: nope.png (slide 3).", 2)]
+    assert _complete(found).messages.problems == found
 
 
-def test_a_clean_build_puts_the_banner_away():
+def test_a_clean_build_leaves_nothing_to_say():
     """
     A banner left up from the previous build is worse than none: it names a
     slide the writer has already fixed.
     """
-    win = _complete([])
+    assert _complete([]).messages.problems == []
 
-    assert win.banner.revealed is False
+
+# ── A slide at a time, for the list ──────────────────────────────────────────
+
+FOUND = [{"title": "fine"},
+         {"fold_line": 4, "missing_images": ["a.png", "b.png"]},
+         {"clipped": True, "outside_images": ["/etc/c.png"]}]
+
+
+def test_each_problem_knows_the_slide_it_is_on():
+    found = build_problems(FOUND, ["Theme 'x' is not installed."])
+    assert [p.slide for p in found] == [None, 1, 1, 2, 2]
+    assert found[0].text == "Theme 'x' is not installed."
+    assert found[1].text.startswith("Slide 2 has more text than fits")
+    assert "a.png (slide 2) and b.png (slide 2)" in found[2].text
+
+
+def test_the_list_leaves_out_nothing_the_command_line_says():
+    """Two ways to group one set of sentences, not two sets."""
+    listed = " ".join(p.text for p in build_problems(FOUND))
+    said = " ".join(build_warnings(FOUND))
+    for word in ("a.png", "b.png", "c.png", "more text than fits"):
+        assert word in listed and word in said
+    assert build_problems([{}, {}]) == []

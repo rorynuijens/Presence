@@ -1,0 +1,25 @@
+using Gtk 4.0;
+using Adw 1;
+translation-domain "presence";
+// What a build has to say about the deck, one row each.  problem_list.py
+// fills the rows.
+template $PresenceProblemsDialog: Adw.Dialog {
+  title: _("Problems");
+  content-width: 520;
+  content-height: 420;
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      [start]
+      Gtk.Button dismiss_btn {
+        label: _("Dismiss all");
+        tooltip-text: _("Hide the message until the next build");
+      }
+    }
+
+    content: Adw.PreferencesPage {
+      Adw.PreferencesGroup group {}
+    };
+  };
+}

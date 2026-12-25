@@ -109,7 +109,7 @@ with a colon and a space in it does: `title: "Budget: 2027"`.
 | `footer` | A line at the bottom of every slide but the cover |
 | `custom_css` | A stylesheet to add, relative to the deck |
 | `reveal` | `lists` to show every list item by item |
-| `remote_images` | `true` to allow pictures from the web |
+| `remote_images` | `true` to ask for pictures from the web. Presence asks you once per deck, naming the sites; `presence-cli` needs `--remote-images`. Addresses on this computer or its network are never used |
 
 ## Callouts
 

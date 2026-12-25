@@ -40,7 +40,8 @@ def watched(request, tmp_path, monkeypatch):
 
     monkeypatch.setattr(cli, "convert", build)
     args = argparse.Namespace(input=deck, output=tmp_path / "talk.pdf", theme=None,
-                              ratio=None, logo=None, thumbnails=False)
+                              ratio=None, logo=None, thumbnails=False,
+                              remote_images=False)
     thread = threading.Thread(target=cli._watch, args=(args, None), daemon=True)
     thread.start()
     wait_for(lambda: built == ["first"])

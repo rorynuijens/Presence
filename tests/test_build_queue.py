@@ -22,7 +22,7 @@ class _Converter:
         self.running = False
         self.building_text = None
         self.queued = None
-        self.slide_info, self.thumbnails, self.warnings = [], [], []
+        self.slide_info, self.thumbnails, self.problems = [], [], []
         self.ratio = "16:9"
 
     def convert(self, text, base_dir, output_path):

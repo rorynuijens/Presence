@@ -9,6 +9,7 @@ coupling visible: if the controller starts needing something new, FakeWindow
 has to say so.
 """
 
+from types import SimpleNamespace
 import pytest
 
 from presence.prefs import PresentationPrefs  # noqa: E402
@@ -88,6 +89,7 @@ class FakeWindow:
         self.editor  = FakeEditor(text)
         self.builds  = FakeBuilds()
         self.clock   = FakeClock()
+        self.converter = SimpleNamespace(allowed_sites=frozenset())
         self.prefs   = PresentationPrefs()
         self.opening = self                 # asked for refresh_recent() only
         self.title = None

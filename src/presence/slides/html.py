@@ -12,8 +12,8 @@ from . import agenda, reveal as reveal_steps
 from . import stamps
 from .kinds import SlideContent, render_slide
 from .layout import LayoutPlan, choose_layout
-from .sources import (INLINE, LOCAL, REMOTE, REMOTE_OFF, UNSAFE, SourcePolicy,
-                      wants_remote_images)
+from .sources import (INLINE, INSIDE, LOCAL, NOT_ALLOWED, OUTSIDE, REMOTE,
+                      REMOTE_OFF, SourcePolicy, wants_remote_images)
 from .utils import image_aspect
 
 if TYPE_CHECKING:                # the renderer reads a deck; it never makes one
@@ -50,13 +50,13 @@ def deck_to_html(
       the parts not shown yet hidden.  Only the PDF build asks for this.
       It needs line numbers, because steps are found by line.
     * *sources* — which pictures the deck may load (see sources.py).  If
-      it is not given, the deck may read its own folder, and the web only
-      when its frontmatter says ``remote_images: true``.
+      it is not given, the deck may read its own folder, and nothing on
+      the web.
     """
     meta = deck.meta
     if sources is None:
         sources = SourcePolicy(base_url,
-                               allow_remote=wants_remote_images(meta))
+                               deck_asks=wants_remote_images(meta))
     footer = str(meta.get("footer") or "").strip()
     fragments: list[str] = []
     slide_info: list[dict] = []
@@ -106,7 +106,7 @@ def _facts(deck: "Deck", slide: "Slide", images: list[dict],
     than only the one under the cursor.  Blanks the pictures in *images* the
     deck may not load.
     """
-    missing, outside, remote = _screen_images(images, sources)
+    screened = _screen_images(images, sources)
     # The step markers and directives are already out of this text.  An
     # agenda's marker becomes a placeholder on the same line, filled with the
     # deck's sections once the slide is rendered (agenda.py).
@@ -115,11 +115,9 @@ def _facts(deck: "Deck", slide: "Slide", images: list[dict],
         "title": slide.title,
         "notes": slide.notes,
         "body":  body,
-        "missing_images": missing,
-        # Pictures the deck is not allowed to load, which the build has to
-        # say out loud: see sources.py and diagnostics.py.
-        "outside_images": outside,
-        "remote_images":  remote,
+        # Pictures that are not there or that the deck may not load, which
+        # the build has to say out loud: see sources.py and diagnostics.py.
+        **screened,
     }
     if slide.has_agenda and not deck.sections:
         info["empty_agenda"] = True
@@ -180,33 +178,47 @@ def _in_steps(fragment: str, slide: "Slide", info: dict) -> list[str]:
             for step, copy in enumerate(reveal_steps.expand(fragment, steps))]
 
 
+# Where each thing sources.py can say about a picture is noted.
+_HELD_BACK = {
+    OUTSIDE:     "outside_images",
+    REMOTE_OFF:  "remote_images",
+    NOT_ALLOWED: "not_allowed_images",
+    INSIDE:      "network_images",
+}
+
+
 def _screen_images(images: list[dict],
-                   sources: SourcePolicy) -> tuple[list, list, list]:
+                   sources: SourcePolicy) -> dict[str, list[str]]:
     """
     Check every picture against *sources*, and take out the ones not allowed.
 
-    A picture the deck may not load gets an empty address, so nothing
-    downstream can read it: not WeasyPrint, not Pillow, not the size check.
-    Returns three lists of addresses, for the build's warning: pictures that
-    are allowed but not there, local files outside the deck's folder, and
-    web pictures the deck did not opt in to.
+    A picture the deck may not load, or that is too large to, gets an empty
+    address, so nothing downstream can read it: not WeasyPrint, not Pillow,
+    not the size check.  Returns the addresses the build may have to warn
+    about, by what is the matter.  The ``fetched_images`` are the ones only
+    fetching can tell about; ``SourcePolicy.report()`` goes through them.
     """
-    missing, outside, remote = [], [], []
+    said: dict[str, list[str]] = {
+        "missing_images": [], "large_images": [], "unloaded_images": [],
+        "fetched_images": [], **{key: [] for key in _HELD_BACK.values()}}
     for img in images:
         src = img.get("src", "")
         verdict, path = sources.check(src)
         if verdict == LOCAL:
-            if (path is not None and path.is_absolute()
-                    and not sources.is_file(path)):
-                missing.append(src)
-        elif verdict == REMOTE_OFF:
-            remote.append(src)
+            if path is None or not path.is_absolute():
+                continue
+            if not sources.is_file(path):
+                said["missing_images"].append(src)
+            elif sources.too_large(path):
+                said["large_images"].append(src)
+                img["src"] = ""
+        elif verdict in (INLINE, REMOTE):
+            said["fetched_images"].append(src)
+        else:
             img["src"] = ""
-        elif verdict not in (INLINE, REMOTE):
-            if verdict != UNSAFE:
-                outside.append(src)
-            img["src"] = ""
-    return missing, outside, remote
+            if src:                     # an empty one is still being typed
+                said[_HELD_BACK.get(verdict, "unloaded_images")].append(src)
+    return said
 
 
 # ── The page around them ──────────────────────────────────────────────────────

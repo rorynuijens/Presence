@@ -9,7 +9,13 @@ gap the writer cannot tell from intent.
 
 **Decision.** `slides/diagnostics.build_warnings()` writes one short sentence
 per problem, from facts both engines record the same way. The CLI logs them to
-stderr; the window shows them in a one-line banner.
+stderr; the window counts them in a banner.
+
+**The window has a list** (1.15). All the sentences used to be joined into one
+banner line, which nobody could read past the second. `build_problems()` makes
+the same sentences a slide at a time, so each row in the list can go to its
+slide; the command line keeps one sentence per kind. One set of functions
+writes both, so they cannot come to disagree.
 
 **A setting that cannot be used is a typo, not a refusal.** An uninstalled
 theme, an unknown ratio, a missing logo or stylesheet: the deck is built

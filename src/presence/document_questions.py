@@ -24,7 +24,8 @@ Answer = Callable[[], object]
 def _ask(parent: Gtk.Window, heading: str, body: str,
          buttons: list[tuple[str, str]], answers: dict[str, Answer],
          suggested: str = "", destructive: str = "",
-         default: str | None = None, closed: str | None = None) -> None:
+         default: str | None = None, closed: str | None = None
+         ) -> Adw.AlertDialog:
     """
     Show a question with *buttons*, each an (id, label).
 
@@ -47,6 +48,7 @@ def _ask(parent: Gtk.Window, heading: str, body: str,
     dialog.connect("response",
                    lambda _dialog, answer: answers.get(answer, lambda: None)())
     dialog.present(parent)
+    return dialog
 
 
 def ask_save_changes(parent: Gtk.Window, name: str, on_save: Answer,
@@ -138,3 +140,23 @@ def ask_restore_draft(parent: Gtk.Window, when: datetime, on_restore: Answer,
           ("restore", _("Restore"))],
          {"restore": on_restore, "discard": on_discard, "later": on_later},
          suggested="restore", destructive="discard", default="restore")
+
+
+def ask_web_pictures(parent: Gtk.Window, name: str, sites: list[str],
+                     on_answer: Callable[[bool], object]) -> Adw.AlertDialog:
+    """
+    The deck wants pictures from *sites*, and nobody has said it may.
+
+    Closing the question means no.  Neither answer is suggested: only the
+    person who knows where the deck came from can tell.
+    """
+    return _ask(parent,
+                _("Load pictures from the web?"),
+                _("“{name}” wants to load pictures from:\n\n{sites}\n\n"
+                  "Those sites will be able to see that you opened it. If you "
+                  "did not write it yourself, load the pictures only if you "
+                  "trust whoever did.").format(name=name, sites="\n".join(sites)),
+                [("refuse", _("Don't load")),
+                 ("allow",  _("Load pictures"))],
+                {"refuse": lambda: on_answer(False),
+                 "allow":  lambda: on_answer(True)})

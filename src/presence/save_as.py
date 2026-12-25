@@ -173,9 +173,9 @@ class SaveAs:
             pres_folder.remove(old_folder)
         if problems:
             # A toast that stays: the next build would clear the banner.
-            win.show_toast(GLib.markup_escape_text(
+            win.show_toast(
                 _("Saved, but not every file came along: {problems}").format(
-                    problems="; ".join(problems))), timeout=0)
+                    problems="; ".join(problems)), timeout=0)
         if was_draft and self._adopt_draft_pictures():
             # The pictures have new addresses, so it is written once more.
             docs.modified, docs.saving = True, None

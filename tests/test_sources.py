@@ -16,8 +16,8 @@ from presence.slides.diagnostics import build_warnings
 from presence.slides.html import deck_to_html
 from presence.model import Deck
 from presence.slides.sources import (SourcePolicy, wants_remote_images,
-                                     INLINE, LOCAL, REMOTE, OUTSIDE,
-                                     REMOTE_OFF, UNSAFE)
+                                     INLINE, LOCAL, NOT_ALLOWED, REMOTE,
+                                     OUTSIDE, REMOTE_OFF, UNSAFE)
 
 PIXEL = ("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ"
          "AAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
@@ -62,11 +62,17 @@ def test_a_link_inside_the_folder_cannot_point_out_of_it(places):
     assert verdict == OUTSIDE
 
 
-def test_the_web_is_off_unless_the_deck_asks(places):
+def test_the_web_takes_a_deck_that_asks_and_a_person_who_allows(places):
     deck, _ = places
     assert SourcePolicy(deck).check("https://example.com/x.png")[0] == REMOTE_OFF
-    assert SourcePolicy(deck, allow_remote=True).check(
-        "https://example.com/x.png")[0] == REMOTE
+    assert SourcePolicy(deck, deck_asks=True).check(
+        "https://example.com/x.png")[0] == NOT_ALLOWED
+    allowed = SourcePolicy(deck, deck_asks=True, sites={"example.com"})
+    assert allowed.check("https://example.com/x.png")[0] == REMOTE
+    assert allowed.check("https://example.org/x.png")[0] == NOT_ALLOWED
+    # Allowing a site is no use to a deck that does not ask.
+    assert SourcePolicy(deck, sites={"example.com"}).check(
+        "https://example.com/x.png")[0] == REMOTE_OFF
 
 
 def test_inline_pictures_are_always_fine(places):
@@ -112,8 +118,9 @@ def test_remote_images_frontmatter_key(value, expected):
 
 # ── What reaches the slide ────────────────────────────────────────────────────
 
-def _render(md, deck, meta=None):
-    return deck_to_html(Deck.from_slides([md], meta), "", None, base_url=str(deck))
+def _render(md, deck, meta=None, sources=None):
+    return deck_to_html(Deck.from_slides([md], meta), "", None,
+                        base_url=str(deck), sources=sources)
 
 
 def test_an_outside_picture_never_reaches_the_markup(places):
@@ -130,8 +137,16 @@ def test_a_web_picture_waits_for_permission(places):
     assert url not in html
     assert info[0]["remote_images"] == [url]
 
-    html, info = _render(f"## T\n\n![p]({url})", deck, {"remote_images": True})
+    # The deck asking is not enough: that is the deck allowing itself.
+    asks = {"remote_images": True}
+    html, info = _render(f"## T\n\n![p]({url})", deck, asks)
+    assert url not in html
+    assert info[0]["not_allowed_images"] == [url]
+
+    html, info = _render(f"## T\n\n![p]({url})", deck, asks,
+                         SourcePolicy(deck, deck_asks=True, sites={"example.com"}))
     assert "example.com" in html
+    assert info[0]["not_allowed_images"] == []
     assert info[0]["remote_images"] == []
 
 

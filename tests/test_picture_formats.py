@@ -108,7 +108,7 @@ def test_a_disguised_picture_has_no_shape(gs_enabled, disguised):
                                     {"filter": "blur", "blur": 4}])
 def test_a_treatment_is_not_baked_from_a_disguised_picture(gs_enabled, disguised,
                                                          layout):
-    image_effects._baked.cache_clear()
+    image_effects._kept.clear()
     src = image_effects.apply_img_effects("assets/photo.png", str(disguised), layout)
     assert src == "assets/photo.png"     # left as it was, not baked
     assert not gs_enabled.exists(), gs_enabled.read_text()

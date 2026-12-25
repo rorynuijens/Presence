@@ -72,7 +72,7 @@ deck; do not split or search the text again (0017).
 | Lay it out and read it back | `pagination`, `live` (one slide while typing), `convert` (the CLI) |
 | Say what went wrong | `diagnostics` |
 | Hand it over | `thumbnails_render`, `handout`, `self_contained`, `script_export`, `bundle` |
-| Keep it safe | `sources` (what a deck may load), `archive` (zips), `files` (read, write), `utils.open_picture` |
+| Keep it safe | `sources` (what may load), `web`, `archive` (zips), `files` (read, write), `utils.open_picture` |
 | Work on the text | `slide_ops`, `spellscope`, `script`, `rehearsal`, `starters` |
 
 **The window** is everything else. `window.py` is layout and wiring; each fact
@@ -84,6 +84,7 @@ belongs to the class that changes it:
 | `bundle_packer` | Writing a `.pres` on a thread, one at a time; `finish()` before removing its folder |
 | `build_coordinator` | When a build runs, its results, and who waits for it |
 | `settle_clock` | When typing becomes a picture; the current slide |
+| `problem_list`, `web_pictures` | The banner and its list; who lets a deck load from the web |
 | `converter` | Rendering on worker threads: `convert()` and `render_slide_async()` |
 | `open_`, `slide_`, `panel_`, `layout_`, `talk_`, `export_controller`, `built_pdf` | What the matching actions do |
 | `prefs`, `session` | The app's settings; what is kept between launches |
@@ -107,9 +108,12 @@ belongs to the class that changes it:
   `files.write_file()`, in the form it had (0025).
 - **A deck is untrusted.** Every `weasyprint.HTML()` gets a `SourcePolicy`
   fetcher, every picture goes through `open_picture()`, every zip through
-  `archive.py`, every colour through `colours.safe()` (0026).
+  `archive.py`, every colour through `colours.safe()`. A deck asks for the web
+  and a person answers; the local network is never reached (0026).
 - **A theme owns the arrangement.** Inline styles hold custom properties only;
   colour treatments are baked into the picture (0004, 0005).
+- **A picture comes in one way**, `Pictures.bring_in()`, and `utils.PICTURE_TYPES`
+  is the only list of types.
 - **One setting, one home.** Theme, ratio and logo are the document's and
   outrank the app's; talk length and speaking rate are only in Settings
   (0027).

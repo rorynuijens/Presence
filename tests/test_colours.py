@@ -119,10 +119,8 @@ def test_a_tint_is_read_by_the_same_rules(tmp_path):
     from presence.slides.image_effects import _baked
     src = tmp_path / "white.png"
     Image.new("RGB", (8, 8), (255, 255, 255)).save(src)
-    st = src.stat()
-
     def baked(tint):
-        return _baked(str(src), st.st_mtime, st.st_size, None, 0, tint)
+        return _baked(str(src), None, 0, tint)
 
     assert baked("navy") == baked("#000080") == baked("rgb(0,0,128)")
     assert baked("navy") != baked(None)

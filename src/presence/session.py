@@ -14,6 +14,7 @@ import logging
 import os
 import threading
 import time
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -153,6 +154,35 @@ def _exists(path: Path) -> bool:
         return path.exists()
     except (OSError, ValueError):       # too long, or not a path at all
         return False
+
+
+# ── Web sites a deck may load from ────────────────────────────────────────────
+
+_MAX_WEB_DECKS = 200   # decks whose answer is kept; the oldest go first
+
+
+def save_allowed_sites(path: Path, sites: Iterable[str]) -> None:
+    """Remember that the deck at *path* may load pictures from *sites*."""
+    p = str(Path(path).resolve())
+    with _session_lock:
+        data  = _load_raw_unlocked()
+        decks = {k: v for k, v in _web_decks(data).items() if k != p}
+        decks[p] = sorted(sites)
+        kept = dict(list(decks.items())[-_MAX_WEB_DECKS:])
+        _write_unlocked(data | {"web_sites": kept})
+
+
+def load_allowed_sites(path: Path) -> frozenset[str]:
+    """The sites the deck at *path* was allowed; none if nobody was asked."""
+    sites = _web_decks(_load_raw()).get(str(Path(path).resolve()))
+    if not isinstance(sites, list):
+        return frozenset()
+    return frozenset(site for site in sites if isinstance(site, str))
+
+
+def _web_decks(data: dict) -> dict:
+    found = data.get("web_sites")
+    return found if isinstance(found, dict) else {}
 
 
 # ── Recovery ──────────────────────────────────────────────────────────────────

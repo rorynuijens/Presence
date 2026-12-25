@@ -169,13 +169,16 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
     [top]
     Adw.Banner banner {
       button-label: _("Close");
+      use-markup: false;
     }
 
     // Says when another program has changed the open file.  The document
     // controller watches the file and owns the words and the button.
 
     [top]
-    Adw.Banner disk_banner {}
+    Adw.Banner disk_banner {
+      use-markup: false;
+    }
 
     content: Adw.ToastOverlay toast_overlay {
       // The welcome page and the editor take turns.

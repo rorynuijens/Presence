@@ -51,6 +51,7 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .document_controller import DocumentController
     from .editor import Editor
     from .prefs import PresentationPrefs
+    from .problem_list import MessageBanner
     from .sidebar import Sidebar
 
 log = logging.getLogger(__name__)
@@ -70,7 +71,7 @@ class BuildHost(Protocol):
     sidebar:        Sidebar
     converter:      Converter
     documents:      DocumentController
-    banner:         Gtk.Widget           # Adw.Banner
+    messages:       MessageBanner
     present_button: Gtk.Button
     prefs:          PresentationPrefs
 
@@ -121,6 +122,10 @@ class BuildCoordinator:
         """
         win  = self._win
         docs = win.documents
+        # A deck that wants pictures from the web waits for an answer, so that
+        # whatever is made of this build has the pictures it is going to have.
+        if docs.web.ask_first(win.editor.get_text(), self.trigger):
+            return
         if docs.file_path is None:
             # An unsaved draft has no folder.  Its PDF goes to one scratch
             # file, reused until the deck is saved, and base_dir is None,
@@ -264,7 +269,7 @@ class BuildCoordinator:
         # asked for, and the writer may have typed on since.
         self.building_text = converter.building_text
         win.present_button.set_sensitive(False)
-        win.banner.set_revealed(False)
+        win.messages.hide()
         self.update_chip()
         # Show per-thumbnail spinners so users know thumbnails are updating
         win.sidebar.set_converting(True)
@@ -329,12 +334,7 @@ class BuildCoordinator:
         # so the build has to say so.  Composed by the slides layer, which is
         # also what the CLI prints, so both say the same thing about the same
         # deck.
-        warnings = converter.warnings
-        if warnings:
-            win.banner.set_title(" ".join(warnings))
-            win.banner.set_revealed(True)
-        else:
-            win.banner.set_revealed(False)
+        win.messages.list_problems(converter.problems)
 
         if win.documents.file_path is not None:
             self.cleanup_scratch()
@@ -361,8 +361,7 @@ class BuildCoordinator:
         # Stop thumbnail spinners on failure too
         win.sidebar.set_converting(False)
         # The converter has already said why, in words (diagnostics.py).
-        win.banner.set_title(message)
-        win.banner.set_revealed(True)
+        win.messages.say(message)
         if not holding:
             self._settle_waits()
 

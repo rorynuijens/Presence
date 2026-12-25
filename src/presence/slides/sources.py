@@ -13,39 +13,55 @@ The rule is simple:
   it), and fonts from the installed theme folders.
 * An unsaved draft has no folder yet, and every picture in it was put there
   by the person typing, so it may load local files from anywhere.
-* Nothing loads from the web unless the deck says ``remote_images: true``
-  in its frontmatter.
+* Nothing loads from the web unless the deck asks, with ``remote_images:
+  true`` in its frontmatter, *and* the person at the computer has allowed the
+  site.  A deck cannot give itself permission.  The window asks; the command
+  line has ``--remote-images``.
+* Nothing loads from this computer's own network, ever (see web.py).
 * ``data:`` addresses are always fine: the picture is written inside the
   address itself, so nothing is fetched.
 
 :class:`SourcePolicy` answers the question for one deck.  Everything that
 reads a picture checks with it first, and every WeasyPrint render gets
 :meth:`SourcePolicy.fetcher` as a last line of defence, so a stylesheet or
-an SVG cannot sneak a fetch past the checks either.
+an SVG cannot sneak a fetch past the checks either.  What only turns out
+while fetching is noted, and :meth:`SourcePolicy.report` adds it to what the
+build has to say.
 """
 from __future__ import annotations
 
 import logging
 import os
 import stat
+from collections.abc import Container
 from pathlib import Path
+from urllib.error import URLError
 from urllib.parse import unquote, urlparse
-from urllib.request import url2pathname
+from urllib.request import Request, url2pathname
+
+from . import web
+from .utils import bytes_too_large, limit_pictures, picture_too_large
 
 log = logging.getLogger(__name__)
 
 __all__ = ["SourcePolicy", "wants_remote_images",
-           "INLINE", "LOCAL", "REMOTE", "OUTSIDE", "REMOTE_OFF", "UNSAFE"]
+           "INLINE", "LOCAL", "REMOTE", "OUTSIDE", "REMOTE_OFF",
+           "NOT_ALLOWED", "INSIDE", "UNSAFE"]
 
 # What check() can say about a picture's address.
 INLINE     = "inline"       # data: — the picture is inside the address
 LOCAL      = "local"        # a file we may read
-REMOTE     = "remote"       # a web address the deck opted in to
+REMOTE     = "remote"       # a web address the deck asked for, and was allowed
 OUTSIDE    = "outside"      # a file outside the places we may read
-REMOTE_OFF = "remote-off"   # a web address, and the deck did not opt in
+REMOTE_OFF = "remote-off"   # a web address, and the deck did not ask
+NOT_ALLOWED = "not-allowed" # the deck asked, and nobody allowed that site
+INSIDE     = "inside"       # a web address on this computer's own network
 UNSAFE     = "unsafe"       # javascript:, vbscript: and anything else odd
 
 _WEB = ("http", "https")
+
+# Under which key of slide_info each thing found out while fetching is said.
+_NETWORK, _LARGE, _UNLOADED = "network_images", "large_images", "unloaded_images"
 
 
 def wants_remote_images(meta: dict | None) -> bool:
@@ -62,8 +78,9 @@ class SourcePolicy:
 
     *folder* is the deck's own folder, or None for an unsaved draft.
     *extra_roots* are more folders that are always fine — the theme folders,
-    which is where a theme's own fonts live.  *allow_remote* lets web
-    addresses through.
+    which is where a theme's own fonts live.  *deck_asks* is whether the deck
+    says ``remote_images: true``, and *sites* are the web sites the person at
+    the computer has allowed it: none, unless the caller says otherwise.
 
     A draft (no folder) may read local files from anywhere, because the
     person typing put every picture in it.  Pass ``local_anywhere=False`` to
@@ -71,11 +88,13 @@ class SourcePolicy:
     """
 
     def __init__(self, folder: Path | str | None,
-                 extra_roots=(), allow_remote: bool = False,
+                 extra_roots=(), deck_asks: bool = False,
+                 sites: Container[str] = frozenset(),
                  local_anywhere: bool | None = None) -> None:
         self.folder = Path(folder).resolve() if folder else None
         self.roots = [Path(r).resolve() for r in extra_roots if r]
-        self.allow_remote = allow_remote
+        self.deck_asks = deck_asks
+        self.sites = sites
         self.local_anywhere = (self.folder is None if local_anywhere is None
                                else local_anywhere)
         # What this policy has already learnt from the disk.  A policy lives
@@ -84,7 +103,9 @@ class SourcePolicy:
         # picture is looked at once.  Nothing is kept from one render to the
         # next, so a file that moves between them is seen to move.
         self._real_dirs: dict[Path, Path] = {}
-        self._is_file: dict[Path, bool] = {}
+        self._seen: dict[Path, os.stat_result | None] = {}
+        # What went wrong while fetching: the address, and where to say so.
+        self._problems: dict[str, str] = {}
 
     @classmethod
     def data_only(cls) -> SourcePolicy:
@@ -106,10 +127,13 @@ class SourcePolicy:
         if src.startswith("data:"):
             return INLINE, None
 
-        parsed = urlparse(src)
+        try:
+            parsed = urlparse(src)
+        except ValueError:              # http://[ and the like
+            return UNSAFE, None
         scheme = parsed.scheme.lower()
         if scheme in _WEB:
-            return (REMOTE if self.allow_remote else REMOTE_OFF), None
+            return self._check_site(web.site_of(src)), None
         if scheme == "file":
             path = Path(url2pathname(unquote(parsed.path)))
         elif scheme and len(scheme) > 1:
@@ -129,10 +153,30 @@ class SourcePolicy:
             return OUTSIDE, path
         return (LOCAL if self._may_read(path) else OUTSIDE), path
 
+    def _check_site(self, site: str) -> str:
+        if not self.deck_asks:
+            return REMOTE_OFF
+        if web.is_inside(site):
+            return INSIDE
+        return REMOTE if site in self.sites else NOT_ALLOWED
+
     def is_file(self, path: Path) -> bool:
         """Whether *path*, as check() returned it, is a file that is there."""
-        known = self._is_file.get(path)
-        return path.is_file() if known is None else known
+        found = self._look(path)
+        return found is not None and stat.S_ISREG(found.st_mode)
+
+    def too_large(self, path: Path) -> bool:
+        """Whether the picture at *path* has more pixels than one may."""
+        found = self._look(path)
+        return found is not None and picture_too_large(path, found)
+
+    def _look(self, path: Path) -> os.stat_result | None:
+        if path not in self._seen:
+            try:
+                self._seen[path] = path.stat()
+            except OSError:
+                self._seen[path] = None
+        return self._seen[path]
 
     def _resolve(self, path: Path) -> Path:
         """
@@ -151,15 +195,13 @@ class SourcePolicy:
             real_parent = self._real_dirs[parent] = parent.resolve()
         leaf = real_parent / path.name
         try:
-            mode = os.lstat(leaf).st_mode
+            found = os.lstat(leaf)
         except OSError:
-            self._is_file[leaf] = False      # not there: nothing to follow
+            self._seen[leaf] = None          # not there: nothing to follow
             return leaf
-        if stat.S_ISLNK(mode):
-            real = leaf.resolve()
-            self._is_file[real] = real.is_file()
-            return real
-        self._is_file[leaf] = stat.S_ISREG(mode)
+        if stat.S_ISLNK(found.st_mode):
+            return leaf.resolve()
+        self._seen[leaf] = found
         return leaf
 
     def allows_url(self, url: str) -> bool:
@@ -175,6 +217,24 @@ class SourcePolicy:
                 return True
         return False
 
+    # ── What fetching found out ──────────────────────────────────────────
+
+    def note(self, url: str, problem: str) -> None:
+        self._problems[unquote(url)] = problem
+
+    def report(self, slide_info: list[dict]) -> None:
+        """
+        Add to *slide_info* what went wrong with the pictures of each slide.
+
+        Called once the page is laid out, because that is when they are
+        fetched.
+        """
+        for info in slide_info:
+            for src in info["fetched_images"]:
+                problem = self._problems.get(unquote(src))
+                if problem:
+                    info[problem].append(src)
+
     # ── For WeasyPrint ───────────────────────────────────────────────────
 
     def fetcher(self):
@@ -183,21 +243,64 @@ class SourcePolicy:
 
     def fetcher_class(self):
         """fetcher()'s class, for the live path to add to."""
-        from weasyprint.urls import URLFetcher
+        from weasyprint.urls import URLFetcher, URLFetcherResponse
 
+        # WeasyPrint opens pictures itself, so the limit has to be Pillow's.
+        limit_pictures()
         policy = self
 
         class _ConfinedFetcher(URLFetcher):
             def __init__(self) -> None:
                 super().__init__()
                 self.refused: list[str] = []
+                self._redirected = False
+
+            def add_handler(self, handler) -> None:
+                handler = web.guarded(handler)
+                if handler is not None:
+                    super().add_handler(handler)
+
+            def open(self, url, data=None, timeout=None):
+                # A redirect comes back in here, as a request.
+                self._redirected = isinstance(url, Request)
+                return super().open(url, data, timeout)
 
             def fetch(self, url, headers=None):
-                if not policy.allows_url(url):
+                redirected, self._redirected = self._redirected, False
+                # A site that was allowed may send us on to another one, but
+                # not to anything that is not the web.  Where it leads is
+                # checked when connecting.
+                if not (web.is_web(url) if redirected
+                        else policy.allows_url(url)):
                     self.refused.append(url)
                     log.warning("Not loading %s — it is outside what this "
-                                "presentation may read", url)
-                    raise ValueError(f"Refused by Presence: {url}")
-                return super().fetch(url, headers)
+                                "presentation may read", url[:200])
+                    raise ValueError(f"Refused by Presence: {url[:200]}")
+                if not (web.is_web(url) or url.startswith("data:")):
+                    return super().fetch(url, headers)
+                return self._fetch_whole(url, headers)
+
+            def _fetch_whole(self, url, headers):
+                """
+                A picture that is not a file, read in full and looked at.
+
+                Its size cannot be known before, as a file's can.
+                """
+                try:
+                    response = super().fetch(url, headers)
+                    try:
+                        body = response.read(web.MAX_BYTES + 1)
+                    finally:
+                        response.close()
+                except Exception as exc:
+                    reason = exc.reason if isinstance(exc, URLError) else exc
+                    policy.note(url, _NETWORK if isinstance(
+                        reason, web.LocalNetworkError) else _UNLOADED)
+                    raise
+                if len(body) > web.MAX_BYTES or bytes_too_large(body):
+                    policy.note(url, _LARGE)
+                    raise ValueError(f"Too large: {url[:200]}")
+                return URLFetcherResponse(response.url, body, response.headers,
+                                          response.status)
 
         return _ConfinedFetcher

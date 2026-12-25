@@ -18,7 +18,7 @@ from .theme_install import ThemeExistsError, install_theme
 from .theme_loader import load_all_themes, user_themes_dir
 from .convert      import convert
 from .diagnostics  import describe_failure
-from .utils        import timestamp
+from .utils        import PICTURE_NAMES, timestamp
 from .version      import app_version
 
 if TYPE_CHECKING:                       # watchdog is optional
@@ -63,7 +63,8 @@ def main() -> None:
               f"ratio={args.ratio or 'from the deck'}]")
         try:
             convert(args.input, args.output, args.theme, args.ratio,
-                    args.logo, args.thumbnails, theme_dir=theme_dir)
+                    args.logo, args.thumbnails, theme_dir=theme_dir,
+                    remote_images=args.remote_images)
         except Exception as exc:
             sys.exit(describe_failure(exc))
         print("Done ✓")
@@ -97,7 +98,12 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--logo", type=Path, default=None,
-        help="Path to logo image (PNG/JPG/SVG) shown on every slide",
+        help=f"Path to logo image ({PICTURE_NAMES}) shown on every slide",
+    )
+    parser.add_argument(
+        "--remote-images", action="store_true",
+        help="Let a deck that says remote_images: true load pictures from "
+             "the web",
     )
     parser.add_argument(
         "--thumbnails", action="store_true",
@@ -169,7 +175,8 @@ def _run_convert(args: argparse.Namespace, theme_dir: Path | None) -> None:
               f"  [theme={args.theme or 'from the deck'}, "
               f"ratio={args.ratio or 'from the deck'}]")
         convert(args.input, args.output, args.theme, args.ratio,
-                args.logo, args.thumbnails, theme_dir=theme_dir)
+                args.logo, args.thumbnails, theme_dir=theme_dir,
+                remote_images=args.remote_images)
         print("Done ✓")
     except Exception as exc:
         print(f"Error: {describe_failure(exc)}", file=sys.stderr)

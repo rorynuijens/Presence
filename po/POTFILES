@@ -1,3 +1,4 @@
+src/presence/app_utils.py
 src/presence/build_coordinator.py
 src/presence/built_pdf.py
 src/presence/carried_theme.py
@@ -15,6 +16,7 @@ src/presence/open_controller.py
 src/presence/panel_controller.py
 src/presence/presenter/overview.py
 src/presence/presenter/presenter_window.py
+src/presence/problem_list.py
 src/presence/save_as.py
 src/presence/settings_dialog.py
 src/presence/slide_controller.py
@@ -37,6 +39,7 @@ src/presence/ui/image-panel.blp
 src/presence/ui/inspector.blp
 src/presence/ui/main-window.blp
 src/presence/ui/presenter-window.blp
+src/presence/ui/problems-dialog.blp
 src/presence/ui/settings-dialog.blp
 src/presence/ui/shortcuts.blp
 src/presence/ui/sidebar.blp

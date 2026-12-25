@@ -70,7 +70,7 @@ but what it can load is limited. `@import` is stripped, and every `url()` goes
 through the same check a picture does (`slides/sources.py`): a file inside an
 installed theme folder or the deck's own folder loads, and anything else,
 including any web address, is refused unless the deck's frontmatter says
-`remote_images: true`. Bundle a theme's fonts and images inside its folder.
+`remote_images: true` and the person opening it allows the site. Bundle a theme's fonts and images inside its folder.
 
 ### Contrast
 

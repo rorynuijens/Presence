@@ -10,6 +10,7 @@ from ..image_effects import apply_img_effects
 from ..layout import LayoutPlan
 from ..renderer import render_slide_content
 from ..utils import logo_img_tag, progress_bar_html
+from ..web import is_web
 
 # Schemes that must never appear in an <img src> attribute.
 _UNSAFE_IMG_SCHEMES = frozenset(("javascript", "vbscript"))
@@ -59,8 +60,12 @@ class SlideContent:
 
     def picture_src(self, src: str, layout: dict) -> str:
         """*src* with its colour treatment, ready to go inside src="…"."""
-        treated = apply_img_effects(safe_src(src), self.base_url, layout)
-        return html.escape(quote(treated, safe="+/=:;,"))
+        # Twice the slide, so it stays sharp on a dense or a large screen.
+        treated = apply_img_effects(safe_src(src), self.base_url, layout,
+                                    (self.width * 2, self.height * 2))
+        # A web address is one already, with its own ? and %20 in it.
+        safe = "/:?#[]@!$&'()*+,;=~%" if is_web(treated) else "+/=:;,"
+        return html.escape(quote(treated, safe=safe))
 
 
 def safe_src(src: str) -> str:

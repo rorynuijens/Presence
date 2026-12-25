@@ -97,9 +97,9 @@ class DraftRecovery:
             log.warning("Autosave failed: %s", e)
             if not self._told:
                 self._told = True
-                self._win.show_toast(GLib.markup_escape_text(
+                self._win.show_toast(
                     _("Your work is not being autosaved: {error}").format(
-                        error=e.strerror or e)), timeout=0)
+                        error=e.strerror or e), timeout=0)
         return GLib.SOURCE_CONTINUE
 
     # ── Offering one back ─────────────────────────────────────────────────────
