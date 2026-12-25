@@ -2,10 +2,11 @@
 
 This is the full description of what Presence reads in a deck. A deck is a
 Markdown file. Everything not listed here is ordinary
-[CommonMark](https://commonmark.org) Markdown, plus tables with `|`.
+[CommonMark](https://commonmark.org) Markdown, plus tables with `|` and
+`~~crossed out~~`.
 
 `src/presence/slides/syntax.py` reads the marks and `tests/test_syntax.py`
-holds it to this page.
+holds it to this page. `src/presence/guide/guide.md` shows it all in use.
 
 ## Marks on a line of their own
 
@@ -83,7 +84,7 @@ An HTML comment at the start of a line, outside code. It is never shown.
 
 | Comment | What it does |
 |---|---|
-| `<!-- theme: dark -->` | Shows this slide dark, or `light` |
+| `<!-- theme: dark -->` | Shows this slide dark, or `light`, whatever the theme is |
 | `<!-- class: quote -->` | Names the slide for a theme to style; several names are separated by spaces |
 | `<!-- background: #0a3d62 -->` | Gives the slide a background colour |
 | `<!-- number: off -->` | Shows no number here; the other slides keep counting |

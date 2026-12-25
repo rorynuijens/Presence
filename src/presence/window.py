@@ -206,6 +206,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._welcome.start(
             on_new=self.opening.start_here,
             on_open=self.opening.show_chooser,
+            on_guide=self.opening.guide,
             on_open_recent=lambda path: self.open_file(path),
         )
 
@@ -255,6 +256,7 @@ class MainWindow(Adw.ApplicationWindow):
             "copy-pdf-path":  self.pdf.copy_path,
             "presenter":      self.talks.present,
             "rehearse":       self.talks.rehearse,
+            "guide":          self.opening.guide,
             "shortcuts":      self._on_shortcuts,
             "insert-image":   self._on_insert_image,
             "insert-comment": lambda *_args: self.editor.insert_comment(),
@@ -360,14 +362,18 @@ class MainWindow(Adw.ApplicationWindow):
 
     # ── Opening documents ─────────────────────────────────────────────────────
 
-    # Public, and named what application.py calls them, so these two names
-    # are fixed.  Everything else is bound straight to the controller.
+    # Public, and named what application.py calls them, so these names are
+    # fixed.  Everything else is bound straight to the controller.
 
     def open_file(self, path: Path) -> None:
         self.documents.open_file(path)
 
+    def show_guide(self) -> None:
+        self.opening.guide()
+
     def restore_autosave(self, text: str) -> None:
         self.documents.restore_autosave(text)
+
     def new_window(self) -> MainWindow:
         """A presented window of this app.  Declared by DocumentHost."""
         win = MainWindow(application=self.get_application())
@@ -491,6 +497,10 @@ class MainWindow(Adw.ApplicationWindow):
     @property
     def showing_welcome(self) -> bool:
         return self._pages.get_visible_child_name() == "welcome"
+
+    def is_showing_welcome(self) -> bool:
+        """The same, for a controller.  Declared by OpenHost."""
+        return self.showing_welcome
 
     def show_welcome(self) -> None:
         """Show the welcome page.  Public: application.py calls it at launch."""

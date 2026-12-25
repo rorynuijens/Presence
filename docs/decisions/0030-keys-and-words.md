@@ -3,7 +3,7 @@
 **Written down:** 2026-12-23, from `CLAUDE.md` (refactor Phase 8); decided earlier, as each part was built. **Status:** in force.
 
 **Keys follow GNOME.** Ctrl+P is Print, and Export PDF is the nearest thing to
-it here. F5 presents, Shift+F5 rehearses, Ctrl+? shows the shortcuts and
+it here. F5 presents, Shift+F5 rehearses, F1 opens the guide, Ctrl+? shows the shortcuts and
 Ctrl+comma opens Settings. The shortcuts dialog lists every bound key.
 
 **A window is named after its document** and nothing else, because the desktop
@@ -21,4 +21,5 @@ and the strip always count the same slides.
 can hold. A pasted one gets an empty description with the cursor in it,
 because only the writer knows what it shows.
 
-**The app starts on a welcome page**, not in the last file.
+**The app starts on a welcome page**, not in the last file. Only the first
+launch opens the guide (0031).

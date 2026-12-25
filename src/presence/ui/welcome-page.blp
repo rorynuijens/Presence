@@ -40,6 +40,15 @@ template $PresenceWelcomePage: Adw.Bin {
           }
         }
 
+        Gtk.Button guide_button {
+          label: _("Open the guide");
+          halign: center;
+
+          styles [
+            "flat",
+          ]
+        }
+
         Gtk.Box recent_box {
           orientation: vertical;
           spacing: 6;

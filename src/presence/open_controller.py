@@ -19,9 +19,11 @@ from gi.repository import Gio, GLib, Gtk
 from .app_utils import make_file_filter, make_filter_store
 from .i18n import _
 from .session import load_recent_files, prune_recovery_files
+from .slides import guide
 from .slides.starters import DEFAULT as DEFAULT_STARTER, STARTERS, starter
 
 if TYPE_CHECKING:                       # imported for the annotations only
+    from .build_coordinator import BuildCoordinator
     from .document_controller import DocumentController
     from .editor import Editor
     from .settle_clock import SettleClock
@@ -42,13 +44,16 @@ class OpenHost(Protocol):
     editor:    Editor
     documents: DocumentController
     clock:     SettleClock
+    builds:    BuildCoordinator
 
     def add_action(self, action: Gio.Action) -> None: ...
     def remove_action(self, name: str) -> None: ...
     def open_file(self, path: Path) -> None: ...
     def new_window(self) -> OpenHost: ...
+    def is_showing_welcome(self) -> bool: ...
     def hold_file_dialog(self, dialog: Gtk.FileDialog | None) -> None: ...
     def set_document_title(self, name: str) -> None: ...
+    def show_error(self, message: str) -> None: ...
 
 
 class OpenController:
@@ -106,18 +111,47 @@ class OpenController:
         Nothing is asked about this window's document first.  It stays open,
         just as it is, so there is nothing to save or lose.
         """
-        text = starter(key).text
+        self._open_unsaved(starter(key).text)
+
+    def _open_unsaved(self, text: str) -> OpenHost:
+        """Open a new window holding *text*, a deck without a file."""
         win = self._win.new_window()
         win.editor.set_text(text)
         # After present(), so the strip has an allocation to scale into.
         win.clock.document_replaced(text)
+        return win
 
     def start_here(self) -> None:
         """Start new, from the welcome page: the starter deck, in this window."""
-        text = starter(DEFAULT_STARTER.key).text
+        self._start_here(starter(DEFAULT_STARTER.key).text)
+
+    def _start_here(self, text: str) -> None:
+        """Put *text*, a deck without a file, where the welcome page is."""
         self._win.editor.set_text(text)
         self._win.set_document_title(self._win.documents.display_name)
         self._win.clock.document_replaced(text, slide=0)
+
+    def guide(self, *_args) -> None:
+        """
+        Open the guide: here from the welcome page, else in a new window.
+
+        It is an unsaved deck like any other, so the reader can try things in
+        it, and saving it asks where.
+        """
+        try:
+            text = guide.text()
+        except OSError as e:
+            self._win.show_error(
+                _("Could not open the guide: {error}").format(error=e))
+            return
+        if self._win.is_showing_welcome():
+            self._start_here(text)
+            win = self._win
+        else:
+            win = self._open_unsaved(text)
+        # A new deck is built when it is asked for, but this one begins by
+        # sending the reader to the slides in the strip.
+        win.builds.trigger()
 
     # ── A file ────────────────────────────────────────────────────────────────
 

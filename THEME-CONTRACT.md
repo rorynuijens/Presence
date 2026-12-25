@@ -191,6 +191,14 @@ Also emitted on the slide div, conditionally: `data-img-fit` when the fit is not
 gallery cell that spans two columns (the third of three images), and
 `data-p-theme="light"` or `"dark"` on a slide pinned to one of those.
 
+A slide pinned to `dark` gets your `title_bg` and `title_fg`. One pinned to
+`light` gets your `bg` and `fg`, or, when your `bg` is dark, the built-in Light
+theme's, with your accent darkened until it can be read. Where the slide's words
+would not show on your `code_bg`, its code takes the built-in colours of that
+side. All of it is set as `--p-…` properties on the slide, before your
+`theme.css`: if you colour headings or text with properties of your own, add
+rules for the side your theme is not.
+
 ### Slide variants
 
 A writer can name a variant on one slide, and a theme decides what it looks

@@ -26,9 +26,9 @@ ACCELERATORS: dict[str, list[str]] = {
     # Shift+F5 is the same view, alone, timing every slide.
     "win.presenter":        ["F5"],
     "win.rehearse":         ["<shift>F5"],
-    # Ctrl+? is the HIG's key for this; F1 is Help, and is bound here only
-    # because Presence ships no help manual for it to open.
-    "win.shortcuts":        ["<primary>question", "F1"],
+    # F1 is Help, and the guide is the help Presence has.
+    "win.guide":            ["F1"],
+    "win.shortcuts":        ["<primary>question"],
     "win.bold":             ["<primary>b"],
     "win.italic":           ["<primary>i"],
     "win.link":             ["<primary>k"],

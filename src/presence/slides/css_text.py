@@ -8,6 +8,7 @@ Pictures are in ``css_pictures.py``, and ``css.py`` puts the two together.
 import re
 
 from . import colours
+from .css_pinned import pinned_rules
 from .renderer import get_pygments_css
 from .themes import Theme
 
@@ -170,15 +171,7 @@ body {{
 
 /* ── Per-slide appearance override ─────────────────────────────────────── */
 
-.slide[data-p-theme="dark"] {{
-    background: {t.title_bg};
-    color: {t.title_fg};
-}}
-
-.slide[data-p-theme="light"] {{
-    background: {t.bg};
-    color: {t.fg};
-}}
+{pinned_rules(t)}
 
 /* ── Typography ────────────────────────────────────────────────────────── */
 

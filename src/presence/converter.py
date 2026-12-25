@@ -40,6 +40,7 @@ except ImportError:
 
 from .memory import release_unused
 from .model import parse_deck
+from .slides import guide
 from .slides.html import deck_to_html
 from .slides.live import LiveRenderer
 from .slides.theme_loader import theme_roots
@@ -473,9 +474,15 @@ class Converter(GObject.Object):
 
     def _sources(self, meta: dict, base_dir: Path | None,
                  sites: frozenset[str] = frozenset()) -> SourcePolicy:
-        """What this document may load: its folder, the themes, those *sites*."""
-        return SourcePolicy(base_dir, extra_roots=theme_roots(),
-                            deck_asks=wants_remote_images(meta), sites=sites)
+        """
+        What this document may load: its folder, the themes, those *sites*.
+
+        An unsaved draft may also use the guide's pictures (slides/guide.py),
+        and any file its writer pointed it at.
+        """
+        return SourcePolicy(base_dir or guide.FOLDER, extra_roots=theme_roots(),
+                            deck_asks=wants_remote_images(meta), sites=sites,
+                            local_anywhere=base_dir is None)
 
     def _html_output(self) -> Path:
         """The cache file each build writes its HTML to (see __init__)."""
@@ -548,8 +555,8 @@ def _base_url(base_dir: Path | None) -> str:
     """
     The folder WeasyPrint reads relative addresses against.
 
-    An unsaved draft has no folder of its own, so it borrows the temp
-    folder.  Its pictures are written with full paths, which work from
-    anywhere, so the choice of folder does not matter to them.
+    An unsaved draft has no folder of its own, so it borrows the guide's
+    (slides/guide.py).  The pictures its writer adds have full paths, which
+    work from anywhere.
     """
-    return str(base_dir if base_dir is not None else Path(tempfile.gettempdir()))
+    return str(base_dir or guide.FOLDER)

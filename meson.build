@@ -118,10 +118,12 @@ sources = {
     'convert.py',
     'css.py',
     'css_pictures.py',
+    'css_pinned.py',
     'css_text.py',
     'diagnostics.py',
     'files.py',
     'frontmatter.py',
+    'guide.py',
     'handout.py',
     'html.py',
     'image_attrs.py',
@@ -177,6 +179,19 @@ foreach package, modules : sources
     paths += 'src' / package / module
   endforeach
   py.install_sources(paths, subdir: package)
+endforeach
+
+# The deck that opens the first time Presence runs (slides/guide.py).
+py.install_sources('src/presence/guide/guide.md', subdir: 'presence/guide')
+guide_pictures = [
+  'boats.jpg',
+  'harbour.jpg',
+  'hills.jpg',
+  'lighthouse.jpg',
+]
+foreach name : guide_pictures
+  py.install_sources('src/presence/guide/assets' / name,
+                     subdir: 'presence/guide/assets')
 endforeach
 
 # The interface, compiled into the package's own folder, which is where

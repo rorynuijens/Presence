@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:55+0300\n"
+"POT-Creation-Date: 2026-12-25 13:27+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -481,7 +481,7 @@ msgstr "Markdown"
 msgid "Export script"
 msgstr "Spreektekst exporteren"
 
-#: src/presence/export_controller.py:470 src/presence/open_controller.py:133
+#: src/presence/export_controller.py:470 src/presence/open_controller.py:167
 #: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr "Markdown-bestanden"
@@ -600,19 +600,24 @@ msgstr "Deze afbeelding"
 msgid "Deck"
 msgstr "Presentatie"
 
-#: src/presence/inspector.py:75 src/presence/syntax_reference.py:39
+#: src/presence/inspector.py:75 src/presence/syntax_reference.py:40
 msgid "Image"
 msgstr "Afbeelding"
 
-#: src/presence/open_controller.py:129 src/presence/ui/shortcuts.blp:18
+#: src/presence/open_controller.py:145
+#, python-brace-format
+msgid "Could not open the guide: {error}"
+msgstr "Kon de handleiding niet openen: {error}"
+
+#: src/presence/open_controller.py:163 src/presence/ui/shortcuts.blp:18
 msgid "Open file"
 msgstr "Bestand openen"
 
-#: src/presence/open_controller.py:131
+#: src/presence/open_controller.py:165
 msgid "Presence files"
 msgstr "Presence-bestanden"
 
-#: src/presence/open_controller.py:132 src/presence/save_as.py:46
+#: src/presence/open_controller.py:166 src/presence/save_as.py:46
 msgid "Presence bundle"
 msgstr "Presence-bundel"
 
@@ -692,7 +697,7 @@ msgstr "Tonen…"
 msgid "Save as"
 msgstr "Opslaan als"
 
-#: src/presence/save_as.py:177
+#: src/presence/save_as.py:180
 #, python-brace-format
 msgid "Saved, but not every file came along: {problems}"
 msgstr "Opgeslagen, maar niet elk bestand is meegekomen: {problems}"
@@ -815,95 +820,104 @@ msgid "Italic text"
 msgstr "Cursieve tekst"
 
 #: src/presence/syntax_reference.py:30
+msgid "Crossed-out text"
+msgstr "Doorgestreepte tekst"
+
+#: src/presence/syntax_reference.py:30 src/presence/ui/editor.blp:201
+#: src/presence/ui/editor.blp:230
+msgid "Strikethrough"
+msgstr "Doorhalen"
+
+#: src/presence/syntax_reference.py:31
 msgid "Code"
 msgstr "Code"
 
-#: src/presence/syntax_reference.py:30 src/presence/ui/editor.blp:202
+#: src/presence/syntax_reference.py:31 src/presence/ui/editor.blp:202
 #: src/presence/ui/editor.blp:231
 msgid "Inline code"
 msgstr "Code in de tekst"
 
-#: src/presence/syntax_reference.py:31
+#: src/presence/syntax_reference.py:32
 msgid "Hyperlink"
 msgstr "Hyperlink"
 
-#: src/presence/syntax_reference.py:31
+#: src/presence/syntax_reference.py:32
 msgid "Link"
 msgstr "Link"
 
-#: src/presence/syntax_reference.py:32
+#: src/presence/syntax_reference.py:33
 msgid "Comment"
 msgstr "Opmerking"
 
-#: src/presence/syntax_reference.py:32
+#: src/presence/syntax_reference.py:33
 msgid "Hidden comment, not on slide"
 msgstr "Verborgen opmerking, niet op de dia"
 
-#: src/presence/syntax_reference.py:34
+#: src/presence/syntax_reference.py:35
 msgid "Bullet"
 msgstr "Opsomming"
 
-#: src/presence/syntax_reference.py:34
+#: src/presence/syntax_reference.py:35
 msgid "Unordered list item"
 msgstr "Item in een ongenummerde lijst"
 
-#: src/presence/syntax_reference.py:35
+#: src/presence/syntax_reference.py:36
 msgid "Numbered"
 msgstr "Genummerd"
 
-#: src/presence/syntax_reference.py:35
+#: src/presence/syntax_reference.py:36
 msgid "Ordered list item"
 msgstr "Item in een genummerde lijst"
 
-#: src/presence/syntax_reference.py:36 src/presence/ui/editor.blp:207
+#: src/presence/syntax_reference.py:37 src/presence/ui/editor.blp:207
 msgid "Blockquote"
 msgstr "Blokcitaat"
 
-#: src/presence/syntax_reference.py:36
+#: src/presence/syntax_reference.py:37
 msgid "Quote"
 msgstr "Citaat"
 
-#: src/presence/syntax_reference.py:37 src/presence/ui/editor.blp:203
+#: src/presence/syntax_reference.py:38 src/presence/ui/editor.blp:203
 msgid "Code block"
 msgstr "Codeblok"
 
-#: src/presence/syntax_reference.py:37
+#: src/presence/syntax_reference.py:38
 msgid "Fenced code block"
 msgstr "Afgebakend codeblok"
 
-#: src/presence/syntax_reference.py:40
+#: src/presence/syntax_reference.py:41
 msgid "The slide decides where it goes"
 msgstr "De dia bepaalt waar ze komt"
 
-#: src/presence/syntax_reference.py:41
+#: src/presence/syntax_reference.py:42
 msgid "Place it"
 msgstr "Plaatsen"
 
-#: src/presence/syntax_reference.py:43
+#: src/presence/syntax_reference.py:44
 msgid "Treat it"
 msgstr "Bewerken"
 
-#: src/presence/syntax_reference.py:46
+#: src/presence/syntax_reference.py:47
 msgid "Green tip callout box"
 msgstr "Groen kaderblok met een tip"
 
-#: src/presence/syntax_reference.py:46
+#: src/presence/syntax_reference.py:47
 msgid "Tip callout"
 msgstr "Tipblok"
 
-#: src/presence/syntax_reference.py:47
+#: src/presence/syntax_reference.py:48
 msgid "Blue info callout box"
 msgstr "Blauw kaderblok met informatie"
 
-#: src/presence/syntax_reference.py:47
+#: src/presence/syntax_reference.py:48
 msgid "Info callout"
 msgstr "Infoblok"
 
-#: src/presence/syntax_reference.py:48 src/presence/ui/theme-editor.blp:307
+#: src/presence/syntax_reference.py:49 src/presence/ui/theme-editor.blp:307
 msgid "Warning"
 msgstr "Waarschuwing"
 
-#: src/presence/syntax_reference.py:48
+#: src/presence/syntax_reference.py:49
 msgid "Yellow warning callout box"
 msgstr "Geel kaderblok met een waarschuwing"
 
@@ -1221,10 +1235,6 @@ msgstr "Kop 2"
 msgid "Heading 3"
 msgstr "Kop 3"
 
-#: src/presence/ui/editor.blp:201 src/presence/ui/editor.blp:230
-msgid "Strikethrough"
-msgstr "Doorhalen"
-
 #: src/presence/ui/editor.blp:208
 msgid "Bullet list"
 msgstr "Opsomming"
@@ -1459,14 +1469,18 @@ msgid "Recent files"
 msgstr "Recente bestanden"
 
 #: src/presence/ui/main-window.blp:288 src/presence/ui/shortcuts.blp:203
+msgid "Guide"
+msgstr "Handleiding"
+
+#: src/presence/ui/main-window.blp:289 src/presence/ui/shortcuts.blp:208
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
-#: src/presence/ui/main-window.blp:289
+#: src/presence/ui/main-window.blp:290
 msgid "Settings…"
 msgstr "Voorkeuren…"
 
-#: src/presence/ui/main-window.blp:290
+#: src/presence/ui/main-window.blp:291
 msgid "About Presence"
 msgstr "Info over Presence"
 
@@ -2214,7 +2228,7 @@ msgstr "Geïnstalleerde thema’s"
 msgid "Built-in themes cannot be removed"
 msgstr "Ingebouwde thema’s kunnen niet worden verwijderd"
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:500
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:510
 msgid "Presence"
 msgstr "Presence"
 
@@ -2226,27 +2240,31 @@ msgstr "Schrijf een verhaal in Markdown en presenteer het."
 msgid "Start new"
 msgstr "Nieuw beginnen"
 
-#: src/presence/ui/welcome-page.blp:49
+#: src/presence/ui/welcome-page.blp:44
+msgid "Open the guide"
+msgstr "Handleiding openen"
+
+#: src/presence/ui/welcome-page.blp:58
 msgid "Recent"
 msgstr "Recent"
 
-#: src/presence/ui/welcome-page.blp:61
+#: src/presence/ui/welcome-page.blp:70
 msgid "Recent decks"
 msgstr "Recente presentaties"
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:475
+#: src/presence/window.py:481
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr "{minutes} min presenteren"
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:478
+#: src/presence/window.py:484
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr "{hours} u {minutes} m"
 
-#: src/presence/window.py:481
+#: src/presence/window.py:487
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"
