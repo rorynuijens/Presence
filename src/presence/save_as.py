@@ -99,7 +99,10 @@ class SaveAs:
         """
         docs = self._documents
         problems: list[str] = []
-        if docs.file_path and docs.file_path.parent != path.parent:
+        if docs.file_path is None:
+            problems = pres_folder.copy_guide_pictures(
+                self._win.editor.get_text(), path.parent)
+        elif docs.file_path.parent != path.parent:
             problems = pres_folder.copy_out(
                 self._win.editor.get_text(), docs.file_path.parent,
                 path.parent, whole_assets=docs.pres_path is not None)

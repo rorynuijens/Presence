@@ -5,7 +5,7 @@ Markdown file. Everything not listed here is ordinary
 [CommonMark](https://commonmark.org) Markdown, plus tables with `|`.
 
 `src/presence/slides/syntax.py` reads the marks and `tests/test_syntax.py`
-holds it to this page.
+holds it to this page. `src/presence/guide/guide.md` shows it all in use.
 
 ## Marks on a line of their own
 

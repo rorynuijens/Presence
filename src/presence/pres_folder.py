@@ -15,7 +15,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from .slides import bundle
+from .slides import bundle, guide
 from .slides.archive import (PRES_MAX_BYTES, PRES_MAX_ENTRIES, ArchiveRefused,
                              open_zip, safe_extract)
 
@@ -64,8 +64,9 @@ def fill(folder: Path, text: str, slides: Path | None,
     Put what the deck uses into the new working folder *folder*.
 
     From another bundle's *old_folder* that is all of it.  From a loose .md
-    at *slides* it is what the deck in *text* points at.  Returns what went
-    wrong, as sentences.
+    at *slides* it is what the deck in *text* points at, and from a deck that
+    was never saved (*slides* is None) the guide's pictures it uses.  Returns
+    what went wrong, as sentences.
     """
     if slides and old_folder:
         try:
@@ -76,7 +77,7 @@ def fill(folder: Path, text: str, slides: Path | None,
             return [f"Could not copy the bundle's files: {e}"]
     elif slides:
         return copy_out(text, slides.parent, folder)
-    return []
+    return copy_guide_pictures(text, folder)
 
 
 def copy_out(text: str, source: Path, dest: Path,
@@ -90,6 +91,16 @@ def copy_out(text: str, source: Path, dest: Path,
     for problem in problems:
         log.warning("%s", problem)
     return problems
+
+
+def copy_guide_pictures(text: str, dest: Path) -> list[str]:
+    """
+    Copy the guide's pictures that the unsaved deck *text* uses to *dest*.
+
+    Until it is saved, such a deck reads them where the app is installed
+    (see slides/guide.py).
+    """
+    return copy_out(text, guide.FOLDER, dest, whole_assets=False)
 
 
 def remove(folder: Path | None) -> None:

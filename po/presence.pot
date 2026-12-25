@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:55+0300\n"
+"POT-Creation-Date: 2026-12-25 12:58+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -479,7 +479,7 @@ msgstr ""
 msgid "Export script"
 msgstr ""
 
-#: src/presence/export_controller.py:470 src/presence/open_controller.py:133
+#: src/presence/export_controller.py:470 src/presence/open_controller.py:161
 #: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr ""
@@ -602,15 +602,20 @@ msgstr ""
 msgid "Image"
 msgstr ""
 
-#: src/presence/open_controller.py:129 src/presence/ui/shortcuts.blp:18
+#: src/presence/open_controller.py:143
+#, python-brace-format
+msgid "Could not open the guide: {error}"
+msgstr ""
+
+#: src/presence/open_controller.py:157 src/presence/ui/shortcuts.blp:18
 msgid "Open file"
 msgstr ""
 
-#: src/presence/open_controller.py:131
+#: src/presence/open_controller.py:159
 msgid "Presence files"
 msgstr ""
 
-#: src/presence/open_controller.py:132 src/presence/save_as.py:46
+#: src/presence/open_controller.py:160 src/presence/save_as.py:46
 msgid "Presence bundle"
 msgstr ""
 
@@ -690,7 +695,7 @@ msgstr ""
 msgid "Save as"
 msgstr ""
 
-#: src/presence/save_as.py:177
+#: src/presence/save_as.py:180
 #, python-brace-format
 msgid "Saved, but not every file came along: {problems}"
 msgstr ""
@@ -1457,14 +1462,18 @@ msgid "Recent files"
 msgstr ""
 
 #: src/presence/ui/main-window.blp:288 src/presence/ui/shortcuts.blp:203
+msgid "Guide"
+msgstr ""
+
+#: src/presence/ui/main-window.blp:289 src/presence/ui/shortcuts.blp:208
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:289
+#: src/presence/ui/main-window.blp:290
 msgid "Settings…"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:290
+#: src/presence/ui/main-window.blp:291
 msgid "About Presence"
 msgstr ""
 
@@ -2212,7 +2221,7 @@ msgstr ""
 msgid "Built-in themes cannot be removed"
 msgstr ""
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:500
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:506
 msgid "Presence"
 msgstr ""
 
@@ -2224,27 +2233,31 @@ msgstr ""
 msgid "Start new"
 msgstr ""
 
-#: src/presence/ui/welcome-page.blp:49
+#: src/presence/ui/welcome-page.blp:44
+msgid "Open the guide"
+msgstr ""
+
+#: src/presence/ui/welcome-page.blp:58
 msgid "Recent"
 msgstr ""
 
-#: src/presence/ui/welcome-page.blp:61
+#: src/presence/ui/welcome-page.blp:70
 msgid "Recent decks"
 msgstr ""
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:475
+#: src/presence/window.py:481
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr ""
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:478
+#: src/presence/window.py:484
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr ""
 
-#: src/presence/window.py:481
+#: src/presence/window.py:487
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"

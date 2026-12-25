@@ -11,6 +11,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib
 
 from .window  import MainWindow
+from .session import note_launch, take_guide_due
 from .slides.version import app_version
 from .app_id import APP_ID
 from .app_logging import configure_logging
@@ -25,6 +26,7 @@ class Application(Adw.Application):
         )
         # The presentation settings, one copy for every window (prefs.py).
         self.prefs = PresentationPrefs.load()
+        self.connect("startup", lambda _app: note_launch())
         self.connect("activate", self._on_activate)
         self.connect("open", self._on_open)
         self._setup_actions()
@@ -35,9 +37,12 @@ class Application(Adw.Application):
         # Started with no file: the window opens on its welcome page, which
         # offers a new deck, Open… and the recent decks.  A draft that was
         # never saved is offered back from the window itself, once it is up.
+        # The very first time, the guide opens in its place.
         win = self._new_window()
         win.show_welcome()
         win.present()
+        if take_guide_due():
+            win.show_guide()
 
     def _on_open(self, app: "Application", files: list, n_files: int, hint: str) -> None:
         """

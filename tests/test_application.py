@@ -139,6 +139,8 @@ def test_each_further_file_gets_a_window_of_its_own(opening, tmp_path):
 # ── Launching ─────────────────────────────────────────────────────────────────
 
 def test_launching_with_no_file_opens_the_welcome_page(app_factory, monkeypatch):
+    import presence.session as session
+    session._update({"window_width": 1200})     # not the first launch
     monkeypatch.setattr(MainWindow, "present", lambda self: None)
     app = app_factory()
 

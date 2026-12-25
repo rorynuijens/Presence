@@ -3,7 +3,7 @@ welcome.py — What a window shows before it holds a document.
 
 The app opens here when it is started with no file. A status page names
 the app and offers the two ways to begin, "Start new" and "Open…", with the
-decks opened most recently beneath them. Choosing any of them puts a
+guide and the decks opened most recently beneath them. Choosing any of them puts a
 document in the window, and the window then shows the editor instead.
 
 The page only says what was chosen. The window does the opening, so this
@@ -47,6 +47,7 @@ class WelcomePage(Adw.Bin):
     status:      Adw.StatusPage = Gtk.Template.Child("status")
     new_button:  Gtk.Button     = Gtk.Template.Child("new_button")
     open_button: Gtk.Button     = Gtk.Template.Child("open_button")
+    guide_button: Gtk.Button    = Gtk.Template.Child("guide_button")
     recent_list: Gtk.ListBox    = Gtk.Template.Child("recent_list")
     _recent_box: Gtk.Box        = Gtk.Template.Child("recent_box")
 
@@ -56,11 +57,13 @@ class WelcomePage(Adw.Bin):
 
     def start(self, on_new: Callable[[], None],
               on_open: Callable[[], None],
+              on_guide: Callable[[], None],
               on_open_recent: Callable[[Path], None]) -> None:
-        """Say who is told of each of the three choices."""
+        """Say who is told of each of the four choices."""
         self._on_open_recent = on_open_recent
         self.new_button.connect("clicked", lambda *_args: on_new())
         self.open_button.connect("clicked", lambda *_args: on_open())
+        self.guide_button.connect("clicked", lambda *_args: on_guide())
 
     def show_recent(self, paths: list[str]) -> None:
         """List *paths*, newest first. With none, the section is hidden."""

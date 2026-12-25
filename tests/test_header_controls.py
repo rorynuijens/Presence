@@ -74,8 +74,8 @@ def test_present_is_on_the_key_every_other_deck_tool_uses(window):
 def test_the_shortcuts_reference_is_on_the_key_the_hig_gives_it(window):
     app, _win = window
     assert _action_for(app, "<primary>question") == "win.shortcuts"
-    # F1 stays bound only because Presence ships no help manual to open.
-    assert _normalise("F1") in _keys_for(app, "win.shortcuts")
+    # F1 is Help, which is the guide.
+    assert _action_for(app, "F1") == "win.guide"
 
 
 def test_settings_has_the_key_every_gnome_app_has(window):

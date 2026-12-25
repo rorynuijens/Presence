@@ -46,3 +46,4 @@ is, so a later change can argue with the reason instead of rediscovering it.
 | 0028 | [The talk's two windows](0028-the-talk.md) | 2026-12-23 |
 | 0029 | [A reveal step is a page](0029-a-step-is-a-page.md) | 2026-12-23 |
 | 0030 | [Keys, names and the editor's look](0030-keys-and-words.md) | 2026-12-23 |
+| 0031 | [The guide](0031-the-guide.md) | 2026-12-25 |

@@ -73,7 +73,7 @@ deck; do not split or search the text again (0017).
 | Say what went wrong | `diagnostics` |
 | Hand it over | `thumbnails_render`, `handout`, `self_contained`, `script_export`, `bundle` |
 | Keep it safe | `sources` (what may load), `web`, `archive` (zips), `files` (read, write), `utils.open_picture` |
-| Work on the text | `slide_ops`, `spellscope`, `script`, `rehearsal`, `starters` |
+| Work on the text | `slide_ops`, `spellscope`, `script`, `rehearsal`, `starters`, `guide` (0031) |
 
 **The window** is everything else. `window.py` is layout and wiring; each fact
 belongs to the class that changes it:

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 11:55+0300\n"
+"POT-Creation-Date: 2026-12-25 12:58+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -481,7 +481,7 @@ msgstr "Markdown"
 msgid "Export script"
 msgstr "Spreektekst exporteren"
 
-#: src/presence/export_controller.py:470 src/presence/open_controller.py:133
+#: src/presence/export_controller.py:470 src/presence/open_controller.py:161
 #: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr "Markdown-bestanden"
@@ -604,15 +604,20 @@ msgstr "Presentatie"
 msgid "Image"
 msgstr "Afbeelding"
 
-#: src/presence/open_controller.py:129 src/presence/ui/shortcuts.blp:18
+#: src/presence/open_controller.py:143
+#, python-brace-format
+msgid "Could not open the guide: {error}"
+msgstr "Kon de handleiding niet openen: {error}"
+
+#: src/presence/open_controller.py:157 src/presence/ui/shortcuts.blp:18
 msgid "Open file"
 msgstr "Bestand openen"
 
-#: src/presence/open_controller.py:131
+#: src/presence/open_controller.py:159
 msgid "Presence files"
 msgstr "Presence-bestanden"
 
-#: src/presence/open_controller.py:132 src/presence/save_as.py:46
+#: src/presence/open_controller.py:160 src/presence/save_as.py:46
 msgid "Presence bundle"
 msgstr "Presence-bundel"
 
@@ -692,7 +697,7 @@ msgstr "Tonen…"
 msgid "Save as"
 msgstr "Opslaan als"
 
-#: src/presence/save_as.py:177
+#: src/presence/save_as.py:180
 #, python-brace-format
 msgid "Saved, but not every file came along: {problems}"
 msgstr "Opgeslagen, maar niet elk bestand is meegekomen: {problems}"
@@ -1459,14 +1464,18 @@ msgid "Recent files"
 msgstr "Recente bestanden"
 
 #: src/presence/ui/main-window.blp:288 src/presence/ui/shortcuts.blp:203
+msgid "Guide"
+msgstr "Handleiding"
+
+#: src/presence/ui/main-window.blp:289 src/presence/ui/shortcuts.blp:208
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
-#: src/presence/ui/main-window.blp:289
+#: src/presence/ui/main-window.blp:290
 msgid "Settings…"
 msgstr "Voorkeuren…"
 
-#: src/presence/ui/main-window.blp:290
+#: src/presence/ui/main-window.blp:291
 msgid "About Presence"
 msgstr "Info over Presence"
 
@@ -2214,7 +2223,7 @@ msgstr "Geïnstalleerde thema’s"
 msgid "Built-in themes cannot be removed"
 msgstr "Ingebouwde thema’s kunnen niet worden verwijderd"
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:500
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:506
 msgid "Presence"
 msgstr "Presence"
 
@@ -2226,27 +2235,31 @@ msgstr "Schrijf een verhaal in Markdown en presenteer het."
 msgid "Start new"
 msgstr "Nieuw beginnen"
 
-#: src/presence/ui/welcome-page.blp:49
+#: src/presence/ui/welcome-page.blp:44
+msgid "Open the guide"
+msgstr "Handleiding openen"
+
+#: src/presence/ui/welcome-page.blp:58
 msgid "Recent"
 msgstr "Recent"
 
-#: src/presence/ui/welcome-page.blp:61
+#: src/presence/ui/welcome-page.blp:70
 msgid "Recent decks"
 msgstr "Recente presentaties"
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:475
+#: src/presence/window.py:481
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr "{minutes} min presenteren"
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:478
+#: src/presence/window.py:484
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr "{hours} u {minutes} m"
 
-#: src/presence/window.py:481
+#: src/presence/window.py:487
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"

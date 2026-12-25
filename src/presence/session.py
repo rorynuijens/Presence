@@ -53,6 +53,28 @@ def _session_file() -> Path:
 _MAX_RECENT = 10   # maximum number of recent files to persist
 
 
+# ── The first launch ──────────────────────────────────────────────────────────
+
+def note_launch() -> None:
+    """
+    Remember, on a computer Presence has not run on, that the guide is due.
+
+    Called before anything else is saved, because a first launch is known by
+    there being no session file.  Someone who already used Presence has one,
+    and is not shown the guide.
+    """
+    if not _session_file().exists():
+        _update({"guide_due": True})
+
+
+def take_guide_due() -> bool:
+    """Whether to open the guide now.  Says yes once."""
+    if not _value(_load_raw(), "guide_due", False):
+        return False
+    _update({"guide_due": False})
+    return True
+
+
 # ── Window state ──────────────────────────────────────────────────────────────
 
 def save_window_state(state: dict) -> None:
