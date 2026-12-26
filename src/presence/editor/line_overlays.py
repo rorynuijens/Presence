@@ -17,6 +17,7 @@ try:
 except ImportError:                     # the rules are then drawn unnamed
     PangoCairo = None
 
+from ..i18n import _
 from .markup_tags import SEP_SPACE, STEP_SPACE
 from .slide_blocks import SlideBlocks
 
@@ -188,6 +189,6 @@ class FoldRules(_LineOverlay):
             # interruption focus mode exists to remove.
             lit = focus is None or focus[0] <= line <= focus[1]
             fade = 1.0 if lit else 0.25
-            self._named_rule(cr, layout, "slide is full", round(y) + 0.5,
+            self._named_rule(cr, layout, _("slide is full"), round(y) + 0.5,
                              width, self._RED, (0.75 * fade, 0.9 * fade),
                              dashed=True)

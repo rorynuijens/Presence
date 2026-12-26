@@ -188,10 +188,12 @@ class DocumentController:
         name = self.display_name
         if not self.disk.exists():
             self.disk.show_banner(
-                f"“{name}” was deleted or moved by another program", "Save")
+                _("“{name}” was deleted or moved by another program")
+                .format(name=name), _("Save"))
         elif self.modified:
             self.disk.show_banner(
-                f"“{name}” was changed by another program", "Reload")
+                _("“{name}” was changed by another program").format(name=name),
+                _("Reload"))
         else:
             # Nothing here would be lost, so just show the newer version.
             self.reload_from_disk()

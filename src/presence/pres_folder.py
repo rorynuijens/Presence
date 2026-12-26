@@ -15,6 +15,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from .i18n import _
 from .slides import bundle, guide
 from .slides.archive import (PRES_MAX_BYTES, PRES_MAX_ENTRIES, ArchiveRefused,
                              open_zip, safe_extract)
@@ -74,7 +75,7 @@ def fill(folder: Path, text: str, slides: Path | None,
                             ignore=shutil.ignore_patterns(bundle.SLIDES_NAME))
         except OSError as e:
             log.warning("Could not copy the bundle's files: %s", e)
-            return [f"Could not copy the bundle's files: {e}"]
+            return [_("Could not copy the bundle's files: {error}").format(error=e)]
     elif slides:
         return copy_out(text, slides.parent, folder)
     return copy_guide_pictures(text, folder)

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 13:23+0300\n"
+"POT-Creation-Date: 2026-12-26 14:51+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,6 +25,10 @@ msgstr ""
 #: src/presence/app_utils.py:104
 #, python-brace-format
 msgid "Could not open “{name}”: {error}. It is at {path}"
+msgstr ""
+
+#: src/presence/application.py:127
+msgid "Convert Markdown files to PDF slideshows."
 msgstr ""
 
 #: src/presence/build_coordinator.py:262
@@ -89,42 +93,60 @@ msgstr ""
 msgid "Untitled"
 msgstr ""
 
-#: src/presence/document_controller.py:200
+#: src/presence/document_controller.py:191
+#, python-brace-format
+msgid "“{name}” was deleted or moved by another program"
+msgstr ""
+
+#: src/presence/document_controller.py:192
+#: src/presence/document_questions.py:62
+#: src/presence/theme_editor/dialog.py:161 src/presence/ui/main-window.blp:249
+#: src/presence/ui/shortcuts.blp:23
+msgid "Save"
+msgstr ""
+
+#: src/presence/document_controller.py:195
+#: src/presence/document_controller.py:202
 #, python-brace-format
 msgid "“{name}” was changed by another program"
 msgstr ""
 
-#: src/presence/document_controller.py:280
+#: src/presence/document_controller.py:196
+#: src/presence/document_questions.py:87
+msgid "Reload"
+msgstr ""
+
+#: src/presence/document_controller.py:282
 #, python-brace-format
 msgid "Cannot open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:324
+#: src/presence/document_controller.py:326
 #, python-brace-format
 msgid "Could not open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:436
-#: src/presence/document_controller.py:455
+#: src/presence/document_controller.py:438
+#: src/presence/document_controller.py:457
 #, python-brace-format
 msgid "Could not save: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:516
+#: src/presence/document_controller.py:518
 #, python-brace-format
 msgid "Could not open '{name}': {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:522
+#: src/presence/document_controller.py:524
 msgid "Invalid .pres file: 'slides.md' not found inside."
 msgstr ""
 
-#: src/presence/document_controller.py:540
+#: src/presence/document_controller.py:542
 #, python-brace-format
 msgid "Could not create temp directory: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:567
+#: src/presence/document_controller.py:569
 msgid "the bundle's working folder is gone"
 msgstr ""
 
@@ -149,12 +171,6 @@ msgstr ""
 msgid "Discard"
 msgstr ""
 
-#: src/presence/document_questions.py:62
-#: src/presence/theme_editor/dialog.py:161 src/presence/ui/main-window.blp:249
-#: src/presence/ui/shortcuts.blp:23
-msgid "Save"
-msgstr ""
-
 #: src/presence/document_questions.py:70
 msgid "File already open"
 msgstr ""
@@ -175,10 +191,6 @@ msgstr ""
 
 #: src/presence/document_questions.py:84
 msgid "Another program changed this file after you opened it. Saving will replace its changes with yours."
-msgstr ""
-
-#: src/presence/document_questions.py:87
-msgid "Reload"
 msgstr ""
 
 #: src/presence/document_questions.py:88
@@ -281,6 +293,7 @@ msgid "No results"
 msgstr ""
 
 #: src/presence/editor/find_bar.py:182
+#: src/presence/presenter/presenter_window.py:352
 #, python-brace-format
 msgid "{position} of {count}"
 msgstr ""
@@ -338,6 +351,10 @@ msgstr ""
 #: src/presence/editor/image_files.py:134
 #, python-brace-format
 msgid "Could not read {names}. Presence may not have permission to open files in that folder."
+msgstr ""
+
+#: src/presence/editor/line_overlays.py:192
+msgid "slide is full"
 msgstr ""
 
 #: src/presence/editor/pictures.py:98
@@ -599,52 +616,128 @@ msgstr ""
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr ""
 
-#: src/presence/presenter/overview.py:36
+#: src/presence/pres_folder.py:78
+#, python-brace-format
+msgid "Could not copy the bundle's files: {error}"
+msgstr ""
+
+#: src/presence/presenter/overview.py:38
 #, python-brace-format
 msgid "Slide {number}: {title}"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:124
+#: src/presence/presenter/presenter_window.py:128
 #: src/presence/ui/presenter-window.blp:107
 msgid "Rehearsal"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:209
+#: src/presence/presenter/presenter_window.py:215
 msgid "Presenting a slideshow"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:283
+#: src/presence/presenter/presenter_window.py:294
+msgid "The slideshow is closed"
+msgstr ""
+
+#: src/presence/presenter/presenter_window.py:298
 #, python-brace-format
 msgid "Slideshow on second monitor ({count} screen detected)"
 msgid_plural "Slideshow on second monitor ({count} screens detected)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/presenter/presenter_window.py:290
+#: src/presence/presenter/presenter_window.py:305
 msgid "No second monitor detected — slideshow window is on the same screen"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:320
+#: src/presence/presenter/presenter_window.py:335
 msgid "Next step"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:321
+#: src/presence/presenter/presenter_window.py:336
 #: src/presence/ui/presenter-window.blp:51
-#: src/presence/ui/presenter-window.blp:316
+#: src/presence/ui/presenter-window.blp:321
 msgid "Next slide"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:425
+#: src/presence/presenter/presenter_window.py:441
+msgid "Show slideshow again"
+msgstr ""
+
+#: src/presence/presenter/presenter_window.py:442
+#: src/presence/ui/presenter-window.blp:141
+#: src/presence/ui/presenter-window.blp:144
+msgid "Move slideshow to other screen"
+msgstr ""
+
+#: src/presence/presenter/presenter_window.py:455
 msgid "Resume timer"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:427
+#: src/presence/presenter/presenter_window.py:457
 msgid "Pause timer"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:429
+#: src/presence/presenter/presenter_window.py:459
 #, python-brace-format
 msgid "{label} (P)"
+msgstr ""
+
+#: src/presence/presenter/stops.py:40
+#, python-brace-format
+msgid "Slide {number}"
+msgstr ""
+
+#: src/presence/presenter/teleprompter.py:129
+msgid "— nothing scripted —"
+msgstr ""
+
+#: src/presence/presenter/timer.py:198
+#, python-brace-format
+msgid "{time} on this slide"
+msgstr ""
+
+#: src/presence/presenter/timer.py:247
+#, python-brace-format
+msgid "{time} of script"
+msgstr ""
+
+#: src/presence/presenter/timer.py:248
+#, python-brace-format
+msgid "{time} estimated"
+msgstr ""
+
+#: src/presence/presenter/timer.py:253 src/presence/slide_row.py:249
+#, python-brace-format
+msgid "{time} rehearsed"
+msgstr ""
+
+#: src/presence/presenter/timer.py:279
+#, python-brace-format
+msgid "{time} ahead"
+msgstr ""
+
+#: src/presence/presenter/timer.py:282
+#, python-brace-format
+msgid "{time} behind"
+msgstr ""
+
+#: src/presence/presenter/timer.py:285
+msgid "on pace"
+msgstr ""
+
+#: src/presence/presenter/timer.py:305
+#, python-brace-format
+msgid "{time} ahead of rehearsal"
+msgstr ""
+
+#: src/presence/presenter/timer.py:308
+#, python-brace-format
+msgid "{time} behind rehearsal"
+msgstr ""
+
+#: src/presence/presenter/timer.py:310
+msgid "as rehearsed"
 msgstr ""
 
 #: src/presence/problem_list.py:50
@@ -714,11 +807,6 @@ msgid "{count} word · ~{time}"
 msgid_plural "{count} words · ~{time}"
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/presence/slide_row.py:249
-#, python-brace-format
-msgid "{time} rehearsed"
-msgstr ""
 
 #: src/presence/slide_row.py:252
 #, python-brace-format
@@ -956,6 +1044,11 @@ msgstr ""
 msgid "Remove {name}"
 msgstr ""
 
+#: src/presence/theme_editor/dialog.py:439
+#, python-brace-format
+msgid "{name} (copy)"
+msgstr ""
+
 #: src/presence/theme_editor/dialog.py:468
 #, python-brace-format
 msgid "Error: {message}"
@@ -1067,6 +1160,11 @@ msgstr ""
 #: src/presence/theme_editor/preview.py:154
 #, python-brace-format
 msgid "{name}: {ratio:.1f} to 1, {level}"
+msgstr ""
+
+#: src/presence/theme_editor/preview.py:159
+#, python-brace-format
+msgid "—  {name}: could not compute"
 msgstr ""
 
 #: src/presence/theme_editor/rows.py:110
@@ -1497,11 +1595,6 @@ msgstr ""
 
 #: src/presence/ui/presenter-window.blp:127
 msgid "Blank audience screen"
-msgstr ""
-
-#: src/presence/ui/presenter-window.blp:141
-#: src/presence/ui/presenter-window.blp:144
-msgid "Move slideshow to other screen"
 msgstr ""
 
 #: src/presence/ui/presenter-window.blp:158

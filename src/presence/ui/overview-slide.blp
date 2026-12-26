@@ -9,15 +9,15 @@ template $PresenceOverviewSlide: Gtk.FlowBoxChild {
     Gtk.AspectFrame frame {
       obey-child: false;
       width-request: 160;
-      overflow: hidden;
-
-      styles [
-        "card",
-      ]
 
       Gtk.Picture picture {
         content-fit: contain;
         can-shrink: true;
+        overflow: hidden;
+
+        styles [
+          "card",
+        ]
       }
     }
 

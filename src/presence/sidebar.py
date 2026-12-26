@@ -11,6 +11,7 @@ from gi.repository import GLib, GObject, Gtk
 from .model import Deck, parse_deck
 from .resources import ui_path
 from .slide_row import SlideRow
+from .slides.thumbnails_render import png_ratio
 from .strip_facts import RowState, carry_over, slide_facts
 
 
@@ -25,9 +26,9 @@ THUMBNAIL_MAX     = 480
 THUMBNAIL_DEFAULT = 320
 
 
-# Slides are 16:9 at their widest; a 4:3 deck letterboxes inside that.
-def thumbnail_height(width: int) -> int:
-    return round(width * 9 / 16)
+def thumbnail_height(width: int, ratio: float = 16 / 9) -> int:
+    """How high a picture *width* wide is, in a deck with this *ratio*."""
+    return round(width / ratio)
 
 
 def clamp_thumbnail_width(width: int) -> int:
@@ -82,6 +83,8 @@ class Sidebar(Gtk.Box):
         # re-time them without the window handing the text over again.
         self._deck: Deck = parse_deck("")
         self._thumb_w: int = THUMBNAIL_DEFAULT
+        # The deck's width over its height, read off its pictures.
+        self._ratio: float = 16 / 9
         # Speaking rate the per-slide timings are quoted at.  Held here so a
         # text update can time a slide without the window handing it over on
         # every keystroke; Settings pushes changes in via set_speaking_rate().
@@ -168,14 +171,24 @@ class Sidebar(Gtk.Box):
         if width == self._thumb_w:
             return
         self._thumb_w = width
-        height = thumbnail_height(width)
-        for row in self._rows:
-            row.set_display_size(width, height)
+        self._size_rows()
         self.set_size_request(sidebar_width(width), -1)
         if self._size_slider.get_value() != width:
             self._size_slider.set_value(width)
         if notify:
             self.emit("thumbnail-size-changed", width)
+
+    def _size_rows(self) -> None:
+        height = thumbnail_height(self._thumb_w, self._ratio)
+        for row in self._rows:
+            row.set_display_size(self._thumb_w, height)
+
+    def _follow_ratio(self, png: bytes | None) -> None:
+        """Give every row the shape of *png*, a picture of one of the slides."""
+        ratio = png_ratio(png)
+        if ratio is not None and abs(ratio - self._ratio) > 0.01:
+            self._ratio = ratio
+            self._size_rows()
 
     def _on_size_slider(self, scale: Gtk.Scale) -> None:
         self.set_thumbnail_size(int(scale.get_value()))
@@ -269,6 +282,8 @@ class Sidebar(Gtk.Box):
         overflows = [info.get("fold_line") is not None or bool(info.get("clipped"))
                      for info in slide_info]
 
+        self._follow_ratio(next((png for png in thumbnails if png), None))
+
         # Everything here came out of one build, so nothing on screen is
         # older than the text beside it.
         return self._apply(facts, thumbnails,
@@ -285,6 +300,7 @@ class Sidebar(Gtk.Box):
         """
         if not (0 <= index < len(self._rows)):
             return
+        self._follow_ratio(png)
         row = self._rows[index]
         row.set_thumbnail(png)
         row.set_overflow(fold_line is not None)
@@ -315,7 +331,8 @@ class Sidebar(Gtk.Box):
             self._list.remove(self._rows.pop())
         while len(self._rows) < count:
             row = SlideRow(len(self._rows) + 1, self)
-            row.set_display_size(self._thumb_w, thumbnail_height(self._thumb_w))
+            row.set_display_size(
+                self._thumb_w, thumbnail_height(self._thumb_w, self._ratio))
             self._list.append(row)
             self._rows.append(row)
 

@@ -14,7 +14,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from ..app_utils import png_bytes_to_texture
+from ..memory import release_unused
 from ..motion import reduces_motion
 from ..resources import ui_path
 from ..slides.thumbnails_render import PdfPages
@@ -29,6 +29,14 @@ log = logging.getLogger(__name__)
 # when the fade is on.  Long enough to read as a fade, short enough that a
 # speaker clicking through a build never waits for it.
 CROSSFADE_MS = 250
+
+
+def _texture(surface) -> Gdk.Texture:
+    """A drawn page as it goes on screen: cairo's own pixels, with no PNG between."""
+    surface.flush()
+    return Gdk.MemoryTexture.new(
+        surface.get_width(), surface.get_height(), Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
+        GLib.Bytes.new(bytes(surface.get_data())), surface.get_stride())
 
 
 class PresenterHost(Protocol):
@@ -96,10 +104,12 @@ class SlideshowWindow(Adw.Window):
         self._n_steps   = n_steps
         self._presenter = presenter_window
         self._pending   = 0
+        self._hidden    = False   # closed by hand; the talk goes on
         self._closing   = False   # True when close_by_presenter() called
-        # One rendered page per stop, filled in by load(); None until the
-        # background pass reaches it.
-        self._pages: list = [None] * max(0, n_steps)
+        # The page on screen and the one the next press will want; None for
+        # one that could not be drawn.  At 4K each is 33 MB, whatever is on it.
+        self._pages: dict[int, Gdk.Texture | None] = {}
+        self._drawing = False     # whether a thread is drawing one
         # Which page of the built PDF each stop is on.  Normally the stop's
         # own index, but a build whose trim failed keeps its continuation
         # pages (slides/pagination.slide_pages_pdf), so it is passed in.
@@ -190,11 +200,22 @@ class SlideshowWindow(Adw.Window):
             self.unfullscreen()
         else:
             self.fullscreen()
+
     def _on_fullscreened(self, *_args) -> None:
         self._chrome.set_reveal_top_bars(not self.is_fullscreen())
 
     def move_to_other_monitor(self) -> None:
-        """Move to the next monitor, or fill the only one there is."""
+        """
+        Move to the next monitor, or fill the only one there is.
+
+        Closed by accident, it comes back where it was instead.
+        """
+        if self._hidden:
+            self._hidden = False
+            self.present()
+            if self._presenter is not None:
+                self._presenter.audience_hidden(False)
+            return
         self.placement.move_to_other_monitor()
 
     # ── Load / slide control ──────────────────────────────────────────────────
@@ -204,9 +225,8 @@ class SlideshowWindow(Adw.Window):
         Read the built PDF and get the first slide on screen.
 
         Slide one is rasterized synchronously so the audience never sees an
-        empty window; the rest of the deck follows on a background thread, in
-        order, so that stepping forward normally finds the next page already
-        waiting.
+        empty window; the one after it follows on a background thread, so that
+        stepping forward finds its page already waiting.
         """
         if self._closing:
             return
@@ -220,12 +240,8 @@ class SlideshowWindow(Adw.Window):
 
         self._render_w = self._slideshow_width()
 
-        first = self._pdf.render(self._page_for(self._pending), self._render_w)
-        if first is not None and self._pending < len(self._pages):
-            self._pages[self._pending] = first
         self._show_page(self._pending)
-
-        threading.Thread(target=self._prerender_deck, daemon=True).start()
+        self._draw_ahead()
 
     def _slideshow_width(self) -> int:
         """Pixel width to rasterize pages at: the monitor's, within reason."""
@@ -236,27 +252,35 @@ class SlideshowWindow(Adw.Window):
             width = 1920
         return int(min(3840, max(1280, width)))
 
-    def _prerender_deck(self) -> None:
-        """Rasterize every page once, off the main thread."""
-        pdf = self._pdf
-        if pdf is None:
-            return
-        try:
-            pages = pdf.render_many(self._step_pages, self._render_w)
-        except Exception as e:
-            log.warning("Slideshow pre-render failed: %s", e)
-            return
-        GLib.idle_add(self._store_pages, pages)
+    def _draw_ahead(self) -> None:
+        """
+        Draw the next stop off the main thread, and let go of the others.
 
-    def _store_pages(self, pages: list) -> bool:
-        """Adopt the pre-rendered deck and refresh what is on screen."""
-        if self._closing:
-            return GLib.SOURCE_REMOVE
-        for i, png in enumerate(pages):
-            if i < len(self._pages) and png is not None:
-                self._pages[i] = png
-        if not self._blanked:
-            self._show_page(self._pending)
+        Drawing a page takes a tenth of a second at 4K, so a jump elsewhere
+        draws its own.
+        """
+        ahead = self._pending + 1
+        self._pages = {stop: page for stop, page in self._pages.items()
+                       if stop in (self._pending, ahead)}
+        if (self._drawing or self._pdf is None or ahead in self._pages
+                or ahead >= self._n_steps):
+            return
+        self._drawing = True
+        threading.Thread(target=self._draw, daemon=True,
+                         args=(self._pdf, ahead)).start()
+
+    def _draw(self, pdf: PdfPages, stop: int) -> None:
+        page = pdf.render(self._page_for(stop), self._render_w, _texture)
+        # Pages this big stay with the process after they are let go.
+        release_unused()
+        GLib.idle_add(self._store_page, stop, page)
+
+    def _store_page(self, stop: int, page: Gdk.Texture | None) -> bool:
+        """Keep the page the thread drew, unless the talk has moved on."""
+        self._drawing = False
+        if not self._closing:
+            self._pages.setdefault(stop, page)
+            self._draw_ahead()
         return GLib.SOURCE_REMOVE
 
     def show_step(self, index: int) -> None:
@@ -271,36 +295,32 @@ class SlideshowWindow(Adw.Window):
         self._blanked = False
         self._apply_surround("#000000")
         self._show_page(index)
+        self._draw_ahead()
 
     def _show_page(self, index: int) -> None:
-        if self._closing or not 0 <= index < len(self._pages):
+        if self._closing or not 0 <= index < self._n_steps:
             return
-        png = self._pages[index]
-        if png is None and self._pdf is not None:
-            # The presenter jumped ahead of the prefetch — pay for it now
-            # rather than showing the room a stale slide.
-            png = self._pdf.render(self._page_for(index), self._render_w)
-            self._pages[index] = png
-        if png is None:
+        page = self._pages.get(index)
+        if page is None and self._pdf is not None:
+            # The speaker jumped, or was quicker than the thread.
+            page = self._pages[index] = self._pdf.render(
+                self._page_for(index), self._render_w, _texture)
+        if page is None:
             return
-        texture = png_bytes_to_texture(png)
-        if texture is None:
-            return
-        # Only a move to another stop fades.  The same stop shown again (its
-        # page arriving from the prefetch, or the screen coming back from
-        # blank) is replaced where it stands.
+        # Only a move to another stop fades.  The same stop shown again (the
+        # screen coming back from blank) is replaced where it stands.
         moving = self._shown is not None and index != self._shown
         self._shown = index
         if moving and self._fades():
             hidden = next(child for child in self._pictures()
                           if child is not self._picture)
-            hidden.set_paintable(texture)
+            hidden.set_paintable(page)
             self._stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
             self._stack.set_visible_child(hidden)
             self._picture = hidden
         else:
             self._stack.set_transition_type(Gtk.StackTransitionType.NONE)
-            self._picture.set_paintable(texture)
+            self._picture.set_paintable(page)
 
     def _pictures(self) -> list:
         child, found = self._stack.get_first_child(), []
@@ -358,9 +378,11 @@ class SlideshowWindow(Adw.Window):
         self._closing = True          # guards all pending callbacks
         self._presenter = None        # break reference cycle
         self.placement.stop()
-        # Drop the rendered deck; a 60-slide deck at 4K is a few tens of
-        # megabytes of PNG and nothing else references it.
-        self._pages = []
+        # Drop the drawn pages, the ones on screen too: the window itself may
+        # stay in memory until the app ends.
+        for picture in self._pictures():
+            picture.set_paintable(None)
+        self._pages = {}
         self._pdf = None
         self.destroy()
 
@@ -368,6 +390,9 @@ class SlideshowWindow(Adw.Window):
         if self._closing:
             return False   # presenter is driving the close — allow destroy
         # User closed via taskbar: hide instead of destroying so the
-        # presenter can still drive the slideshow.
-        self.hide()
+        # presenter can still drive the slideshow, and bring it back.
+        self._hidden = True
+        self.set_visible(False)
+        if self._presenter is not None:
+            self._presenter.audience_hidden(True)
         return True

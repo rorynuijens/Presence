@@ -436,7 +436,7 @@ class ThemeEditor(Adw.Dialog):
     def _on_fork(self, *_args) -> None:
         forked = dataclasses.replace(
             self._theme,
-            name=f"{self._theme.name} (copy)",
+            name=_("{name} (copy)").format(name=self._theme.name),
             slug=f"{self._theme.slug}-copy",
             author="",
         )

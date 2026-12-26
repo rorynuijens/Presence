@@ -13,6 +13,8 @@ from gi.repository import Gtk
 from ..app_utils import png_bytes_to_texture
 from ..i18n import _
 from ..resources import ui_path
+from ..slides.thumbnails_render import png_ratio
+from .stops import slide_title
 
 
 @Gtk.Template(resource_path=ui_path("overview-slide"))
@@ -56,10 +58,10 @@ class SlideOverview(Gtk.FlowBox):
         columns = max(3, min(6, math.ceil(math.sqrt(len(slide_info)))))
         self.set_min_children_per_line(columns)
         self.set_max_children_per_line(columns)
-        ratio = _slide_ratio(thumbnails)
+        ratio = slide_ratio(thumbnails)
         for index, info in enumerate(slide_info):
             slide = OverviewSlide(
-                index + 1, info.get("title") or f"Slide {index + 1}",
+                index + 1, slide_title(info, index),
                 thumbnails[index] if index < len(thumbnails) else None, ratio)
             self.append(slide)
             self.slides.append(slide)
@@ -76,13 +78,10 @@ class SlideOverview(Gtk.FlowBox):
             self.slides[current].grab_focus()
 
 
-def _slide_ratio(thumbnails: list) -> float:
+def slide_ratio(thumbnails: list) -> float:
     """The deck's width over its height, read off a thumbnail if there is one."""
     for png in thumbnails:
-        if png:
-            try:
-                texture = png_bytes_to_texture(png)
-                return texture.get_width() / max(1, texture.get_height())
-            except Exception:
-                break
+        ratio = png_ratio(png)
+        if ratio is not None:
+            return ratio
     return 16 / 9

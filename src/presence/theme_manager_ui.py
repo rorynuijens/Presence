@@ -85,7 +85,7 @@ class ThumbCache:
         fresh picture.  A dot cannot appear in a slug, so one theme's
         pictures are never mistaken for another's.
         """
-        digest = hashlib.sha256(f"{ratio}\0{css}".encode()).hexdigest()[:20]
+        digest = hashlib.sha256(f"own ratio\0{ratio}\0{css}".encode()).hexdigest()[:20]
         return f"{slug}.{digest}.png"
 
     def _load_or_render(self, theme: Theme, ratio: str, callback) -> None:
