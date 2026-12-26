@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.18.0" date="2026-12-26">
+      <description>
+        <p>Calmer and safer in front of an audience.</p>
+        <ul>
+          <li>If you close the slideshow by accident, the screen button in the presenter brings it back.</li>
+          <li>The next slide appears at once, and a long talk with many photos takes much less memory.</li>
+          <li>The presenter hardly uses the processor while you talk, which saves battery.</li>
+          <li>Slides in a 4:3 or 16:10 presentation no longer have a white band beside them in the list of slides, the presenter and the overview.</li>
+          <li>Resetting the timer in a rehearsal also resets the times measured so far.</li>
+          <li>The presenter's clock and pace are translated into Dutch, and so is the message that a file was changed by another program.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.17.0" date="2026-12-26">
       <description>
         <p>What Presence shows you is what you get.</p>
