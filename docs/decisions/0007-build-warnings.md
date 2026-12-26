@@ -28,5 +28,11 @@ is the caller's default, which is the app's own setting in the window and
 **A settings block that cannot be read names its line** (1.13). It stays in the
 deck as a slide, because nothing the writer typed is dropped.
 
+**A damaged picture is named** (1.17). WeasyPrint copies a PNG or JPEG into the
+PDF as it is, so one that was cut off comes out half black or half empty without
+an error. `utils.picture_damaged()` adds up a PNG's parts and looks for the mark
+that ends a JPEG, once per version of a file. Anything WeasyPrint itself cannot
+use is named too.
+
 **Consequences.** A new problem the slides cannot show belongs in
 `diagnostics.py`, not in either frontend.

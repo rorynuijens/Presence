@@ -46,17 +46,16 @@ def _run(*argv: str) -> None:
 def seen(monkeypatch):
     """What convert() was asked to build with, after the frontmatter."""
     import importlib
-    # The package exports the function under the module's name.
-    convert_mod = importlib.import_module("presence.slides.convert")
+    build_mod = importlib.import_module("presence.slides.build")
     asked = []
-    real = convert_mod.deck_to_html
+    real = build_mod.deck_to_html
 
     def spy(deck, css, logo_b64, *, width, height, **kw):
         background = re.search(r"--p-bg:\s*(.*?);", css)[1]
         asked.append(((width, height), background))
         return real(deck, css, logo_b64, width=width, height=height, **kw)
 
-    monkeypatch.setattr(convert_mod, "deck_to_html", spy)
+    monkeypatch.setattr(build_mod, "deck_to_html", spy)
     return asked
 
 

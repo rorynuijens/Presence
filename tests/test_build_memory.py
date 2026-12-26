@@ -38,6 +38,7 @@ def test_a_build_releases_once_its_document_is_let_go(
     pytest.importorskip("gi")
     pytest.importorskip("weasyprint")
     import presence.converter as converter
+    from presence.slides import build
     from gi.repository import GLib
 
     monkeypatch.setattr(converter.GLib, "get_user_cache_dir",
@@ -45,11 +46,11 @@ def test_a_build_releases_once_its_document_is_let_go(
     documents, left_alive, threads = [], [], []
     released = threading.Event()
 
-    lay_out = converter.Converter._lay_out
+    lay_out = build._lay_out
 
-    def recording_lay_out(self, *args, **kwargs):
-        result = lay_out(self, *args, **kwargs)
-        documents.append(weakref.ref(result[-1]))
+    def recording_lay_out(*args):
+        result = lay_out(*args)
+        documents.append(weakref.ref(result))
         return result
 
     def recording_release():
@@ -58,7 +59,7 @@ def test_a_build_releases_once_its_document_is_let_go(
         threads.append(threading.current_thread())
         released.set()
 
-    monkeypatch.setattr(converter.Converter, "_lay_out", recording_lay_out)
+    monkeypatch.setattr(build, "_lay_out", recording_lay_out)
     monkeypatch.setattr(converter, "release_unused", recording_release)
 
     conv, loop, said = converter.Converter(theme="light"), GLib.MainLoop(), []
@@ -87,6 +88,7 @@ def test_the_one_page_per_slide_export_releases_too(tmp_path, monkeypatch,
     pytest.importorskip("gi")
     pytest.importorskip("weasyprint")
     import presence.converter as converter_module
+    from presence.slides import build
     import presence.export_controller as export_controller
     from gi.repository import GLib
 
@@ -95,11 +97,11 @@ def test_the_one_page_per_slide_export_releases_too(tmp_path, monkeypatch,
     documents, left_alive, threads = [], [], []
     released = threading.Event()
 
-    lay_out = converter_module.Converter._lay_out
+    lay_out = build._lay_out
 
-    def recording_lay_out(self, *args, **kwargs):
-        result = lay_out(self, *args, **kwargs)
-        documents.append(weakref.ref(result[-1]))
+    def recording_lay_out(*args):
+        result = lay_out(*args)
+        documents.append(weakref.ref(result))
         return result
 
     def recording_release():
@@ -108,7 +110,7 @@ def test_the_one_page_per_slide_export_releases_too(tmp_path, monkeypatch,
         threads.append(threading.current_thread())
         released.set()
 
-    monkeypatch.setattr(converter_module.Converter, "_lay_out", recording_lay_out)
+    monkeypatch.setattr(build, "_lay_out", recording_lay_out)
     monkeypatch.setattr(export_controller, "release_unused", recording_release)
 
     loop, toasts = GLib.MainLoop(), []

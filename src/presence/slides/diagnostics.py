@@ -7,7 +7,7 @@ off, and nobody can tell why:
 * the text runs past the bottom of the slide,
 * a picture's file isn't there,
 * a picture is somewhere the deck isn't allowed to read, or on the web,
-* a picture is too large, or a web site didn't send it,
+* a picture is too large or damaged, or a web site didn't send it,
 * the theme, ratio, logo or stylesheet the deck names can't be used,
 * the settings at the top can't be read.
 
@@ -147,6 +147,16 @@ def unloaded_image_warning(slide_info: list[dict]) -> str | None:
     return f"{_one(unloaded)} could not be loaded: {_join(unloaded)}."
 
 
+def damaged_image_warning(slide_info: list[dict]) -> str | None:
+    """One sentence naming the files that are not a whole picture, if any."""
+    damaged = _where(slide_info, "damaged_images")
+    if not damaged:
+        return None
+    if len(damaged) == 1:
+        return f"Picture is damaged, or not a picture: {damaged[0]}."
+    return f"Pictures are damaged, or not pictures: {_join(damaged)}."
+
+
 def background_warning(slide_info: list[dict]) -> str | None:
     """
     One sentence naming the slides whose ``background:`` is not a colour.
@@ -227,7 +237,7 @@ def encoding_warning(name: str) -> str:
 #: Each looks through the slides for one kind of problem.
 _ABOUT_SLIDES = (overflow_warning, missing_image_warning, blocked_image_warning,
                  large_image_warning, unloaded_image_warning,
-                 background_warning, agenda_warning)
+                 damaged_image_warning, background_warning, agenda_warning)
 
 
 def build_warnings(slide_info: list[dict],

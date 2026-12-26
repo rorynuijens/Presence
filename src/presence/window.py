@@ -213,11 +213,22 @@ class MainWindow(Adw.ApplicationWindow):
     def _connect_window(self) -> None:
         self.layout.follow_size()
         self.connect("close-request",          self._on_close_request)
-        # Not every folder can be watched, so coming back to the window from
-        # another program is also a moment to look at the file.
-        self.connect("notify::is-active",
-                     lambda win, _p: win.is_active() and self.documents.check_disk())
+        self.connect("notify::is-active", self._on_active_changed)
         self.connect("destroy",                self._on_destroy)
+
+    def _on_active_changed(self, *_args) -> None:
+        """
+        Look at the disk when the writer comes back from another program.
+
+        Not every folder can be watched, so this is a moment to look at the
+        file, and a picture may have been worked on.
+        """
+        if not self.is_active():
+            return
+        self.documents.check_disk()
+        self.builds.update_chip()
+        if self.builds.state() == "stale":
+            self.clock.refresh()
 
     # ── What application.py reads ─────────────────────────────────────────────
     #
@@ -347,6 +358,7 @@ class MainWindow(Adw.ApplicationWindow):
             GLib.source_remove(self._autosave_source)
             self._autosave_source = None
         self.layout.stop()
+        self.panels.stop()
         self.opening.stop()
         self.documents.shut_down()
         # The unpacked copy of a .pres.  Here for the same reason: nothing

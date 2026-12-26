@@ -8,6 +8,7 @@ runs.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
 import gi
@@ -62,13 +63,18 @@ class TalkController:
 
     def present(self, *_args) -> None:
         """Build if the deck has moved on, then open presenter mode."""
-        self._win.builds.with_current_build(self.open_presenter,
-                                            on_wait=self._win.present_busy)
+        self._open_when_built(self.open_presenter)
 
     def rehearse(self, *_args) -> None:
         """Build if the deck has moved on, then rehearse it."""
-        self._win.builds.with_current_build(lambda: self.open_presenter(rehearse=True),
-                                            on_wait=self._win.present_busy)
+        self._open_when_built(lambda: self.open_presenter(rehearse=True))
+
+    def _open_when_built(self, open_it: Callable[[], None]) -> None:
+        # The button is greyed out while it waits, but its shortcut is not,
+        # and one talk is enough.
+        if not self._win.present_busy.busy:
+            self._win.builds.with_current_build(
+                open_it, on_wait=self._win.present_busy)
 
     def open_presenter(self, *_args, rehearse: bool = False) -> None:
         if not self._win.builds.html_uri or not self._win.builds.slide_info:

@@ -12,10 +12,10 @@ asked for, and their busy buttons stay busy until it lands.
 from pathlib import Path
 
 from presence.build_coordinator import BuildCoordinator
-from tests.test_build_coordinator import FakeWindow
+from tests.test_build_coordinator import FakeWindow, SettledConverter
 
 
-class _Converter:
+class _Converter(SettledConverter):
     """Queues like the real one: one build at a time, the newest waiting."""
 
     def __init__(self):
@@ -25,12 +25,12 @@ class _Converter:
         self.slide_info, self.thumbnails, self.problems = [], [], []
         self.ratio = "16:9"
 
-    def convert(self, text, base_dir, output_path, document=None, replace=False):
+    def convert(self, text, base_dir, output_path, asked_for=None, replace=False):
         if self.running:
-            self.queued = (text, document)
+            self.queued = (text, asked_for)
             return
         self.running = True
-        self.building_text, self.building_for = text, document
+        self.building_text, self.building_for = text, asked_for
         self.coord.on_started(self)
 
     def finish(self, ok=True):
@@ -41,8 +41,8 @@ class _Converter:
         else:
             self.coord.on_failed(self, "boom")
         if self.queued is not None:
-            (text, document), self.queued = self.queued, None
-            self.convert(text, None, Path("/tmp/out.pdf"), document)
+            (text, asked_for), self.queued = self.queued, None
+            self.convert(text, None, Path("/tmp/out.pdf"), asked_for)
 
 
 class _Sidebar:
@@ -127,7 +127,7 @@ def test_a_failed_newest_build_still_drops_the_action(tmp_path):
 
     assert shipped == []
     assert calls == [True, False]
-    assert coord._after_build is None
+    assert coord._after_build == []
 
 
 def test_an_idle_converter_runs_the_action_on_the_one_build(tmp_path):

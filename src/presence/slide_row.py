@@ -80,6 +80,9 @@ class SlideRow(Gtk.ListBoxRow):
         _ensure_css_provider(self.get_display())
         self._sidebar = sidebar
         self._png_bytes = None
+        #: Whether the row is near enough to the view to hold its picture
+        #: ready to draw.  The strip decides (Sidebar._decode_near_view).
+        self._near      = False
         self._stale     = False
         # Content identity, set by the strip.  What makes a row this slide
         # rather than the slide that happens to sit at its index.
@@ -162,15 +165,29 @@ class SlideRow(Gtk.ListBoxRow):
 
         Returns early when handed the bytes already on screen.  The strip is
         refreshed on every pause in typing and most rows carry their picture
-        over unchanged; decoding an identical PNG into a texture each time is
-        the entire cost of doing that.
+        over unchanged.
         """
         if png_bytes is self._png_bytes:
             return
-        texture = png_bytes_to_texture(png_bytes) if png_bytes else None
-        self._png_bytes = png_bytes if texture is not None else None
-        self._picture.set_paintable(texture)
+        self._png_bytes = png_bytes or None
+        self._show_picture()
         self._refresh_dimming()
+
+    def set_near(self, near: bool) -> None:
+        """
+        Hold the picture ready to draw, or only as the PNG it came as.
+
+        Unpacked it takes about 2 MB, and a long deck has a hundred.  The row
+        keeps its size either way.
+        """
+        if near != self._near:
+            self._near = near
+            self._show_picture()
+
+    def _show_picture(self) -> None:
+        self._picture.set_paintable(
+            png_bytes_to_texture(self._png_bytes)
+            if self._near and self._png_bytes else None)
 
     def set_overflow(self, overflow: bool) -> None:
         """Show/hide the FULL overflow warning badge."""

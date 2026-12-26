@@ -16,7 +16,8 @@ Four things live here:
    of the one before it is ignored when it lands.
 *  **Whether the build still matches the document.**  Compared by text rather
    than by a modified flag, so undoing back to the built state correctly reads
-   as up to date again.
+   as up to date again.  The same words can still make another deck, so the
+   pictures, theme, logo and stylesheet they were built with are compared too.
 *  **The deferral.**  Everything that consumes the output — Present, the
    exports made from a build, Open PDF — goes through ``with_current_build``,
    so nothing can quietly ship the previous version of the deck.
@@ -35,6 +36,7 @@ its parts over once with :meth:`attach_chip` rather than being read for them.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -78,6 +80,14 @@ class BuildHost(Protocol):
     def show_toast(self, message: str, timeout: int = ...) -> None: ...
 
 
+@dataclass(frozen=True, eq=False)
+class _Asked:
+    """One build this window asked for.  No two are equal."""
+    document: object                    # stands for the document it is of
+    text:     str
+    settings: tuple                     # the converter's, at that moment
+
+
 class BuildCoordinator:
     """Owns build state, the header chip and fold lines for :class:`MainWindow`."""
 
@@ -96,16 +106,17 @@ class BuildCoordinator:
         self.html_uri:   str  = ""
         # The PDF it wrote: beside the deck, or in the cache (build_file.py).
         self.built_pdf:  Path | None = None
-        # Stands for the document that is open, and for the one the running
-        # build was started for.
-        self._document = self._building_for = object()
+        # Stands for the document that is open.
+        self._document = object()
+        # The build that is running, and the newest that has not ended yet.
+        # Asking for one while another runs makes these two different.
+        self._running: _Asked | None = None
+        self._asked:   _Asked | None = None
         # Whether the writer has been told that builds leave a PDF alone.
         self._told_left_alone = False
-        # The text of the newest build this window asked for.  Only when that
-        # build lands is the deck as new as the request that is waiting on it.
-        self.requested_text: str | None = None
-        # What runs once the build now being asked for lands.
-        self._after_build = None
+        # What runs once the build now being asked for lands, in the order it
+        # was asked: an export and Present can wait for the same one.
+        self._after_build: list = []
 
         self._fold_lines: list = []
         # Busy indicators taken by whoever is waiting on the running build,
@@ -133,10 +144,33 @@ class BuildCoordinator:
         # An unsaved draft has no folder, so its PDF goes to the cache, and
         # base_dir is None, which tells the converter this is a draft (see
         # sources.py).  In a bundle's working folder the PDF is always ours.
-        self.requested_text = win.editor.get_text()
+        text = win.editor.get_text()
+        self._asked = _Asked(self._document, text, win.converter.settings)
         win.converter.convert(
-            self.requested_text, docs.base_dir, self._pdf_beside_deck(),
-            document=self._document, replace=docs.pres_path is not None)
+            text, docs.base_dir, self._pdf_beside_deck(),
+            asked_for=self._asked, replace=docs.pres_path is not None)
+
+    def build_if_needed(self) -> None:
+        """
+        Build, unless the last build still holds or the one that is on its
+        way is of this very deck.
+        """
+        asked = self._asked
+        if asked is not None and (asked.text, asked.settings) == (
+                self._win.editor.get_text(), self._win.converter.settings):
+            return
+        if not self._has_current_build():
+            self.trigger()
+
+    def _has_current_build(self) -> bool:
+        """
+        Whether there is a build, and it matches the document.
+
+        An export may have been written over the built PDF, or the writer may
+        have deleted it, so that is looked at too.
+        """
+        return (self.state() == "current" and bool(self.html_uri)
+                and is_build(self.built_pdf))
 
     def _pdf_beside_deck(self) -> Path | None:
         """Where the build's PDF goes if nothing else is there."""
@@ -149,14 +183,15 @@ class BuildCoordinator:
 
         What was waiting for a build wanted the document before, so it is let
         go.  A build of that one may still be running; :meth:`on_complete`
-        knows it by ``_document``.
+        knows it by its ``_Asked``.
         """
         self._document = object()
         self._told_left_alone = False
-        self.built_text = self.requested_text = self.built_pdf = None
+        self._asked = None
+        self.built_text = self.built_pdf = None
         self.html_uri = ""
         self.slide_info, self.thumbnails = [], []
-        self._after_build = None
+        self._after_build = []
         self.set_build_folds([])
         self._settle_waits()
         self.update_chip()
@@ -172,17 +207,14 @@ class BuildCoordinator:
         Present or Export button — called with True when the action has to
         wait for a build and with False once that build settles, either way.
         A deck that is already current never waits, so it is never called.
-
-        An export may have been written over the built PDF, or the writer may
-        have deleted it, so that is looked at too.
         """
-        if self.state() == "current" and self.html_uri and is_build(self.built_pdf):
+        if self._has_current_build():
             action()
             return
-        self._after_build = action
+        self._after_build.append(action)
         if on_wait is not None:
             self.wait_for_build(on_wait)
-        self.trigger()
+        self.build_if_needed()
 
     def wait_for_build(self, on_wait) -> None:
         """Hold *on_wait* busy until the running build lands or fails."""
@@ -211,7 +243,12 @@ class BuildCoordinator:
             return "building"
         if self.built_text is None:
             return "stale"
-        return "current" if self._win.editor.get_text() == self.built_text else "stale"
+        win = self._win
+        # The files last: they are only worth a look if the words are the same.
+        if (win.editor.get_text() == self.built_text
+                and win.converter.built_from_what_is_there(win.documents.base_dir)):
+            return "current"
+        return "stale"
 
     def update_chip(self) -> None:
         """Reflect the build state; safe to call as often as convenient."""
@@ -256,23 +293,26 @@ class BuildCoordinator:
         # build that waited behind another starts from the text it was
         # asked for, and the writer may have typed on since.
         self.building_text = converter.building_text
-        self._building_for = converter.building_for
+        self._running = converter.building_for
         win.present_button.set_sensitive(False)
         win.messages.hide()
         self.update_chip()
         # Show per-thumbnail spinners so users know thumbnails are updating
         win.sidebar.set_converting(True)
 
-    def _newer_build_queued(self) -> bool:
+    def _build_ended(self) -> bool:
         """
-        True when the build that just ended is not the newest one asked for.
+        The running build has ended.  True when a newer one was asked for.
 
         Asking for a build while one runs does not stop the running one; the
         converter queues the new request and starts it as soon as the first
         ends.  Whatever is waiting for the deck has to wait for that one.
         """
-        return (self.requested_text is not None
-                and self.requested_text != self.building_text)
+        newer = self._asked is not None and self._asked is not self._running
+        if not newer:
+            self._asked = None
+        self._running = None
+        return newer
 
     def _was_for_another_document(self) -> bool:
         """
@@ -282,8 +322,9 @@ class BuildCoordinator:
         have nothing to do with what is in the window now, which has asked for
         a build of its own.
         """
-        if self._building_for is self._document:
+        if self._running is None or self._running.document is self._document:
             return False
+        self._running = None
         self.converting = False
         self.update_chip()
         self._win.present_button.set_sensitive(True)
@@ -299,7 +340,7 @@ class BuildCoordinator:
         self.built_text = self.building_text
         # Export or Present asked during this build wants the next one.  It
         # and its busy buttons stay held until that build lands.
-        holding = self._newer_build_queued()
+        holding = self._build_ended()
         self.update_chip()
         win.present_button.set_sensitive(True)
         self.built_pdf = Path(pdf_path)
@@ -311,9 +352,10 @@ class BuildCoordinator:
         self.html_uri   = html_uri
 
         # Anything that was waiting for a current build can run now.
-        if self._after_build is not None and not holding:
-            pending, self._after_build = self._after_build, None
-            pending()
+        if not holding:
+            pending, self._after_build = self._after_build, []
+            for action in pending:
+                action()
 
         # Draw the fold rules measured from the page that was just laid out.
         self.set_build_folds(
@@ -374,9 +416,9 @@ class BuildCoordinator:
         win.present_button.set_sensitive(True)
         # Whatever was waiting cannot run against a failed build.  If a newer
         # build is already queued, it waits for that one instead.
-        holding = self._newer_build_queued()
+        holding = self._build_ended()
         if not holding:
-            self._after_build = None
+            self._after_build = []
         # Stop thumbnail spinners on failure too
         win.sidebar.set_converting(False)
         # The converter has already said why, in words (diagnostics.py).

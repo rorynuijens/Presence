@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Protocol
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import GLib, Gtk
 
 from .i18n import _
 from .model import Deck
@@ -48,6 +48,9 @@ class PanelHost(Protocol):
 class PanelController:
     """Keeps the inspector and the document saying the same thing."""
 
+    #: Pause after the logo slider's last step before the deck is built.
+    REST_MS = 600
+
     def __init__(self, window: PanelHost) -> None:
         self._win = window
         self._inspector: Inspector | None = None
@@ -63,6 +66,8 @@ class PanelController:
         # panel writes back to the picture it is showing rather than to
         # whichever one the cursor has since wandered onto.
         self._image_line: int = -1
+        # The build that waits for the logo slider to rest.
+        self._rest_source: int | None = None
 
     def attach(self, inspector: Inspector, toggle: Gtk.ToggleButton) -> None:
         """Take the inspector and the header button that shows and hides it."""
@@ -70,6 +75,7 @@ class PanelController:
         self._toggle    = toggle
         theme_panel = inspector.theme_panel
         theme_panel.connect("rebuild-needed", self._on_rebuild_needed)
+        theme_panel.connect("logo-size-changed", self._on_logo_size_changed)
         theme_panel.connect("theme-changed",  self._on_theme_changed)
         theme_panel.connect("ratio-changed",  self._on_ratio_changed)
         theme_panel.set_document_logo_handler(self.on_logo)
@@ -214,6 +220,30 @@ class PanelController:
         """ThemePanel emitted rebuild-needed — restyle the strip, rebuild the PDF."""
         # Theme files may have been edited in place, so drop the cached CSS
         # rather than relying on the cache key alone.
+        self.stop()
         self._win.converter.invalidate_render_cache()
         self._win.clock.refresh()
         self._win.builds.trigger()
+
+    def _on_logo_size_changed(self, _panel) -> None:
+        """
+        The slider took a step: show the slide at once, build when it rests.
+
+        Nothing is dropped from the preview's caches, because the size is
+        part of what its stylesheet is kept under.
+        """
+        self._win.clock.refresh()
+        self._win.builds.update_chip()
+        self.stop()
+        self._rest_source = GLib.timeout_add(self.REST_MS, self._on_rest)
+
+    def _on_rest(self) -> bool:
+        self._rest_source = None
+        self._win.builds.build_if_needed()
+        return GLib.SOURCE_REMOVE
+
+    def stop(self) -> None:
+        """Forget the build that waits for the slider."""
+        if self._rest_source is not None:
+            GLib.source_remove(self._rest_source)
+            self._rest_source = None

@@ -64,6 +64,7 @@ from PIL import Image  # noqa: E402
 import importlib  # noqa: E402
 
 # The module, not the function of the same name that slides/__init__ exports.
+build_mod = importlib.import_module("presence.slides.build")
 convert_mod = importlib.import_module("presence.slides.convert")
 from presence.slides.thumbnails_render import render_page_png  # noqa: E402
 
@@ -113,8 +114,8 @@ class _Recorder(logging.Handler):
 
 def render_deck(md: Path, out: Path) -> None:
     seen: dict = {}
-    real_html = convert_mod.deck_to_html
-    real_page = convert_mod.page_the_deck
+    real_html = build_mod.deck_to_html
+    real_page = build_mod.page_the_deck
 
     def record_html(deck, css, *args, **kwargs):
         html, slide_info = real_html(deck, css, *args, **kwargs)
@@ -126,16 +127,16 @@ def render_deck(md: Path, out: Path) -> None:
         seen["paged"] = paged
         return paged
 
-    convert_mod.deck_to_html = record_html
-    convert_mod.page_the_deck = record_pages
+    build_mod.deck_to_html = record_html
+    build_mod.page_the_deck = record_pages
     recorder = _Recorder()
     logging.getLogger("presence").addHandler(recorder)
     pdf_path = out / "deck.pdf"
     try:
         convert_mod.convert(md, pdf_path, None, None, None, False)
     finally:
-        convert_mod.deck_to_html = real_html
-        convert_mod.page_the_deck = real_page
+        build_mod.deck_to_html = real_html
+        build_mod.page_the_deck = real_page
         logging.getLogger("presence").removeHandler(recorder)
 
     paged = seen["paged"]

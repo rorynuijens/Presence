@@ -70,14 +70,17 @@ class RenderContexts:
         with self._lock:
             self._key = self._value = None
 
-    def resolve(self, meta: dict, base_dir: Path | None,
-                app: AppDefaults) -> RenderContext:
+    def state(self, meta: dict, base_dir: Path | None, app: AppDefaults) -> tuple:
         """
-        The theme, geometry, logo and stylesheet for a deck.
+        What :meth:`resolve` would work from, without the work.
 
-        *meta* is its settings and *base_dir* its folder, or None for a draft
-        that was never saved.
+        It differs from an earlier answer when the deck would look different:
+        another setting, or a theme, logo or stylesheet changed on disk.
         """
+        return self._look_up(meta, base_dir, app)[0]
+
+    def _look_up(self, meta: dict, base_dir: Path | None, app: AppDefaults):
+        """That state, and what it is the state of."""
         warnings: list[str] = []
         theme     = self._theme(meta, base_dir, app, warnings)
         ratio     = _ratio(meta, app, warnings)
@@ -94,6 +97,18 @@ class RenderContexts:
                str(extra_css) if extra_css else None,
                file_state(extra_css) if extra_css else (),
                str(base_dir))
+        return key, warnings, theme, ratio, logo_path, extra_css
+
+    def resolve(self, meta: dict, base_dir: Path | None,
+                app: AppDefaults) -> RenderContext:
+        """
+        The theme, geometry, logo and stylesheet for a deck.
+
+        *meta* is its settings and *base_dir* its folder, or None for a draft
+        that was never saved.
+        """
+        key, warnings, theme, ratio, logo_path, extra_css = self._look_up(
+            meta, base_dir, app)
         with self._lock:
             if self._key == key and self._value is not None:
                 return self._value

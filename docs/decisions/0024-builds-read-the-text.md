@@ -29,9 +29,20 @@ that was pressed shows a spinner.
 **Two verbs.** Save writes the Markdown. Export writes something for someone
 else. The build between them shows only in the header chip.
 
+**The same words can make another deck** (1.17). A build remembers its settings
+and the state of every file it read or looked for: pictures, theme, logo and
+stylesheet. Any of them changing makes it out of date, and the next export or
+talk builds again. Only file dates and sizes are looked at, so the question is
+cheap enough to ask at every pause; coming back to the window asks it too. A
+picture from the web is not looked at again.
+
 **Consequences.**
 - An action that waits for a build waits for the newest one asked for, and is
-  released on failure as well as on success.
+  released on failure as well as on success. Everything that waits runs, in the
+  order it was asked (1.17); there used to be room for one, and Present took the
+  place of an export.
+- `slides/build.py` is the one place a deck is laid out as a PDF, for the window
+  and the command line (1.17).
 - The folder for pictures is the Markdown's, never the output's.
 - A build belongs to the document it was started for (1.16). Opening another one
   forgets what was built and lets go of what was waiting; a build of the first

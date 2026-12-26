@@ -18,6 +18,13 @@ from presence.build_file import (_KEEP_SECONDS, cache_file, is_build,
                                  without_mark, write_build)
 
 
+def run_build(converter, text, base_dir, output, replace=False) -> None:
+    """One whole build, on this thread."""
+    from presence.converter import _Request
+    app, sites = converter.settings
+    converter._run(_Request(text, base_dir, output, app, sites, None, replace))
+
+
 def _build(folder, beside, **how):
     return write_build(b"%PDF build", beside, lambda: folder / "spare.pdf", **how)
 
@@ -180,9 +187,9 @@ def test_the_real_builds_of_two_decks_and_an_export(tmp_path, monkeypatch):
     mine = tmp_path / "a.pdf"
     mine.write_bytes(b"%PDF mine")
 
-    conv.convert("# A", tmp_path, mine, document="a")
-    conv.convert("# lost", tmp_path, mine, document="a")
-    conv.convert("# B", tmp_path, tmp_path / "b.pdf", document="b")
+    conv.convert("# A", tmp_path, mine, asked_for="a")
+    conv.convert("# lost", tmp_path, mine, asked_for="a")
+    conv.convert("# B", tmp_path, tmp_path / "b.pdf", asked_for="b")
     deadline = time.monotonic() + 60
     while len(landed) < 2 and time.monotonic() < deadline:
         GLib.MainContext.default().iteration(False)

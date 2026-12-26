@@ -51,6 +51,8 @@ class ThemePanel(Gtk.Box):
         "theme-changed":  (GObject.SignalFlags.RUN_FIRST, None, (str,)),
         "ratio-changed":  (GObject.SignalFlags.RUN_FIRST, None, (str,)),
         "rebuild-needed": (GObject.SignalFlags.RUN_FIRST, None, ()),
+        # The logo slider moved, and may well move again.
+        "logo-size-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
     _preview_picture: Gtk.Picture   = Gtk.Template.Child("preview_picture")
@@ -260,11 +262,12 @@ class ThemePanel(Gtk.Box):
         """Logo size multiplier: the converter draws the logo at it."""
         val = round(scale.get_value(), 1)
         self._logo_size_val.set_label(f"{val:.1f}×")
-        if self._converter is not None:
+        # The slider reports steps finer than the size it is rounded to.
+        if self._converter is not None and self._converter.logo_scale != val:
             # Store on converter so build_css() can read it
             self._converter.logo_scale = val
             self._save_editor_prefs()
-            self.emit("rebuild-needed")
+            self.emit("logo-size-changed")
 
     def _on_choose_logo(self, *_args) -> None:
         if self._window is None:

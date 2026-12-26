@@ -73,7 +73,7 @@ template $PresenceSidebar: Gtk.Box {
     Gtk.StackPage {
       name: "list";
 
-      child: Gtk.ScrolledWindow {
+      child: Gtk.ScrolledWindow scroller {
         vexpand: true;
         hscrollbar-policy: never;
         vscrollbar-policy: automatic;

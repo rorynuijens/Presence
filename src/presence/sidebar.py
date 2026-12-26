@@ -70,6 +70,7 @@ class Sidebar(Gtk.Box):
     _size_slider: Gtk.Scale   = Gtk.Template.Child("size_slider")
     _stack:       Gtk.Stack   = Gtk.Template.Child("stack")
     _list:        Gtk.ListBox = Gtk.Template.Child("list")
+    _scroller:    Gtk.ScrolledWindow = Gtk.Template.Child("scroller")
 
     def __init__(self) -> None:
         super().__init__()
@@ -98,6 +99,51 @@ class Sidebar(Gtk.Box):
         self._add_btn.connect("clicked", self._on_add_slide_clicked)
         self._size_slider.connect("value-changed", self._on_size_slider)
         self._list.connect("row-activated", self._on_row_activated)
+
+        #: The rows that hold their picture ready to draw.
+        self._near: set[SlideRow] = set()
+        self._near_source: int | None = None
+        # "changed" is the list or the window getting another height.
+        view = self._scroller.get_vadjustment()
+        view.connect("value-changed", lambda _adj: self._decode_near_view())
+        view.connect("changed", lambda _adj: self._decode_near_view_soon())
+
+    # ── Which pictures are ready to draw ──────────────────────────────────────
+
+    def _decode_near_view(self) -> bool:
+        """
+        Unpack the pictures in view and a page to either side, and no others.
+
+        Not waited for while scrolling: a row gets its picture before it is
+        drawn, and the page beside the view keeps that to a row or two a step.
+        """
+        if self._near_source is not None:
+            GLib.source_remove(self._near_source)
+            self._near_source = None
+        view = self._scroller.get_vadjustment()
+        top, page = view.get_value(), view.get_page_size()
+        near: set[SlideRow] = set()
+        if page > 0 and self._rows:
+            first = self._list.get_row_at_y(max(0, int(top - page)))
+            last  = self._list.get_row_at_y(int(top + 2 * page))
+            near  = set(self._rows[
+                first.get_index() if first else 0:
+                last.get_index() + 1 if last else len(self._rows)])
+        for row in self._near - near:
+            row.set_near(False)
+        for row in near:
+            row.set_near(True)
+        self._near = near
+        return GLib.SOURCE_REMOVE
+
+    def _decode_near_view_soon(self) -> None:
+        """The same, once rows that came, went or moved have their places."""
+        if self._near_source is None:
+            self._near_source = GLib.idle_add(self._on_places_known)
+
+    def _on_places_known(self) -> bool:
+        self._near_source = None
+        return self._decode_near_view()
 
     # ── The size of the pictures ──────────────────────────────────────────────
 
@@ -297,6 +343,7 @@ class Sidebar(Gtk.Box):
             self.select_row_quietly(self._rows[self._followed])
 
         self._update_stack()
+        self._decode_near_view_soon()
         return sum(1 for o in overflows[:len(facts)] if o)
 
     # ── Selection ─────────────────────────────────────────────────────────────
@@ -328,12 +375,10 @@ class Sidebar(Gtk.Box):
 
     def _scroll_row_into_view(self, row: Gtk.ListBoxRow) -> bool:
         """Scroll *row* into the visible viewport of the list."""
-        # Not the list's parent: GTK puts a viewport between the two.
-        scroller = self._list.get_ancestor(Gtk.ScrolledWindow)
         placed, bounds = row.compute_bounds(self._list)
-        if scroller is None or not placed or bounds.get_height() == 0:
+        if not placed or bounds.get_height() == 0:
             return GLib.SOURCE_REMOVE
-        adj = scroller.get_vadjustment()
+        adj = self._scroller.get_vadjustment()
         row_top    = bounds.get_y()
         row_bottom = row_top + bounds.get_height()
         view_top    = adj.get_value()
@@ -408,4 +453,5 @@ class Sidebar(Gtk.Box):
         for i, r in enumerate(self._rows):
             r.set_number(i + 1)
 
+        self._decode_near_view_soon()
         self.emit("slides-reordered", from_index, to_index)

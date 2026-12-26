@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from presence.export_controller import ExportController
+from tests.test_right_pdf import run_build
 
 STEPPED = "# Title\n\n---\n\n## Points\n\nFirst\n\n+++\n\nSecond\n\n+++\n\nThird\n"
 PLAIN   = "# Title\n\n---\n\n## Points\n\nFirst\n\nSecond\n"
@@ -91,7 +92,7 @@ def test_one_page_per_slide_really_is(tmp_path, monkeypatch):
     conv = converter.Converter()
 
     # The build keeps a page for every step: 1 + 3.
-    conv._run(STEPPED, tmp_path, tmp_path / "presented.pdf")
+    run_build(conv, STEPPED, tmp_path, tmp_path / "presented.pdf")
     conv.discard_cache_files()
     assert _pages(tmp_path / "presented.pdf") == 4
 

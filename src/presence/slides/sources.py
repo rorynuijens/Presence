@@ -33,14 +33,16 @@ from __future__ import annotations
 import logging
 import os
 import stat
-from collections.abc import Container
+from collections.abc import Container, Iterable
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import unquote, urlparse
 from urllib.request import Request, url2pathname
 
 from . import web
-from .utils import bytes_too_large, limit_pictures, picture_too_large
+from .theme_loader import file_state
+from .utils import (bytes_too_large, limit_pictures, picture_damaged,
+                    picture_too_large)
 
 log = logging.getLogger(__name__)
 
@@ -170,6 +172,11 @@ class SourcePolicy:
         found = self._look(path)
         return found is not None and picture_too_large(path, found)
 
+    def looked_at(self) -> dict[Path, tuple]:
+        """Each file looked at so far and its state then, as file_state() has it."""
+        return {path: (found.st_mtime_ns, found.st_size) if found else ()
+                for path, found in self._seen.items()}
+
     def _look(self, path: Path) -> os.stat_result | None:
         if path not in self._seen:
             try:
@@ -222,18 +229,29 @@ class SourcePolicy:
     def note(self, url: str, problem: str) -> None:
         self._problems[unquote(url)] = problem
 
-    def report(self, slide_info: list[dict]) -> None:
+    def report(self, slide_info: list[dict], failed: Iterable[str]) -> None:
         """
         Add to *slide_info* what went wrong with the pictures of each slide.
 
         Called once the page is laid out, because that is when they are
-        fetched.
+        fetched.  *failed* are the addresses WeasyPrint could make nothing of.
         """
+        failed = {unquote(url) for url in failed}
+        failed_files = {self.check(url)[1] for url in failed
+                        if url.startswith("file:")}
         for info in slide_info:
             for src in info["fetched_images"]:
-                problem = self._problems.get(unquote(src))
+                url = unquote(src)
+                problem = self._problems.get(url) or (
+                    _UNLOADED if url in failed else None)
                 if problem:
                     info[problem].append(src)
+            for src in info["local_images"]:
+                path = self.check(src)[1]
+                found = self._look(path) if path else None
+                if path and found and (path in failed_files
+                                       or picture_damaged(path, found)):
+                    info["damaged_images"].append(src)
 
     # ── For WeasyPrint ───────────────────────────────────────────────────
 
@@ -304,3 +322,27 @@ class SourcePolicy:
                                           response.status)
 
         return _ConfinedFetcher
+
+
+def noting_fetcher(sources: SourcePolicy, files: dict):
+    """
+    The class of the policy's own fetcher, noting in *files* the state of
+    every file it is asked for, and whether it was asked for a web address.
+    """
+    confined = sources.fetcher_class()
+
+    class _NotingFetcher(confined):
+        went_online = False
+
+        def fetch(self, url, headers=None):
+            parsed = urlparse(url)
+            if parsed.scheme == "file":
+                # Noted before reading, so a file that is missing now is
+                # seen to arrive.
+                path = Path(url2pathname(parsed.path))
+                files[path] = file_state(path)
+            elif parsed.scheme in ("http", "https"):
+                self.went_online = True
+            return super().fetch(url, headers)
+
+    return _NotingFetcher

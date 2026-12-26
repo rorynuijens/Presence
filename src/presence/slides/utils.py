@@ -224,6 +224,48 @@ def picture_too_large(picture: Path, stat: os.stat_result) -> bool:
     return _header(str(picture), stat.st_mtime, stat.st_size) == _TOO_LARGE
 
 
+def picture_damaged(picture: Path, stat: os.stat_result) -> bool:
+    """
+    Whether part of the file *picture*, whose state is *stat*, is missing.
+
+    WeasyPrint copies a PNG or JPEG into the PDF as it is, so one that was cut
+    off comes out half black or half empty.
+    """
+    return _damaged(str(picture), stat.st_mtime, stat.st_size)
+
+
+@lru_cache(maxsize=512)
+def _damaged(path: str, mtime: float, nbytes: int) -> bool:
+    try:
+        with open_picture(path) as img:
+            if img.format == "PNG":
+                img.verify()            # adds up each part, unpacks nothing
+            elif img.format in ("JPEG", "MPO"):
+                return _jpeg_cut_off(Path(path).read_bytes())
+    except (SyntaxError, OSError, ValueError):
+        # Not a picture Pillow reads: an SVG, or one WeasyPrint reports.
+        return isinstance(_header(path, mtime, nbytes), tuple)
+    return False
+
+
+def _jpeg_cut_off(data: bytes) -> bool:
+    """
+    Whether a JPEG stops before the mark that ends it.
+
+    A camera's preview, inside the file's head, ends with the same mark, so
+    the head is stepped over.  Nothing in the picture itself can look like it.
+    """
+    at = 2
+    while at + 4 <= len(data) and data[at] == 0xFF:
+        if data[at + 1] == 0xDA:        # the picture itself starts here
+            return data.find(b"\xff\xd9", at) < 0
+        if data[at + 1] == 0xFF:        # padding
+            at += 1
+            continue
+        at += 2 + int.from_bytes(data[at + 2:at + 4], "big")
+    return at + 4 > len(data)
+
+
 def image_aspect(src: str, base_url: "str | None") -> "float | None":
     """
     Width / height of *src* as shown, or None when it cannot be determined.

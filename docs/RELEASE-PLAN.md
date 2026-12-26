@@ -1,7 +1,7 @@
 # Release plan, 1.12 to 1.22
 
 **Drawn up:** 23 December 2026, against `1e09f46`. **Status:** in progress;
-1.12 to 1.16 have shipped. The four decisions in it were agreed the same day.
+1.12 to 1.17 have shipped. The four decisions in it were agreed the same day.
 
 Eleven releases. **No new features.** Each release holds:
 
@@ -205,10 +205,14 @@ since 1.11.0 (PRs #35 to #39).
   `build_coordinator.py:215`
 - **#47 Strikethrough prints its tildes.** *Fidelity, reproduced.* The editor's
   menu writes `~~text~~`, and the slide shows exactly that. **Decided**, see
-  below. `slides/renderer.py:76`
+  below. `slides/renderer.py:76` Shipped early, in 1.15.1. Its place went to a
+  bug found while building 1.16: **Present drops an export that is waiting.**
+  *Trust, reproduced.* Only one action could wait for a build, so the export
+  never happened and nothing said so. `build_coordinator.py`
 - **#48 A picture that cannot be read vanishes silently.** *Trust,
   reproduced* with a damaged PNG. The same goes for a logo that is too large
-  and a missing `custom_css` (read). Add them to `diagnostics.py`.
+  and a missing `custom_css` (read). Add them to `diagnostics.py`. The logo and
+  the stylesheet turned out to be named since 1.13; the picture was left.
   `slides/html.py:183`
 
 ## 1.18 — On stage

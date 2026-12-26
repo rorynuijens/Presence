@@ -13,7 +13,7 @@ from pathlib import Path
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
+from gi.repository import Gtk, Gdk, Gio, GLib
 
 from .i18n import _
 from .slides.utils import PICTURE_TYPES
@@ -29,14 +29,8 @@ def png_bytes_to_texture(png: bytes) -> Gdk.Texture | None:
     can simply check the return value and fall back to clearing the picture.
     """
     try:
-        loader = GdkPixbuf.PixbufLoader.new_with_type("png")
-        loader.write(png)
-        loader.close()
-        pixbuf = loader.get_pixbuf()
-        if pixbuf is None:
-            return None
-        return Gdk.Texture.new_for_pixbuf(pixbuf)
-    except Exception:
+        return Gdk.Texture.new_from_bytes(GLib.Bytes.new(png))
+    except (GLib.Error, TypeError):
         return None
 
 
