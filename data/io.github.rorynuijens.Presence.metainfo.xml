@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.19.0" date="2026-12-26">
+      <description>
+        <p>Themes look here as they do on your slides.</p>
+        <ul>
+          <li>Choose a theme by looking at it: the list shows a real slide in every theme, not two blocks of colour.</li>
+          <li>The preview in the theme editor shows the slide exactly as it will be, with the theme's own fonts and shapes.</li>
+          <li>A theme or screen ratio you choose for a presentation that names its own stays with that presentation. Before, it changed your other presentations too.</li>
+          <li>Closing the theme editor asks what to do with your changes. Before, they were gone.</li>
+          <li>Installing a theme that has a mistake in it says what is wrong.</li>
+          <li>If replacing a theme fails halfway, the old one is still there.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.18.0" date="2026-12-26">
       <description>
         <p>Calmer and safer in front of an audience.</p>
