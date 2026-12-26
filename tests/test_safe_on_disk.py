@@ -73,14 +73,14 @@ def unreadable_deck(path):
 @pytest.mark.parametrize("damage", [not_a_zip, no_deck, unreadable_deck])
 def test_a_damaged_bundle_leaves_the_open_one_alone(tmp_path, open_bundle, damage):
     doc, win, pres = open_bundle
-    where = (doc.file_path, doc.pres_path, doc.pres_temp_dir, doc.output_path)
+    where = (doc.file_path, doc.pres_path, doc.pres_temp_dir)
     bad = tmp_path / "bad.pres"
     damage(bad)
 
     doc.open_pres_file(bad)
 
     assert win.errors
-    assert (doc.file_path, doc.pres_path, doc.pres_temp_dir, doc.output_path) == where
+    assert (doc.file_path, doc.pres_path, doc.pres_temp_dir) == where
     win.editor.set_text("# Still here\n")
     assert doc.save()
     assert deck_of(pres) == "# Still here\n"

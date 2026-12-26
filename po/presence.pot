@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 13:27+0300\n"
+"POT-Creation-Date: 2026-12-26 12:43+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,46 +18,51 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/presence/app_utils.py:53
+#: src/presence/app_utils.py:61
 msgid "Pictures"
 msgstr ""
 
-#: src/presence/build_coordinator.py:237
+#: src/presence/app_utils.py:110
+#, python-brace-format
+msgid "Could not open “{name}”: {error}. It is at {path}"
+msgstr ""
+
+#: src/presence/build_coordinator.py:225
 msgid "Building…"
 msgstr ""
 
-#: src/presence/build_coordinator.py:240
+#: src/presence/build_coordinator.py:228
 msgid "Building the PDF…"
 msgstr ""
 
-#: src/presence/build_coordinator.py:245
+#: src/presence/build_coordinator.py:233
 msgid "Rebuild now (Ctrl+Return)"
 msgstr ""
 
-#: src/presence/build_coordinator.py:248 src/presence/ui/main-window.blp:157
+#: src/presence/build_coordinator.py:236 src/presence/ui/main-window.blp:157
 msgid "Up to date"
 msgstr ""
 
-#: src/presence/build_coordinator.py:252
+#: src/presence/build_coordinator.py:240
 msgid "Rebuild needed"
 msgstr ""
 
 #. Translators: the chip's state ("Up to date"), then what clicking does.
-#: src/presence/build_coordinator.py:258
+#: src/presence/build_coordinator.py:246
 #, python-brace-format
 msgid "{state} — rebuild"
 msgstr ""
 
-#: src/presence/built_pdf.py:76
+#: src/presence/build_coordinator.py:363
 #, python-brace-format
-msgid "Could not open the PDF: {error}. It is at {path}"
+msgid "“{name}” was left as it is, because it may be a PDF you want to keep"
 msgstr ""
 
-#: src/presence/built_pdf.py:86
+#: src/presence/built_pdf.py:60
 msgid "PDF path copied to clipboard"
 msgstr ""
 
-#: src/presence/built_pdf.py:98
+#: src/presence/built_pdf.py:73
 msgid "No output folder to open."
 msgstr ""
 
@@ -84,42 +89,42 @@ msgstr ""
 msgid "Untitled"
 msgstr ""
 
-#: src/presence/document_controller.py:202
+#: src/presence/document_controller.py:200
 #, python-brace-format
 msgid "“{name}” was changed by another program"
 msgstr ""
 
-#: src/presence/document_controller.py:282
+#: src/presence/document_controller.py:280
 #, python-brace-format
 msgid "Cannot open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:326
+#: src/presence/document_controller.py:324
 #, python-brace-format
 msgid "Could not open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:438
-#: src/presence/document_controller.py:457
+#: src/presence/document_controller.py:436
+#: src/presence/document_controller.py:455
 #, python-brace-format
 msgid "Could not save: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:519
+#: src/presence/document_controller.py:516
 #, python-brace-format
 msgid "Could not open '{name}': {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:525
+#: src/presence/document_controller.py:522
 msgid "Invalid .pres file: 'slides.md' not found inside."
 msgstr ""
 
-#: src/presence/document_controller.py:543
+#: src/presence/document_controller.py:540
 #, python-brace-format
 msgid "Could not create temp directory: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:570
+#: src/presence/document_controller.py:567
 msgid "the bundle's working folder is gone"
 msgstr ""
 
@@ -134,7 +139,7 @@ msgstr ""
 
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
 #: src/presence/document_questions.py:86 src/presence/document_questions.py:98
-#: src/presence/export_controller.py:181 src/presence/export_controller.py:451
+#: src/presence/export_controller.py:222 src/presence/export_controller.py:428
 #: src/presence/theme_manager_ui.py:366 src/presence/theme_manager_ui.py:425
 #: src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
@@ -357,148 +362,119 @@ msgstr ""
 msgid "Insert table"
 msgstr ""
 
-#: src/presence/export_controller.py:133 src/presence/save_as.py:83
+#: src/presence/export_controller.py:131 src/presence/save_as.py:83
 #, python-brace-format
 msgid "Cannot write to '{parent}' — permission denied."
 msgstr ""
 
-#: src/presence/export_controller.py:176
-msgid "Export reveal steps?"
-msgstr ""
-
-#: src/presence/export_controller.py:177
-msgid "Some slides show their content one piece at a time. The PDF can have a page for every step, the way you will present it, or show each slide once, complete."
+#: src/presence/export_controller.py:178
+#, python-brace-format
+msgid "Could not export “{name}”: {error}"
 msgstr ""
 
 #: src/presence/export_controller.py:182
-msgid "One page per slide"
-msgstr ""
-
-#: src/presence/export_controller.py:183
-msgid "Every step"
-msgstr ""
-
-#: src/presence/export_controller.py:198 src/presence/ui/shortcuts.blp:33
-msgid "Export PDF"
-msgstr ""
-
-#: src/presence/export_controller.py:200 src/presence/export_controller.py:377
-msgid "PDF files"
-msgstr ""
-
-#: src/presence/export_controller.py:221 src/presence/export_controller.py:235
 #, python-brace-format
-msgid "PDF exported → {name}"
+msgid "Exported “{name}”"
+msgstr ""
+
+#: src/presence/export_controller.py:183 src/presence/ui/main-window.blp:33
+msgid "Open"
+msgstr ""
+
+#: src/presence/export_controller.py:217
+msgid "Export reveal steps?"
+msgstr ""
+
+#: src/presence/export_controller.py:218
+msgid "Some slides show their content one piece at a time. The PDF can have a page for every step, the way you will present it, or show each slide once, complete."
 msgstr ""
 
 #: src/presence/export_controller.py:223
-#, python-brace-format
-msgid "Could not export the PDF: {error}"
+msgid "One page per slide"
 msgstr ""
 
-#: src/presence/export_controller.py:245
+#: src/presence/export_controller.py:224
+msgid "Every step"
+msgstr ""
+
+#: src/presence/export_controller.py:238 src/presence/ui/shortcuts.blp:33
+msgid "Export PDF"
+msgstr ""
+
+#: src/presence/export_controller.py:240 src/presence/export_controller.py:376
+msgid "PDF files"
+msgstr ""
+
+#: src/presence/export_controller.py:270
 msgid "Export HTML"
 msgstr ""
 
-#: src/presence/export_controller.py:247
+#: src/presence/export_controller.py:272
 msgid "HTML files"
 msgstr ""
 
-#: src/presence/export_controller.py:277
+#: src/presence/export_controller.py:300
 #, python-brace-format
-msgid "Could not export HTML: {error}"
-msgstr ""
-
-#: src/presence/export_controller.py:280
-#, python-brace-format
-msgid "HTML exported → {name}, but {count} file could not be included"
-msgid_plural "HTML exported → {name}, but {count} files could not be included"
+msgid "Exported “{name}”, but {count} file could not be included"
+msgid_plural "Exported “{name}”, but {count} files could not be included"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/export_controller.py:285
-#, python-brace-format
-msgid "HTML exported → {name}"
-msgstr ""
-
-#: src/presence/export_controller.py:306
+#: src/presence/export_controller.py:312
 msgid "Choose export folder"
 msgstr ""
 
-#: src/presence/export_controller.py:332
-msgid "No PDF found — convert first."
+#: src/presence/export_controller.py:357
+msgid "no slide could be drawn"
 msgstr ""
 
+#. Translators: {slides} is one or more slide numbers: "2, 5".
 #: src/presence/export_controller.py:360
 #, python-brace-format
-msgid "{count} image exported → {folder}/"
-msgid_plural "{count} images exported → {folder}/"
+msgid "Exported to “{folder}”, but could not draw slide {slides}"
+msgstr ""
+
+#: src/presence/export_controller.py:363
+#, python-brace-format
+msgid "Exported {count} image to “{folder}”"
+msgid_plural "Exported {count} images to “{folder}”"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/export_controller.py:375
+#: src/presence/export_controller.py:374
 msgid "Export handout"
 msgstr ""
 
-#: src/presence/export_controller.py:388
-msgid "No build to make a handout from."
-msgstr ""
-
-#: src/presence/export_controller.py:422
-#, python-brace-format
-msgid "Handout exported → {name}"
-msgstr ""
-
-#: src/presence/export_controller.py:424
-#, python-brace-format
-msgid "Could not write the handout: {error}"
-msgstr ""
-
-#: src/presence/export_controller.py:429
-#, python-brace-format
-msgid "Could not build the handout: {message}"
-msgstr ""
-
-#: src/presence/export_controller.py:446
+#: src/presence/export_controller.py:423
 msgid "Export the script as"
 msgstr ""
 
-#: src/presence/export_controller.py:447
+#: src/presence/export_controller.py:424
 msgid "Your speaker notes, with each slide's title above them. Markdown keeps your formatting; plain text takes it out, for apps that do not read Markdown."
 msgstr ""
 
-#: src/presence/export_controller.py:452
+#: src/presence/export_controller.py:429
 msgid "Plain text"
 msgstr ""
 
-#: src/presence/export_controller.py:453
+#: src/presence/export_controller.py:430
 msgid "Markdown"
 msgstr ""
 
-#: src/presence/export_controller.py:468
+#: src/presence/export_controller.py:445
 msgid "Export script"
 msgstr ""
 
-#: src/presence/export_controller.py:470 src/presence/open_controller.py:167
+#: src/presence/export_controller.py:447 src/presence/open_controller.py:167
 #: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr ""
 
-#: src/presence/export_controller.py:470
+#: src/presence/export_controller.py:447
 msgid "Text files"
 msgstr ""
 
 #: src/presence/export_controller.py:483
-#, python-brace-format
-msgid "Could not export the script: {error}"
-msgstr ""
-
-#: src/presence/export_controller.py:485
-#, python-brace-format
-msgid "Script exported → {name}"
-msgstr ""
-
-#: src/presence/export_controller.py:514
 #, python-brace-format
 msgid "Could not read the built PDF: {error}"
 msgstr ""
@@ -1398,10 +1374,6 @@ msgstr ""
 msgid "Open… (Ctrl+O)"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:33
-msgid "Open"
-msgstr ""
-
 #: src/presence/ui/main-window.blp:52
 msgid "Show inspector (F10)"
 msgstr ""
@@ -2226,7 +2198,7 @@ msgstr ""
 msgid "Built-in themes cannot be removed"
 msgstr ""
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:510
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:508
 msgid "Presence"
 msgstr ""
 
@@ -2251,18 +2223,18 @@ msgid "Recent decks"
 msgstr ""
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:481
+#: src/presence/window.py:479
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr ""
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:484
+#: src/presence/window.py:482
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr ""
 
-#: src/presence/window.py:487
+#: src/presence/window.py:485
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"

@@ -23,8 +23,6 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-import os
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -38,6 +36,7 @@ try:
 except ImportError:
     _weasyprint = None  # type: ignore[assignment]
 
+from .build_file import cache_file, write_build
 from .memory import release_unused
 from .model import parse_deck
 from .slides import guide
@@ -47,7 +46,6 @@ from .slides.theme_loader import theme_roots
 from .slides.sources import SourcePolicy, wants_remote_images
 from .slides.web import named_sites
 from .slides.self_contained import self_contained
-from .slides.files import write_file
 from .slides.frontmatter import parse_frontmatter
 from .slides.pagination import page_the_deck
 from .slides.render_context import (AppDefaults, RenderContext,
@@ -67,6 +65,17 @@ class SlideFrame:
     n_slides:   int
     width:      int
     height:     int
+
+
+@dataclasses.dataclass(frozen=True)
+class _Request:
+    """One build, as it was asked for."""
+    text:     str
+    base_dir: Path | None
+    output:   Path | None
+    sites:    frozenset[str]
+    document: object
+    replace:  bool
 
 
 class Converter(GObject.Object):
@@ -99,15 +108,14 @@ class Converter(GObject.Object):
 
         self._lock:         threading.Lock    = threading.Lock()
         self._converting:   bool             = False
-        self._pending:      bool             = False
-        self._last_text:    str | None       = None
-        self._last_base:    Path | None      = None
-        self._last_output:  Path | None      = None
-        self._last_sites:   frozenset[str]   = frozenset()
+        # The newest build asked for while another one runs.
+        self._pending:      _Request | None  = None
         # The text the build running now was started from.  A build asked
         # for while another runs waits its turn, so this is not always the
         # text that was last handed to convert().
         self.building_text: str | None       = None
+        # And the document it was started for, as convert() was told.
+        self.building_for:  object           = None
         self._slide_info:   list             = []
         self._problems:     list             = []
         self._thumbnails:   list             = []
@@ -124,18 +132,23 @@ class Converter(GObject.Object):
         self._frame_busy:    bool           = False
         # What the live path keeps from one keystroke to the next.
         self._live = LiveRenderer()
-        # The HTML each build writes on its way to the PDF.  It lives in the
-        # cache folder, never next to the document, because a file called
-        # talk.html beside talk.md belongs to the writer.  One per
-        # converter, reused by every build.
-        self._html_file: Path | None = None
+        # What the builds write in the cache folder, by suffix: the HTML on its
+        # way to the PDF, because a file called talk.html beside talk.md
+        # belongs to the writer, and the PDF when it cannot go beside the
+        # deck.  One of each per converter, reused by every build.
+        self._cache_files: dict[str, Path] = {}
 
     # ── Public API ────────────────────────────────────────────────────────────
 
     def convert(self, text: str, base_dir: Path | None,
-                output_path: Path) -> None:
+                output_path: Path | None, document: object = None,
+                replace: bool = False) -> None:
         """
         Build the whole deck from *text* and write the PDF to *output_path*.
+
+        If that is None, or a file no build made, the PDF goes to the cache
+        instead (build_file.py; *replace* is explained there).  Where it went
+        is in ``conversion-complete``.
 
         Takes the document rather than a path to it, like the other two
         speeds do.  Whoever holds the text is the only one who knows what
@@ -145,28 +158,26 @@ class Converter(GObject.Object):
 
         *base_dir* is the document's folder, which is where its pictures
         live.  None means an unsaved draft, which has no folder yet.
+
+        *document* comes back as ``building_for``, so that whoever asked can
+        tell a build of this deck from one of the deck that was open before.
         """
-        self._start(text, base_dir, output_path, self.allowed_sites)
-
-    def _start(self, text: str, base_dir: Path | None, output_path: Path,
-               sites: frozenset[str]) -> None:
+        request = _Request(text, base_dir, output_path, self.allowed_sites,
+                           document, replace)
         with self._lock:
-            self._last_text   = text
-            self._last_base   = base_dir
-            self._last_output = output_path
-            self._last_sites  = sites
             if self._converting:
-                self._pending = True
+                self._pending = request
                 return
-            self._converting = True
-            self.building_text = text
+        self._start(request)
 
+    def _start(self, request: _Request) -> None:
+        with self._lock:
+            self._converting = True
+        self.building_text = request.text
+        self.building_for  = request.document
         self.emit("conversion-started")
         threading.Thread(
-            target=self._build,
-            args=(text, base_dir, output_path, sites),
-            daemon=True,
-        ).start()
+            target=self._build, args=(request,), daemon=True).start()
 
     @property
     def slide_info(self) -> list:
@@ -343,16 +354,17 @@ class Converter(GObject.Object):
         sources.report(slide_info)
         return ctx, deck, html, slide_info, document
 
-    def _build(self, raw_text: str, base_dir: Path | None, output_path: Path,
-               sites: frozenset[str] = frozenset()) -> None:
+    def _build(self, request: _Request) -> None:
         """Run one build on its thread, then give its memory back."""
-        self._run(raw_text, base_dir, output_path, sites)
+        self._run(request.text, request.base_dir, request.output,
+                  request.sites, request.replace)
         # Not inside _run(): its locals hold the laid-out document until it
         # returns, and that is most of what there is to release.
         release_unused()
 
-    def _run(self, raw_text: str, base_dir: Path | None, output_path: Path,
-             sites: frozenset[str] = frozenset()) -> None:
+    def _run(self, raw_text: str, base_dir: Path | None,
+             output_path: Path | None, sites: frozenset[str] = frozenset(),
+             replace: bool = False) -> None:
         t0 = time.monotonic()
         try:
             # The PDF is the talk as it will be given, so a slide that
@@ -363,7 +375,7 @@ class Converter(GObject.Object):
                 raw_text, base_dir, reveal=True, sites=sites)
             n_slides = len(deck)
 
-            html_path = self._html_output()
+            html_path = self._cache_file(".html")
             html_path.write_text(html, encoding="utf-8")
 
             # Read the laid-out pages back in the one order that gives right
@@ -373,7 +385,8 @@ class Converter(GObject.Object):
             paged = page_the_deck(wp_doc, n_slides)
             pdf_bytes = paged.pdf
             pages     = paged.pages
-            write_file(output_path, pdf_bytes, sync=False)
+            written   = write_build(pdf_bytes, output_path,
+                                    lambda: self._cache_file(".pdf"), replace)
 
             for index, (info, fold, steps) in enumerate(
                     zip(slide_info, paged.folds, paged.steps)):
@@ -395,7 +408,7 @@ class Converter(GObject.Object):
             # state from the background thread (safe under free-threaded Python).
             GLib.idle_add(
                 self._on_success,
-                n_slides, duration, str(output_path), html_uri,
+                n_slides, duration, str(written), html_uri,
                 slide_info, thumbnails, problems,
             )
 
@@ -407,37 +420,20 @@ class Converter(GObject.Object):
 
     # ── One page per slide ────────────────────────────────────────────────────
 
-    def export_slides_pdf_async(self, text: str, base_dir: Path | None,
-                                dest: Path, callback) -> None:
+    def slides_pdf(self, text: str, base_dir: Path | None,
+                   sites: frozenset[str]) -> bytes:
         """
-        Write a PDF with each slide once, complete, to *dest*.
+        A PDF with each slide once, complete.
 
         The normal build gives a slide that reveals in steps one page per
         step, because that is how it is presented.  Someone reading the deck
         afterwards wants each slide once, so this lays the deck out again
-        without steps.  It runs on its own thread and never touches the
-        build's state.  *callback(error)* runs on the main thread, with None
-        when the file was written.
+        without steps.  It takes as long as a build, so call it on a thread;
+        it never touches the build's state.
         """
-        sites = self.allowed_sites
-
-        def _export() -> None:
-            try:
-                _ctx, deck, _html, _info, document = self._lay_out(
-                    text, base_dir, reveal=False, sites=sites)
-                write_file(dest, page_the_deck(document, len(deck)).pdf)
-                GLib.idle_add(callback, None)
-            except Exception as exc:              # reported to the writer
-                log.exception("One-page-per-slide export failed")
-                GLib.idle_add(callback, exc)
-
-        def _work() -> None:
-            _export()
-            # After _export() returns, as with a build: its locals hold the
-            # laid-out document, a whole deck's worth.
-            release_unused()
-
-        threading.Thread(target=_work, daemon=True).start()
+        _ctx, deck, _html, _info, document = self._lay_out(
+            text, base_dir, reveal=False, sites=sites)
+        return page_the_deck(document, len(deck)).pdf
 
     # ── Where things may be read from, and written to ─────────────────────────
 
@@ -484,23 +480,19 @@ class Converter(GObject.Object):
                             deck_asks=wants_remote_images(meta), sites=sites,
                             local_anywhere=base_dir is None)
 
-    def _html_output(self) -> Path:
-        """The cache file each build writes its HTML to (see __init__)."""
+    def _cache_file(self, suffix: str) -> Path:
+        """This converter's file in the cache folder (see __init__)."""
         with self._lock:
-            if self._html_file is None:
-                cache = Path(GLib.get_user_cache_dir()) / "presence"
-                cache.mkdir(parents=True, exist_ok=True)
-                fd, name = tempfile.mkstemp(prefix="build-", suffix=".html",
-                                            dir=cache)
-                os.close(fd)
-                self._html_file = Path(name)
-            return self._html_file
+            if suffix not in self._cache_files:
+                self._cache_files[suffix] = cache_file(
+                    Path(GLib.get_user_cache_dir()) / "presence", suffix)
+            return self._cache_files[suffix]
 
-    def discard_html_output(self) -> None:
-        """Delete the build's HTML file.  The window calls this on closing."""
+    def discard_cache_files(self) -> None:
+        """Delete what the builds left in the cache.  For a closing window."""
         with self._lock:
-            path, self._html_file = self._html_file, None
-        if path is not None:
+            files, self._cache_files = self._cache_files, {}
+        for path in files.values():
             path.unlink(missing_ok=True)
 
     # ── Main-thread callbacks ─────────────────────────────────────────────────
@@ -513,42 +505,29 @@ class Converter(GObject.Object):
         self._slide_info = slide_info
         self._thumbnails = thumbnails
         self._problems   = problems
-        with self._lock:
-            self._converting = False
-            pending          = self._pending
-            self._pending    = False
-            pending_text     = self._last_text
-            pending_base     = self._last_base
-            pending_out      = self._last_output
-            pending_sites    = self._last_sites
-
         self.emit("conversion-complete", n_slides, duration, pdf_path, html_uri)
-
-        # pending_base may be None: that is an unsaved draft, not a mistake.
-        if pending and pending_text is not None and pending_out:
-            self._start(pending_text, pending_base, pending_out, pending_sites)
+        self._start_pending()
         return GLib.SOURCE_REMOVE
 
     def _on_failure(self, message: str) -> bool:
         self._problems = []
-        with self._lock:
-            self._converting = False
-            pending          = self._pending
-            self._pending    = False
-            pending_text     = self._last_text
-            pending_base     = self._last_base
-            pending_out      = self._last_output
-            pending_sites    = self._last_sites
-
         self.emit("conversion-failed", message)
-
-        # Run the queued conversion even after failure so watch mode recovers
-        # automatically on the next save.
-        # pending_base may be None: that is an unsaved draft, not a mistake.
-        if pending and pending_text is not None and pending_out:
-            self._start(pending_text, pending_base, pending_out, pending_sites)
+        self._start_pending()
         return GLib.SOURCE_REMOVE
 
+    def _start_pending(self) -> None:
+        """
+        One build has ended, well or not: start the one that waited.
+
+        Only now, after telling everyone: until then a new request waits too,
+        so ``building_text`` and ``building_for`` are still those of the build
+        that is being told about.
+        """
+        with self._lock:
+            request, self._pending = self._pending, None
+            self._converting = False
+        if request is not None:
+            self._start(request)
 
 
 def _base_url(base_dir: Path | None) -> str:

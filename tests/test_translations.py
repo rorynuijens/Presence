@@ -235,10 +235,10 @@ def _run_in(compiled, code: str, lang: str = "nl",
 def test_dutch_is_what_a_dutch_writer_gets(compiled):
     out = _run_in(compiled, "from presence.i18n import _, ngettext\n"
                             "print(_('Save'))\n"
-                            "print(ngettext('{count} image exported → {folder}/',"
-                            " '{count} images exported → {folder}/', 3)"
+                            "print(ngettext('Exported {count} image to “{folder}”',"
+                            " 'Exported {count} images to “{folder}”', 3)"
                             ".format(count=3, folder='x'))")
-    assert out.splitlines() == ["Opslaan", "3 afbeeldingen geëxporteerd → x/"]
+    assert out.splitlines() == ["Opslaan", "3 afbeeldingen geëxporteerd naar “x”"]
 
 
 def test_a_language_with_no_catalogue_gets_english(compiled):

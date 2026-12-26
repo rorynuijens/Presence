@@ -16,6 +16,12 @@ backend), so these drive the real coordinator against a stand-in window.
 """
 
 
+import atexit
+import shutil
+import tempfile
+from pathlib import Path
+
+from presence.build_file import write_build
 from presence.prefs import PresentationPrefs  # noqa: E402
 from presence.build_coordinator import BuildCoordinator
 
@@ -79,7 +85,6 @@ class FakeDocuments:
 
     def __init__(self) -> None:
         self.file_path   = None
-        self.output_path = None
         self.pres_path   = None
         self.packed      = 0
         self.web         = NothingToAsk()
@@ -111,6 +116,10 @@ class FakeWindow:
         self.documents      = FakeDocuments()
         self.prefs          = PresentationPrefs()
         self.triggered      = 0
+        self.toasts         = []
+
+    def show_toast(self, message, **_how):
+        self.toasts.append(message)
 
 
 class FakeMessages:
@@ -132,6 +141,13 @@ class _Sidebar:
     def set_converting(self, on): self.converting = on
 
 
+def built_pdf():
+    """A PDF as a build leaves it, which is what makes a build current."""
+    folder = Path(tempfile.mkdtemp())
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    return write_build(b"%PDF", folder / "talk.pdf", lambda: folder / "spare.pdf")
+
+
 def coordinator(current: str = "", built=None, converting: bool = False):
     """A real coordinator with a stand-in window and a stand-in chip."""
     win   = FakeWindow(current)
@@ -139,6 +155,7 @@ def coordinator(current: str = "", built=None, converting: bool = False):
     coord.built_text = built
     coord.converting = converting
     coord.html_uri   = "file:///built.html"
+    coord.built_pdf  = built_pdf()
     # trigger() is stubbed out: these tests are about when a build is asked
     # for and what happens when it lands, not about WeasyPrint.
     coord.trigger = lambda *a: setattr(win, "triggered", win.triggered + 1)

@@ -82,7 +82,7 @@ belongs to the class that changes it:
 |---|---|
 | `document_controller` | The file: path, unsaved changes, saving, `.pres` bundles (`save_as` moves it) |
 | `bundle_packer` | Writing a `.pres` on a thread, one at a time; `finish()` before removing its folder |
-| `build_coordinator` | When a build runs, its results, and who waits for it |
+| `build_coordinator`, `build_file` | When a build runs, its results, who waits for it; which PDF it may replace |
 | `settle_clock` | When typing becomes a picture; the current slide |
 | `problem_list`, `web_pictures` | The banner and its list; who lets a deck load from the web |
 | `converter` | Rendering on worker threads: `convert()` and `render_slide_async()` |
@@ -103,6 +103,8 @@ belongs to the class that changes it:
   same text, or neither; no other class times typing (0023).
 - **A build reads the editor's text, never the file**, and leaves only the PDF
   behind. Saving does not build, and building does not save (0024).
+- **A build only replaces a build.** Any other PDF beside the deck, an exported
+  one included, is left alone. Exports go through `ExportController._export()`.
 - **Nothing written is lost.** Saving may finish later, so what must follow it
   goes in `on_done`. Read a document with `files.read_text()` and write it with
   `files.write_file()`, in the form it had (0025).

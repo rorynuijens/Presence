@@ -177,57 +177,6 @@ def _placeholder_png(cairo) -> bytes:
         return b""
 
 
-def render_slides_hires(
-    pdf_bytes: bytes,
-    width_px:  int = 1920,
-    pages:     "list[int] | None" = None,
-) -> list[bytes | None]:
-    """
-    Render slides of *pdf_bytes* to high-resolution PNGs.
-
-    *width_px* sets the output width in pixels; height is derived from the
-    page aspect ratio so the image is never distorted.  Use 1920 for full-HD
-    quality suitable for PNG export (sharp at any normal screen size).
-
-    *pages* gives the PDF page each slide starts on; see render_thumbnails().
-    Without it every page is rendered.
-
-    Returns one PNG bytes blob per slide (None on render failure), using the
-    same Poppler+Cairo pipeline as render_thumbnails().
-    """
-    try:
-        import cairo
-    except Exception as e:
-        log.warning("Cairo not available for hires render: %s", e)
-        return []
-
-    try:
-        import gi
-        gi.require_version("Poppler", "0.18")
-    except Exception as e:
-        log.warning("Poppler not available for hires render: %s", e)
-        return []
-
-    doc = _load_pdf_doc(pdf_bytes)
-    if doc is None:
-        return []
-
-    wanted = pages if pages is not None else list(range(doc.get_n_pages()))
-
-    results: list[bytes | None] = []
-    for page_index in wanted:
-        if not 0 <= page_index < doc.get_n_pages():
-            results.append(None)
-            continue
-        try:
-            results.append(_render_page_hires(doc, page_index, cairo, width_px))
-        except Exception as e:
-            log.warning("Hires render failed for page %d: %s", page_index + 1, e)
-            results.append(None)
-
-    return results
-
-
 def _render_page_hires(doc, page_index: int, cairo, width_px: int, encode=None) -> bytes:
     """Render one Poppler page to PNG at *width_px* wide."""
     page   = doc.get_page(page_index)
@@ -337,8 +286,7 @@ def render_page_png(
     Render a single page of *pdf_bytes* to a PNG *width_px* pixels wide.
 
     The live render needs one page at display resolution rather than the whole
-    deck, so this is the one-page sibling of render_slides_hires(): same
-    Poppler+Cairo pipeline, one page, no list.
+    deck.
 
     Returns None when Cairo or Poppler are missing, when the PDF will not
     load, when *index* is out of range, or when the page fails to render.

@@ -5,15 +5,23 @@ All functions here are pure utilities with no side effects on application
 state. They exist to eliminate repeated boilerplate across the codebase.
 """
 
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from pathlib import Path
+
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Gdk, GdkPixbuf, Gio
+from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
 
 from .i18n import _
 from .slides.utils import PICTURE_TYPES
 
+log = logging.getLogger(__name__)
 
-def png_bytes_to_texture(png: bytes) -> "Gdk.Texture | None":
+
+def png_bytes_to_texture(png: bytes) -> Gdk.Texture | None:
     """
     Decode *png* bytes into a GDK texture ready for use in Gtk.Picture.
 
@@ -71,3 +79,35 @@ def make_filter_store(*filters: Gtk.FileFilter) -> Gio.ListStore:
     for f in filters:
         store.append(f)
     return store
+
+
+def open_on_desktop(window: Gtk.Window, path: Path,
+                    on_error: Callable[[str], None]) -> None:
+    """
+    Open *path*, a file or a folder, in the app the desktop has for it.
+
+    Gtk.FileLauncher asks the desktop.  Inside Flatpak it goes through the
+    OpenURI portal, which hands over the file itself, so a file only the
+    sandbox can see opens too.  If no app answers, the folder that holds
+    *path* is opened instead, and if that fails *on_error* gets the reason.
+
+    Nothing here runs a program outside the sandbox, so the app needs no
+    permission to do that (test_sandbox_escape.py checks it stays so).
+    """
+    launcher = Gtk.FileLauncher.new(Gio.File.new_for_path(str(path)))
+
+    def _opened(_launcher, result) -> None:
+        try:
+            launcher.launch_finish(result)
+        except GLib.Error as e:
+            log.warning("Opening %s failed (%s): %s", path.name, e.domain, e.message)
+            launcher.open_containing_folder(window, None, _folder_opened)
+
+    def _folder_opened(_launcher, result) -> None:
+        try:
+            launcher.open_containing_folder_finish(result)
+        except GLib.Error as e:
+            on_error(_("Could not open “{name}”: {error}. It is at {path}").format(
+                name=path.name, error=e.message, path=path))
+
+    launcher.launch(window, None, _opened)

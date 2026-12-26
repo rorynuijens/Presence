@@ -10,14 +10,15 @@ it lands.
 Four things live here:
 
 *  **The build's state.**  ``built_text``, ``building_text``, ``converting``,
-   ``slide_info``, ``thumbnails``, ``html_uri``, the deck's pixel size and
-   the scratch PDF an unsaved deck builds to are all owned here.  The window
-   asks (``self.builds.html_uri``); nothing writes these but this class.
+   ``slide_info``, ``thumbnails``, ``html_uri`` and ``built_pdf`` are all
+   owned here.  The window asks (``self.builds.html_uri``); nothing writes
+   these but this class.  They are about the document that is open: a build
+   of the one before it is ignored when it lands.
 *  **Whether the build still matches the document.**  Compared by text rather
    than by a modified flag, so undoing back to the built state correctly reads
    as up to date again.
-*  **The deferral.**  Everything that consumes the output — Present, the three
-   exports made from the PDF, Open PDF — goes through ``with_current_build``,
+*  **The deferral.**  Everything that consumes the output — Present, the
+   exports made from a build, Open PDF — goes through ``with_current_build``,
    so nothing can quietly ship the previous version of the deck.
 *  **Fold lines.**  Two sources say where a slide runs out of room and they
    agree, because both come from the same WeasyPrint layout: a build measures
@@ -34,8 +35,6 @@ its parts over once with :meth:`attach_chip` rather than being read for them.
 from __future__ import annotations
 
 import logging
-import os
-import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -43,6 +42,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from .build_file import is_build
 from .i18n import _
 from .model import parse_deck
 
@@ -59,7 +59,7 @@ log = logging.getLogger(__name__)
 
 class BuildHost(Protocol):
     """
-    What this class needs from the window it belongs to.  Seven names.
+    What this class needs from the window it belongs to.
 
     Written down so it can be checked, and so it cannot quietly grow: an
     untyped ``window`` lets a controller reach for anything on it, one
@@ -74,6 +74,8 @@ class BuildHost(Protocol):
     messages:       MessageBanner
     present_button: Gtk.Button
     prefs:          PresentationPrefs
+
+    def show_toast(self, message: str, timeout: int = ...) -> None: ...
 
 
 class BuildCoordinator:
@@ -92,11 +94,13 @@ class BuildCoordinator:
         self.slide_info: list = []
         self.thumbnails: list = []
         self.html_uri:   str  = ""
-        # The deck's pixel size, from the aspect ratio the build used.
-        # Where an unsaved deck's PDF goes.  One scratch file, reused until
-        # the deck is saved; there is no scratch Markdown, because the
-        # converter is handed the buffer.
-        self.temp_pdf: Path | None = None
+        # The PDF it wrote: beside the deck, or in the cache (build_file.py).
+        self.built_pdf:  Path | None = None
+        # Stands for the document that is open, and for the one the running
+        # build was started for.
+        self._document = self._building_for = object()
+        # Whether the writer has been told that builds leave a PDF alone.
+        self._told_left_alone = False
         # The text of the newest build this window asked for.  Only when that
         # build lands is the deck as new as the request that is waiting on it.
         self.requested_text: str | None = None
@@ -126,39 +130,36 @@ class BuildCoordinator:
         # whatever is made of this build has the pictures it is going to have.
         if docs.web.ask_first(win.editor.get_text(), self.trigger):
             return
-        if docs.file_path is None:
-            # An unsaved draft has no folder.  Its PDF goes to one scratch
-            # file, reused until the deck is saved, and base_dir is None,
-            # which tells the converter this is a draft (see sources.py).
-            output_path = self._scratch_pdf()
-            base_dir    = None
-        else:
-            output_path = docs.output_path or docs.file_path.with_suffix(".pdf")
-            # The document's own directory, never the output's: Export PDF
-            # re-points the build at wherever the writer chose to save it,
-            # and the deck's pictures still live next to the Markdown.
-            base_dir    = docs.file_path.parent
-
+        # An unsaved draft has no folder, so its PDF goes to the cache, and
+        # base_dir is None, which tells the converter this is a draft (see
+        # sources.py).  In a bundle's working folder the PDF is always ours.
         self.requested_text = win.editor.get_text()
-        win.converter.convert(self.requested_text, base_dir, output_path)
+        win.converter.convert(
+            self.requested_text, docs.base_dir, self._pdf_beside_deck(),
+            document=self._document, replace=docs.pres_path is not None)
 
-    def _scratch_pdf(self) -> Path:
-        """The PDF path for a deck that has never been saved."""
-        if self.temp_pdf is None:
-            fd, tmp_str = tempfile.mkstemp(suffix=".pdf")
-            os.close(fd)
-            self.temp_pdf = Path(tmp_str)
-        return self.temp_pdf
+    def _pdf_beside_deck(self) -> Path | None:
+        """Where the build's PDF goes if nothing else is there."""
+        path = self._win.documents.file_path
+        return path.with_suffix(".pdf") if path else None
 
-    def cleanup_scratch(self) -> None:
-        """Delete the scratch deck an unsaved document was built to."""
-        if self.temp_pdf is None:
-            return
-        try:
-            self.temp_pdf.unlink(missing_ok=True)
-        except OSError:
-            pass
-        self.temp_pdf = None
+    def document_opened(self) -> None:
+        """
+        Another document is in the window: nothing built so far is of it.
+
+        What was waiting for a build wanted the document before, so it is let
+        go.  A build of that one may still be running; :meth:`on_complete`
+        knows it by ``_document``.
+        """
+        self._document = object()
+        self._told_left_alone = False
+        self.built_text = self.requested_text = self.built_pdf = None
+        self.html_uri = ""
+        self.slide_info, self.thumbnails = [], []
+        self._after_build = None
+        self.set_build_folds([])
+        self._settle_waits()
+        self.update_chip()
 
     def with_current_build(self, action, on_wait=None) -> None:
         """
@@ -171,27 +172,14 @@ class BuildCoordinator:
         Present or Export button — called with True when the action has to
         wait for a build and with False once that build settles, either way.
         A deck that is already current never waits, so it is never called.
+
+        An export may have been written over the built PDF, or the writer may
+        have deleted it, so that is looked at too.
         """
-        if self.state() == "current" and self.html_uri:
+        if self.state() == "current" and self.html_uri and is_build(self.built_pdf):
             action()
             return
         self._after_build = action
-        if on_wait is not None:
-            self.wait_for_build(on_wait)
-        self.trigger()
-
-    def build_for_export(self, on_done, on_wait=None) -> None:
-        """
-        Build the deck to wherever Export just pointed it, and say when it lands.
-
-        Exporting a PDF cannot go through :meth:`with_current_build`: the deck
-        may already be current and still need writing to the chosen path, so
-        this always builds.  *on_wait* is the Export button, which is the only
-        sign the writer gets that a file is on its way — the other three
-        formats finish with a toast, and this one does too.  It is taken
-        before the trigger, so a build cannot land before the wait is held.
-        """
-        self._after_build = on_done
         if on_wait is not None:
             self.wait_for_build(on_wait)
         self.trigger()
@@ -268,6 +256,7 @@ class BuildCoordinator:
         # build that waited behind another starts from the text it was
         # asked for, and the writer may have typed on since.
         self.building_text = converter.building_text
+        self._building_for = converter.building_for
         win.present_button.set_sensitive(False)
         win.messages.hide()
         self.update_chip()
@@ -285,8 +274,26 @@ class BuildCoordinator:
         return (self.requested_text is not None
                 and self.requested_text != self.building_text)
 
+    def _was_for_another_document(self) -> bool:
+        """
+        True, after tidying up, if the build that ended is of another document.
+
+        One was opened while it ran.  Its pictures, its problems and its PDF
+        have nothing to do with what is in the window now, which has asked for
+        a build of its own.
+        """
+        if self._building_for is self._document:
+            return False
+        self.converting = False
+        self.update_chip()
+        self._win.present_button.set_sensitive(True)
+        self._win.sidebar.set_converting(False)
+        return True
+
     def on_complete(self, converter, n_slides: int, duration: float,
                     pdf_path: str, html_uri: str) -> None:
+        if self._was_for_another_document():
+            return
         win = self._win
         self.converting = False
         self.built_text = self.building_text
@@ -295,7 +302,7 @@ class BuildCoordinator:
         holding = self._newer_build_queued()
         self.update_chip()
         win.present_button.set_sensitive(True)
-        win.documents.output_path = Path(pdf_path)
+        self.built_pdf = Path(pdf_path)
 
         # No toast: a routine build that succeeded is what the chip is for.
         log.debug("Built %d slides in %.2fs", n_slides, duration)
@@ -336,8 +343,7 @@ class BuildCoordinator:
         # deck.
         win.messages.list_problems(converter.problems)
 
-        if win.documents.file_path is not None:
-            self.cleanup_scratch()
+        self._say_if_left_alone()
         if win.documents.pres_path:
             win.documents.pack_pres()
 
@@ -346,7 +352,20 @@ class BuildCoordinator:
         if not holding:
             self._settle_waits()
 
+    def _say_if_left_alone(self) -> None:
+        """Tell the writer, once a document, why no PDF is beside the deck."""
+        beside = self._pdf_beside_deck()
+        if (beside is None or beside == self.built_pdf or self._told_left_alone
+                or not beside.exists() or is_build(beside)):
+            return
+        self._told_left_alone = True
+        self._win.show_toast(
+            _("“{name}” was left as it is, because it may be a PDF you want "
+              "to keep").format(name=beside.name), timeout=8)
+
     def on_failed(self, _converter, message: str) -> None:
+        if self._was_for_another_document():
+            return
         win = self._win
         self.converting = False
         # Leave built_text alone: a failed build did not change what is on

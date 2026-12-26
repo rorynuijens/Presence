@@ -20,17 +20,17 @@ class _Converter:
 
     def __init__(self):
         self.running = False
-        self.building_text = None
+        self.building_text = self.building_for = None
         self.queued = None
         self.slide_info, self.thumbnails, self.problems = [], [], []
         self.ratio = "16:9"
 
-    def convert(self, text, base_dir, output_path):
+    def convert(self, text, base_dir, output_path, document=None, replace=False):
         if self.running:
-            self.queued = text
+            self.queued = (text, document)
             return
         self.running = True
-        self.building_text = text
+        self.building_text, self.building_for = text, document
         self.coord.on_started(self)
 
     def finish(self, ok=True):
@@ -41,8 +41,8 @@ class _Converter:
         else:
             self.coord.on_failed(self, "boom")
         if self.queued is not None:
-            text, self.queued = self.queued, None
-            self.convert(text, None, Path("/tmp/out.pdf"))
+            (text, document), self.queued = self.queued, None
+            self.convert(text, None, Path("/tmp/out.pdf"), document)
 
 
 class _Sidebar:

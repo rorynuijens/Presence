@@ -19,6 +19,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib
 
+from presence.build_file import write_build
 from presence.export_controller import ExportController
 
 
@@ -36,7 +37,6 @@ class FakeDocuments:
     def __init__(self) -> None:
         self.file_path   = None
         self.pres_path   = None
-        self.output_path = None
         self.base_dir    = None
 
     @property
@@ -52,12 +52,7 @@ class FakeBuilds:
         self.html_uri = None
         self.built_text = ""
         self.slide_info = []
-
-    def build_for_export(self, on_done, on_wait=None):
-        # The real one always builds, then runs on_done when it lands.
-        self._win.converts += 1
-        self._win.exported.append(on_done)
-        on_done()
+        self.built_pdf = None
 
     def with_current_build(self, action, on_wait=None):
         # The real one may defer; here it runs, so the test sees the result.
@@ -90,13 +85,15 @@ class FakeWindow:
         self.converter = FakeConverter()
         self.toasts = []
         self.errors = []
+        self.buttons = []
         self.converts = 0
         self.deferred = []
-        self.exported = []
         self.busy = []
         self.dialogs = []
 
-    def show_toast(self, message, timeout=None): self.toasts.append(message)
+    def show_toast(self, message, timeout=None, button=None, on_button=None):
+        self.toasts.append(message)
+        self.buttons.append(on_button)
     def show_error(self, message):              self.errors.append(message)
     def export_busy(self, busy):                self.busy.append(busy)
     def hold_file_dialog(self, dialog):         self.dialogs.append(dialog)
@@ -120,6 +117,24 @@ class FakeDialog:
         return FakeGFile(self._path)
 
 
+def drawing(monkeypatch, pngs) -> list:
+    """Have the slides drawn as *pngs*, and note which pages are asked for."""
+    import presence.slides.thumbnails_render as tr
+    asked, left = [], list(pngs)
+
+    class Pages:
+        n_pages = len(pngs)
+
+        def __init__(self, _pdf): pass
+
+        def render(self, page, _width_px):
+            asked.append(page)
+            return left.pop(0)
+
+    monkeypatch.setattr(tr, "PdfPages", Pages)
+    return asked
+
+
 def controller(text: str = "") -> tuple:
     win = FakeWindow(text)
     return ExportController(win), win
@@ -140,7 +155,7 @@ def answer(exports, chosen, suffix=".pdf", **kwargs) -> list:
         got = []
         exports._ask_save_path(
             title="Export", suffix=suffix, filter_label="files",
-            on_chosen=got.append, **kwargs,
+            initial_name="deck", on_chosen=got.append, **kwargs,
         )
         captured["cb"](FakeDialog(chosen), None)
         return got
@@ -174,7 +189,8 @@ def test_cancelling_the_dialog_does_nothing(tmp_path):
     try:
         got = []
         exports._ask_save_path(title="Export", suffix=".pdf",
-                               filter_label="files", on_chosen=got.append)
+                               filter_label="files", initial_name="deck",
+                               on_chosen=got.append)
         captured["cb"](FakeDialog(cancelled=True), None)
     finally:
         Gtk.FileDialog.save = original_save
@@ -193,15 +209,20 @@ def test_an_unwritable_folder_is_refused_before_any_work(tmp_path):
     assert any("permission denied" in t for t in win.toasts)
 
 
-def test_the_pdf_export_reports_a_refusal_in_the_banner_not_a_toast(tmp_path):
-    """PDF export is the build, so its failure belongs where build errors go."""
-    exports, win = controller()
+def test_a_completed_name_that_is_taken_is_asked_about(tmp_path, monkeypatch):
+    """The chooser asked about "deck", which is not the file that would go."""
+    import presence.export_controller as ec
+    asked = []
+    monkeypatch.setattr(ec, "ask_replace_file",
+                        lambda _win, name, on_replace: asked.append((name, on_replace)))
+    (tmp_path / "deck.pdf").write_bytes(b"%PDF mine")
+    exports, _win = controller()
 
-    got = answer(exports, tmp_path / "nowhere" / "deck.pdf", transient=False)
+    got = answer(exports, tmp_path / "deck")
 
-    assert got == []
-    assert any("permission denied" in e for e in win.errors)
-    assert win.toasts == []
+    assert got == [] and asked[0][0] == "deck.pdf"
+    asked[0][1]()
+    assert got == [tmp_path / "deck.pdf"]
 
 
 def test_the_dialog_clears_the_window_s_handle_on_it(tmp_path):
@@ -215,42 +236,27 @@ def test_the_dialog_clears_the_window_s_handle_on_it(tmp_path):
 
 # ── Reading the built PDF ─────────────────────────────────────────────────────
 
-def test_an_export_without_a_build_says_so_rather_than_failing():
-    exports, win = controller()
-
-    assert exports._read_built_pdf("No PDF found — convert first.") is None
-    assert win.toasts == ["No PDF found — convert first."]
-
-
 def test_an_export_whose_pdf_vanished_says_so(tmp_path):
     exports, win = controller()
-    win.documents.output_path = tmp_path / "gone.pdf"      # never written
+    win.builds.built_pdf = tmp_path / "gone.pdf"      # never written
 
-    assert exports._read_built_pdf("No build.") is None
-    assert win.toasts == ["No build."]
-
-
-def test_the_built_pdf_is_read_when_it_is_there(tmp_path):
-    pdf = tmp_path / "deck.pdf"
-    pdf.write_bytes(b"%PDF-1.7 fake")
-    exports, win = controller()
-    win.documents.output_path = pdf
-
-    assert exports._read_built_pdf("missing") == b"%PDF-1.7 fake"
-    assert win.toasts == []
+    assert exports._read_built_pdf() is None
+    assert "Could not read the built PDF" in win.toasts[0]
 
 
 # ── PDF ───────────────────────────────────────────────────────────────────────
 
-def test_exporting_a_pdf_repoints_the_build_and_converts(tmp_path):
-    """The PDF *is* the build's output, so exporting one is building elsewhere."""
+def test_exporting_a_pdf_copies_the_build(tmp_path):
     exports, win = controller()
+    win.builds.built_pdf = write_build(b"%PDF the deck", tmp_path / "talk.pdf", None)
     dest = tmp_path / "handed-over.pdf"
 
-    exports._write_pdf(dest)
+    exports.write_pdf(dest)
+    _drain_idle()
 
-    assert win.documents.output_path == dest
-    assert win.converts == 1
+    assert dest.read_bytes() == b"%PDF the deck"
+    assert win.toasts == ["Exported “handed-over.pdf”"]
+    assert win.busy == [True, False]
 
 
 # ── HTML ──────────────────────────────────────────────────────────────────────
@@ -262,29 +268,27 @@ def test_exporting_html_copies_the_built_file(tmp_path):
     exports, win = controller()
     win.builds.html_uri = built.as_uri()
 
-    exports._copy_built_html(dest)
+    exports.write_html(dest)
     _drain_idle()
 
     assert dest.read_text() == "<html>the deck</html>"
-    assert any("HTML exported" in t for t in win.toasts)
+    assert any("Exported “out.html”" in t for t in win.toasts)
 
 
 def test_exporting_html_reports_a_failure_instead_of_raising(tmp_path):
     exports, win = controller()
     win.builds.html_uri = (tmp_path / "never-built.html").as_uri()
 
-    exports._copy_built_html(tmp_path / "out.html")
+    exports.write_html(tmp_path / "out.html")
     _drain_idle()
 
-    assert any("Could not export HTML" in t for t in win.toasts)
+    assert any("Could not export “out.html”" in t for t in win.toasts)
 
 
 # ── Images ────────────────────────────────────────────────────────────────────
 
 def test_exporting_images_writes_one_png_per_slide(tmp_path, monkeypatch):
-    import presence.slides.thumbnails_render as tr
-    monkeypatch.setattr(tr, "render_slides_hires",
-                        lambda pdf, width_px, pages=None: [b"one", b"two", b"three"])
+    drawing(monkeypatch, [b"one", b"two", b"three"])
 
     pdf = tmp_path / "talk.pdf"
     pdf.write_bytes(b"%PDF")
@@ -292,66 +296,55 @@ def test_exporting_images_writes_one_png_per_slide(tmp_path, monkeypatch):
     folder.mkdir()
 
     exports, win = controller()
-    win.documents.output_path = pdf
+    win.builds.built_pdf = pdf
     win.documents.file_path = tmp_path / "talk.md"
 
-    exports.render_slide_images(folder)
+    exports.write_images(folder)
     _drain_idle()
 
     names = sorted(p.name for p in folder.iterdir())
     assert names == ["talk_01.png", "talk_02.png", "talk_03.png"]
-    assert any("3 images exported" in t for t in win.toasts)
+    assert any("Exported 3 images" in t for t in win.toasts)
 
 
 def test_a_slide_that_failed_to_render_is_skipped_not_written(tmp_path, monkeypatch):
-    import presence.slides.thumbnails_render as tr
-    monkeypatch.setattr(tr, "render_slides_hires",
-                        lambda pdf, width_px, pages=None: [b"one", None, b"three"])
+    drawing(monkeypatch, [b"one", None, b"three"])
     pdf = tmp_path / "talk.pdf"
     pdf.write_bytes(b"%PDF")
     folder = tmp_path / "out"
     folder.mkdir()
 
     exports, win = controller()
-    win.documents.output_path = pdf
+    win.builds.built_pdf = pdf
     win.documents.file_path = tmp_path / "talk.md"
 
-    exports.render_slide_images(folder)
+    exports.write_images(folder)
     _drain_idle()
 
     assert sorted(p.name for p in folder.iterdir()) == ["talk_01.png", "talk_03.png"]
-    assert any("2 images exported" in t for t in win.toasts)
+    assert win.toasts == ["Exported to “out”, but could not draw slide 2"]
 
 
 def test_image_names_follow_the_bundle_rather_than_the_markdown(tmp_path, monkeypatch):
     """A .pres is what the writer thinks they are editing, so it names the files."""
-    import presence.slides.thumbnails_render as tr
-    monkeypatch.setattr(tr, "render_slides_hires", lambda pdf, width_px, pages=None: [b"one"])
+    drawing(monkeypatch, [b"one"])
     pdf = tmp_path / "slides.pdf"
     pdf.write_bytes(b"%PDF")
     folder = tmp_path / "out"
     folder.mkdir()
 
     exports, win = controller()
-    win.documents.output_path = pdf
+    win.builds.built_pdf = pdf
     win.documents.file_path = tmp_path / "slides.md"
     win.documents.pres_path = tmp_path / "My Talk.pres"
 
-    exports.render_slide_images(folder)
+    exports.write_images(folder)
     _drain_idle()
 
     assert [p.name for p in folder.iterdir()] == ["My Talk_01.png"]
 
 
 # ── Handout ───────────────────────────────────────────────────────────────────
-
-def test_a_handout_needs_a_build_first():
-    exports, win = controller()
-
-    exports.write_handout(None)
-
-    assert win.toasts == ["No build to make a handout from."]
-
 
 def _drain_idle(timeout: float = 10.0) -> None:
     """
@@ -379,50 +372,36 @@ def test_an_export_asks_for_the_pages_the_build_measured(tmp_path, monkeypatch):
     exports must ask for the pages the build recorded rather than assume one
     page per slide.
     """
-    import presence.slides.thumbnails_render as tr
-    seen = {}
-
-    def spy(pdf, width_px, pages=None):
-        seen["pages"] = pages
-        return [b"a", b"b"]
-
-    monkeypatch.setattr(tr, "render_slides_hires", spy)
+    asked = drawing(monkeypatch, [b"a", b"b"])
     pdf = tmp_path / "talk.pdf"
     pdf.write_bytes(b"%PDF")
     folder = tmp_path / "out"
     folder.mkdir()
 
     exports, win = controller()
-    win.documents.output_path = pdf
+    win.builds.built_pdf = pdf
     win.documents.file_path = tmp_path / "talk.md"
     win.builds.slide_info = [{"page_index": 0}, {"page_index": 2}]   # slide 1 spilled
 
-    exports.render_slide_images(folder)
+    exports.write_images(folder)
     _drain_idle()
 
-    assert seen["pages"] == [0, 2]
+    assert asked == [0, 2]
 
 
 def test_a_build_that_never_recorded_pages_falls_back(tmp_path, monkeypatch):
-    import presence.slides.thumbnails_render as tr
-    seen = {}
-
-    def spy(pdf, width_px, pages=None):
-        seen["pages"] = pages
-        return [b"a"]
-
-    monkeypatch.setattr(tr, "render_slides_hires", spy)
+    asked = drawing(monkeypatch, [b"a"])
     pdf = tmp_path / "talk.pdf"
     pdf.write_bytes(b"%PDF")
     folder = tmp_path / "out"
     folder.mkdir()
 
     exports, win = controller()
-    win.documents.output_path = pdf
+    win.builds.built_pdf = pdf
     win.documents.file_path = tmp_path / "talk.md"
     win.builds.slide_info = [{}]                       # an older build
 
-    exports.render_slide_images(folder)
+    exports.write_images(folder)
     _drain_idle()
 
-    assert seen["pages"] is None
+    assert asked == [0]

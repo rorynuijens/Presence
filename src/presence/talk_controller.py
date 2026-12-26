@@ -80,7 +80,7 @@ class TalkController:
         path = self._win.documents.display_path
         presenter = PresenterWindow(
             html_uri=self._win.builds.html_uri,
-            pdf_path=self._win.documents.output_path,
+            pdf_path=self._win.builds.built_pdf,
             slide_info=self._win.builds.slide_info,
             thumbnails=self._win.builds.thumbnails,
             parent_window=self._win,

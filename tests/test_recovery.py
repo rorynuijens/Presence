@@ -119,6 +119,7 @@ class FakeBuilds:
     def __init__(self):  self.converts = 0
     def trigger(self, *_): self.converts += 1
     def update_chip(self): pass
+    def document_opened(self): pass
 
 
 class FakeApplication:

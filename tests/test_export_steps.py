@@ -58,19 +58,19 @@ def test_reveal_lists_counts_as_steps(monkeypatch):
     assert asked == [True]
 
 
-@pytest.mark.parametrize("with_steps,handler", [
-    (True, "_write_pdf"), (False, "_write_slides_pdf"),
-])
-def test_each_answer_writes_its_own_kind_of_pdf(monkeypatch, with_steps, handler):
+@pytest.mark.parametrize("with_steps", [True, False])
+def test_each_answer_writes_its_own_kind_of_pdf(monkeypatch, with_steps):
     exports = ExportController(_Window(STEPPED))
-    seen = {}
-    monkeypatch.setattr(exports, "_initial_folder", lambda: None)
-    monkeypatch.setattr(exports, "_ask_save_path",
-                        lambda **kw: seen.update(kw))
-    exports._win.documents = type("D", (), {"pres_path": None,
-                                            "output_path": None})()
+    seen, wrote = {}, []
+    monkeypatch.setattr(exports, "_document_stem", lambda *_a: "talk")
+    monkeypatch.setattr(exports, "_ask_save_path", lambda **kw: seen.update(kw))
+    monkeypatch.setattr(exports, "_export_built",
+                        lambda dest, write: write(dest))
+    monkeypatch.setattr(exports, "write_pdf", lambda dest: wrote.append(True))
+    monkeypatch.setattr(exports, "write_slides_pdf", lambda dest: wrote.append(False))
     exports._choose_pdf_path(with_steps)
-    assert seen["on_chosen"].__name__ == handler
+    seen["on_chosen"](Path("talk.pdf"))
+    assert wrote == [with_steps]
 
 
 # ── The file itself ───────────────────────────────────────────────────────────
@@ -86,48 +86,16 @@ def _pages(pdf: Path) -> int:
 def test_one_page_per_slide_really_is(tmp_path, monkeypatch):
     pytest.importorskip("weasyprint")
     import presence.converter as converter
-    from gi.repository import GLib
-
     monkeypatch.setattr(converter.GLib, "get_user_cache_dir",
                         lambda: str(tmp_path / "cache"))
     conv = converter.Converter()
 
     # The build keeps a page for every step: 1 + 3.
     conv._run(STEPPED, tmp_path, tmp_path / "presented.pdf")
-    conv.discard_html_output()
+    conv.discard_cache_files()
     assert _pages(tmp_path / "presented.pdf") == 4
 
     # The export shows each slide once.
-    loop, result = GLib.MainLoop(), []
-
-    def _done(error):
-        result.append(error)
-        loop.quit()
-        return GLib.SOURCE_REMOVE
-
-    conv.export_slides_pdf_async(STEPPED, tmp_path, tmp_path / "read.pdf", _done)
-    GLib.timeout_add_seconds(60, loop.quit)
-    loop.run()
-
-    assert result == [None]
+    (tmp_path / "read.pdf").write_bytes(
+        conv.slides_pdf(STEPPED, tmp_path, frozenset()))
     assert _pages(tmp_path / "read.pdf") == 2
-
-
-def test_a_failed_export_says_why(tmp_path):
-    import presence.converter as converter
-    from gi.repository import GLib
-
-    loop, result = GLib.MainLoop(), []
-
-    def _done(error):
-        result.append(error)
-        loop.quit()
-        return GLib.SOURCE_REMOVE
-
-    converter.Converter().export_slides_pdf_async(
-        "no separators and no slides? still one slide", tmp_path,
-        tmp_path / "missing-folder" / "out.pdf", _done)
-    GLib.timeout_add_seconds(60, loop.quit)
-    loop.run()
-
-    assert isinstance(result[0], OSError)

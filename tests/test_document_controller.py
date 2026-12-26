@@ -73,6 +73,7 @@ class FakeBuilds:
 
     def trigger(self, *_):  self.converts += 1
     def update_chip(self):  pass
+    def document_opened(self): self.opened = getattr(self, "opened", 0) + 1
 
 
 class FakeWindow:
@@ -80,8 +81,8 @@ class FakeWindow:
     Everything DocumentController still asks a window for.
 
     Where the document is used to live here — file_path, pres_path,
-    pres_temp_dir, output_path, modified — and the controller reached in and
-    wrote all five.  They are the controller's own now, so the tests below
+    pres_temp_dir, modified — and the controller reached in and
+    wrote all four.  They are the controller's own now, so the tests below
     set and read them on ``doc`` rather than on the window.
     """
 
@@ -148,14 +149,14 @@ def test_opening_a_file_loads_it_into_the_editor(tmp_path):
     assert win.title == "talk.md"
 
 
-def test_opening_points_the_build_at_a_matching_pdf(tmp_path):
+def test_opening_tells_the_builds_about_the_new_document(tmp_path):
     src = tmp_path / "talk.md"
     src.write_text("# Hello\n")
     doc, win = controller()
 
     doc.load_into_editor(src)
 
-    assert doc.output_path == tmp_path / "talk.pdf"
+    assert win.builds.opened == 1
 
 
 def test_opening_starts_at_the_first_slide(tmp_path):
