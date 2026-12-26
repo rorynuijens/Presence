@@ -1,7 +1,6 @@
 using Gtk 4.0;
 translation-domain "presence";
-// The live preview and the contrast check under it.  The web view goes in
-// after top_line when WebKit is installed; no_webkit is what shows without.
+// The live preview and the contrast check under it.
 template $PresenceThemePreview: Gtk.Box {
   orientation: vertical;
   vexpand: true;
@@ -38,16 +37,16 @@ template $PresenceThemePreview: Gtk.Box {
     }
   }
 
-  Gtk.Separator top_line {}
+  Gtk.Separator {}
 
-  Gtk.Label no_webkit {
-    label: _("Install WebKitGTK for a live preview.");
-    valign: center;
+  Gtk.Picture picture {
+    content-fit: contain;
     vexpand: true;
-
-    styles [
-      "dim-label",
-    ]
+    margin-start: 12;
+    margin-end: 12;
+    margin-top: 12;
+    margin-bottom: 12;
+    alternative-text: _("A slide in this theme");
   }
 
   Gtk.Separator {}

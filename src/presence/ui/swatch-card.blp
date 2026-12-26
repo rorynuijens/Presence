@@ -1,6 +1,6 @@
 using Gtk 4.0;
 translation-domain "presence";
-// One theme in the chooser: its background and accent over its name.
+// One theme in the chooser: a slide in it, over its name.
 template $PresenceSwatchCard: Gtk.ToggleButton {
   hexpand: true;
 
@@ -11,26 +11,32 @@ template $PresenceSwatchCard: Gtk.ToggleButton {
   Gtk.Box {
     orientation: vertical;
 
-    Gtk.Box {
-      height-request: 36;
-      overflow: hidden;
+    Gtk.AspectFrame frame {
+      ratio: 1.7778;
+      obey-child: false;
+      height-request: 96;
+      margin-top: 4;
+      margin-start: 4;
+      margin-end: 4;
 
-      Gtk.Box bg_half {
-        hexpand: true;
-      }
+      Gtk.Box paper {
+        overflow: hidden;
 
-      Gtk.Box accent_half {
-        hexpand: true;
+        Gtk.Picture picture {
+          hexpand: true;
+          vexpand: true;
+          content-fit: cover;
+        }
       }
     }
 
     Gtk.Label name {
       ellipsize: end;
       max-width-chars: 8;
-      margin-top: 3;
-      margin-bottom: 4;
-      margin-start: 3;
-      margin-end: 3;
+      margin-top: 4;
+      margin-bottom: 6;
+      margin-start: 4;
+      margin-end: 4;
 
       styles [
         "caption",

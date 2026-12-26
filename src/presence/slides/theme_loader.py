@@ -320,6 +320,37 @@ def theme_folder(slug: str) -> Path | None:
     return None
 
 
+#: The keys of theme.json that hold a text, by the name Theme has for them.
+_TEXT_FIELDS = (
+    "name", "author", "description",
+    "bg", "fg", "accent", "accent2", "heading_color", "code_bg",
+    "title_bg", "title_fg", "title_accent",
+    "body_font", "heading_font", "mono_font", "pygments_style",
+    "callout_icon_tip", "callout_icon_info",
+    "callout_icon_warning", "callout_icon_danger")
+#: And those that hold three colours.
+_CALLOUT_FIELDS = ("callout_tip", "callout_info",
+                   "callout_warning", "callout_danger")
+
+
+def _text(data: dict, key: str) -> str:
+    """The text *data* has for *key*, "" without one, or ValueError."""
+    value = data.get(key)
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError(f"“{key}” in theme.json has to be a text in quotes")
+    return value
+
+
+def _base_size(data: dict) -> int:
+    size = data.get("base_size")
+    try:
+        return Theme.base_size if size is None else int(size)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("“base_size” in theme.json has to be a number") from exc
+
+
 def load_theme_from_dir(theme_dir: Path) -> Theme:
     """
     Parse a theme package directory and return a Theme object.
@@ -332,47 +363,25 @@ def load_theme_from_dir(theme_dir: Path) -> Theme:
 
     try:
         data = json.loads(json_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
+    except UnicodeDecodeError as exc:
+        raise ValueError("theme.json is not a text file") from exc
+    except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"Invalid JSON in theme.json: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError("theme.json has to hold a set of named values, "
+                         "between { and }")
 
-    slug = slugify(data.get("slug") or data.get("name", theme_dir.name))
-
-    def _callout(key: str, default: tuple) -> tuple:
-        v = data.get(key, default)
-        if isinstance(v, (list, tuple)) and len(v) == 3:
-            return tuple(v)
-        return default
-
-    theme = Theme(
-        name=        data.get("name",        theme_dir.name),
-        slug=        slug,
-        author=      data.get("author",      "Unknown"),
-        version=     str(data.get("version", "1.0")),
-        description= data.get("description", ""),
-        bg=          data.get("bg",          "#ffffff"),
-        fg=          data.get("fg",          "#1a1a2e"),
-        accent=      data.get("accent",      "#ba5d00"),
-        accent2=     data.get("accent2",     ""),
-        heading_color=data.get("heading_color", ""),
-        code_bg=     data.get("code_bg",     "#f0f4f8"),
-        title_bg=    data.get("title_bg",    "#1a1a2e"),
-        title_fg=    data.get("title_fg",    "#ffffff"),
-        title_accent=data.get("title_accent",""),
-        body_font=   data.get("body_font",   Theme.body_font),
-        heading_font=data.get("heading_font",""),
-        mono_font=   data.get("mono_font",   Theme.mono_font),
-        base_size=   int(data.get("base_size", 34)),
-        pygments_style=data.get("pygments_style", "friendly"),
-        callout_tip=    _callout("callout_tip",     Theme.callout_tip),
-        callout_info=   _callout("callout_info",    Theme.callout_info),
-        callout_warning=_callout("callout_warning", Theme.callout_warning),
-        callout_danger= _callout("callout_danger",  Theme.callout_danger),
-        # Per-theme callout icons
-        callout_icon_tip=    data.get("callout_icon_tip",     Theme.callout_icon_tip),
-        callout_icon_info=   data.get("callout_icon_info",    Theme.callout_icon_info),
-        callout_icon_warning=data.get("callout_icon_warning", Theme.callout_icon_warning),
-        callout_icon_danger= data.get("callout_icon_danger",  Theme.callout_icon_danger),
-    )
+    texts = {key: _text(data, key) for key in _TEXT_FIELDS
+             if data.get(key) is not None}
+    callouts = {key: tuple(value) for key in _CALLOUT_FIELDS
+                if isinstance(value := data.get(key), list)
+                and len(value) == 3 and all(isinstance(v, str) for v in value)}
+    theme = Theme(**{
+        "name": theme_dir.name, "author": "Unknown", **texts, **callouts,
+        "slug": slugify(_text(data, "slug") or texts.get("name", theme_dir.name)),
+        "version": str(data.get("version", "1.0")),
+        "base_size": _base_size(data),
+    })
 
     theme.source_dir = str(theme_dir.resolve())
 

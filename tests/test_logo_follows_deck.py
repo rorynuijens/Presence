@@ -183,7 +183,7 @@ def test_the_panel_asks_the_document_before_touching_the_app_s_logo(gtk):
     panel = ThemePanel()
     panel._converter = Conv()
     asked = []
-    panel.set_document_logo_handler(lambda p: asked.append(p) or True)
+    panel.set_document_handler(lambda *choice: asked.append(choice) or True)
     panel._set_logo(Path("/somewhere/logo.png"))
-    assert asked == [Path("/somewhere/logo.png")]
+    assert asked == [("logo", Path("/somewhere/logo.png"))]
     assert panel._converter.logo_path is None

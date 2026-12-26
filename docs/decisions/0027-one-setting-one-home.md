@@ -11,6 +11,9 @@ controls often did nothing.
   writes them into a deck that names them. It shows what the document renders
   at, not what the app is set to. The app's values serve decks that say
   nothing.
+- **A choice has one place to go** (1.19). A theme or ratio chosen for a deck
+  that names one used to become the app's as well, and changed every deck that
+  names none. Now the deck takes it, as it does the logo, or else the app does.
 - **An option given on the command line outranks the deck.** One not given is
   `None`, which leaves it to the deck.
 - **Talk length and speaking rate are the app's**, in Settings only. One
@@ -23,7 +26,16 @@ controls often did nothing.
   opened on, because its choices fired while it was being built.
 - Saving starts from a copy of the theme's own folder, so its licence, fonts
   and unknown keys survive.
-- Installing never replaces a different theme without asking.
+- Installing never replaces a different theme without asking. A replacement is
+  complete before the old one moves aside, and a failed swap puts the old one
+  back (`files.swap_folder`, 1.19).
+- Closing the editor asks when something was changed, as a document does (1.19).
+- A theme is shown on a real slide, in the chooser and in the editor, drawn by
+  the code that draws the strip (1.19). Two blocks of colour and a web view
+  showed neither its fonts nor its arrangement. The pictures are kept per theme
+  and per ratio.
+- A `theme.json` with the wrong kind of value is refused with the name of the
+  key. An empty (`null`) value is the default (1.19).
 - A deck can carry its theme. An installed theme with the same identifier
   wins, and opening a bundle offers to install, without a dialog.
 - Caches are keyed on what the files hold, so an edited theme shows at once.

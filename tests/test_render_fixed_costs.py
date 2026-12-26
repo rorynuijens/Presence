@@ -10,6 +10,7 @@ These tests count each of them.
 """
 
 import os
+import threading
 from pathlib import Path
 
 import pytest
@@ -34,12 +35,15 @@ def _deck_with_pictures(folder: Path, n: int) -> str:
 
 
 def _count_disk_looks(monkeypatch) -> list:
+    """What this thread looks at.  Another test's may still be at work."""
     seen = []
+    here = threading.get_ident()
     for name in ("stat", "lstat"):
         real = getattr(os, name)
 
         def spy(path, *a, _real=real, **k):
-            seen.append(os.fspath(path))
+            if threading.get_ident() == here:
+                seen.append(os.fspath(path))
             return _real(path, *a, **k)
         monkeypatch.setattr(os, name, spy)
     return seen

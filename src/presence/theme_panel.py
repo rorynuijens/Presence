@@ -14,9 +14,10 @@ bottom to ``syntax_reference``.
 
 Signals
 -------
-theme-changed  (slug: str)
-ratio-changed  (ratio: str)
 rebuild-needed ()
+logo-size-changed ()
+
+A choice goes to the document first: see ``set_document_handler``.
 """
 
 from __future__ import annotations
@@ -48,8 +49,6 @@ class ThemePanel(Gtk.Box):
     __gtype_name__ = "PresenceThemePanel"
 
     __gsignals__ = {
-        "theme-changed":  (GObject.SignalFlags.RUN_FIRST, None, (str,)),
-        "ratio-changed":  (GObject.SignalFlags.RUN_FIRST, None, (str,)),
         "rebuild-needed": (GObject.SignalFlags.RUN_FIRST, None, ()),
         # The logo slider moved, and may well move again.
         "logo-size-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
@@ -71,8 +70,10 @@ class ThemePanel(Gtk.Box):
         super().__init__()
 
         self._thumb_cancelled: list[bool] = [False]
-        # Asked first about every logo change; see set_document_logo_handler.
-        self._document_logo = None
+        # Asked first about every choice; see set_document_handler.
+        self._document_takes = None
+        # The theme on show: the deck's, where it names one.
+        self._slug = ""
         self._converter  = None
         self._window     = None
         self._all_themes: dict = {}
@@ -103,17 +104,22 @@ class ThemePanel(Gtk.Box):
         """Bind to window and converter. Call once after construction."""
         self._window    = window
         self._converter = converter
-        self.refresh()
+        self._slug = converter.theme
+        self._sync_controls()
+        self.refresh_themes()
 
-    def refresh(self) -> None:
-        """Reload themes, rebuild swatches, sync all controls."""
+    def refresh_themes(self) -> None:
+        """
+        Read the installed themes again, and keep showing the same one.
+
+        The manage page calls this too whenever the installed set changes.
+        """
         if self._converter is None:
             return
         from .slides.theme_loader import load_all_themes
         self._all_themes = load_all_themes()
-        self._chooser.show_themes(self._all_themes, self._converter.theme)
-        self._refresh_preview(self._converter.theme)
-        self._sync_controls()
+        self._chooser.show_themes(self._all_themes, self._slug)
+        self._refresh_preview()
 
     def has_theme(self, slug: str) -> bool:
         """True when *slug* names a theme this panel can display."""
@@ -121,36 +127,44 @@ class ThemePanel(Gtk.Box):
 
     def select_theme(self, slug: str) -> None:
         """
-        Show *slug* as the current theme without emitting theme-changed.
+        Show *slug* as the current theme, without that being a choice.
 
         The window calls this with the theme the document will actually
         render at — its frontmatter's, where it pins one, and the app's
         default otherwise, so a deck carrying `theme: berlin` shows berlin
         here whatever this machine last chose.
         """
-        self._refresh_preview(slug)
+        self._slug = slug
+        self._refresh_preview()
         self._chooser.select(slug)
 
     def select_ratio(self, ratio: str) -> None:
         """Show *ratio* — the document's, where it pins one — without rebuilding."""
-        if ratio in self._ratios:
-                self._ratio_row.handler_block_by_func(self._on_ratio_changed)
-                self._ratio_row.set_selected(self._ratios.index(ratio))
-                self._ratio_row.handler_unblock_by_func(self._on_ratio_changed)
-
+        if ratio in self._ratios and ratio != self._shown_ratio():
+            self._ratio_row.handler_block_by_func(self._on_ratio_changed)
+            self._ratio_row.set_selected(self._ratios.index(ratio))
+            self._ratio_row.handler_unblock_by_func(self._on_ratio_changed)
+            self._show_ratio()
 
     # ── Private ───────────────────────────────────────────────────────────────
 
-    def _refresh_preview(self, slug: str) -> None:
+    def _shown_ratio(self) -> str:
+        """The ratio on show: the deck's, where it names one."""
+        return self._ratios[self._ratio_row.get_selected()]
+
+    def _show_ratio(self) -> None:
+        self._chooser.set_ratio(self._shown_ratio())
+        self._refresh_preview()
+
+    def _refresh_preview(self) -> None:
         """Update the large top thumbnail and theme name label."""
-        theme = self._all_themes.get(slug)
+        theme = self._all_themes.get(self._slug)
         if theme is None:
             return
         self._preview_name.set_label(theme.name)
         self._theme_row.set_subtitle(theme.name)
         self._thumb_cancelled[0] = True
         self._thumb_cancelled = [False]
-        ratio     = self._converter.ratio if self._converter else "16:9"
         cancelled = self._thumb_cancelled
         picture   = self._preview_picture
         from .theme_manager_ui import _thumb_cache
@@ -163,7 +177,7 @@ class ThemePanel(Gtk.Box):
                 if texture is not None:
                     picture.set_paintable(texture)
 
-        _thumb_cache.get_async(theme, ratio, _on_png)
+        _thumb_cache.get_async(theme, self._shown_ratio(), _on_png)
 
     def _on_change_theme(self, *_args) -> None:
         """Open the theme chooser."""
@@ -179,20 +193,13 @@ class ThemePanel(Gtk.Box):
         from .theme_manager_ui import build_themes_page
         parent = self._window or self.get_root()
         self._chooser.push_manage_page(
-            build_themes_page(parent, self._converter, refresher=self))
-
-    def refresh_themes(self) -> None:
-        """
-        Told by the manage page whenever the installed set changes.
-
-        The name is the manage page's contract, not this panel's.
-        """
-        self.refresh()
+            build_themes_page(parent, self._shown_ratio(), refresher=self))
 
     def _sync_controls(self) -> None:
         """Sync all controls to current state without triggering handlers."""
         c = self._converter
         self.select_ratio(c.ratio)
+        self._chooser.set_ratio(self._shown_ratio())
         self._update_logo_ui(c.logo_path)
         self._logo_scale.handler_block_by_func(self._on_logo_size_changed)
         self._logo_scale.set_value(c.logo_scale)
@@ -204,19 +211,21 @@ class ThemePanel(Gtk.Box):
     def _on_theme_chosen(self, slug: str) -> None:
         if self._converter is None:
             return
-        self._converter.theme = slug
-        self._refresh_preview(slug)
-        self._save_editor_prefs()
-        self.emit("theme-changed", slug)
+        self._slug = slug
+        self._refresh_preview()
+        if not self._deck_takes("theme", slug):
+            self._converter.theme = slug
+            self._save_editor_prefs()
         self.emit("rebuild-needed")
 
     def _on_ratio_changed(self, row: Adw.ComboRow, _param) -> None:
         if self._converter is None:
             return
-        ratio = self._ratios[row.get_selected()]
-        self._converter.ratio = ratio
-        self._save_editor_prefs()
-        self.emit("ratio-changed", ratio)
+        ratio = self._shown_ratio()
+        self._show_ratio()
+        if not self._deck_takes("ratio", ratio):
+            self._converter.ratio = ratio
+            self._save_editor_prefs()
         self.emit("rebuild-needed")
 
     _LOGO_HINT = _("Choose a picture, or drop one on this row")
@@ -293,15 +302,19 @@ class ThemePanel(Gtk.Box):
             return
         self._set_logo(None)
 
-    def set_document_logo_handler(self, handler) -> None:
+    def set_document_handler(self, handler) -> None:
         """
-        *handler(path)* is asked first whenever the writer chooses, drops or
-        removes a logo (*path* None).  It returns True when the document
-        names its own logo and has taken the change; the panel then leaves
-        the app's logo alone.  The window sets it, because only the window
-        can write into the document.
+        *handler(key, value)* is asked first about every "theme", "ratio" and
+        "logo" the writer chooses; a logo is a path, or None when removed.
+        It returns True when the document names its own and has taken the
+        change; the app's own setting, which every deck that names none
+        follows, is then left alone.  The window sets it, because only the
+        window can write into the document.
         """
-        self._document_logo = handler
+        self._document_takes = handler
+
+    def _deck_takes(self, key: str, value) -> bool:
+        return self._document_takes is not None and self._document_takes(key, value)
 
     def show_logo(self, path: Path | None) -> None:
         """Show *path* as the logo, without changing anything (display only)."""
@@ -309,7 +322,7 @@ class ThemePanel(Gtk.Box):
 
     def _set_logo(self, path: Path | None) -> None:
         """The writer chose *path* as the logo, or removed it (None)."""
-        if self._document_logo is not None and self._document_logo(path):
+        if self._deck_takes("logo", path):
             self.emit("rebuild-needed")
             return
         if path is not None:

@@ -188,3 +188,21 @@ def _write_in_place(path: Path, write: Callable[[IO[bytes]], None]) -> None:
         ready.seek(0)
         with path.open("wb") as f:
             shutil.copyfileobj(ready, f)
+
+
+def swap_folder(new: Path, dest: Path, spare: Path) -> None:
+    """
+    Put the folder *new* where *dest* is, or raise OSError and leave *dest*.
+
+    The old folder is kept at *spare*, a free name on the same disk, and goes
+    back if the new one cannot take its place.
+    """
+    if not dest.exists():
+        new.replace(dest)
+        return
+    dest.replace(spare)
+    try:
+        new.replace(dest)
+    except OSError:
+        spare.replace(dest)
+        raise

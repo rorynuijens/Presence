@@ -21,7 +21,7 @@ from .i18n import _
 Answer = Callable[[], object]
 
 
-def _ask(parent: Gtk.Window, heading: str, body: str,
+def _ask(parent: Gtk.Widget, heading: str, body: str,
          buttons: list[tuple[str, str]], answers: dict[str, Answer],
          suggested: str = "", destructive: str = "",
          default: str | None = None, closed: str | None = None
@@ -51,9 +51,9 @@ def _ask(parent: Gtk.Window, heading: str, body: str,
     return dialog
 
 
-def ask_save_changes(parent: Gtk.Window, name: str, on_save: Answer,
+def ask_save_changes(parent: Gtk.Widget, name: str, on_save: Answer,
                      on_discard: Answer) -> None:
-    """The document has unsaved changes and something would lose them."""
+    """A document, or a theme, has changes and something would lose them."""
     _ask(parent,
          _('Save changes to "{display_name}"?').format(display_name=name),
          _("Your changes will be lost if you don't save them."),

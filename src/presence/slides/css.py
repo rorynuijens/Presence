@@ -26,7 +26,7 @@ _safe_colour = colours.safe
 
 
 def build_css(theme, width: int, height: int, logo_b64: str | None,
-              logo_scale: float = 1.0) -> str:
+              logo_scale: float = 1.0, custom_css: str | None = None) -> str:
     """
     Build the complete CSS string for a slide deck.
 
@@ -34,7 +34,8 @@ def build_css(theme, width: int, height: int, logo_b64: str | None,
     slide's own background and the footer, then the theme's own stylesheet,
     which is last so that it wins.
 
-    *theme* may be a Theme dataclass instance or a legacy dict.
+    *theme* may be a Theme dataclass instance or a legacy dict.  *custom_css*
+    is used in place of the theme's own stylesheet when it is given.
     """
     t = _resolve(theme)
 
@@ -45,24 +46,28 @@ def build_css(theme, width: int, height: int, logo_b64: str | None,
         _slide_extras(width, height),
     ))
 
-    if t.custom_css_path:
-        path = Path(t.custom_css_path)
-        if path.exists():
-            try:
-                custom = path.read_text(encoding="utf-8")
-                # Strip @import rules to prevent network requests from
-                # untrusted theme CSS (e.g. exfiltration via @import url(...)).
-                custom = re.sub(r'@import\s[^;]*;?', '', custom,
-                                flags=re.IGNORECASE)
-                css += (
-                    "\n\n/* ── Theme custom CSS ──────────────────── */\n"
-                    + custom
-                )
-            except OSError as e:
-                log.warning("Cannot read custom CSS '%s': %s",
-                            t.custom_css_path, e)
+    custom = own_css(t) if custom_css is None else custom_css
+    if custom.strip():
+        # Strip @import rules to prevent network requests from
+        # untrusted theme CSS (e.g. exfiltration via @import url(...)).
+        custom = re.sub(r'@import\s[^;]*;?', '', custom, flags=re.IGNORECASE)
+        css += ("\n\n/* ── Theme custom CSS ──────────────────── */\n"
+                + custom)
 
     return css
+
+
+def own_css(theme: Theme) -> str:
+    """The stylesheet *theme* came with, or "" when there is none to read."""
+    if not theme.custom_css_path:
+        return ""
+    try:
+        return Path(theme.custom_css_path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return ""
+    except (OSError, UnicodeDecodeError) as e:
+        log.warning("Cannot read custom CSS '%s': %s", theme.custom_css_path, e)
+        return ""
 
 
 # ── Private helpers ───────────────────────────────────────────────────────────

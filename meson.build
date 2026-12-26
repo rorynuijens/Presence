@@ -149,6 +149,7 @@ sources = {
     'syntax.py',
     'theme_install.py',
     'theme_loader.py',
+    'theme_sample.py',
     'themes.py',
     'thumbnails.py',
     'thumbnails_render.py',

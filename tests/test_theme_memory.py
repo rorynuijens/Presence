@@ -2,8 +2,8 @@
 Choosing and editing themes gives its memory back.
 
 The chooser drew every theme's picture at once, each on a thread of its own:
-with 29 themes that left about 200 MB and thirty font maps behind.  The theme
-editor left a web process running every time it was closed.
+with 29 themes that left about 200 MB and thirty font maps behind.  A closed
+theme editor is never freed, so it has to let go of its picture itself.
 """
 import threading
 import time
@@ -24,12 +24,12 @@ def test_pictures_are_drawn_one_at_a_time_and_each_is_released(
     monkeypatch.setattr(tmu.GLib, "idle_add", lambda fn, *args: fn(*args))
     events, drawing, most = [], [], []
 
-    def draw(self, theme, css, cache_file, callback):
-        drawing.append(theme.slug)
+    def draw(self, css, ratio, cache_file, callback):
+        drawing.append(cache_file)
         most.append(len(drawing))
         time.sleep(0.02)
         cache_file.write_bytes(b"png")
-        drawing.remove(theme.slug)
+        drawing.remove(cache_file)
         events.append("drawn")
         callback(b"png")
 
@@ -54,24 +54,22 @@ def test_pictures_are_drawn_one_at_a_time_and_each_is_released(
     assert events == ["drawn", "released"] * 5
 
 
-def test_closing_the_editor_ends_its_web_process(gtk, monkeypatch):
-    from gi.repository import Adw
+def test_a_closed_editor_keeps_no_picture_and_draws_no_more(gtk, monkeypatch):
+    from gi.repository import Adw, Gdk
     from presence.theme_editor import ThemeEditor, preview
-    if preview.WebKit is None:
-        pytest.skip("WebKitGTK is not installed")
 
     editor = ThemeEditor(Adw.Window())
-    webview, ended = editor._preview._webview, []
-    # A stand-in for the call itself: no page is loaded here, so there is no
-    # process yet for WebKit to report the end of.
-    monkeypatch.setattr(preview.WebKit.WebView, "terminate_web_process",
-                        lambda view: ended.append(view))
+    view = editor._preview
+    view._picture.set_paintable(Gdk.Paintable.new_empty(16, 9))
+    started = []
+    monkeypatch.setattr(preview.threading, "Thread",
+                        lambda **kw: started.append(kw))
     editor.emit("closed")
 
-    assert ended == [webview]
-    assert webview.get_parent() is None
-    assert editor._preview._webview is None
-    # A preview already on its way when the dialog closed does nothing.
-    editor._preview._render()
-    editor.emit("closed")
-    assert ended == [webview]
+    assert view._picture.get_paintable() is None
+    assert view._debounce is None
+    # A drawing already on its way when the dialog closed shows nothing.
+    view._render()
+    view._drawn(b"png")
+    assert started == []
+    assert view._picture.get_paintable() is None

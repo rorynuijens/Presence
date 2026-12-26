@@ -13,12 +13,10 @@ does not re-read fonts and re-run Pygments.
 from __future__ import annotations
 
 import dataclasses
-import os
-import tempfile
 import threading
 from pathlib import Path
 
-from .css import build_css
+from .css import build_css, own_css
 from .diagnostics import (logo_warning, ratio_warning, stylesheet_warning,
                           theme_warning)
 from .files import NotTextError, read_text
@@ -200,26 +198,12 @@ def _stylesheet(theme: Theme, extra_css: Path | None, width: int, height: int,
                 logo_b64: str | None, logo_scale: float,
                 warnings: list[str]) -> str:
     """The deck's stylesheet, with its own ``custom_css`` after the theme's."""
-    if extra_css is None:
-        return build_css(theme, width, height, logo_b64, logo_scale=logo_scale)
-    try:
-        combined = read_text(extra_css)[0]
-    except (OSError, NotTextError):
-        warnings.append(stylesheet_warning(extra_css.name))
-        return build_css(theme, width, height, logo_b64, logo_scale=logo_scale)
-    if theme.custom_css_path:
-        combined = (Path(theme.custom_css_path).read_text(encoding="utf-8")
-                    + "\n\n/* Presentation override */\n" + combined)
-    fd, name = tempfile.mkstemp(suffix=".css")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as tmp:
-            tmp.write(combined)
-        # build_css() puts the stylesheet into the string it returns, so the
-        # file is not needed once it has.
-        theme = dataclasses.replace(theme, custom_css_path=name)
-        return build_css(theme, width, height, logo_b64, logo_scale=logo_scale)
-    finally:
+    custom = None
+    if extra_css is not None:
         try:
-            Path(name).unlink(missing_ok=True)
-        except OSError:
-            pass
+            custom = (own_css(theme) + "\n\n/* Presentation override */\n"
+                      + read_text(extra_css)[0])
+        except (OSError, NotTextError):
+            warnings.append(stylesheet_warning(extra_css.name))
+    return build_css(theme, width, height, logo_b64, logo_scale=logo_scale,
+                     custom_css=custom)

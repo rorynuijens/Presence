@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import filecmp
 import shutil
+import tempfile
 from pathlib import Path
 
 from .archive import write_zip
+from .files import swap_folder
 from .frontmatter import parse_frontmatter
 from .splitter import split_slides
 from .syntax import pictures
@@ -173,6 +175,8 @@ def carry_theme(folder: Path, text: str) -> None:
         if dest.exists() and carried != slug:
             shutil.rmtree(dest, ignore_errors=True)
         return
-    if dest.exists():
-        shutil.rmtree(dest)
-    shutil.copytree(source, dest, symlinks=False)
+    # Beside the bundle's folder and not in it, so it is never packed.
+    with tempfile.TemporaryDirectory(prefix=".theme-", dir=folder.parent) as tmp:
+        fresh = Path(tmp) / "theme"
+        shutil.copytree(source, fresh, symlinks=False)
+        swap_folder(fresh, dest, Path(tmp) / "previous")

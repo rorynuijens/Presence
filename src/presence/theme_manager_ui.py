@@ -29,6 +29,7 @@ from .slides.files import write_file
 from .slides.theme_install import (ThemeExistsError, install_theme,
                                    uninstall_theme)
 from .slides.theme_loader import load_all_themes, user_themes_dir
+from .slides.theme_sample import CONTENT, draw_sample, sample_css
 from .slides.themes import BUILTIN_THEMES, Theme
 from .theme_editor import CONTRAST_AA, ThemeEditor
 
@@ -43,6 +44,9 @@ class ThumbCache:
     main thread is never blocked by disk I/O.
     """
 
+    #: Wide enough for the inspector's picture on a 2x display.
+    WIDTH = 640
+
     def __init__(self) -> None:
         self._dir = Path(GLib.get_user_cache_dir()) / "presence" / "theme-thumbs"
         self._dir.mkdir(parents=True, exist_ok=True)
@@ -50,10 +54,10 @@ class ThumbCache:
         # at once, and laying them all out side by side held a font map and
         # a document for each; it was slower than taking turns as well.
         self._render_lock = threading.Lock()
-        # Pictures named after the slug alone are from before the names
-        # carried a digest, and nothing will read them again.
+        # Names from before 1.19 have no shape in them, and nothing will read
+        # those pictures again.
         for stale in self._dir.glob("*.png"):
-            if "." not in stale.stem:
+            if stale.stem.count(".") != 2:
                 stale.unlink(missing_ok=True)
 
     def get_async(self, theme: Theme, ratio: str, callback) -> None:
@@ -77,23 +81,20 @@ class ThumbCache:
     @staticmethod
     def file_name(slug: str, css: str, ratio: str) -> str:
         """
-        The cached picture's name: the theme's slug and a digest of the
-        stylesheet it is drawn with and the shape it is drawn at.
+        The cached picture's name: the theme's slug, the shape it is drawn
+        at, and a digest of the stylesheet it is drawn with.
 
         The stylesheet holds every colour and font the theme sets and its
         own theme.css, so any edit to the theme is a different name and a
         fresh picture.  A dot cannot appear in a slug, so one theme's
         pictures are never mistaken for another's.
         """
-        digest = hashlib.sha256(f"own ratio\0{ratio}\0{css}".encode()).hexdigest()[:20]
-        return f"{slug}.{digest}.png"
+        digest = hashlib.sha256(f"sample\0{css}".encode()).hexdigest()[:20]
+        return f"{slug}.{ratio.replace(':', 'x')}.{digest}.png"
 
     def _load_or_render(self, theme: Theme, ratio: str, callback) -> None:
-        from .slides.themes import ASPECT_RATIOS
-        from .slides.css import build_css
         try:
-            w, h = ASPECT_RATIOS.get(ratio, (1280, 720))
-            css = build_css(theme, w, h, None)
+            css = sample_css(theme, ratio)
         except Exception as exc:
             print(f"Theme thumbnail render failed for '{theme.slug}': {exc}")
             GLib.idle_add(callback, None)
@@ -105,7 +106,7 @@ class ThumbCache:
                 # Another request may have drawn it while this one waited.
                 png = self._read(cache_file)
                 if png is None:
-                    self._render(theme, css, cache_file, callback)
+                    self._render(css, ratio, cache_file, callback)
                     # After _render() returns: its locals hold the document.
                     release_unused()
                     return
@@ -119,47 +120,19 @@ class ThumbCache:
         except OSError:
             return None
 
-    def _render(self, theme: Theme, css: str,
-                cache_file: Path, callback) -> None:
+    def _render(self, css: str, ratio: str, cache_file: Path, callback) -> None:
+        png = None
         try:
-            from .slides.thumbnails_render import render_thumbnails
-            import weasyprint
-
-            html = (
-                f"<!DOCTYPE html><html><head><meta charset='UTF-8'>"
-                f"<style>{css}</style></head><body>"
-                f"<div class='slide'>"
-                f"<h1>Slide heading</h1>"
-                f"<h2>Subtitle or section</h2>"
-                f"<ul>"
-                f"<li>First bullet point with some text</li>"
-                f"<li>Second bullet <strong>bold</strong></li>"
-                f"<li>Third bullet <em>italic</em></li>"
-                f"</ul>"
-                f"</div>"
-                f"</body></html>"
-            )
-            from .slides.sources import SourcePolicy
-            from .slides.theme_loader import theme_roots
-            # A theme's stylesheet may load its own fonts, and nothing else.
-            only_themes = SourcePolicy(None, extra_roots=theme_roots(),
-                                       local_anywhere=False)
-            pdf_bytes  = weasyprint.HTML(
-                string=html, url_fetcher=only_themes.fetcher(),
-            ).write_pdf()
-            thumbnails = render_thumbnails(pdf_bytes or b"", 1)
-            if thumbnails and thumbnails[0]:
-                png = thumbnails[0]
-                # The theme's older pictures are out of date now.
-                for old in self._dir.glob(f"{theme.slug}.*.png"):
-                    if old != cache_file:
-                        old.unlink(missing_ok=True)
-                write_file(cache_file, png, sync=False)
-                GLib.idle_add(callback, png)
-                return
+            png = draw_sample(css, ratio, CONTENT, self.WIDTH)
+            # The theme's older pictures of this shape are out of date now.
+            kin = cache_file.name.rsplit(".", 2)[0]
+            for old in self._dir.glob(f"{kin}.*.png"):
+                if old != cache_file:
+                    old.unlink(missing_ok=True)
+            write_file(cache_file, png, sync=False)
         except Exception as exc:
-            print(f"Theme thumbnail render failed for '{theme.slug}': {exc}")
-        GLib.idle_add(callback, None)
+            print(f"Theme thumbnail render failed for '{cache_file.name}': {exc}")
+        GLib.idle_add(callback, png)
 
 
 _thumb_cache = ThumbCache()
@@ -179,47 +152,48 @@ class ThemesPage(Adw.PreferencesPage):
     _folder_btn:   Gtk.Button           = Gtk.Template.Child("folder_btn")
     _themes_group: Adw.PreferencesGroup = Gtk.Template.Child("themes_group")
 
-    def __init__(self, parent_window, converter, refresher) -> None:
+    def __init__(self, parent_window, ratio: str, refresher) -> None:
         super().__init__()
         self._parent_window = parent_window
-        self._converter     = converter
+        self._ratio         = ratio
         self._refresher     = refresher
         self._folder_row.set_subtitle(str(user_themes_dir()))
 
         self._new_btn.connect("clicked", lambda *_args: ThemeEditor(
             parent_window,
-            on_installed=lambda t: _on_installed(t, self, converter),
+            on_installed=lambda t: _on_installed(t, self),
         ).present(parent_window))
         self._install_btn.connect(
-            "clicked", lambda *_args: _on_install(parent_window, self, converter))
+            "clicked", lambda *_args: _on_install(parent_window, self))
         self._folder_btn.connect(
             "clicked", lambda *_args: _open_themes_folder(parent_window))
 
 
-def build_themes_page(parent_window, converter,
+def build_themes_page(parent_window, ratio: str,
                       refresher=None) -> Adw.PreferencesPage:
     """
     Build the "Manage themes" page.
 
-    *refresher* is told (``refresh_themes()``) whenever the installed set
-    changes, so the chooser's swatches follow.
+    *ratio* is the shape the themes are shown at.  *refresher* is told
+    (``refresh_themes()``) whenever the installed set changes, so the
+    chooser's cards follow.
     """
-    page = ThemesPage(parent_window, converter, refresher)
-    _populate_themes(page._themes_group, parent_window, converter, refresher)
+    page = ThemesPage(parent_window, ratio, refresher)
+    _populate_themes(page._themes_group, parent_window, ratio, refresher)
     return page
 
 
 # ── Theme list population ─────────────────────────────────────────────────────
 
 def _populate_themes(group: Adw.PreferencesGroup, parent_window,
-                     converter, refresher=None) -> None:
+                     ratio: str, refresher=None) -> None:
     for row in getattr(group, "_presence_rows", []):
         group.remove(row)
     group._presence_rows = []
 
     all_themes = load_all_themes()
     for slug, theme in sorted(all_themes.items()):
-        row = ThemeRow(theme, parent_window, converter, group,
+        row = ThemeRow(theme, parent_window, ratio, group,
                        is_builtin=(slug in BUILTIN_THEMES),
                        refresher=refresher)
         group.add(row)
@@ -242,7 +216,7 @@ class ThemeRow(Adw.ExpanderRow):
     _edit_btn:        Gtk.Button    = Gtk.Template.Child("edit_btn")
     _uninstall_btn:   Gtk.Button    = Gtk.Template.Child("uninstall_btn")
 
-    def __init__(self, theme: Theme, parent_window, converter,
+    def __init__(self, theme: Theme, parent_window, ratio: str,
                  group: Adw.PreferencesGroup, is_builtin: bool,
                  refresher=None) -> None:
         super().__init__()
@@ -250,7 +224,7 @@ class ThemeRow(Adw.ExpanderRow):
         self.set_subtitle(_("{author}  ·  v{version}").format(
             author=theme.author, version=theme.version))
         self._warn_about_contrast(theme)
-        _thumb_cache.get_async(theme, converter.ratio, self._on_thumb)
+        _thumb_cache.get_async(theme, ratio, self._on_thumb)
 
         if theme.description:
             self._description_row.set_title(theme.description)
@@ -264,10 +238,10 @@ class ThemeRow(Adw.ExpanderRow):
             parent_window,
             existing_theme=theme,
             on_installed=lambda _theme: _after_change(
-                group, parent_window, converter, refresher),
+                group, parent_window, ratio, refresher),
         ).present(parent_window))
         self._uninstall_btn.connect("clicked", lambda btn: _on_uninstall(
-            theme.slug, btn.get_root() or parent_window, group, converter,
+            theme.slug, btn.get_root() or parent_window, group, ratio,
             refresher))
 
     def _warn_about_contrast(self, theme: Theme) -> None:
@@ -307,7 +281,7 @@ class ThemeRow(Adw.ExpanderRow):
 
 # ── Actions ───────────────────────────────────────────────────────────────────
 
-def _on_install(parent_window, page, converter) -> None:
+def _on_install(parent_window, page) -> None:
     from .app_utils import make_file_filter, make_filter_store
     dialog = Gtk.FileDialog()
     dialog.set_title(_("Choose theme package"))
@@ -318,10 +292,10 @@ def _on_install(parent_window, page, converter) -> None:
     # async callback fires. Cleared in _on_install_response.
     page._active_file_dialog = dialog
     dialog.open(parent_window, None,
-                lambda d, r: _on_install_response(d, r, page, converter))
+                lambda d, r: _on_install_response(d, r, page))
 
 
-def _on_install_response(dialog, result, page, converter) -> None:
+def _on_install_response(dialog, result, page) -> None:
     page._active_file_dialog = None
     try:
         gfile = dialog.open_finish(result)
@@ -333,18 +307,17 @@ def _on_install_response(dialog, result, page, converter) -> None:
         return
     source = Path(path_str)
 
-    _install_in_background(source, page, converter, replace=False)
+    _install_in_background(source, page, replace=False)
 
 
-def _install_in_background(source: Path, page, converter,
-                           replace: bool) -> None:
+def _install_in_background(source: Path, page, replace: bool) -> None:
     """Install *source* on a thread, and come back to ask if it replaces one."""
     def _do_install():
         try:
             t = install_theme(source, replace=replace)
-            GLib.idle_add(_on_installed, t, page, converter)
+            GLib.idle_add(_on_installed, t, page)
         except ThemeExistsError as exc:
-            GLib.idle_add(_ask_replace, exc, source, page, converter)
+            GLib.idle_add(_ask_replace, exc, source, page)
         except (ValueError, OSError) as exc:
             # Use the settings dialog as parent if it is still open;
             # fall back to the main window if it has been closed.
@@ -355,8 +328,7 @@ def _install_in_background(source: Path, page, converter,
     threading.Thread(target=_do_install, daemon=True).start()
 
 
-def _ask_replace(exc: ThemeExistsError, source: Path, page,
-                 converter) -> bool:
+def _ask_replace(exc: ThemeExistsError, source: Path, page) -> bool:
     """Ask before a new theme replaces an installed one of the same name."""
     dialog = Adw.AlertDialog(
         heading=_("Replace “{name}”?").format(name=exc.name),
@@ -372,22 +344,22 @@ def _ask_replace(exc: ThemeExistsError, source: Path, page,
 
     def _on_response(_dlg, response):
         if response == "replace":
-            _install_in_background(source, page, converter, replace=True)
+            _install_in_background(source, page, replace=True)
 
     dialog.connect("response", _on_response)
     dialog.present(page._parent_window)
     return GLib.SOURCE_REMOVE
 
 
-def _after_change(group, parent_window, converter, refresher) -> None:
+def _after_change(group, parent_window, ratio: str, refresher) -> None:
     """Put the list and whatever displays themes elsewhere back in step."""
-    _populate_themes(group, parent_window, converter, refresher)
+    _populate_themes(group, parent_window, ratio, refresher)
     if refresher is not None:
         refresher.refresh_themes()
 
 
-def _on_installed(theme: Theme, page, converter) -> bool:
-    _after_change(page._themes_group, page._parent_window, converter,
+def _on_installed(theme: Theme, page) -> bool:
+    _after_change(page._themes_group, page._parent_window, page._ratio,
                   page._refresher)
     # Show a toast via the window's toast overlay
     toast = Adw.Toast(title=_("Theme '{name}' installed").format(name=theme.name))
@@ -410,7 +382,7 @@ def _show_error(heading: str, message: str, parent_window) -> bool:
     return GLib.SOURCE_REMOVE
 
 
-def _on_uninstall(slug: str, parent_window, group, converter,
+def _on_uninstall(slug: str, parent_window, group, ratio: str,
                   refresher=None) -> None:
     # Look up the display name for the confirmation dialog so users see
     # the friendly name ("My Dark Theme") rather than the slug ("my-dark-theme").
@@ -434,7 +406,7 @@ def _on_uninstall(slug: str, parent_window, group, converter,
                 _thumb_cache.invalidate(slug)
                 uninstall_theme(slug)
                 # The list this row is in, and the swatches elsewhere.
-                _after_change(group, parent_window, converter, refresher)
+                _after_change(group, parent_window, ratio, refresher)
             except (ValueError, OSError) as exc:
                 _show_error(_("Could not uninstall the theme"), str(exc),
                             parent_window)

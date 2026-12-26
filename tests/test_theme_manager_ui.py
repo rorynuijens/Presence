@@ -29,12 +29,6 @@ MINE    = Theme(name="My Theme", slug="my-theme", author="Me", version="2.0",
                 description="For quarterly reviews")
 
 
-class FakeConverter:
-    theme = "light"
-    ratio = "16:9"
-    logo_path = None
-
-
 class FakeRefresher:
     """Anything with refresh_themes() — in the app, the ThemePanel."""
 
@@ -70,8 +64,7 @@ def themes_page(gtk, monkeypatch):
 
     def build(refresher=None):
         parent = gtk.Window()
-        conv   = FakeConverter()
-        page   = tmu.build_themes_page(parent, conv, refresher=refresher)
+        page   = tmu.build_themes_page(parent, "4:3", refresher=refresher)
         made.append(parent)
         page._test_cache  = cache
         page._test_thumbs = thumb_calls
@@ -199,14 +192,14 @@ def test_the_page_never_offers_to_apply_a_theme(themes_page):
 
 def test_every_row_asks_for_its_thumbnail_at_the_deck_ratio(themes_page):
     page = themes_page()
-    assert sorted(page._test_thumbs) == [("light", "16:9"), ("my-theme", "16:9")]
+    assert sorted(page._test_thumbs) == [("light", "4:3"), ("my-theme", "4:3")]
 
 
 def test_repopulating_replaces_the_rows_rather_than_stacking_them(themes_page):
     page = themes_page()
     before = len(page._themes_group._presence_rows)
-    tmu._populate_themes(page._themes_group, page._parent_window, page._converter)
-    tmu._populate_themes(page._themes_group, page._parent_window, page._converter)
+    tmu._populate_themes(page._themes_group, page._parent_window, "16:9")
+    tmu._populate_themes(page._themes_group, page._parent_window, "16:9")
     assert len(page._themes_group._presence_rows) == before
     assert set(_rows(page)) == {"Light", "My Theme"}
 
@@ -216,14 +209,14 @@ def test_repopulating_replaces_the_rows_rather_than_stacking_them(themes_page):
 def test_an_install_refreshes_the_list_and_the_chooser(themes_page):
     r    = FakeRefresher()
     page = themes_page(refresher=r)
-    tmu._on_installed(MINE, page, page._converter)
+    tmu._on_installed(MINE, page)
     assert r.refreshed == 1
     assert set(_rows(page)) == {"Light", "My Theme"}
 
 
 def test_an_install_with_nothing_to_refresh_still_works(themes_page):
     page = themes_page(refresher=None)
-    assert tmu._on_installed(MINE, page, page._converter) is not None
+    assert tmu._on_installed(MINE, page) is not None
 
 
 def test_an_install_toasts_the_window_that_has_an_overlay(gtk, themes_page):
@@ -232,7 +225,7 @@ def test_an_install_toasts_the_window_that_has_an_overlay(gtk, themes_page):
     page._parent_window._toast_overlay = type(
         "O", (), {"add_toast": lambda self, t: toasts.append(t.get_title())}
     )()
-    tmu._on_installed(MINE, page, page._converter)
+    tmu._on_installed(MINE, page)
     assert toasts == ["Theme 'My Theme' installed"]
 
 
@@ -257,7 +250,7 @@ def test_uninstalling_asks_first_and_names_the_theme_not_the_slug(themes_page,
     page = themes_page()
 
     tmu._on_uninstall("my-theme", page._parent_window,
-                      page._themes_group, page._converter)
+                      page._themes_group, "16:9")
 
     assert len(shown) == 1
     assert shown[0].get_heading() == "Uninstall theme?"
@@ -273,7 +266,7 @@ def test_cancelling_removes_nothing(themes_page, monkeypatch):
     page = themes_page()
 
     tmu._on_uninstall("my-theme", page._parent_window,
-                      page._themes_group, page._converter)
+                      page._themes_group, "16:9")
     shown[0].emit("response", "cancel")
 
     assert removed == []
@@ -289,7 +282,7 @@ def test_confirming_removes_the_theme_and_forgets_its_thumbnail(themes_page,
     page = themes_page()
 
     tmu._on_uninstall("my-theme", page._parent_window,
-                      page._themes_group, page._converter)
+                      page._themes_group, "16:9")
     shown[0].emit("response", "remove")
 
     assert removed == ["my-theme"]
@@ -309,7 +302,7 @@ def test_a_failed_uninstall_says_why_rather_than_raising(themes_page, monkeypatc
     page = themes_page()
 
     tmu._on_uninstall("light", page._parent_window,
-                      page._themes_group, page._converter)
+                      page._themes_group, "16:9")
     shown[0].emit("response", "remove")
 
     # An alert names what failed; this one used to say "Failed to install
@@ -330,7 +323,7 @@ def test_uninstalling_syncs_whatever_else_shows_themes(themes_page,
     page = themes_page(refresher=r)
 
     tmu._on_uninstall("my-theme", page._parent_window,
-                      page._themes_group, page._converter, r)
+                      page._themes_group, "16:9", r)
     shown[0].emit("response", "remove")
 
     assert r.refreshed == 1
@@ -377,7 +370,7 @@ def test_a_cached_thumbnail_is_read_rather_than_rendered(cache, tmp_path,
                                                           monkeypatch):
     rendered = []
     monkeypatch.setattr(tmu.ThumbCache, "_render",
-                        lambda self, t, css, f, cb: rendered.append(t.slug))
+                        lambda self, css, ratio, f, cb: rendered.append(f))
     (tmp_path / _name_for(MINE)).write_bytes(b"cached png")
 
     got = []
@@ -390,7 +383,7 @@ def test_a_cached_thumbnail_is_read_rather_than_rendered(cache, tmp_path,
 def test_a_missing_thumbnail_is_rendered(cache, tmp_path, monkeypatch):
     rendered = []
     monkeypatch.setattr(tmu.ThumbCache, "_render",
-                        lambda self, t, css, f, cb: rendered.append(f.name))
+                        lambda self, css, ratio, f, cb: rendered.append(f.name))
 
     cache._load_or_render(MINE, "16:9", lambda p: None)
     assert rendered == [_name_for(MINE)]
