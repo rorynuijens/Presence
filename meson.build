@@ -30,6 +30,7 @@ sources = {
     'app_utils.py',
     'application.py',
     'build_coordinator.py',
+    'build_file.py',
     'built_pdf.py',
     'bundle_packer.py',
     'busy_indicator.py',

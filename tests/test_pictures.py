@@ -314,7 +314,7 @@ def window(app_factory, monkeypatch):
     from presence.window import MainWindow
     built = []
     monkeypatch.setattr(Converter, "_start",
-                        lambda self, text, base, out, sites: built.append(sites))
+                        lambda self, request: built.append(request.sites))
     monkeypatch.setattr(Converter, "render_slide_async", lambda *_args: None)
 
     def make():

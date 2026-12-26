@@ -2,17 +2,14 @@
 export_controller.py — Handing a deck to someone else.
 
 Five formats leave the app: PDF, HTML, a folder of images, a handout, and
-the script on its own.  They differ only in what they write; the way they ask where to write it is
-the same five steps every time — put up a file dialog, take the answer,
-default the suffix, refuse a directory that cannot be written, then act.
-``_ask_save_path`` is those five steps, once, so each format is left saying
-only the thing that makes it different.
+the script on its own.  They differ only in what they write, so the rest is
+here once: ``_ask_save_path`` asks where, and ``_export`` does the work on a
+thread and says how it went.
 
-Exporting a PDF re-points the build at the chosen path and converts, because
-the PDF *is* the build's own output.  HTML, images and the handout are made
-from a build that already matches the document, which is what
-``BuildCoordinator.with_current_build()`` guarantees.  The script needs no
-build at all: it is read straight off the text being edited.
+All but the script and the PDF with one page per slide are made from a build
+that already matches the document, which is what
+``BuildCoordinator.with_current_build()`` guarantees.  An export is a copy: no
+build ever writes over it (build_file.py).
 """
 
 from __future__ import annotations
@@ -20,6 +17,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 from collections.abc import Callable
@@ -30,7 +28,10 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib
 
 from .i18n import _, ngettext
-from .app_utils import make_file_filter, make_filter_store
+from .app_utils import make_file_filter, make_filter_store, open_on_desktop
+from .build_file import without_mark
+from .document_questions import ask_replace_file
+from .memory import release_unused
 from .model import parse_deck
 from .slides.files import write_file
 from .slides.script_export import MARKDOWN, PLAIN, script_of
@@ -59,7 +60,8 @@ class ExportHost(Protocol):
     converter:   Converter
     export_busy: Callable[[bool], None]   # window._BusyIndicator
 
-    def show_toast(self, message: str, timeout: int = ...) -> None: ...
+    def show_toast(self, message: str, timeout: int = ...,
+                   button: str | None = ..., on_button=...) -> None: ...
     def show_error(self, message: str) -> None: ...
     def hold_file_dialog(self, dialog: Gtk.FileDialog | None) -> None: ...
 
@@ -85,10 +87,8 @@ class ExportController:
         title:        str,
         suffix:       str,
         filter_label: str,
-        on_chosen,
-        initial_name: str | None = None,
-        initial_file: Path | None = None,
-        transient:    bool = True,
+        on_chosen:    Callable[[Path], None],
+        initial_name: str,
     ) -> None:
         """
         Ask where to save, then call ``on_chosen(path)`` with a usable one.
@@ -97,20 +97,16 @@ class ExportController:
         whose directory cannot be written is reported and *on_chosen* is not
         called — better to say so now than to fail after a build.
 
-        *transient* picks how that refusal is reported: PDF export surfaces it
-        in the error banner because the export is the build, while the others
-        are one-shot actions and get a toast.
+        The chooser asks about replacing the file it was given.  It knows
+        nothing of a name completed here, so that one is asked about.
         """
         win = self._win
         dialog = Gtk.FileDialog()
         dialog.set_title(title)
 
-        if initial_name:
-            dialog.set_initial_name(initial_name)
-        if initial_file is not None:
-            dialog.set_initial_file(Gio.File.new_for_path(str(initial_file)))
+        dialog.set_initial_name(initial_name)
         folder = self._initial_folder()
-        if folder is not None and initial_file is None:
+        if folder is not None:
             dialog.set_initial_folder(Gio.File.new_for_path(str(folder)))
 
         dialog.set_filters(make_filter_store(
@@ -127,17 +123,17 @@ class ExportController:
             if not path_str:
                 return
             path = Path(path_str)
-            if not path.suffix:
+            completed = not path.suffix
+            if completed:
                 path = path.with_suffix(suffix)
             if not os.access(path.parent, os.W_OK):
-                message = _("Cannot write to '{parent}' — permission denied.").format(
-                    parent=path.parent)
-                if transient:
-                    win.show_toast(message)
-                else:
-                    win.show_error(message)
-                return
-            on_chosen(path)
+                win.show_toast(
+                    _("Cannot write to '{parent}' — permission denied.").format(
+                        parent=path.parent))
+            elif completed and path.exists():
+                ask_replace_file(win, path.name, lambda: on_chosen(path))
+            else:
+                on_chosen(path)
 
         win.hold_file_dialog(dialog)
         dialog.save(win, None, _response)
@@ -150,6 +146,51 @@ class ExportController:
     def _document_stem(self, fallback: str = "presentation") -> str:
         display = self._win.documents.display_path
         return display.stem if display else fallback
+
+    # ── The one export ────────────────────────────────────────────────────────
+
+    def _export(self, dest: Path, work: Callable[[], str | None]) -> None:
+        """
+        Run *work*, which writes *dest*, on a thread, and say how it went.
+
+        The Export button is busy meanwhile.  *work* returns what to say if
+        there is more to it than that *dest* was exported.  Whatever it raises
+        is the reason that it was not.  It may touch neither the window nor
+        the editor, so what it needs from them is looked up before.
+        """
+        win = self._win
+        win.export_busy(True)
+
+        def _run() -> None:
+            message = error = None
+            try:
+                message = work()
+            except Exception as exc:              # reported to the writer
+                log.exception("Exporting %s failed", dest.name)
+                error = (isinstance(exc, OSError) and exc.strerror) or str(exc)
+            GLib.idle_add(_done, message, error)
+            # *work* has returned, and with it went a deck's worth of layout.
+            release_unused()
+
+        def _done(message: str | None, error: str | None) -> bool:
+            win.export_busy(False)
+            if error is not None:
+                win.show_toast(_("Could not export “{name}”: {error}").format(
+                    name=dest.name, error=error), timeout=8)
+                return GLib.SOURCE_REMOVE
+            win.show_toast(
+                message or _("Exported “{name}”").format(name=dest.name),
+                timeout=8, button=_("Open"),
+                on_button=lambda: open_on_desktop(win, dest, win.show_error))
+            return GLib.SOURCE_REMOVE
+
+        threading.Thread(target=_run, daemon=True).start()
+
+    def _export_built(self, dest: Path,
+                      write: Callable[[Path], None]) -> None:
+        """Call *write* with *dest* once a build matches the document."""
+        self._win.builds.with_current_build(partial(write, dest),
+                                            on_wait=self._win.export_busy)
 
     # ── PDF ───────────────────────────────────────────────────────────────────
 
@@ -193,109 +234,74 @@ class ExportController:
         dialog.present(self._win)
 
     def _choose_pdf_path(self, with_steps: bool) -> None:
-        docs = self._win.documents
         self._ask_save_path(
             title=_("Export PDF"),
             suffix=".pdf",
             filter_label=_("PDF files"),
-            initial_name=(docs.pres_path.stem + ".pdf") if docs.pres_path else None,
-            initial_file=(docs.output_path
-                          if not docs.pres_path and docs.output_path else None),
-            transient=False,
-            on_chosen=self._write_pdf if with_steps else self._write_slides_pdf,
+            initial_name=f"{self._document_stem()}.pdf",
+            on_chosen=(partial(self._export_built, write=self.write_pdf)
+                       if with_steps else self.write_slides_pdf),
         )
 
-    def _write_slides_pdf(self, path: Path) -> None:
+    def write_pdf(self, dest: Path) -> None:
+        """Copy the built PDF, which has a page for every step, to *dest*."""
+        pdf = self._read_built_pdf()
+        if pdf is not None:
+            self._export(dest, lambda: write_file(dest, without_mark(pdf)))
+
+    def write_slides_pdf(self, dest: Path) -> None:
         """
-        Write each slide once, complete, to *path*.
+        Write each slide once, complete, to *dest*.
 
         This is a separate render, not the build: the build keeps its page
         for every step, because that is what Present shows.
         """
         win = self._win
-        win.export_busy(True)
-
-        def _done(error) -> bool:
-            win.export_busy(False)
-            if error is None:
-                win.show_toast(_("PDF exported → {name}").format(name=path.name))
-            else:
-                win.show_toast(_("Could not export the PDF: {error}").format(error=error))
-            return GLib.SOURCE_REMOVE
-
-        win.converter.export_slides_pdf_async(
-            win.editor.get_text(), win.documents.base_dir, path, _done)
-
-    def _write_pdf(self, path: Path) -> None:
-        # The PDF is the build's own output, so exporting one is just building
-        # somewhere else.
-        win = self._win
-        win.documents.output_path = path
-        win.builds.build_for_export(
-            lambda: win.show_toast(_("PDF exported → {name}").format(name=path.name))
-        )
+        converter = win.converter
+        deck = (win.editor.get_text(), win.documents.base_dir,
+                converter.allowed_sites)
+        self._export(dest, lambda: write_file(dest, converter.slides_pdf(*deck)))
 
     # ── HTML ──────────────────────────────────────────────────────────────────
 
     def export_html(self, *_args) -> None:
         """Save a self-contained copy of the generated HTML file."""
-        win  = self._win
-        docs = win.documents
         self._ask_save_path(
             title=_("Export HTML"),
             suffix=".html",
             filter_label=_("HTML files"),
-            initial_name=(docs.pres_path.stem + ".html") if docs.pres_path else None,
-            initial_file=(docs.output_path.with_suffix(".html")
-                          if not docs.pres_path and docs.output_path else None),
-            on_chosen=lambda dest: win.builds.with_current_build(
-                lambda: self._copy_built_html(dest), on_wait=win.export_busy
-            ),
+            initial_name=f"{self._document_stem()}.html",
+            on_chosen=partial(self._export_built, write=self.write_html),
         )
 
-    def _copy_built_html(self, dest: Path) -> None:
+    def write_html(self, dest: Path) -> None:
         """
         Write the built page to *dest* with its pictures and fonts inside it.
 
         The build's own page points at files on this machine, which is no
         use to whoever the export is for, so each is put in as a data URI,
-        read under the deck's source policy (slides/self_contained.py).  On
-        a thread, because a deck of photographs is megabytes to encode.
+        read under the deck's source policy (slides/self_contained.py).
         """
         from urllib.parse import urlparse
         from urllib.request import url2pathname
 
         win = self._win
+        converter = win.converter
         src_path = Path(url2pathname(urlparse(win.builds.html_uri).path))
         text = win.builds.built_text or ""
         base_dir = win.documents.base_dir
-        win.export_busy(True)
 
-        def _done(kept: list[str] | None, error: str | None) -> bool:
-            win.export_busy(False)
-            if error is not None:
-                win.show_toast(_("Could not export HTML: {error}").format(error=error))
-            elif kept:
-                win.show_toast(
-                    ngettext("HTML exported → {name}, but {count} file could not be included",
-                             "HTML exported → {name}, but {count} files could not be included",
-                             len(kept))
-                    .format(name=dest.name, count=len(kept)))
-            else:
-                win.show_toast(_("HTML exported → {name}").format(name=dest.name))
-            return False
+        def _work() -> str | None:
+            page, kept = converter.self_contained_html(src_path, text, base_dir)
+            write_file(dest, page)
+            if not kept:
+                return None
+            return ngettext(
+                "Exported “{name}”, but {count} file could not be included",
+                "Exported “{name}”, but {count} files could not be included",
+                len(kept)).format(name=dest.name, count=len(kept))
 
-        def _write() -> None:
-            try:
-                page, kept = win.converter.self_contained_html(
-                    src_path, text, base_dir)
-                write_file(dest, page)
-            except OSError as exc:
-                GLib.idle_add(_done, None, str(exc))
-                return
-            GLib.idle_add(_done, kept, None)
-
-        threading.Thread(target=_write, daemon=True).start()
+        self._export(dest, _work)
 
     # ── Images ────────────────────────────────────────────────────────────────
 
@@ -315,122 +321,93 @@ class ExportController:
             if not path_str:
                 return
             folder = Path(path_str)
-            if not folder.is_dir():
-                return
-            win.builds.with_current_build(
-                lambda: self.render_slide_images(folder),
-                on_wait=win.export_busy,
-            )
+            if folder.is_dir():
+                self._export_built(folder, self.write_images)
 
         win.hold_file_dialog(dialog)
         dialog.select_folder(win, None, _response)
 
-    def render_slide_images(self, folder: Path) -> None:
-        from .slides.thumbnails_render import render_slides_hires
+    def write_images(self, folder: Path) -> None:
+        """
+        Draw each slide into *folder*, one at a time.
 
-        win = self._win
-        pdf_bytes = self._read_built_pdf(_("No PDF found — convert first."))
-        if pdf_bytes is None:
+        Each is written before the next is drawn, so a long deck takes no
+        more memory than a short one.
+        """
+        from .slides.thumbnails_render import PdfPages
+
+        pdf = self._read_built_pdf()
+        if pdf is None:
             return
-
-        stem = self._document_stem("slide")
+        stem  = self._document_stem("slide")
         pages = self._slide_pages()
 
-        # Rasterising a whole deck is seconds of work, so it runs off the
-        # main thread and reports back on it — with the Export button held
-        # busy meanwhile, since the build it waited for has already let go.
-        win.export_busy(True)
-
-        def _render() -> None:
-            slides = render_slides_hires(pdf_bytes, width_px=IMAGE_EXPORT_WIDTH,
-                                         pages=pages)
-            GLib.idle_add(_on_done, slides)
-
-        def _on_done(slides: list) -> bool:
-            saved = 0
-            for i, png in enumerate(slides):
-                if not png:
+        def _work() -> str:
+            built = PdfPages(pdf)
+            missed = []
+            wanted = range(built.n_pages) if pages is None else pages
+            for number, page in enumerate(wanted, start=1):
+                png = built.render(page, IMAGE_EXPORT_WIDTH)
+                if png is None:
+                    missed.append(str(number))
                     continue
-                try:
-                    write_file(folder / f"{stem}_{i + 1:02d}.png", png, sync=False)
-                    saved += 1
-                except OSError as e:
-                    log.warning("Could not write slide PNG: %s", e)
-            win.show_toast(
-                ngettext("{count} image exported → {folder}/",
-                         "{count} images exported → {folder}/", saved)
-                .format(count=saved, folder=folder.name)
-            )
-            win.export_busy(False)
-            return GLib.SOURCE_REMOVE
+                write_file(folder / f"{stem}_{number:02d}.png", png, sync=False)
+            count = len(wanted) - len(missed)
+            if not count:
+                raise RuntimeError(_("no slide could be drawn"))
+            if missed:
+                # Translators: {slides} is one or more slide numbers: "2, 5".
+                return _("Exported to “{folder}”, but could not draw slide "
+                         "{slides}").format(folder=folder.name,
+                                            slides=", ".join(missed))
+            return ngettext("Exported {count} image to “{folder}”",
+                            "Exported {count} images to “{folder}”",
+                            count).format(count=count, folder=folder.name)
 
-        threading.Thread(target=_render, daemon=True).start()
+        self._export(folder, _work)
 
     # ── Handout ───────────────────────────────────────────────────────────────
 
     def export_handout(self, *_args) -> None:
         """Export the talk as a document: each slide with its script."""
-        win = self._win
         self._ask_save_path(
             title=_("Export handout"),
             suffix=".pdf",
             filter_label=_("PDF files"),
             initial_name=f"{self._document_stem()}-handout.pdf",
-            # A handout is made of slide pictures, so it needs a build that
-            # matches the document just as much as any other export does.
-            on_chosen=lambda dest: win.builds.with_current_build(
-                lambda: self.write_handout(dest), on_wait=win.export_busy
-            ),
+            on_chosen=partial(self._export_built, write=self.write_handout),
         )
 
     def write_handout(self, dest: Path) -> None:
+        """Write the document of slide pictures and their script to *dest*."""
         win = self._win
-        pdf_bytes = self._read_built_pdf(_("No build to make a handout from."))
-        if pdf_bytes is None:
+        pdf = self._read_built_pdf()
+        if pdf is None:
             return
-
         meta = parse_deck(win.editor.get_text()).meta
         slide_info = list(win.builds.slide_info)
         pages = self._slide_pages()
-        win.export_busy(True)
 
-        def _render() -> None:
-            try:
-                from .slides.thumbnails_render import render_slides_hires
-                from .slides.handout import build_handout_html
-                from .slides.sources import SourcePolicy
-                import weasyprint
+        def _work() -> None:
+            from .slides.thumbnails_render import PdfPages
+            from .slides.handout import build_handout_html
+            from .slides.sources import SourcePolicy
+            import weasyprint
 
-                pngs = render_slides_hires(pdf_bytes, width_px=HANDOUT_IMAGE_WIDTH,
-                                           pages=pages)
-                html = build_handout_html(slide_info, pngs, meta)
-                # Every picture in a handout is already inside the page as
-                # data, so it has no reason to load anything else.
-                data = weasyprint.HTML(
-                    string=html,
-                    url_fetcher=SourcePolicy.data_only().fetcher(),
-                ).write_pdf(pdf_tags=True)
-            except Exception as exc:
-                log.exception("Handout export failed")
-                GLib.idle_add(_failed, str(exc))
-                return
-            GLib.idle_add(_done, data)
+            built = PdfPages(pdf)
+            pngs = built.render_many(
+                list(range(built.n_pages)) if pages is None else pages,
+                HANDOUT_IMAGE_WIDTH)
+            # Every picture in a handout is already inside the page as data,
+            # so it has no reason to load anything else.
+            handout = weasyprint.HTML(
+                string=build_handout_html(slide_info, pngs, meta),
+                url_fetcher=SourcePolicy.data_only().fetcher(),
+            ).write_pdf(pdf_tags=True)
+            assert handout is not None  # it is, when no file is named
+            write_file(dest, handout)
 
-        def _done(data: bytes) -> bool:
-            try:
-                write_file(dest, data)
-                win.show_toast(_("Handout exported → {name}").format(name=dest.name))
-            except OSError as e:
-                win.show_toast(_("Could not write the handout: {error}").format(error=e))
-            win.export_busy(False)
-            return GLib.SOURCE_REMOVE
-
-        def _failed(message: str) -> bool:
-            win.show_toast(_("Could not build the handout: {message}").format(message=message))
-            win.export_busy(False)
-            return GLib.SOURCE_REMOVE
-
-        threading.Thread(target=_render, daemon=True).start()
+        self._export(dest, _work)
 
     # ── Script ────────────────────────────────────────────────────────────────
 
@@ -474,15 +451,9 @@ class ExportController:
 
     def write_script(self, dest: Path, form: str) -> None:
         """Write the script of the text in the editor to *dest*."""
-        win = self._win
-        deck = parse_deck(win.editor.get_text())
+        deck = parse_deck(self._win.editor.get_text())
         text = script_of(deck, form, fallback_title=self._document_stem("Script"))
-        try:
-            write_file(dest, text)
-        except OSError as e:
-            win.show_toast(_("Could not export the script: {error}").format(error=e.strerror or e))
-            return
-        win.show_toast(_("Script exported → {name}").format(name=dest.name))
+        self._export(dest, lambda: write_file(dest, text))
 
     # ── Shared ────────────────────────────────────────────────────────────────
 
@@ -496,20 +467,18 @@ class ExportController:
         pages = [info.get("page_index") for info in self._win.builds.slide_info]
         return pages if pages and all(p is not None for p in pages) else None
 
-    def _read_built_pdf(self, missing_message: str) -> bytes | None:
+    def _read_built_pdf(self) -> bytes | None:
         """
-        The bytes of the current build, or None with the reason toasted.
+        The current build's PDF, or None after saying why it cannot be read.
 
-        Three of the four exports are made out of the built PDF rather than
-        out of the Markdown, so they all need this and all fail the same way.
+        Read before the export's thread starts, so that the next build cannot
+        swap it for a PDF with other pages.
         """
-        win = self._win
-        pdf_path = win.documents.output_path
-        if pdf_path is None or not pdf_path.exists():
-            win.show_toast(missing_message)
-            return None
+        path = self._win.builds.built_pdf
+        assert path is not None         # what with_current_build() is for
         try:
-            return pdf_path.read_bytes()
+            return path.read_bytes()
         except OSError as e:
-            win.show_toast(_("Could not read the built PDF: {error}").format(error=e))
+            self._win.show_toast(
+                _("Could not read the built PDF: {error}").format(error=e))
             return None

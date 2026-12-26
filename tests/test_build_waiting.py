@@ -22,7 +22,7 @@ coordinator against the same stand-in window test_build_coordinator.py uses.
 """
 
 from presence.build_coordinator import BuildCoordinator
-from tests.test_build_coordinator import FakeWindow
+from tests.test_build_coordinator import FakeWindow, built_pdf
 
 
 class FakeButton:
@@ -58,6 +58,7 @@ def coordinator(current="edited", built="original"):
     coord = BuildCoordinator(win)
     coord.built_text = built
     coord.html_uri   = "file:///built.html"
+    coord.built_pdf  = built_pdf()
     coord.trigger = lambda *a: setattr(win, "triggered", win.triggered + 1)
     return coord, win
 

@@ -135,7 +135,7 @@ def test_a_list_stays_on_consecutive_lines_and_paragraphs_do_not():
 # ── The export itself ─────────────────────────────────────────────────────────
 
 gi = pytest.importorskip("gi")
-from tests.test_export_controller import answer, controller  # noqa: E402
+from tests.test_export_controller import _drain_idle, answer, controller  # noqa: E402
 
 
 @pytest.mark.parametrize("form, suffix", [(MARKDOWN, ".md"), (PLAIN, ".txt")])
@@ -144,18 +144,20 @@ def test_the_file_is_written_from_the_editor_without_a_build(tmp_path, form,
     exports, win = controller("# Unsaved edit\n\n^^^\nSay *this*.\n")
     chosen = answer(exports, tmp_path / "talk-script", suffix=suffix)
     exports.write_script(chosen[0], form)
+    _drain_idle()
 
     written = (tmp_path / f"talk-script{suffix}").read_text(encoding="utf-8")
     assert "Unsaved edit" in written
     assert ("Say *this*." if form == MARKDOWN else "Say this.") in written
     assert win.converts == 0 and win.deferred == []
-    assert win.toasts == [f"Script exported → talk-script{suffix}"]
+    assert win.toasts == [f"Exported “talk-script{suffix}”"]
 
 
 def test_a_file_that_cannot_be_written_is_reported(tmp_path):
     exports, win = controller("# A\n")
     exports.write_script(tmp_path / "no-such-folder" / "s.md", MARKDOWN)
-    assert win.toasts and win.toasts[0].startswith("Could not export the script")
+    _drain_idle()
+    assert win.toasts and win.toasts[0].startswith("Could not export “s.md”")
 
 
 def test_the_suggested_name_follows_the_document(tmp_path, monkeypatch):

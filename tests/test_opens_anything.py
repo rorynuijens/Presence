@@ -327,7 +327,10 @@ def test_the_strip_is_left_alone_while_the_cursor_rests(clock):
 
     win.editor.offset = SLIDES.index("# Two")
     c.on_cursor_moved(win.editor)
-    _spin(c.CURSOR_MS * 3)
+    for _ in range(100):                # a busy machine may stall for a while
+        if c.current_slide == 1:
+            break
+        _spin(c.CURSOR_MS)
     assert c.current_slide == 1 and win.sidebar.scrolled[-1] == 1
 
 

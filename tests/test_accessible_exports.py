@@ -125,7 +125,7 @@ def test_the_built_pdf_is_tagged_and_carries_alt_text(tmp_path, monkeypatch):
 
     conv = converter.Converter()
     conv._run(deck, tmp_path, tmp_path / "talk.pdf")
-    conv.discard_html_output()
+    conv.discard_cache_files()
 
     doc, tagged, alts = _read_pdf((tmp_path / "talk.pdf").read_bytes())
     assert tagged

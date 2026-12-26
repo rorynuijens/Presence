@@ -34,11 +34,11 @@ def test_a_build_leaves_the_writers_html_alone(tmp_path, cache):
 
     assert (tmp_path / "talk.pdf").is_file()
     assert mine.read_text(encoding="utf-8") == "<p>my own page</p>"
-    built = conv._html_output()
+    built = conv._cache_file(".html")
     assert built.parent == cache / "presence"
     assert "<h2" in built.read_text(encoding="utf-8")
 
-    conv.discard_html_output()
+    conv.discard_cache_files()
     assert not built.exists()
 
 
@@ -78,7 +78,7 @@ def test_export_html_to_the_suggested_name_works(tmp_path, cache):
     toasts = []
 
     class Win:
-        builds = type("B", (), {"html_uri": conv._html_output().as_uri(),
+        builds = type("B", (), {"html_uri": conv._cache_file(".html").as_uri(),
                                 "built_text": DECK})()
         documents = type("D", (), {"base_dir": tmp_path})()
         converter = conv
@@ -86,10 +86,10 @@ def test_export_html_to_the_suggested_name_works(tmp_path, cache):
         def export_busy(self, busy):
             pass
 
-        def show_toast(self, message, timeout=4):
+        def show_toast(self, message, **_how):
             toasts.append(message)
 
-    ExportController(Win())._copy_built_html(tmp_path / "talk.html")
+    ExportController(Win()).write_html(tmp_path / "talk.html")
     # The page is written on a thread and the toast comes back by idle.
     context = GLib.MainContext.default()
     for _ in range(500):
@@ -98,6 +98,6 @@ def test_export_html_to_the_suggested_name_works(tmp_path, cache):
         context.iteration(False)
         import time
         time.sleep(0.01)
-    assert toasts == ["HTML exported → talk.html"]
+    assert toasts == ["Exported “talk.html”"]
     assert "<h2" in (tmp_path / "talk.html").read_text(encoding="utf-8")
-    conv.discard_html_output()
+    conv.discard_cache_files()

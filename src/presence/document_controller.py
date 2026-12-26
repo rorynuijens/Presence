@@ -7,9 +7,9 @@ about the build, which is :mod:`build_coordinator`'s subject.
 
 Three things are worth keeping in view while reading this:
 
-*  **This owns where the document is.**  ``file_path``, ``output_path``,
-   ``pres_path``, ``pres_temp_dir`` and ``modified`` live here, not on the
-   window, so exactly one class can move the document.  The window asks
+*  **This owns where the document is.**  ``file_path``, ``pres_path``,
+   ``pres_temp_dir`` and ``modified`` live here, not on the window, so
+   exactly one class can move the document.  The window asks
    (``self.documents.file_path``); nothing writes these but this class.
 *  **Save never builds.**  Writing the file and producing a PDF are separate
    verbs; a build takes seconds, and Ctrl+S must not.  ``save()`` converts
@@ -105,8 +105,6 @@ class DocumentController:
         # ── The document ─────────────────────────────────────────────────────
         # The Markdown itself.  Inside the bundle's temp dir when one is open.
         self.file_path:     Path | None = None
-        # Where the build writes its PDF.  Export PDF re-points this.
-        self.output_path:   Path | None = None
         # The .pres bundle the writer thinks they are editing, if any.
         self.pres_path:     Path | None = None
         # Where that bundle is unpacked while it is open.
@@ -344,7 +342,7 @@ class DocumentController:
         self.pres_path     = pres_path
         self.pres_temp_dir = folder
         self.file_path   = path
-        self.output_path = path.with_suffix(".pdf")
+        win.builds.document_opened()
         self.web.document_opened()
         win.editor.set_base_path(path)
         win.editor.set_text(text)
@@ -492,7 +490,6 @@ class DocumentController:
         self.file_path     = path
         self.pres_path     = pres_path
         self.pres_temp_dir = folder
-        self.output_path   = path.with_suffix(".pdf")
         self.stored        = stored
         self._win.editor.set_base_path(path)
         self.web.document_moved()

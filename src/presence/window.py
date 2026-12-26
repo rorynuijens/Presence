@@ -352,10 +352,8 @@ class MainWindow(Adw.ApplicationWindow):
         # The unpacked copy of a .pres.  Here for the same reason: nothing
         # else would remove it while the app runs.
         self.documents.discard_pres_temp()
-        # Delete the files the builds wrote along the way: the draft's PDF
-        # and the HTML every build writes to the cache folder.
-        self.builds.cleanup_scratch()
-        self.converter.discard_html_output()
+        # Delete the files the builds wrote to the cache folder.
+        self.converter.discard_cache_files()
 
     def _on_destroy(self, *_args) -> None:
         self.documents.discard_pres_temp()

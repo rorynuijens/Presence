@@ -112,7 +112,7 @@ def test_an_exported_deck_holds_its_picture(tmp_path, monkeypatch):
 
     conv = conv_mod.Converter()
     conv._run(text, tmp_path, tmp_path / "talk.pdf")
-    built = conv._html_output()
+    built = conv._cache_file(".html")
     assert 'src="assets/barn.png"' in built.read_text(encoding="utf-8") or \
         str(tmp_path / "assets" / "barn.png") in built.read_text(encoding="utf-8")
 
@@ -120,7 +120,7 @@ def test_an_exported_deck_holds_its_picture(tmp_path, monkeypatch):
     assert kept == []
     assert "barn.png" not in page.split("</style>", 1)[1]
     assert _data("image/png", _PNG) in page
-    conv.discard_html_output()
+    conv.discard_cache_files()
 
 
 def test_export_html_writes_the_self_contained_page(tmp_path, monkeypatch):
@@ -144,7 +144,7 @@ def test_export_html_writes_the_self_contained_page(tmp_path, monkeypatch):
     toasts, busy = [], []
 
     class Win:
-        builds = type("B", (), {"html_uri": conv._html_output().as_uri(),
+        builds = type("B", (), {"html_uri": conv._cache_file(".html").as_uri(),
                                 "built_text": text})()
         documents = type("D", (), {"base_dir": tmp_path})()
         converter = conv
@@ -152,19 +152,19 @@ def test_export_html_writes_the_self_contained_page(tmp_path, monkeypatch):
         def export_busy(self, on):
             busy.append(on)
 
-        def show_toast(self, message, timeout=4):
+        def show_toast(self, message, **_how):
             toasts.append(message)
 
     dest = tmp_path / "out" / "talk.html"
     dest.parent.mkdir()
-    ExportController(Win())._copy_built_html(dest)
+    ExportController(Win()).write_html(dest)
     context = GLib.MainContext.default()
     deadline = time.monotonic() + 20
     while not toasts and time.monotonic() < deadline:
         context.iteration(False)
         time.sleep(0.01)
 
-    assert toasts == ["HTML exported → talk.html"]
+    assert toasts == ["Exported “talk.html”"]
     assert busy == [True, False]
     assert _data("image/png", _PNG) in dest.read_text(encoding="utf-8")
-    conv.discard_html_output()
+    conv.discard_cache_files()
