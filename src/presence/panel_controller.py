@@ -76,9 +76,7 @@ class PanelController:
         theme_panel = inspector.theme_panel
         theme_panel.connect("rebuild-needed", self._on_rebuild_needed)
         theme_panel.connect("logo-size-changed", self._on_logo_size_changed)
-        theme_panel.connect("theme-changed",  self._on_theme_changed)
-        theme_panel.connect("ratio-changed",  self._on_ratio_changed)
-        theme_panel.set_document_logo_handler(self.on_logo)
+        theme_panel.set_document_handler(self.on_choice)
         inspector.image_panel.connect("attrs-changed", self._on_image_attrs_changed)
         self._win.editor.set_image_context_callback(self._on_image_context)
 
@@ -98,15 +96,15 @@ class PanelController:
         showing a theme re-renders its preview thumbnail.
         """
         meta = deck.meta
-        theme = str(meta.get("theme") or self._win.converter.theme)
-        if theme != self._shown_theme and self._inspector.theme_panel.has_theme(theme):
-            self._shown_theme = theme
-            self._inspector.theme_panel.select_theme(theme)
-
         ratio = deck_ratio(meta, self._win.converter.ratio)
         if ratio != self._shown_ratio:
             self._shown_ratio = ratio
             self._inspector.theme_panel.select_ratio(ratio)
+
+        theme = str(meta.get("theme") or self._win.converter.theme)
+        if theme != self._shown_theme and self._inspector.theme_panel.has_theme(theme):
+            self._shown_theme = theme
+            self._inspector.theme_panel.select_theme(theme)
 
         # The logo the document renders with, by the converter's rule: the
         # deck's own when it has a `logo:` key, the app's when it does not.
@@ -124,12 +122,37 @@ class PanelController:
         return safe_subpath(base, str(meta["logo"])) or None
 
     def refresh_themes(self) -> None:
-        """Re-read the installed themes into the inspector's theme list."""
+        """
+        Re-read the installed themes into the inspector's theme list.
+
+        The deck may name one that was not installed until now.
+        """
         self._inspector.theme_panel.refresh_themes()
         self._shown_theme = ""
         self.sync_to_document(self._win.clock.deck)
 
     # ── What the panels say ───────────────────────────────────────────────────
+
+    def on_choice(self, key: str, value) -> bool:
+        """
+        The writer chose the theme, ratio or logo in the panel.
+
+        A deck that names its own outranks the app's setting, so there the
+        choice is written into the deck, and stays with it.  Returns False
+        for a deck that names none: the panel then changes the app's setting,
+        because adding keys nobody asked for would be worse.
+        """
+        if key == "logo":
+            return self.on_logo(value)
+        if key == "theme":
+            self._shown_theme = value
+        else:
+            self._shown_ratio = value
+        meta, _body = parse_frontmatter(self._win.editor.get_text())
+        if key not in meta:
+            return False
+        self._sync_frontmatter_key(key, value)
+        return True
 
     def on_logo(self, path: Path | None) -> bool:
         """
@@ -157,14 +180,6 @@ class PanelController:
         self._shown_logo = self._document_logo(meta)
         self._inspector.theme_panel.show_logo(self._shown_logo)
         return True
-
-    def _on_theme_changed(self, panel, slug: str) -> None:
-        self._shown_theme = slug
-        self._sync_frontmatter_key("theme", slug)
-
-    def _on_ratio_changed(self, panel, ratio: str) -> None:
-        self._shown_ratio = ratio
-        self._sync_frontmatter_key("ratio", ratio)
 
     def _on_image_context(self, attrs, description: str, line: int) -> None:
         """
@@ -197,15 +212,8 @@ class PanelController:
 
     def _sync_frontmatter_key(self, key: str, value: str) -> None:
         """
-        Write *key* into the document's frontmatter when it pins one.
+        Give *key*, which the document's frontmatter has, this *value*.
 
-        A document's frontmatter outranks the app's own setting, so on a
-        deck that names its theme only the document can change it.  The panel
-        is the control for the document's settings, so it edits the document,
-        which also keeps the choice with the file rather than in this machine's prefs.
-
-        Documents without the key are left alone; there the app setting
-        already applies, and adding keys nobody asked for would be worse.
         Only the value changes; every other character stays where it was.
         """
         new_text = set_frontmatter_string(self._win.editor.get_text(), key, value)

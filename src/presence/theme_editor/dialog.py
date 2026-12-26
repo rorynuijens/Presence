@@ -26,6 +26,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
+from ..document_questions import ask_save_changes
 from ..i18n import _
 from ..resources import ui_path
 from ..slides.archive import write_zip
@@ -173,9 +174,27 @@ class ThemeEditor(Adw.Dialog):
         self._start_typography()
         self._start_extras()
         self._preview.start(lambda: (self._theme, self._custom_css))
+        # What there is to lose when the dialog closes: see _on_close_attempt.
+        self._as_opened = self._contents()
+        self.set_can_close(False)
+        self.connect("close-attempt", self._on_close_attempt)
         # "closed" rather than "destroy": a dialog that is closed is
         # unparented, not disposed, so the destroy handler may never run.
         self.connect("closed", self._on_destroy)
+
+    # ── Closing ───────────────────────────────────────────────────────────────
+
+    def _contents(self) -> tuple:
+        """Everything the writer can change here, to compare."""
+        return self._theme, self._custom_css, tuple(self._font_files)
+
+    def _on_close_attempt(self, *_args) -> None:
+        """Cancel, Escape or the window's own close: ask before losing work."""
+        if self._contents() == self._as_opened:
+            self.force_close()
+            return
+        ask_save_changes(self, self._theme.name,
+                         on_save=self._on_install, on_discard=self.force_close)
 
     # ── Filling the form in ───────────────────────────────────────────────────
 
@@ -446,7 +465,7 @@ class ThemeEditor(Adw.Dialog):
             on_installed=self._on_installed,
         )
         editor.present(self._parent_window)
-        self.close()
+        self.force_close()
 
     # ── The identifier ────────────────────────────────────────────────────────
 
@@ -491,6 +510,7 @@ class ThemeEditor(Adw.Dialog):
             )
             return
         if not self._validate_slug(slug):
+            self._slug_row.grab_focus()     # it may be scrolled out of sight
             return
         try:
             # The identifier was checked against the installed themes above,
@@ -503,7 +523,7 @@ class ThemeEditor(Adw.Dialog):
                 self._on_installed(installed)
 
             self._toast(_("Theme '{name}' installed").format(name=installed.name), 3)
-            self.close()
+            self.force_close()
 
         except (ValueError, OSError) as exc:
             self._show_error(_("Could not install the theme"), str(exc))

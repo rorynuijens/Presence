@@ -375,13 +375,10 @@ def test_a_file_from_any_year_goes_into_a_zip(tmp_path, when):
 
 # ── #39: the theme editor's preview ───────────────────────────────────────────
 
-def test_the_theme_preview_loads_nothing(gtk):
+def test_the_theme_preview_loads_nothing():
     import http.server
-    from gi.repository import GLib
+    from presence.slides.theme_sample import CONTENT, draw_sample, sample_css
     from presence.slides.themes import BUILTIN_THEMES
-    from presence.theme_editor import preview
-    if preview.WebKit is None:
-        pytest.skip("no WebKit")
     asked = []
 
     class Server(http.server.BaseHTTPRequestHandler):
@@ -397,21 +394,9 @@ def test_the_theme_preview_loads_nothing(gtk):
     url = f"http://127.0.0.1:{server.server_port}"
     css = (f"@import url({url}/i.css); .slide {{ background: url({url}/a.png) }}"
            f"</style><img src='{url}/b.png'>"
-           f"<meta http-equiv='refresh' content='0;url={url}/go'>")
-    view = preview.ThemePreview()
-    loaded = []
-    view._webview.connect("load-changed", lambda _v, event: loaded.append(event))
-    view.start(lambda: (BUILTIN_THEMES["light"], css))
-    until = time.monotonic() + 10
-    while (preview.WebKit.LoadEvent.FINISHED not in loaded
-           and time.monotonic() < until):
-        GLib.MainContext.default().iteration(False)
-        time.sleep(0.002)
-    settle = time.monotonic() + 0.7             # a refresh comes after the load
-    while time.monotonic() < settle:
-        GLib.MainContext.default().iteration(False)
-        time.sleep(0.002)
-    view.shut_down()
+           f"@font-face {{ font-family: x; src: url({url}/f.woff2) }}")
+    png = draw_sample(sample_css(BUILTIN_THEMES["light"], "16:9", css),
+                      "16:9", CONTENT, 320)
     server.shutdown()
-    assert preview.WebKit.LoadEvent.FINISHED in loaded
+    assert png.startswith(b"\x89PNG")
     assert asked == []

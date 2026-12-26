@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 14:51+0300\n"
+"POT-Creation-Date: 2026-12-26 15:41+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,11 +18,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/presence/app_utils.py:55
+#: src/presence/app_utils.py:69
 msgid "Pictures"
 msgstr ""
 
-#: src/presence/app_utils.py:104
+#: src/presence/app_utils.py:118
 #, python-brace-format
 msgid "Could not open “{name}”: {error}. It is at {path}"
 msgstr ""
@@ -100,7 +100,7 @@ msgstr ""
 
 #: src/presence/document_controller.py:192
 #: src/presence/document_questions.py:62
-#: src/presence/theme_editor/dialog.py:161 src/presence/ui/main-window.blp:249
+#: src/presence/theme_editor/dialog.py:162 src/presence/ui/main-window.blp:249
 #: src/presence/ui/shortcuts.blp:23
 msgid "Save"
 msgstr ""
@@ -162,7 +162,7 @@ msgstr ""
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
 #: src/presence/document_questions.py:86 src/presence/document_questions.py:98
 #: src/presence/export_controller.py:222 src/presence/export_controller.py:428
-#: src/presence/theme_manager_ui.py:366 src/presence/theme_manager_ui.py:425
+#: src/presence/theme_manager_ui.py:338 src/presence/theme_manager_ui.py:397
 #: src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr ""
@@ -197,7 +197,7 @@ msgstr ""
 msgid "Save anyway"
 msgstr ""
 
-#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:362
+#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:334
 #, python-brace-format
 msgid "Replace “{name}”?"
 msgstr ""
@@ -206,7 +206,7 @@ msgstr ""
 msgid "A file with this name already exists. Saving will replace it."
 msgstr ""
 
-#: src/presence/document_questions.py:99 src/presence/theme_manager_ui.py:367
+#: src/presence/document_questions.py:99 src/presence/theme_manager_ui.py:339
 #: src/presence/ui/find-bar.blp:124
 msgid "Replace"
 msgstr ""
@@ -554,7 +554,7 @@ msgid "Top"
 msgstr ""
 
 #: src/presence/image_panel.py:68 src/presence/image_panel.py:184
-#: src/presence/theme_panel.py:227 src/presence/ui/image-panel.blp:104
+#: src/presence/theme_panel.py:236 src/presence/ui/image-panel.blp:104
 #: src/presence/ui/theme-panel.blp:79
 msgid "None"
 msgstr ""
@@ -612,7 +612,7 @@ msgstr ""
 msgid "Presence bundle"
 msgstr ""
 
-#: src/presence/panel_controller.py:152
+#: src/presence/panel_controller.py:175
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr ""
 
@@ -1010,85 +1010,85 @@ msgstr ""
 msgid "Custom CSS"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:160
+#: src/presence/theme_editor/dialog.py:161
 #, python-brace-format
 msgid "Edit theme — {name}"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:231
+#: src/presence/theme_editor/dialog.py:250
 msgid "Same as body font"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:381 src/presence/ui/theme-editor.blp:320
+#: src/presence/theme_editor/dialog.py:400 src/presence/ui/theme-editor.blp:320
 msgid "Add font file"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:383
+#: src/presence/theme_editor/dialog.py:402
 msgid "Font files (woff2, woff, ttf, otf)"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:409
+#: src/presence/theme_editor/dialog.py:428
 msgid "Will be bundled on export"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:410
+#: src/presence/theme_editor/dialog.py:429
 msgid "⚠ Rename to FamilyName-WeightStyle.woff2"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:418
+#: src/presence/theme_editor/dialog.py:437
 msgid "Remove from bundle"
-msgstr ""
-
-#: src/presence/theme_editor/dialog.py:420
-#, python-brace-format
-msgid "Remove {name}"
 msgstr ""
 
 #: src/presence/theme_editor/dialog.py:439
 #, python-brace-format
+msgid "Remove {name}"
+msgstr ""
+
+#: src/presence/theme_editor/dialog.py:458
+#, python-brace-format
 msgid "{name} (copy)"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:468
+#: src/presence/theme_editor/dialog.py:487
 #, python-brace-format
 msgid "Error: {message}"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:489
+#: src/presence/theme_editor/dialog.py:508
 msgid "The theme needs a name"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:490
+#: src/presence/theme_editor/dialog.py:509
 msgid "Give the theme a name so it can be told apart from the others."
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:505 src/presence/theme_manager_ui.py:393
+#: src/presence/theme_editor/dialog.py:525 src/presence/theme_manager_ui.py:365
 #, python-brace-format
 msgid "Theme '{name}' installed"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:509
+#: src/presence/theme_editor/dialog.py:529
 msgid "Could not install the theme"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:514
+#: src/presence/theme_editor/dialog.py:534
 msgid "Export theme as zip"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:518
+#: src/presence/theme_editor/dialog.py:538
 msgid "Zip archives (*.zip)"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:550
+#: src/presence/theme_editor/dialog.py:570
 #, python-brace-format
 msgid "Exported to {name}"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:554
+#: src/presence/theme_editor/dialog.py:574
 msgid "Could not export the theme"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:575 src/presence/theme_manager_ui.py:407
+#: src/presence/theme_editor/dialog.py:595 src/presence/theme_manager_ui.py:379
 msgid "OK"
 msgstr ""
 
@@ -1145,24 +1145,24 @@ msgstr ""
 msgid "'{slug}' is already used by an installed theme"
 msgstr ""
 
-#: src/presence/theme_editor/preview.py:132
+#: src/presence/theme_editor/preview.py:74
 msgid "Body text on background"
 msgstr ""
 
-#: src/presence/theme_editor/preview.py:133
+#: src/presence/theme_editor/preview.py:75
 msgid "Accent on background"
 msgstr ""
 
-#: src/presence/theme_editor/preview.py:134
+#: src/presence/theme_editor/preview.py:76
 msgid "Title text on title slide"
 msgstr ""
 
-#: src/presence/theme_editor/preview.py:154
+#: src/presence/theme_editor/preview.py:96
 #, python-brace-format
 msgid "{name}: {ratio:.1f} to 1, {level}"
 msgstr ""
 
-#: src/presence/theme_editor/preview.py:159
+#: src/presence/theme_editor/preview.py:101
 #, python-brace-format
 msgid "—  {name}: could not compute"
 msgstr ""
@@ -1197,59 +1197,59 @@ msgstr ""
 msgid "Use {label} for the body font — {sample}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:250
+#: src/presence/theme_manager_ui.py:224
 #, python-brace-format
 msgid "{author}  ·  v{version}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:290
+#: src/presence/theme_manager_ui.py:264
 #, python-brace-format
 msgid "Headings, bold text and links sit at {ratio:.1f}:1 on this theme's background — below the {minimum}:1 minimum."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:296
+#: src/presence/theme_manager_ui.py:270
 #, python-brace-format
 msgid "Low contrast: {warning}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:313
+#: src/presence/theme_manager_ui.py:287
 msgid "Choose theme package"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:315
+#: src/presence/theme_manager_ui.py:289
 msgid "Theme packages (folder or .zip)"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:352
+#: src/presence/theme_manager_ui.py:325
 msgid "Failed to install theme"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:363
+#: src/presence/theme_manager_ui.py:335
 msgid "A theme with the same name is already installed. Replacing it changes every deck that uses it."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:421
+#: src/presence/theme_manager_ui.py:393
 msgid "Uninstall theme?"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:422
+#: src/presence/theme_manager_ui.py:394
 #, python-brace-format
 msgid "'{display_name}' will be removed from your themes folder."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:426 src/presence/ui/theme-row.blp:67
+#: src/presence/theme_manager_ui.py:398 src/presence/ui/theme-row.blp:67
 msgid "Uninstall"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:439
+#: src/presence/theme_manager_ui.py:411
 msgid "Could not uninstall the theme"
 msgstr ""
 
-#: src/presence/theme_panel.py:222
+#: src/presence/theme_panel.py:231
 msgid "Choose a picture, or drop one on this row"
 msgstr ""
 
-#: src/presence/theme_panel.py:276
+#: src/presence/theme_panel.py:285
 msgid "Choose logo image"
 msgstr ""
 
@@ -2057,7 +2057,7 @@ msgstr ""
 msgid "Behind inline code and fenced code blocks"
 msgstr ""
 
-#: src/presence/ui/theme-editor.blp:133 src/presence/ui/theme-preview.blp:30
+#: src/presence/ui/theme-editor.blp:133 src/presence/ui/theme-preview.blp:29
 msgid "Title slide"
 msgstr ""
 
@@ -2203,31 +2203,31 @@ msgstr ""
 msgid "Syntax reference"
 msgstr ""
 
-#: src/presence/ui/theme-preview.blp:17
+#: src/presence/ui/theme-preview.blp:16
 msgid "Live preview"
 msgstr ""
 
-#: src/presence/ui/theme-preview.blp:29
+#: src/presence/ui/theme-preview.blp:28
 msgid "Content slide"
 msgstr ""
 
-#: src/presence/ui/theme-preview.blp:31
+#: src/presence/ui/theme-preview.blp:30
 msgid "Callout slide"
 msgstr ""
 
-#: src/presence/ui/theme-preview.blp:36
+#: src/presence/ui/theme-preview.blp:35
 msgid "Slide shown in the preview"
 msgstr ""
 
-#: src/presence/ui/theme-preview.blp:44
-msgid "Install WebKitGTK for a live preview."
+#: src/presence/ui/theme-preview.blp:49
+msgid "A slide in this theme"
 msgstr ""
 
-#: src/presence/ui/theme-preview.blp:64
+#: src/presence/ui/theme-preview.blp:63
 msgid "Contrast check results"
 msgstr ""
 
-#: src/presence/ui/theme-preview.blp:68
+#: src/presence/ui/theme-preview.blp:67
 msgid "Contrast check"
 msgstr ""
 

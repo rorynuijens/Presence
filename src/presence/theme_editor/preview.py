@@ -1,96 +1,40 @@
 """
 preview.py — The theme as it is being edited, drawn on a slide.
 
-The slide is shown by a WebKit view when WebKit is installed.  Under it is
-the one place contrast is reported, for the three pairings that matter.
+The slide is drawn by the code that draws the strip and the deck, so what it
+shows is what a deck will look like.  Under it is the one place contrast is
+reported, for the three pairings that matter.
 """
 
 from __future__ import annotations
 
-import dataclasses
 import logging
-import os
-import tempfile
-from pathlib import Path
+import threading
 from collections.abc import Callable
 
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk
 
+from ..app_utils import png_bytes_to_texture
 from ..i18n import _
+from ..memory import release_unused
 from ..resources import ui_path
 from ..slides.colours import contrast_ratio
-from ..slides.css import build_css
-from ..slides.themes import ASPECT_RATIOS, Theme
+from ..slides.live import LiveRenderer
+from ..slides.render_context import DEFAULT_RATIO
+from ..slides.theme_sample import (CALLOUTS, CONTENT, TITLE, draw_sample,
+                                   sample_css)
+from ..slides.themes import Theme
 from .form import CONTRAST_AA, CONTRAST_AAA
 
 log = logging.getLogger(__name__)
 
-try:
-    gi.require_version("WebKit", "6.0")
-    from gi.repository import WebKit
-    _WEBKIT_VERSION = 6
-except (ValueError, ImportError):
-    try:
-        gi.require_version("WebKit2", "4.1")
-        from gi.repository import WebKit2 as WebKit
-        _WEBKIT_VERSION = 4
-    except (ValueError, ImportError):
-        WebKit = None
-        _WEBKIT_VERSION = None
-
 _PREVIEW_DEBOUNCE_MS = 300
-
-_PREVIEW_MD = """\
-# Slide heading
-
-Body text with **bold** and *italic* words.
-
-- First bullet point
-- Second bullet point
-- Third bullet point
-
-`inline code` and a blockquote:
-
-> This is a blockquote spanning multiple lines.
-
-> [!tip]
-> This is a tip callout box.
-"""
-
-
-#: What the page may load: only what is written into it.  Decision 0026.
-_POLICY = ("default-src 'none'; style-src 'unsafe-inline'; "
-           "img-src data:; font-src data:")
-
-
-def _stay_here(_webview, decision, kind) -> bool:
-    """Follow nothing.  The page itself comes from load_html()."""
-    if (kind == WebKit.PolicyDecisionType.NAVIGATION_ACTION
-            and decision.get_navigation_action().get_request().get_uri()
-            == "about:blank"):
-        return False
-    decision.ignore()
-    return True
-
-
-def _new_webview() -> Gtk.Widget:
-    """A web view that runs no script, keeps nothing and loads nothing."""
-    settings = WebKit.Settings()
-    settings.set_enable_javascript(False)
-    settings.set_enable_page_cache(False)
-    if _WEBKIT_VERSION == 6:
-        net = WebKit.NetworkSession.new_ephemeral()
-        webview = WebKit.WebView(settings=settings, network_session=net)
-    else:
-        ctx = WebKit.WebContext.new_ephemeral()
-        webview = WebKit.WebView.new_with_context(ctx)
-        webview.set_settings(settings)
-    webview.connect("decide-policy", _stay_here)
-    webview.set_hexpand(True)
-    webview.set_vexpand(True)
-    return webview
+#: Sharp on a 2x display at the size the dialog gives it.
+_WIDTH = 960
+#: The slides of the sample, in the order the drop-down has them.
+_SLIDES = (CONTENT, TITLE, CALLOUTS)
 
 
 @Gtk.Template(resource_path=ui_path("theme-preview"))
@@ -100,8 +44,7 @@ class ThemePreview(Gtk.Box):
     __gtype_name__ = "PresenceThemePreview"
 
     _slide_drop: Gtk.DropDown  = Gtk.Template.Child("slide_drop")
-    _top_line:   Gtk.Separator = Gtk.Template.Child("top_line")
-    _no_webkit:  Gtk.Label     = Gtk.Template.Child("no_webkit")
+    _picture:    Gtk.Picture   = Gtk.Template.Child("picture")
     _body_contrast:   Gtk.Label = Gtk.Template.Child("body_contrast")
     _accent_contrast: Gtk.Label = Gtk.Template.Child("accent_contrast")
     _title_contrast:  Gtk.Label = Gtk.Template.Child("title_contrast")
@@ -110,11 +53,10 @@ class ThemePreview(Gtk.Box):
         super().__init__()
         self._source: Callable[[], tuple[Theme, str]] | None = None
         self._debounce: int | None = None
-        self._tmp_css:  str | None = None
-        self._webview = _new_webview() if WebKit is not None else None
-        if self._webview is not None:
-            self.insert_child_after(self._webview, self._top_line)
-            self.remove(self._no_webkit)
+        self._live = LiveRenderer()
+        self._drawing = False       # a thread is at work
+        self._stale   = False       # and what it draws is out of date
+        self._closed  = False
         self._contrast_labels = [
             self._body_contrast, self._accent_contrast, self._title_contrast]
 
@@ -168,116 +110,49 @@ class ThemePreview(Gtk.Box):
         return GLib.SOURCE_REMOVE
 
     def _render(self) -> bool:
+        """Draw on a thread, one slide at a time and always the latest."""
         self._debounce = None
-        if self._webview is None:
+        if self._closed:
             return GLib.SOURCE_REMOVE
+        if self._drawing:
+            self._stale = True
+            return GLib.SOURCE_REMOVE
+        self._drawing, self._stale = True, False
+        theme, custom_css = self._source()
+        threading.Thread(
+            target=self._draw,
+            args=(theme, custom_css, _SLIDES[self._slide_drop.get_selected()]),
+            daemon=True).start()
+        return GLib.SOURCE_REMOVE
 
-        slide_type = self._slide_drop.get_selected()
+    def _draw(self, theme: Theme, custom_css: str, index: int) -> None:
+        png = None
         try:
-            theme, custom_css = self._source()
-            if self._tmp_css is not None:
-                Path(self._tmp_css).unlink(missing_ok=True)
-                self._tmp_css = None
-
-            if custom_css.strip():
-                fd, tmp_path = tempfile.mkstemp(suffix=".css")
-                try:
-                    os.write(fd, custom_css.encode("utf-8"))
-                finally:
-                    os.close(fd)
-                theme = dataclasses.replace(theme, custom_css_path=tmp_path)
-                self._tmp_css = tmp_path
-            else:
-                theme = dataclasses.replace(theme, custom_css_path="")
-
-            width, height = ASPECT_RATIOS["16:9"]
-            css = build_css(theme, width, height, logo_b64=None)
-
-            # So that no CSS can end the style element and go on as HTML.
-            css = css.replace("</", "<\\/")
-
-            body = _slide_html(slide_type)
-
-            SCALE = 0.3125
-            scaled_w = int(1280 * SCALE)
-            scaled_h = int(720  * SCALE)
-            scale_css = (
-                "<style>"
-                "html,body{margin:0;padding:0;height:100%;background:#111;"
-                "display:flex;align-items:center;justify-content:center;}"
-                f".slide-wrapper{{width:{scaled_w}px;height:{scaled_h}px;"
-                f"overflow:hidden;flex-shrink:0;}}"
-                f".slide-wrapper .slide{{transform-origin:top left;"
-                f"transform:scale({SCALE});width:1280px;height:720px;"
-                "page-break-after:unset !important;}}"
-                "</style>"
-            )
-            html = (
-                "<!DOCTYPE html><html lang='en'><head>"
-                "<meta charset='UTF-8'>"
-                f'<meta http-equiv="Content-Security-Policy" content="{_POLICY}">'
-                f"<style>{css}</style>{scale_css}"
-                "</head><body>"
-                f"<div class='slide-wrapper'>{body}</div>"
-                "</body></html>"
-            )
-            self._webview.load_html(html, "about:blank")
-        except Exception as exc:
+            png = draw_sample(sample_css(theme, DEFAULT_RATIO, custom_css),
+                              DEFAULT_RATIO, index, _WIDTH, self._live)
+        except Exception as exc:        # the last good picture stays
             log.warning("Preview render failed: %s", exc)
+        GLib.idle_add(self._drawn, png)
+
+    def _drawn(self, png: bytes | None) -> bool:
+        self._drawing = False
+        if self._closed:
+            release_unused()
+        elif self._stale:
+            self._render()
+        elif png:
+            self._picture.set_paintable(png_bytes_to_texture(png))
         return GLib.SOURCE_REMOVE
 
     def shut_down(self) -> None:
-        """Stop drawing, and end the preview's web process."""
+        """
+        Stop drawing, and let go of the picture and what drew it.
+
+        A closed dialog is not freed while the app runs.
+        """
+        self._closed = True
         if self._debounce is not None:
             GLib.source_remove(self._debounce)
             self._debounce = None
-        if self._tmp_css is not None:
-            Path(self._tmp_css).unlink(missing_ok=True)
-            self._tmp_css = None
-        self._drop_webview()
-
-    def _drop_webview(self) -> None:
-        """
-        End the preview's web process.
-
-        A closed dialog is not freed while the app runs, and the web view in
-        it would keep a process of its own alive for every time the editor
-        was opened.
-        """
-        if self._webview is None:
-            return
-        # Cleared first: a late preview has nowhere to go.
-        webview, self._webview = self._webview, None
-        webview.terminate_web_process()
-        webview.get_parent().remove(webview)
-
-
-def _slide_html(slide_type: int) -> str:
-    """The slide to draw: a cover, the callouts, or a page of content."""
-    if slide_type == 1:
-        return (
-            "<div class='slide title-slide'>"
-            "<h1>Presentation title</h1>"
-            "<h2>A subtitle or tagline</h2>"
-            "<p class='title-meta'>Author · 2025</p>"
-            "</div>"
-        )
-    if slide_type == 2:
-        return (
-            "<div class='slide'>"
-            "<h2>Callout types</h2>"
-            "<div class='callout-tip'><p>Tip — useful hints</p></div>"
-            "<div class='callout-info'><p>Info — neutral info</p></div>"
-            "<div class='callout-warning'><p>Warning</p></div>"
-            "<div class='callout-danger'><p>Danger</p></div>"
-            "</div>"
-        )
-    from ..slides.renderer import render_slide_content
-    rendered = render_slide_content(_PREVIEW_MD)
-    pg_num = (
-        "<div class='slide-number'>1 / 4</div>"
-        "<div class='progress-bar-track'>"
-        "<div class='progress-bar-fill' style='width:25%'></div>"
-        "</div>"
-    )
-    return f"<div class='slide'>{rendered}{pg_num}</div>"
+        self._picture.set_paintable(None)
+        self._live.forget()

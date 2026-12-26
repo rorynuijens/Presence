@@ -14,7 +14,7 @@ from . import theme_loader
 from .archive import (THEME_MAX_BYTES, THEME_MAX_ENTRIES, check_archive,
                       open_zip,
                       has_root_files, top_level_names)
-from .files import write_file
+from .files import swap_folder, write_file
 from .theme_loader import load_theme_from_dir, slugify, subfolders
 from .themes import BUILTIN_THEMES, Theme
 
@@ -66,9 +66,7 @@ def install_theme(source: Path, themes_dir: Path | None = None,
 
         theme = load_theme_from_dir(staged)
         dest = _destination(theme, staged.name, themes_dir, replace)
-        if dest.exists():
-            shutil.rmtree(dest)
-        staged.replace(dest)
+        swap_folder(staged, dest, staging / ".previous")
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
@@ -176,11 +174,7 @@ def save_theme(data: dict, css: str, fonts: list[Path],
         stage_theme(staged, data, css, fonts, base)
         if in_place is None:
             return install_theme(staged, themes_dir, replace=True)
-        # Swap the folders, so the theme is never missing from the themes
-        # folder for longer than one rename.
-        old = staging / ".previous"
-        in_place.replace(old)
-        staged.replace(in_place)
+        swap_folder(staged, in_place, staging / ".previous")
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     theme_loader.invalidate_theme_cache()

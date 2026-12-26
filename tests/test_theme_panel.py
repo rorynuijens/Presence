@@ -114,9 +114,10 @@ def panel(gtk, monkeypatch):
 def _signals(panel):
     """Record every signal the panel emits."""
     seen = []
-    for name in ("theme-changed", "ratio-changed", "rebuild-needed",
-                 "logo-size-changed"):
+    for name in ("rebuild-needed", "logo-size-changed"):
         panel.connect(name, lambda _p, *args, n=name: seen.append((n, *args)))
+    # And what it asks the document, which here names nothing of its own.
+    panel.set_document_handler(lambda *choice: seen.append(choice))
     return seen
 
 
@@ -129,7 +130,7 @@ def _cards(panel):
 
 def test_an_unattached_panel_does_nothing_rather_than_raising(panel):
     p = panel(attach=False)
-    p.refresh()                       # no converter yet
+    p.refresh_themes()                       # no converter yet
     assert _cards(p) == []
     assert p.has_theme("light") is False
 
@@ -152,8 +153,8 @@ def test_the_current_theme_is_the_one_card_switched_on(panel):
 def test_refreshing_replaces_the_cards_rather_than_stacking_them(panel):
     p = panel()
     before = len(_cards(p))
-    p.refresh()
-    p.refresh()
+    p.refresh_themes()
+    p.refresh_themes()
     assert len(_cards(p)) == before
 
 
@@ -207,7 +208,7 @@ def test_picking_a_swatch_changes_the_deck_and_asks_for_a_build(panel):
     card.set_active(True)
 
     assert p._test_converter.theme == "berlin"
-    assert ("theme-changed", "berlin") in seen
+    assert ("theme", "berlin") in seen
     assert ("rebuild-needed",) in seen
     assert p._test_saved[-1]["theme"] == "berlin"
 
@@ -231,7 +232,7 @@ def test_choosing_a_ratio_changes_the_deck_and_asks_for_a_build(panel):
     p._ratio_row.set_selected(p._ratios.index("4:3"))
 
     assert p._test_converter.ratio == "4:3"
-    assert ("ratio-changed", "4:3") in seen
+    assert ("ratio", "4:3") in seen
     assert ("rebuild-needed",) in seen
     assert p._test_saved[-1]["ratio"] == "4:3"
 
@@ -455,8 +456,8 @@ def test_the_manage_page_is_told_to_refresh_this_panel(chooser, monkeypatch):
     real  = tmu.build_themes_page
     monkeypatch.setattr(
         tmu, "build_themes_page",
-        lambda parent, conv, refresher=None: (
-            seen.append(refresher) or real(parent, conv, refresher=refresher)
+        lambda parent, ratio, refresher=None: (
+            seen.append(refresher) or real(parent, ratio, refresher=refresher)
         ),
     )
     p = chooser()
@@ -474,7 +475,7 @@ def test_refreshing_from_the_manage_page_reloads_the_swatches(panel):
 # ── The swatch card ───────────────────────────────────────────────────────────
 
 def test_a_card_carries_the_slug_it_stands_for(gtk):
-    card = SwatchCard("berlin", "Berlin", "#1a1a2e", "#5b8dee")
+    card = SwatchCard(THEMES["berlin"])
     assert card.slug == "berlin"
     assert "card" in card.get_css_classes()
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Gdk, Gio, GLib
+from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
 
 from .i18n import _
 from .slides.utils import PICTURE_TYPES
@@ -32,6 +32,20 @@ def png_bytes_to_texture(png: bytes) -> Gdk.Texture | None:
         return Gdk.Texture.new_from_bytes(GLib.Bytes.new(png))
     except (GLib.Error, TypeError):
         return None
+
+
+def small_texture(png: bytes, width: int) -> Gdk.Texture | None:
+    """*png* no more than *width* wide, for where many are shown at once."""
+    loader = GdkPixbuf.PixbufLoader()
+    loader.connect("size-prepared", lambda ldr, w, h: ldr.set_size(
+        min(w, width), max(1, round(h * min(w, width) / w))))
+    try:
+        loader.write(png)
+        loader.close()
+    except GLib.Error:
+        return None
+    pixbuf = loader.get_pixbuf()
+    return Gdk.Texture.new_for_pixbuf(pixbuf) if pixbuf else None
 
 
 def make_file_filter(name: str, *patterns: str) -> Gtk.FileFilter:

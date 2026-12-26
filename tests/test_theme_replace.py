@@ -56,16 +56,16 @@ def test_the_manage_page_asks_and_replaces_on_yes(themes_dir, newer, monkeypatch
     monkeypatch.setattr(tmu.threading, "Thread", NowThread)
     monkeypatch.setattr(tmu.GLib, "idle_add", lambda fn, *a: fn(*a))
     monkeypatch.setattr(tmu, "_ask_replace",
-                        lambda exc, src, page, conv: asked.append(exc.name))
+                        lambda exc, src, page: asked.append(exc.name))
     monkeypatch.setattr(tmu, "_on_installed",
-                        lambda t, page, conv: installed.append(t.accent))
+                        lambda t, page: installed.append(t.accent))
 
-    tmu._install_in_background(newer, page=None, converter=None, replace=False)
+    tmu._install_in_background(newer, page=None, replace=False)
     assert asked == ["Mine"] and installed == []
     assert accent(themes_dir) == "#111111"
 
     # What the dialog's Replace button does.
-    tmu._install_in_background(newer, page=None, converter=None, replace=True)
+    tmu._install_in_background(newer, page=None, replace=True)
     assert installed == ["#0a3d62"]
     assert accent(themes_dir) == "#0a3d62"
 

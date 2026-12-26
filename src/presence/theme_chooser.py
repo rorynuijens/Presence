@@ -19,21 +19,21 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
+from .app_utils import small_texture
 from .resources import ui_path
 from .slides import colours
-from .slides.themes import Theme
+from .slides.render_context import DEFAULT_RATIO
+from .slides.themes import ASPECT_RATIOS, Theme
 
 # Module-level cache: one CssProvider per unique colour string.
-# Prevents creating 40+ redundant providers for the swatch grid.
+# Prevents creating a redundant provider for every card.
 bg_providers: dict[str, Gtk.CssProvider] = {}
 
 
 def apply_bg(widget: Gtk.Widget, colour: str) -> None:
     """
     Set *colour* as the background of *widget* using a cached CSS provider.
-    Providers are shared across all widgets with the same colour, so
-    with 20 themes × 2 colour boxes we create at most 40 providers total
-    rather than one per widget instance.
+    Providers are shared across all widgets with the same colour.
     """
     colour = colours.safe(colour, "#808080")    # it goes into a stylesheet
     if colour not in bg_providers:
@@ -50,29 +50,49 @@ def apply_bg(widget: Gtk.Widget, colour: str) -> None:
 @Gtk.Template(resource_path=ui_path("swatch-card"))
 class SwatchCard(Gtk.ToggleButton):
     """
-    One theme: its background and its accent, over its name.
+    One theme: a slide in it, over its name.
 
-    Drawn with CSS alone, so the grid is there at once.
+    The theme's background is there at once, and the slide once it is drawn.
     """
 
     __gtype_name__ = "PresenceSwatchCard"
 
-    _bg_half:     Gtk.Box   = Gtk.Template.Child("bg_half")
-    _accent_half: Gtk.Box   = Gtk.Template.Child("accent_half")
-    _name:        Gtk.Label = Gtk.Template.Child("name")
+    _frame:   Gtk.AspectFrame = Gtk.Template.Child("frame")
+    _paper:   Gtk.Box         = Gtk.Template.Child("paper")
+    _picture: Gtk.Picture     = Gtk.Template.Child("picture")
+    _name:    Gtk.Label       = Gtk.Template.Child("name")
 
-    def __init__(self, slug: str, name: str, bg: str, accent: str) -> None:
+    #: The picture's width on a 2x display.  A window full of themes at the
+    #: size they are kept at would take four times the memory.
+    PICTURE_WIDTH = 352
+
+    def __init__(self, theme: Theme) -> None:
         super().__init__()
-        self.slug = slug
-        apply_bg(self._bg_half, bg)
-        apply_bg(self._accent_half, accent)
-        self._name.set_label(name)
+        self.slug = theme.slug
+        self._theme = theme
+        self._drawn = ""            # the shape the picture was asked for at
+        apply_bg(self._paper, theme.bg)
+        self._name.set_label(theme.name)
+
+    def draw(self, ratio: str) -> None:
+        """Show the theme on a slide of shape *ratio*."""
+        if ratio == self._drawn:
+            return
+        self._drawn = ratio
+        width, height = ASPECT_RATIOS[ratio]
+        self._frame.set_ratio(width / height)
+        from .theme_manager_ui import _thumb_cache
+        _thumb_cache.get_async(self._theme, ratio, self._show)
+
+    def _show(self, png: bytes | None) -> None:
+        if png:
+            self._picture.set_paintable(small_texture(png, self.PICTURE_WIDTH))
 
 
 @Gtk.Template(resource_path=ui_path("theme-chooser"))
 class ThemeChooser(Adw.Dialog):
     """
-    A grid of swatches, and the way to the manage page.
+    A grid of themes, each on a slide, and the way to the manage page.
 
     *on_chosen* is given the slug of a theme the writer picked, and
     *on_manage* is asked for the manage page each time it is opened.
@@ -90,7 +110,11 @@ class ThemeChooser(Adw.Dialog):
                  on_manage: Callable[..., None]) -> None:
         super().__init__()
         self._on_chosen = on_chosen
+        self._ratio = DEFAULT_RATIO
         self._manage_btn.connect("clicked", on_manage)
+        # The pictures wait until someone looks: the dialog is made with the
+        # window, and most launches never open it.
+        self.connect("map", self._on_map)
 
     def cards(self) -> Iterator[SwatchCard]:
         """The swatches, in the order they are shown."""
@@ -104,7 +128,7 @@ class ThemeChooser(Adw.Dialog):
         self._swatches.remove_all()
         first: SwatchCard | None = None
         for slug, theme in sorted(themes.items()):
-            card = SwatchCard(slug, theme.name, theme.bg, theme.accent)
+            card = SwatchCard(theme)
             if first is None:
                 first = card
             else:
@@ -112,6 +136,26 @@ class ThemeChooser(Adw.Dialog):
             card.set_active(slug == current)
             card.connect("toggled", self._on_toggled)
             self._swatches.append(card)
+        self._draw()
+
+    def set_ratio(self, ratio: str) -> None:
+        """Show the themes on slides of this shape."""
+        self._ratio = ratio
+        self._draw()
+
+    def _on_map(self, *_args) -> None:
+        self._draw()
+        # The grid scrolls to what has the keyboard: the theme in use.
+        self.set_focus(next((c for c in self.cards() if c.get_active()), None))
+
+    def _draw(self) -> None:
+        """Ask for the pictures, beginning around the theme in use."""
+        if not self.get_mapped():
+            return
+        cards = list(self.cards())
+        at = next((i for i, card in enumerate(cards) if card.get_active()), 0)
+        for _i, card in sorted(enumerate(cards), key=lambda c: abs(c[0] - at)):
+            card.draw(self._ratio)
 
     def select(self, slug: str) -> None:
         """Pick out *slug* without that reading as the writer choosing it."""

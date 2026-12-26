@@ -71,7 +71,7 @@ deck; do not split or search the text again (0017).
 | Style it | `themes`, `theme_loader`, `theme_install`, `css`, `css_text`, `css_pinned`, `css_pictures`, `colours` |
 | Lay it out and read it back | `build`, `pagination`, `live` (one slide while typing), `convert` (the CLI) |
 | Say what went wrong | `diagnostics` |
-| Hand it over | `thumbnails_render`, `handout`, `self_contained`, `script_export`, `bundle` |
+| Hand it over | `thumbnails_render`, `theme_sample`, `handout`, `self_contained`, `script_export`, `bundle` |
 | Keep it safe | `sources` (what may load), `web`, `archive` (zips), `files` (read, write), `utils.open_picture` |
 | Work on the text | `slide_ops`, `spellscope`, `script`, `rehearsal`, `starters`, `guide` (0031) |
 
