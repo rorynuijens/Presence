@@ -25,17 +25,17 @@ coordinator against the stand-in window test_build_coordinator.py uses.
 from pathlib import Path
 
 from presence.build_coordinator import BuildCoordinator
-from tests.test_build_coordinator import FakeWindow, NothingToAsk
+from tests.test_build_coordinator import FakeWindow, NothingToAsk, SettledConverter
 
 
-class RecordingConverter:
+class RecordingConverter(SettledConverter):
     """Remembers the one call the coordinator is supposed to make."""
 
     def __init__(self) -> None:
         self.calls: list[tuple] = []
         self.ratio = "16:9"
 
-    def convert(self, text, base_dir, output_path, document=None,
+    def convert(self, text, base_dir, output_path, asked_for=None,
                 replace=False) -> None:
         self.calls.append((text, Path(base_dir) if base_dir else None,
                            output_path))

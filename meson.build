@@ -113,6 +113,7 @@ sources = {
     '__main__.py',
     'agenda.py',
     'archive.py',
+    'build.py',
     'bundle.py',
     'cli.py',
     'colours.py',

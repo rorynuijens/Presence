@@ -227,7 +227,7 @@ def test_every_fact_gets_its_own_sentence():
 # these drive the real coordinator against the stand-in window the other
 # controller tests use.
 
-from tests.test_build_coordinator import FakeWindow    # noqa: E402
+from tests.test_build_coordinator import FakeWindow, SettledConverter    # noqa: E402
 from presence.build_coordinator import BuildCoordinator  # noqa: E402
 
 
@@ -237,7 +237,7 @@ class _Sidebar:
     def update_from_deck(self, deck): pass
 
 
-class _Converter:
+class _Converter(SettledConverter):
     def __init__(self, problems=()):
         self.slide_info = []
         self.thumbnails = []

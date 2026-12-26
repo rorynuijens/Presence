@@ -31,23 +31,18 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, GObject
 
-try:
-    import weasyprint as _weasyprint
-except ImportError:
-    _weasyprint = None  # type: ignore[assignment]
-
 from .build_file import cache_file, write_build
 from .memory import release_unused
 from .model import parse_deck
 from .slides import guide
+from .slides.build import build_deck
 from .slides.html import deck_to_html
 from .slides.live import LiveRenderer
-from .slides.theme_loader import theme_roots
+from .slides.theme_loader import file_state, theme_roots
 from .slides.sources import SourcePolicy, wants_remote_images
 from .slides.web import named_sites
 from .slides.self_contained import self_contained
 from .slides.frontmatter import parse_frontmatter
-from .slides.pagination import page_the_deck
 from .slides.render_context import (AppDefaults, RenderContext,
                                     RenderContexts)
 from .slides.diagnostics import build_problems, describe_failure
@@ -73,8 +68,9 @@ class _Request:
     text:     str
     base_dir: Path | None
     output:   Path | None
+    app:      AppDefaults
     sites:    frozenset[str]
-    document: object
+    asked_for: object
     replace:  bool
 
 
@@ -114,10 +110,14 @@ class Converter(GObject.Object):
         # for while another runs waits its turn, so this is not always the
         # text that was last handed to convert().
         self.building_text: str | None       = None
-        # And the document it was started for, as convert() was told.
+        # And what convert() was told it is for.
         self.building_for:  object           = None
         self._slide_info:   list             = []
         self._problems:     list             = []
+        # What the last build was made from, apart from the text: its settings
+        # and folder, then the state of all that decided its look, the sites
+        # it could load from, and the state of each file.
+        self._made_from:    tuple | None     = None
         self._thumbnails:   list             = []
         # The stylesheet, kept from one render to the next.  The background
         # thread asks for it too.
@@ -141,7 +141,7 @@ class Converter(GObject.Object):
     # ── Public API ────────────────────────────────────────────────────────────
 
     def convert(self, text: str, base_dir: Path | None,
-                output_path: Path | None, document: object = None,
+                output_path: Path | None, asked_for: object = None,
                 replace: bool = False) -> None:
         """
         Build the whole deck from *text* and write the PDF to *output_path*.
@@ -159,11 +159,11 @@ class Converter(GObject.Object):
         *base_dir* is the document's folder, which is where its pictures
         live.  None means an unsaved draft, which has no folder yet.
 
-        *document* comes back as ``building_for``, so that whoever asked can
-        tell a build of this deck from one of the deck that was open before.
+        *asked_for* comes back as ``building_for``, so that whoever asked can
+        tell this build from the others.
         """
-        request = _Request(text, base_dir, output_path, self.allowed_sites,
-                           document, replace)
+        request = _Request(text, base_dir, output_path, self._app_defaults(),
+                           self.allowed_sites, asked_for, replace)
         with self._lock:
             if self._converting:
                 self._pending = request
@@ -174,7 +174,7 @@ class Converter(GObject.Object):
         with self._lock:
             self._converting = True
         self.building_text = request.text
-        self.building_for  = request.document
+        self.building_for  = request.asked_for
         self.emit("conversion-started")
         threading.Thread(
             target=self._build, args=(request,), daemon=True).start()
@@ -270,14 +270,11 @@ class Converter(GObject.Object):
         deck = parse_deck(text)
         meta = deck.meta
         if not deck.slides:
-            raise ValueError("No slides found — separate slides with ---")
+            raise ValueError("No slides found.")
 
         index = max(0, min(index, len(deck) - 1))
         ctx = self._render_context(meta, base_dir)
         sources = self._sources(meta, base_dir, sites)
-
-        if _weasyprint is None:
-            raise ImportError("WeasyPrint is not installed — cannot render.")
 
         # Every block is stamped with its document line, which is what turns
         # the laid-out box tree back into a line the writer can edit.  The
@@ -310,106 +307,92 @@ class Converter(GObject.Object):
 
     # ── Shared rendering setup ────────────────────────────────────────────────
 
+    def _app_defaults(self) -> AppDefaults:
+        """What a deck that does not name one gets, as it is set now."""
+        return AppDefaults(self.theme, self.ratio, self.logo_path,
+                           self.logo_scale)
+
+    @property
+    def settings(self) -> tuple:
+        """All of this converter's own that a build depends on."""
+        return self._app_defaults(), self.allowed_sites
+
     def _render_context(self, meta: dict,
                         base_dir: Path | None) -> RenderContext:
         """What a deck with the settings *meta* renders with."""
-        return self._contexts.resolve(
-            meta, base_dir, AppDefaults(self.theme, self.ratio,
-                                        self.logo_path, self.logo_scale))
+        return self._contexts.resolve(meta, base_dir, self._app_defaults())
+
+    def built_from_what_is_there(self, base_dir: Path | None) -> bool:
+        """
+        Whether the last build would come out the same, as far as anything
+        but the text goes, for a deck in *base_dir*.
+
+        A picture, theme, logo or stylesheet changed on disk makes another
+        deck of the same words.  Only looks at when files changed, so it can
+        be asked at every pause in typing.
+        """
+        if self._made_from is None:
+            return False
+        meta, folder, look, sites, files = self._made_from
+        try:
+            return (folder == base_dir and sites == self.allowed_sites
+                    and look == self._contexts.state(meta, folder,
+                                                     self._app_defaults())
+                    and all(file_state(path) == state
+                            for path, state in files.items()))
+        except (OSError, ValueError):
+            return False                # no themes at all: let a build say so
 
     # ── Background thread ─────────────────────────────────────────────────────
 
-    def _lay_out(self, raw_text: str, base_dir: Path | None,
-                 reveal: bool, sites: frozenset[str] = frozenset()):
-        """
-        Turn the document into a laid-out WeasyPrint document.
-
-        Shared by the build and by the one-page-per-slide export, so both
-        read pictures under the same rules and lay slides out the same way.
-        Returns (render context, deck, html, slide_info, document).
-        """
-        deck = parse_deck(raw_text)
-        ctx = self._render_context(deck.meta, base_dir)
-        sources = self._sources(deck.meta, base_dir, sites)
-
-        if not deck.slides:
-            raise ValueError("No slides found — separate slides with ---")
-
-        html, slide_info = deck_to_html(
-            deck, ctx.css, ctx.logo_b64,
-            width=ctx.width, height=ctx.height,
-            base_url=_base_url(base_dir),
-            reveal=reveal,
-            sources=sources,
-        )
-
-        if _weasyprint is None:
-            raise ImportError(
-                "WeasyPrint is not installed — cannot generate PDF."
-            )
-        document = _weasyprint.HTML(
-            string=html, base_url=_base_url(base_dir),
-            url_fetcher=sources.fetcher(),
-        ).render()
-        sources.report(slide_info)
-        return ctx, deck, html, slide_info, document
+    def _built(self, text: str, base_dir: Path | None, app: AppDefaults,
+               sites: frozenset[str], reveal: bool = True):
+        """*text* as (its deck, what it renders with, the build of it)."""
+        deck = parse_deck(text)
+        look = self._contexts.resolve(deck.meta, base_dir, app)
+        return deck, look, build_deck(
+            deck, look, self._sources(deck.meta, base_dir, sites),
+            _base_url(base_dir), reveal=reveal)
 
     def _build(self, request: _Request) -> None:
         """Run one build on its thread, then give its memory back."""
-        self._run(request.text, request.base_dir, request.output,
-                  request.sites, request.replace)
+        self._run(request)
         # Not inside _run(): its locals hold the laid-out document until it
         # returns, and that is most of what there is to release.
         release_unused()
 
-    def _run(self, raw_text: str, base_dir: Path | None,
-             output_path: Path | None, sites: frozenset[str] = frozenset(),
-             replace: bool = False) -> None:
+    def _run(self, request: _Request) -> None:
         t0 = time.monotonic()
+        base_dir = request.base_dir
         try:
-            # The PDF is the talk as it will be given, so a slide that
-            # reveals in steps gets a page for each step.  The handout and
-            # the exported images take each slide complete: both read
-            # page_index, which is the slide's last step.
-            ctx, deck, html, slide_info, wp_doc = self._lay_out(
-                raw_text, base_dir, reveal=True, sites=sites)
+            # Looked at first, so that a change made during the build counts.
+            meta = parse_deck(request.text).meta
+            state = self._contexts.state(meta, base_dir, request.app)
+            deck, look, built = self._built(
+                request.text, base_dir, request.app, request.sites)
             n_slides = len(deck)
 
             html_path = self._cache_file(".html")
-            html_path.write_text(html, encoding="utf-8")
+            html_path.write_text(built.html, encoding="utf-8")
+            written = write_build(built.pdf, request.output,
+                                  lambda: self._cache_file(".pdf"),
+                                  request.replace)
 
-            # Read the laid-out pages back in the one order that gives right
-            # answers (see pagination.page_the_deck).  The PDF it writes has
-            # one page per slide, or per step of one.  The extra pages a
-            # too-full slide spills onto are not slides, so they are left out.
-            paged = page_the_deck(wp_doc, n_slides)
-            pdf_bytes = paged.pdf
-            pages     = paged.pages
-            written   = write_build(pdf_bytes, output_path,
-                                    lambda: self._cache_file(".pdf"), replace)
-
-            for index, (info, fold, steps) in enumerate(
-                    zip(slide_info, paged.folds, paged.steps)):
-                info["fold_line"]  = fold
-                # Which page of the file just written shows this slide
-                # complete, and which pages its steps are on.
-                info["page_index"] = steps[-1]
-                info["step_pages"] = steps
-                info["clipped"]    = index in paged.fragmented
-
-            problems = build_problems(slide_info, ctx.warnings,
-                                      deck.settings_problem)
-
+            slide_info = built.slide_info
+            problems   = build_problems(slide_info, look.warnings,
+                                        deck.settings_problem)
+            made_from  = (meta, base_dir, state, request.sites, built.files)
             duration   = time.monotonic() - t0
             html_uri   = html_path.as_uri()
-            thumbnails = render_thumbnails(pdf_bytes, n_slides, pages=pages)
+            thumbnails = render_thumbnails(built.pdf, n_slides,
+                                           pages=built.pages)
 
             # Pass results as idle_add arguments — avoids writing to shared
             # state from the background thread (safe under free-threaded Python).
             GLib.idle_add(
                 self._on_success,
                 n_slides, duration, str(written), html_uri,
-                slide_info, thumbnails, problems,
+                slide_info, thumbnails, problems, made_from,
             )
 
         except Exception as exc:
@@ -431,9 +414,9 @@ class Converter(GObject.Object):
         without steps.  It takes as long as a build, so call it on a thread;
         it never touches the build's state.
         """
-        _ctx, deck, _html, _info, document = self._lay_out(
-            text, base_dir, reveal=False, sites=sites)
-        return page_the_deck(document, len(deck)).pdf
+        _deck, _look, built = self._built(
+            text, base_dir, self._app_defaults(), sites, reveal=False)
+        return built.pdf
 
     # ── Where things may be read from, and written to ─────────────────────────
 
@@ -500,11 +483,12 @@ class Converter(GObject.Object):
     def _on_success(self, n_slides: int, duration: float,
                     pdf_path: str, html_uri: str,
                     slide_info: list, thumbnails: list,
-                    problems: list) -> bool:
+                    problems: list, made_from: tuple) -> bool:
         # Store results on the main thread — no cross-thread data race.
         self._slide_info = slide_info
         self._thumbnails = thumbnails
         self._problems   = problems
+        self._made_from  = made_from
         self.emit("conversion-complete", n_slides, duration, pdf_path, html_uri)
         self._start_pending()
         return GLib.SOURCE_REMOVE

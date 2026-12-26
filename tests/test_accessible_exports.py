@@ -13,6 +13,7 @@ from PIL import Image
 from presence.slides.html import deck_to_html
 from presence.model import Deck
 from presence.slides.image_attrs import description_of
+from tests.test_right_pdf import run_build
 
 PROSE = "## Heading\n\n" + "word " * 30
 
@@ -124,7 +125,7 @@ def test_the_built_pdf_is_tagged_and_carries_alt_text(tmp_path, monkeypatch):
             + PROSE + "\n\n![a green field](assets/f.png)\n")
 
     conv = converter.Converter()
-    conv._run(deck, tmp_path, tmp_path / "talk.pdf")
+    run_build(conv, deck, tmp_path, tmp_path / "talk.pdf")
     conv.discard_cache_files()
 
     doc, tagged, alts = _read_pdf((tmp_path / "talk.pdf").read_bytes())

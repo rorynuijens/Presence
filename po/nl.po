@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 12:43+0300\n"
+"POT-Creation-Date: 2026-12-26 13:23+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -15,42 +15,42 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/presence/app_utils.py:61
+#: src/presence/app_utils.py:55
 msgid "Pictures"
 msgstr "Afbeeldingen"
 
-#: src/presence/app_utils.py:110
+#: src/presence/app_utils.py:104
 #, python-brace-format
 msgid "Could not open “{name}”: {error}. It is at {path}"
 msgstr "Kon “{name}” niet openen: {error}. Het staat op {path}"
 
-#: src/presence/build_coordinator.py:225
+#: src/presence/build_coordinator.py:262
 msgid "Building…"
 msgstr "Bezig met opbouwen…"
 
-#: src/presence/build_coordinator.py:228
+#: src/presence/build_coordinator.py:265
 msgid "Building the PDF…"
 msgstr "PDF wordt opgebouwd…"
 
-#: src/presence/build_coordinator.py:233
+#: src/presence/build_coordinator.py:270
 msgid "Rebuild now (Ctrl+Return)"
 msgstr "Nu opnieuw opbouwen (Ctrl+Enter)"
 
-#: src/presence/build_coordinator.py:236 src/presence/ui/main-window.blp:157
+#: src/presence/build_coordinator.py:273 src/presence/ui/main-window.blp:157
 msgid "Up to date"
 msgstr "Bijgewerkt"
 
-#: src/presence/build_coordinator.py:240
+#: src/presence/build_coordinator.py:277
 msgid "Rebuild needed"
 msgstr "Opnieuw opbouwen nodig"
 
 #. Translators: the chip's state ("Up to date"), then what clicking does.
-#: src/presence/build_coordinator.py:246
+#: src/presence/build_coordinator.py:283
 #, python-brace-format
 msgid "{state} — rebuild"
 msgstr "{state} — opnieuw opbouwen"
 
-#: src/presence/build_coordinator.py:363
+#: src/presence/build_coordinator.py:405
 #, python-brace-format
 msgid "“{name}” was left as it is, because it may be a PDF you want to keep"
 msgstr "“{name}” is niet vervangen, omdat het misschien een PDF is die je wilt bewaren"
@@ -539,7 +539,7 @@ msgid "Top"
 msgstr "Boven"
 
 #: src/presence/image_panel.py:68 src/presence/image_panel.py:184
-#: src/presence/theme_panel.py:225 src/presence/ui/image-panel.blp:104
+#: src/presence/theme_panel.py:227 src/presence/ui/image-panel.blp:104
 #: src/presence/ui/theme-panel.blp:79
 msgid "None"
 msgstr "Geen"
@@ -597,7 +597,7 @@ msgstr "Presence-bestanden"
 msgid "Presence bundle"
 msgstr "Presence-bundel"
 
-#: src/presence/panel_controller.py:146
+#: src/presence/panel_controller.py:152
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr "Sla de presentatie eerst op, zodat het logo een map heeft om in te gaan"
 
@@ -686,7 +686,7 @@ msgstr "Je systeem is ingesteld op minder beweging, dus dia’s wisselen zonder 
 msgid "Slide deleted"
 msgstr "Dia verwijderd"
 
-#: src/presence/slide_controller.py:103 src/presence/talk_controller.py:116
+#: src/presence/slide_controller.py:103 src/presence/talk_controller.py:122
 #: src/presence/ui/main-window.blp:254 src/presence/ui/shortcuts.blp:52
 msgid "Undo"
 msgstr "Ongedaan maken"
@@ -703,26 +703,26 @@ msgstr "{seconds}s"
 msgid "{minutes}m {seconds:02d}s"
 msgstr "{minutes}m {seconds:02d}s"
 
-#: src/presence/slide_row.py:222
+#: src/presence/slide_row.py:239
 #, python-brace-format
 msgid "{count} script word · ~{time}"
 msgid_plural "{count} script words · ~{time}"
 msgstr[0] "{count} woord spreektekst · ~{time}"
 msgstr[1] "{count} woorden spreektekst · ~{time}"
 
-#: src/presence/slide_row.py:227
+#: src/presence/slide_row.py:244
 #, python-brace-format
 msgid "{count} word · ~{time}"
 msgid_plural "{count} words · ~{time}"
 msgstr[0] "{count} woord · ~{time}"
 msgstr[1] "{count} woorden · ~{time}"
 
-#: src/presence/slide_row.py:232
+#: src/presence/slide_row.py:249
 #, python-brace-format
 msgid "{time} rehearsed"
 msgstr "{time} geoefend"
 
-#: src/presence/slide_row.py:235
+#: src/presence/slide_row.py:252
 #, python-brace-format
 msgid "{count} step"
 msgid_plural "{count} steps"
@@ -897,11 +897,11 @@ msgstr "Waarschuwing"
 msgid "Yellow warning callout box"
 msgstr "Geel kaderblok met een waarschuwing"
 
-#: src/presence/talk_controller.py:75
+#: src/presence/talk_controller.py:81
 msgid "Convert the presentation first to open presenter mode."
 msgstr "Zet de presentatie eerst om om de presentatormodus te openen."
 
-#: src/presence/talk_controller.py:113
+#: src/presence/talk_controller.py:119
 #, python-brace-format
 msgid "Rehearsal timings saved for {count} slide"
 msgid_plural "Rehearsal timings saved for {count} slides"
@@ -909,12 +909,12 @@ msgstr[0] "Oefentijden bewaard voor {count} dia"
 msgstr[1] "Oefentijden bewaard voor {count} dia’s"
 
 #. Translators: elapsed time, then the target, "Speaking: 04:10 / 20:00".
-#: src/presence/talk_controller.py:130
+#: src/presence/talk_controller.py:136
 #, python-brace-format
 msgid "Speaking: {elapsed} / {target}"
 msgstr "Spreektijd: {elapsed} / {target}"
 
-#: src/presence/talk_controller.py:133
+#: src/presence/talk_controller.py:139
 #, python-brace-format
 msgid "Speaking: {elapsed}"
 msgstr "Spreektijd: {elapsed}"
@@ -1149,11 +1149,11 @@ msgstr "Verwijderen"
 msgid "Could not uninstall the theme"
 msgstr "Kon het thema niet verwijderen"
 
-#: src/presence/theme_panel.py:220
+#: src/presence/theme_panel.py:222
 msgid "Choose a picture, or drop one on this row"
 msgstr "Kies een afbeelding, of sleep er een naar deze rij"
 
-#: src/presence/theme_panel.py:273
+#: src/presence/theme_panel.py:276
 msgid "Choose logo image"
 msgstr "Logo-afbeelding kiezen"
 
@@ -2200,7 +2200,7 @@ msgstr "Geïnstalleerde thema’s"
 msgid "Built-in themes cannot be removed"
 msgstr "Ingebouwde thema’s kunnen niet worden verwijderd"
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:508
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:520
 msgid "Presence"
 msgstr "Presence"
 
@@ -2225,18 +2225,18 @@ msgid "Recent decks"
 msgstr "Recente presentaties"
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:479
+#: src/presence/window.py:491
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr "{minutes} min presenteren"
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:482
+#: src/presence/window.py:494
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr "{hours} u {minutes} m"
 
-#: src/presence/window.py:485
+#: src/presence/window.py:497
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"

@@ -10,6 +10,8 @@ These drive a real coordinator over a stand-in window holding the three fields
 it looks at, so no display is needed (see conftest.py).
 """
 
+from types import SimpleNamespace
+
 import pytest
 
 gi = pytest.importorskip("gi")
@@ -17,6 +19,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from presence.build_coordinator import BuildCoordinator  # noqa: E402
+from tests.test_build_coordinator import SettledConverter  # noqa: E402
 
 
 class FakeEditor:
@@ -37,6 +40,8 @@ class WindowState:
 
     def __init__(self, current: str, built: str | None, converting: bool = False):
         self.editor = FakeEditor(current)
+        self.converter = SettledConverter()
+        self.documents = SimpleNamespace(base_dir=None)
         self._coord = BuildCoordinator(self)
         self._coord.built_text = built
         self._coord.converting = converting

@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.17.0" date="2026-12-26">
+      <description>
+        <p>What Presence shows you is what you get.</p>
+        <ul>
+          <li>Changing a picture, logo, theme or stylesheet outside Presence is noticed. Before, the talk and the exports could still use the old one while Presence said "Up to date".</li>
+          <li>A picture that is damaged or incomplete is named, with its slide. Before, it was half black or missing and nothing said so.</li>
+          <li>Pressing Present while an export is waiting no longer cancels the export.</li>
+          <li>The list of slides takes much less memory in a long presentation.</li>
+          <li>Changing the size of the logo is smoother: the presentation is built once, when you stop.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.16.0" date="2026-12-26">
       <description>
         <p>The PDF you exported stays the one you exported.</p>

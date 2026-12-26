@@ -12,6 +12,9 @@ import pytest
 pytest.importorskip("gi")
 
 
+from tests.test_right_pdf import run_build as _run  # noqa: E402
+
+
 @pytest.fixture
 def converter(monkeypatch, tmp_path):
     from presence import converter as conv_mod
@@ -30,19 +33,19 @@ def test_a_request_to_stop_is_not_reported_as_a_failed_build(
         converter, monkeypatch, stop):
     def lay_out(*_args, **_kwargs):
         raise stop()
-    monkeypatch.setattr(converter, "_lay_out", lay_out)
+    monkeypatch.setattr(converter, "_built", lay_out)
 
     with pytest.raises(stop):
-        converter._run("# A", None, converter.out)
+        _run(converter, "# A", None, converter.out)
     assert converter.scheduled == []
 
 
 def test_an_ordinary_error_still_reaches_the_banner(converter, monkeypatch):
     def lay_out(*_args, **_kwargs):
         raise RuntimeError("cairo surface finished")
-    monkeypatch.setattr(converter, "_lay_out", lay_out)
+    monkeypatch.setattr(converter, "_built", lay_out)
 
-    converter._run("# A", None, converter.out)
+    _run(converter, "# A", None, converter.out)
     assert converter.scheduled == [
         ("_on_failure",
          ("The build failed with RuntimeError: cairo surface finished",)),

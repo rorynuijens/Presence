@@ -34,6 +34,7 @@ from urllib.parse import unquote, urlparse
 from urllib.request import url2pathname
 
 from .pagination import measure_folds
+from .sources import noting_fetcher
 from .theme_loader import file_state
 from .thumbnails_render import render_page_png
 from .utils import open_picture, upright, upright_size
@@ -123,30 +124,6 @@ def _unchanged(files: dict) -> bool:
     return all(file_state(path) == state for path, state in files.items())
 
 
-def _noting_fetcher(sources, files: dict):
-    """
-    The class of the policy's own fetcher, noting in *files* the state of
-    every file it is asked for, and whether it was asked for a web address.
-    """
-    confined = sources.fetcher_class()
-
-    class _NotingFetcher(confined):
-        went_online = False
-
-        def fetch(self, url, headers=None):
-            parsed = urlparse(url)
-            if parsed.scheme == "file":
-                # Noted before reading, so a file that is missing now is
-                # seen to arrive.
-                path = Path(url2pathname(parsed.path))
-                files[path] = file_state(path)
-            elif parsed.scheme in ("http", "https"):
-                self.went_online = True
-            return super().fetch(url, headers)
-
-    return _NotingFetcher
-
-
 class LiveRenderer:
     """
     Draws one slide's page, remembering what it can for the next one.
@@ -225,7 +202,7 @@ class LiveRenderer:
             fonts = FontConfiguration()
             sheet = weasyprint.CSS(
                 string=css, base_url=base_url,
-                url_fetcher=_noting_fetcher(sources, files)(),
+                url_fetcher=noting_fetcher(sources, files)(),
                 font_config=fonts)
             kept = self._sheet = (key, sheet, fonts, files)
         return kept[1:]
@@ -239,7 +216,7 @@ class LiveRenderer:
 
         copies = self._copies
 
-        class _ScreenFetcher(_noting_fetcher(sources, files)):
+        class _ScreenFetcher(noting_fetcher(sources, files)):
             def fetch(self, url, headers=None):
                 parsed = urlparse(url)
                 response = super().fetch(url, headers)

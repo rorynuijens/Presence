@@ -9,6 +9,7 @@ HTML a build needs on the way to the PDF goes to the cache folder instead.
 
 
 import pytest
+from tests.test_right_pdf import run_build
 
 DECK = "---\ntitle: Talk\n---\n\n# Talk\n\n---\n\n## Two\n\n- a\n- b\n"
 
@@ -30,7 +31,7 @@ def test_a_build_leaves_the_writers_html_alone(tmp_path, cache):
     mine.write_text("<p>my own page</p>", encoding="utf-8")
 
     conv = Converter()
-    conv._run(DECK, tmp_path, tmp_path / "talk.pdf")
+    run_build(conv, DECK, tmp_path, tmp_path / "talk.pdf")
 
     assert (tmp_path / "talk.pdf").is_file()
     assert mine.read_text(encoding="utf-8") == "<p>my own page</p>"
@@ -71,7 +72,7 @@ def test_export_html_to_the_suggested_name_works(tmp_path, cache):
     from presence.export_controller import ExportController
 
     conv = Converter()
-    conv._run(DECK, tmp_path, tmp_path / "talk.pdf")
+    run_build(conv, DECK, tmp_path, tmp_path / "talk.pdf")
 
     from gi.repository import GLib
 

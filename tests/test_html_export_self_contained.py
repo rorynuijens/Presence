@@ -12,6 +12,7 @@ import pytest
 
 from presence.slides.self_contained import self_contained
 from presence.slides.sources import SourcePolicy
+from tests.test_right_pdf import run_build
 
 _PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
@@ -111,7 +112,7 @@ def test_an_exported_deck_holds_its_picture(tmp_path, monkeypatch):
     text = "# One\n\nWords beside it.\n\n![a barn](assets/barn.png)\n"
 
     conv = conv_mod.Converter()
-    conv._run(text, tmp_path, tmp_path / "talk.pdf")
+    run_build(conv, text, tmp_path, tmp_path / "talk.pdf")
     built = conv._cache_file(".html")
     assert 'src="assets/barn.png"' in built.read_text(encoding="utf-8") or \
         str(tmp_path / "assets" / "barn.png") in built.read_text(encoding="utf-8")
@@ -139,7 +140,7 @@ def test_export_html_writes_the_self_contained_page(tmp_path, monkeypatch):
     (tmp_path / "assets" / "barn.png").write_bytes(_PNG)
     text = "# One\n\nWords beside it.\n\n![a barn](assets/barn.png)\n"
     conv = conv_mod.Converter()
-    conv._run(text, tmp_path, tmp_path / "talk.pdf")
+    run_build(conv, text, tmp_path, tmp_path / "talk.pdf")
 
     toasts, busy = [], []
 

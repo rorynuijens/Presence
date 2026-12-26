@@ -97,6 +97,15 @@ class FakeDocuments:
         self.packed += 1
 
 
+class SettledConverter:
+    """A converter whose settings and files stay as they were built with."""
+
+    settings = ()
+
+    def built_from_what_is_there(self, _base_dir) -> bool:
+        return True
+
+
 class FakeWindow:
     """
     Everything BuildCoordinator now asks a window for.
@@ -110,6 +119,7 @@ class FakeWindow:
 
     def __init__(self, current: str = ""):
         self.editor         = FakeEditor(current)
+        self.converter      = SettledConverter()
         self.sidebar        = _Sidebar()
         self.messages       = FakeMessages()
         self.present_button = _Button()
@@ -175,7 +185,7 @@ def test_a_current_build_runs_the_action_straight_away():
 
     assert ran == [True]
     assert win.triggered == 0
-    assert coord._after_build is None
+    assert coord._after_build == []
 
 
 def test_a_stale_build_defers_the_action_and_asks_for_a_build():
@@ -186,7 +196,7 @@ def test_a_stale_build_defers_the_action_and_asks_for_a_build():
 
     assert ran == []                      # must not ship the old deck
     assert win.triggered == 1
-    assert coord._after_build is not None
+    assert coord._after_build
 
 
 def test_no_build_yet_also_defers():
@@ -218,12 +228,12 @@ def test_a_failed_build_drops_whatever_was_waiting():
     coord, win = coordinator(current="edited", built="original")
     ran = []
     coord.with_current_build(lambda: ran.append(True))
-    assert coord._after_build is not None
+    assert coord._after_build
 
     coord.on_failed(None, "WeasyPrint blew up")
 
     assert ran == []
-    assert coord._after_build is None
+    assert coord._after_build == []
 
 
 def test_a_failed_build_leaves_the_document_stale():

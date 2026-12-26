@@ -114,7 +114,8 @@ def panel(gtk, monkeypatch):
 def _signals(panel):
     """Record every signal the panel emits."""
     seen = []
-    for name in ("theme-changed", "ratio-changed", "rebuild-needed"):
+    for name in ("theme-changed", "ratio-changed", "rebuild-needed",
+                 "logo-size-changed"):
         panel.connect(name, lambda _p, *args, n=name: seen.append((n, *args)))
     return seen
 
@@ -348,7 +349,11 @@ def test_the_size_slider_reads_out_to_one_decimal(panel):
 
     assert p._test_converter.logo_scale == 1.6
     assert p._logo_size_val.get_label() == "1.6×"
-    assert ("rebuild-needed",) in seen
+    assert seen == [("logo-size-changed",)]
+
+    # Finer than the size is rounded to, so nothing looks different.
+    p._logo_scale.set_value(1.58)
+    assert seen == [("logo-size-changed",)]
 
 
 def test_a_stored_logo_size_is_restored_on_attach(panel):

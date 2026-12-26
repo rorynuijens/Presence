@@ -22,7 +22,7 @@ coordinator against the same stand-in window test_build_coordinator.py uses.
 """
 
 from presence.build_coordinator import BuildCoordinator
-from tests.test_build_coordinator import FakeWindow, built_pdf
+from tests.test_build_coordinator import FakeWindow, SettledConverter, built_pdf
 
 
 class FakeButton:
@@ -152,7 +152,7 @@ def test_two_buttons_waiting_on_one_build_are_both_released():
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-class _Converter:
+class _Converter(SettledConverter):
     def __init__(self):
         self.slide_info = []
         self.thumbnails = []

@@ -23,5 +23,7 @@ already on its way.
   slide keeps its picture and a changed one is marked out of date.
 - The cursor is followed when it moves, not polled (1.13). While it rests,
   nothing runs and nothing scrolls the strip.
+- The logo size slider is not typing. `PanelController` shows each step at once
+  and builds when the slider rests (1.17).
 - A keystroke re-tags only the lines it touched. The full pass runs when
   typing pauses.

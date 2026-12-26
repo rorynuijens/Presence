@@ -195,11 +195,13 @@ def _screen_images(images: list[dict],
     A picture the deck may not load, or that is too large to, gets an empty
     address, so nothing downstream can read it: not WeasyPrint, not Pillow,
     not the size check.  Returns the addresses the build may have to warn
-    about, by what is the matter.  The ``fetched_images`` are the ones only
-    fetching can tell about; ``SourcePolicy.report()`` goes through them.
+    about, by what is the matter.  ``local_images`` and ``fetched_images`` are
+    the ones that will be loaded; ``SourcePolicy.report()`` goes through them
+    afterwards.
     """
     said: dict[str, list[str]] = {
         "missing_images": [], "large_images": [], "unloaded_images": [],
+        "damaged_images": [], "local_images": [],
         "fetched_images": [], **{key: [] for key in _HELD_BACK.values()}}
     for img in images:
         src = img.get("src", "")
@@ -212,6 +214,8 @@ def _screen_images(images: list[dict],
             elif sources.too_large(path):
                 said["large_images"].append(src)
                 img["src"] = ""
+            else:
+                said["local_images"].append(src)
         elif verdict in (INLINE, REMOTE):
             said["fetched_images"].append(src)
         else:
