@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.16.0" date="2026-12-26">
+      <description>
+        <p>The PDF you exported stays the one you exported.</p>
+        <ul>
+          <li>Opening a presentation no longer replaces a PDF of the same name that was not made by building it. Presence builds elsewhere and tells you.</li>
+          <li>An exported PDF no longer changes when you go on working. A PDF from an earlier version is left alone too; delete it to have a new one built beside your presentation.</li>
+          <li>Opening a second presentation while the first is being built no longer mixes them up.</li>
+          <li>When an export is done, you can open it from the message.</li>
+          <li>When an export fails, Presence always says why. Before, the Export button could stay busy.</li>
+          <li>Exporting slides as images takes less memory.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.15.1" date="2026-12-25">
       <description>
         <p>A guide that shows how to use Presence, by being a presentation itself.</p>
