@@ -20,11 +20,11 @@ from ..i18n import _, ngettext
 from ..prefs import PresentationPrefs
 from ..resources import ui_path
 from ..slides.thumbnails_render import PdfPages
-from .overview import SlideOverview
+from .overview import SlideOverview, slide_ratio
 from .progress import ProgressDots
 from .slideshow_window import NoAudience, PresenterHost, SlideshowWindow
 from .stage_style import StageStyle
-from .stops import stops_from
+from .stops import slide_title, stops_from
 from .teleprompter import Teleprompter
 from .timer import TalkTimer, time_of_day
 
@@ -73,6 +73,8 @@ class PresenterWindow(Adw.Window):
     _slide_time_label:  Gtk.Label     = Gtk.Template.Child("slide_time_label")
     _next_label:        Gtk.Label     = Gtk.Template.Child("next_label")
     _next_picture:      Gtk.Picture   = Gtk.Template.Child("next_picture")
+    _current_frame:     Gtk.AspectFrame = Gtk.Template.Child("current_frame")
+    _next_frame:        Gtk.AspectFrame = Gtk.Template.Child("next_frame")
     _slide_title_label: Gtk.Label     = Gtk.Template.Child("slide_title_label")
     _script:            Teleprompter  = Gtk.Template.Child("script")
     _overview:          SlideOverview = Gtk.Template.Child("overview")
@@ -119,6 +121,8 @@ class PresenterWindow(Adw.Window):
         self._notes_font_size: int = self._prefs.presenter_notes_font
         self._parent_window = parent_window
         self._body_share_width = 0
+        self._share_source: int | None = None
+        self._audience_hidden = False     # closed, and can be asked back
 
         if rehearse:
             self.set_title(_("Rehearsal"))
@@ -129,6 +133,8 @@ class PresenterWindow(Adw.Window):
         self._script.set_font_size(self._notes_font_size)
         self._script.show_script(slide_info)
         self._progress.show_slide(0, self._n_slides)
+        for frame in (self._current_frame, self._next_frame):
+            frame.set_ratio(slide_ratio(thumbnails))
         self._show_pause_state()
         self._connect_widgets()
         GLib.idle_add(self._update_monitor_indicator)
@@ -174,7 +180,7 @@ class PresenterWindow(Adw.Window):
         self._overview.connect(
             "child-activated",
             lambda _grid, child: self._pick_from_overview(child.get_index()))
-        self._body.add_tick_callback(self._keep_body_share)
+        self._body.connect("notify::max-position", self._on_body_resized)
 
         # In the capture phase, before the script view would take the key.
         keys = Gtk.EventControllerKey()
@@ -243,13 +249,19 @@ class PresenterWindow(Adw.Window):
         self.maximize()
         return GLib.SOURCE_REMOVE
 
-    def _keep_body_share(self, body, _clock) -> bool:
+    def _on_body_resized(self, *_args) -> None:
+        # Not at once: GTK is in the middle of laying the window out.
+        if self._share_source is None:
+            self._share_source = GLib.idle_add(self._keep_body_share)
+
+    def _keep_body_share(self) -> bool:
         """Put the divider at SLIDE_SHARE whenever the window's width changes."""
-        width = body.get_width()
+        self._share_source = None
+        width = self._body.get_width()
         if width > 0 and width != self._body_share_width:
             self._body_share_width = width
-            body.set_position(int(width * self.SLIDE_SHARE))
-        return GLib.SOURCE_CONTINUE
+            self._body.set_position(int(width * self.SLIDE_SHARE))
+        return GLib.SOURCE_REMOVE
 
     def _single_screen(self):
         """The one monitor's geometry, or None when there are more (or none)."""
@@ -277,7 +289,10 @@ class PresenterWindow(Adw.Window):
         display  = Gdk.Display.get_default()
         monitors = display.get_monitors()
         n        = monitors.get_n_items()
-        if n >= 2:
+        if self._audience_hidden:
+            self._monitor_icon.set_from_icon_name("dialog-warning-symbolic")
+            self._monitor_icon.set_tooltip_text(_("The slideshow is closed"))
+        elif n >= 2:
             self._monitor_icon.set_from_icon_name("video-display-symbolic")
             self._monitor_icon.set_tooltip_text(
                 ngettext("Slideshow on second monitor ({count} screen detected)",
@@ -322,8 +337,8 @@ class PresenterWindow(Adw.Window):
 
         # Slide title above the script — the section heading says the same
         # thing, but it scrolls away and this does not.
-        title = self._slide_info[index].get("title", f"Slide {index + 1}")
-        self._slide_title_label.set_label(title)
+        self._slide_title_label.set_label(
+            slide_title(self._slide_info[index], index))
 
         self._script.focus_slide(index)
         self._timer.move_to(index)
@@ -334,7 +349,8 @@ class PresenterWindow(Adw.Window):
         steps = self._steps_of(index)
         counter = f"{index + 1} / {self._n_slides}"
         if steps > 1:
-            counter += f" · {step + 1} of {steps}"
+            counter += " · " + _("{position} of {count}").format(
+                position=step + 1, count=steps)
         self._counter_label.set_text(counter)
         self._progress.show_slide(index, self._n_slides)
 
@@ -342,7 +358,7 @@ class PresenterWindow(Adw.Window):
         """How many stops slide *index* takes."""
         return sum(1 for slide, _step in self._stops if slide == index)
 
-    def _picture_for(self, pos: int) -> bytes | None|bytes | None:
+    def _picture_for(self, pos: int) -> bytes | None:
         """
         The picture of stop *pos*, or None when there is nothing after the end.
 
@@ -411,8 +427,22 @@ class PresenterWindow(Adw.Window):
             )
 
     def _swap_screens(self) -> None:
-        """Move the slideshow to the other monitor."""
+        """Move the slideshow to the other monitor, or bring it back."""
         self._slideshow.move_to_other_monitor()
+
+    def audience_hidden(self, hidden: bool) -> None:
+        """
+        The audience view was closed, or is back.
+
+        The talk goes on without it, so the screen button says that it brings
+        it back and the icon beside the counter warns that nobody sees a slide.
+        """
+        self._audience_hidden = hidden
+        label = (_("Show slideshow again") if hidden
+                 else _("Move slideshow to other screen"))
+        self._swap_btn.set_tooltip_text(label)
+        self._swap_btn.update_property([Gtk.AccessibleProperty.LABEL], [label])
+        self._update_monitor_indicator()
 
     # ── The clock ─────────────────────────────────────────────────────────────
 
@@ -552,6 +582,9 @@ class PresenterWindow(Adw.Window):
             if any(m is not None for m in measured):
                 report(measured)
         self._timer.stop()
+        if self._share_source is not None:
+            GLib.source_remove(self._share_source)
+            self._share_source = None
         # The talk is over, so the session may blank and lock again.
         self._let_the_session_sleep()
         # Before any surface goes, so that no monitor change reaches a window

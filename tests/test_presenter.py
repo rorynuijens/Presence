@@ -37,6 +37,12 @@ def _png(colour=(200, 40, 40)) -> bytes:
     return buf.getvalue()
 
 
+def _page():
+    """A drawn page, as the audience window keeps one."""
+    from presence.app_utils import png_bytes_to_texture
+    return png_bytes_to_texture(_png())
+
+
 def _slides(n=3, *, notes=True, pages=None) -> list[dict]:
     """slide_info shaped the way converter.convert() hands it over."""
     out = []
@@ -167,7 +173,7 @@ def test_show_slide_clamps_to_the_deck(slideshow):
 
 def test_show_slide_puts_the_page_on_screen(slideshow):
     win = slideshow(n_slides=2)
-    win._pages[1] = _png()
+    win._pages[1] = _page()
     win.show_step(1)
     assert win._picture.get_paintable() is not None
 
@@ -176,7 +182,7 @@ def test_show_slide_puts_the_page_on_screen(slideshow):
 
 def test_blanking_takes_the_slide_down(slideshow):
     win = slideshow(n_slides=2)
-    win._pages[0] = _png()
+    win._pages[0] = _page()
     win.show_step(0)
     win.set_blank("#000000")
     assert win._blanked is True
@@ -185,7 +191,7 @@ def test_blanking_takes_the_slide_down(slideshow):
 
 def test_unblanking_puts_the_same_slide_back(slideshow):
     win = slideshow(n_slides=2)
-    win._pages[1] = _png()
+    win._pages[1] = _page()
     win.show_step(1)
     win.set_blank("#ffffff")
     win.set_blank(None)
@@ -195,20 +201,20 @@ def test_unblanking_puts_the_same_slide_back(slideshow):
 
 
 def test_the_prefetch_landing_does_not_lift_a_blank(slideshow):
-    # The deck finishes rasterizing while the speaker is talking to a blank
-    # screen.  Adopting the pages must not put a slide back in front of the
+    # A page finishes drawing while the speaker is talking to a blank
+    # screen.  Keeping it must not put a slide back in front of the
     # room; only the speaker takes the blank down.
     win = slideshow(n_slides=2)
     win.set_blank("#000000")
-    win._store_pages([_png(), _png()])
-    assert win._pages[0] is not None      # adopted
+    win._store_page(1, _page())
+    assert win._pages[1] is not None      # kept
     assert win._picture.get_paintable() is None   # but still blank
 
 
 def test_moving_on_lifts_the_blank(slideshow):
     win = slideshow(n_slides=2)
     win.set_blank("#000000")
-    win._pages[1] = _png()
+    win._pages[1] = _page()
     win.show_step(1)
     assert win._blanked is False
     assert win._picture.get_paintable() is not None
@@ -218,11 +224,11 @@ def test_moving_on_lifts_the_blank(slideshow):
 
 def test_closing_drops_the_deck_and_disarms_every_guard(slideshow):
     win = slideshow(n_slides=3)
-    win._pages[0] = _png()
+    win._pages[0] = _page()
     win.close_by_presenter()
 
     assert win._closing is True
-    assert win._pages == []
+    assert win._pages == {}
     assert win._pdf is None
     assert win.placement._monitors_handler is None
     # Every entry point a pending callback could still reach must be inert
@@ -230,7 +236,7 @@ def test_closing_drops_the_deck_and_disarms_every_guard(slideshow):
     win.show_step(1)
     win.set_blank("#000000")
     win.set_blank(None)
-    win._store_pages([_png()])
+    win._store_page(1, _page())
     win.load()
     win.move_to_other_monitor()
 

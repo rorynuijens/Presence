@@ -1,4 +1,5 @@
 src/presence/app_utils.py
+src/presence/application.py
 src/presence/build_coordinator.py
 src/presence/built_pdf.py
 src/presence/carried_theme.py
@@ -7,6 +8,7 @@ src/presence/document_questions.py
 src/presence/draft_recovery.py
 src/presence/editor/find_bar.py
 src/presence/editor/image_files.py
+src/presence/editor/line_overlays.py
 src/presence/editor/pictures.py
 src/presence/editor/table_popover.py
 src/presence/export_controller.py
@@ -14,8 +16,12 @@ src/presence/image_panel.py
 src/presence/inspector.py
 src/presence/open_controller.py
 src/presence/panel_controller.py
+src/presence/pres_folder.py
 src/presence/presenter/overview.py
 src/presence/presenter/presenter_window.py
+src/presence/presenter/stops.py
+src/presence/presenter/teleprompter.py
+src/presence/presenter/timer.py
 src/presence/problem_list.py
 src/presence/save_as.py
 src/presence/settings_dialog.py

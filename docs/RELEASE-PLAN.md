@@ -1,7 +1,7 @@
 # Release plan, 1.12 to 1.22
 
 **Drawn up:** 23 December 2026, against `1e09f46`. **Status:** in progress;
-1.12 to 1.17 have shipped. The four decisions in it were agreed the same day.
+1.12 to 1.18 have shipped. The four decisions in it were agreed the same day.
 
 Eleven releases. **No new features.** Each release holds:
 

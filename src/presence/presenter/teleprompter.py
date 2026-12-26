@@ -12,10 +12,12 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Pango
 
+from ..i18n import _
 from ..resources import ui_path
 from ..slides.script import (
     BOLD, BULLET, CODE, HEADING, ITALIC, MONO, PARA, QUOTE, parse_script,
 )
+from .stops import slide_title
 
 
 @Gtk.Template(resource_path=ui_path("teleprompter"))
@@ -113,7 +115,7 @@ class Teleprompter(Gtk.TextView):
 
         for i, info in enumerate(slide_info):
             start = buf.get_end_iter().get_offset()
-            title = info.get("title") or f"Slide {i + 1}"
+            title = slide_title(info, i)
             self._insert_block(buf, f"{i + 1} · {title}", "heading")
             self._marks.append(
                 buf.create_mark(None, buf.get_iter_at_offset(start), True)
@@ -124,7 +126,7 @@ class Teleprompter(Gtk.TextView):
                 # Named, not left blank.  A slide with nothing to say is a
                 # fact about the talk, and in a running script it reads as
                 # one line rather than as an empty pane.
-                self._insert_block(buf, "— nothing scripted —", "placeholder")
+                self._insert_block(buf, _("— nothing scripted —"), "placeholder")
             for block in blocks:
                 self._insert_block(buf, block.text,
                                    self._BLOCK_TAGS.get(block.kind, "para"),

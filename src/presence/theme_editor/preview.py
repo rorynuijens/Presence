@@ -156,7 +156,7 @@ class ThemePreview(Gtk.Box):
                 )
             except Exception:
                 lbl.add_css_class("dim-label")
-                lbl.set_text(f"—  {name}: could not compute")
+                lbl.set_text(_("—  {name}: could not compute").format(name=name))
 
     def schedule(self, *_args) -> bool:
         """Draw the preview once the writer pauses."""

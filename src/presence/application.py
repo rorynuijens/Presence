@@ -10,6 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib
 
+from .i18n import _
 from .window  import MainWindow
 from .session import note_launch, take_guide_due
 from .slides.version import app_version
@@ -117,13 +118,13 @@ class Application(Adw.Application):
         if isinstance(win, MainWindow):
             win.show_settings()
 
-    def _on_about(self, *_) -> None:
+    def _on_about(self, *_args) -> None:
         dialog = Adw.AboutDialog(
             application_name="Presence",
             application_icon=APP_ID,
             developer_name="Rory",
             version=app_version(),
-            comments="Convert Markdown files to PDF slideshows.",
+            comments=_("Convert Markdown files to PDF slideshows."),
         )
         # GTK_LICENSE_UNKNOWN (0) — replace with e.g. Adw.AboutDialog.GTK_LICENSE_GPL_3_0
         # once the project licence is decided.

@@ -11,6 +11,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, GObject, Gtk
 
+from ..i18n import _
 from ..resources import ui_path
 from ..slides.rehearsal import MIN_SECONDS, format_seconds
 from ..slides.script import deck_schedule
@@ -79,6 +80,7 @@ class TalkTimer(Gtk.Box):
         self._clock       = TalkClock()
         self._slide_began = 0.0
         self._last_second = -1
+        self._shown_seconds = (-1, -1)
         self._source: int | None = None
         # Second each slide is due to end, cumulative from the start.
         self._schedule: list[int] = []
@@ -149,19 +151,27 @@ class TalkTimer(Gtk.Box):
         self._show_time()
 
     def reset(self) -> None:
-        """Back to zero."""
+        """Back to zero, and with it what this run measured so far."""
         self._clock.reset()
         self._slide_began = 0.0
+        self._spent = [0.0] * len(self._spent)
         self._last_second = -1
         self._show_time()
 
     def _tick(self) -> bool:
-        self._show_time()
+        # Nothing on screen changes between two seconds of either count.
+        if self._seconds() != self._shown_seconds:
+            self._show_time()
         return GLib.SOURCE_CONTINUE
+
+    def _seconds(self) -> tuple[int, int]:
+        """Whole seconds of the talk, and of the slide on screen."""
+        now = self._clock.elapsed()
+        return int(now), int(now - self._slide_began)
 
     def _show_time(self) -> None:
         """Put the clock and the pace on screen."""
-        elapsed = self.elapsed
+        elapsed, on_slide = self._shown_seconds = self._seconds()
 
         if self.target_secs > 0:
             # Counting down, and past zero when the talk overruns.
@@ -184,8 +194,8 @@ class TalkTimer(Gtk.Box):
         elif elapsed >= warn_secs:
             self._time_label.add_css_class("warning")
 
-        on_slide = self._clock.elapsed() - self._slide_began
-        self._on_slide_label.set_text(f"{_mmss(on_slide)} on this slide")
+        self._on_slide_label.set_text(
+            _("{time} on this slide").format(time=_mmss(on_slide)))
         self._update_pace()
         self.emit("shown")
 
@@ -213,6 +223,7 @@ class TalkTimer(Gtk.Box):
         if 0 <= self.slide < len(self._spent):
             self._spent[self.slide] += max(0.0, now - self._slide_began)
         self._slide_began = now
+
     def rehearsal_times(self) -> list[float | None]:
         """
         What this run measured, per slide: None for a slide passed through.
@@ -233,13 +244,14 @@ class TalkTimer(Gtk.Box):
         if secs <= 0:
             return ""
         scripted = bool(self._slide_info[i].get("notes", "").strip())
-        said = (f"{_mmss(secs)} of script" if scripted
-                else f"{_mmss(secs)} estimated")
+        said = (_("{time} of script").format(time=_mmss(secs)) if scripted
+                else _("{time} estimated").format(time=_mmss(secs)))
         # Beside the estimate, not instead of it: the script says what the
         # slide should take, the rehearsal what it did.
         rehearsed = self._rehearsed[i]
         if rehearsed is not None:
-            said += f" · {format_seconds(rehearsed)} rehearsed"
+            said += " · " + _("{time} rehearsed").format(
+                time=format_seconds(rehearsed))
         return said
 
     # ── Pace ──────────────────────────────────────────────────────────────────
@@ -264,13 +276,13 @@ class TalkTimer(Gtk.Box):
         due_start = self._schedule[i - 1] if i > 0 else 0
 
         if self.elapsed < due_start:
-            said = f"{_mmss(due_start - self.elapsed)} ahead"
+            said = _("{time} ahead").format(time=_mmss(due_start - self.elapsed))
             self._pace_label.add_css_class("ahead")
         elif self.elapsed > due_end:
-            said = f"{_mmss(self.elapsed - due_end)} behind"
+            said = _("{time} behind").format(time=_mmss(self.elapsed - due_end))
             self._pace_label.add_css_class("behind")
         else:
-            said = "on pace"
+            said = _("on pace")
         against = self._against_rehearsal()
         self._pace_label.set_text(f"{said} · {against}" if against else said)
 
@@ -290,7 +302,9 @@ class TalkTimer(Gtk.Box):
         end = sum(upto)
         start = end - upto[-1]
         if self.elapsed < start:
-            return f"{_mmss(start - self.elapsed)} ahead of rehearsal"
+            return _("{time} ahead of rehearsal").format(
+                time=_mmss(start - self.elapsed))
         if self.elapsed > end:
-            return f"{_mmss(self.elapsed - end)} behind rehearsal"
-        return "as rehearsed"
+            return _("{time} behind rehearsal").format(
+                time=_mmss(self.elapsed - end))
+        return _("as rehearsed")

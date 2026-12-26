@@ -29,7 +29,7 @@ FRONTEND = ROOT / "src" / "presence"
 TEXT_KEYWORDS = {
     "title", "subtitle", "label", "tooltip_text", "heading", "body",
     "description", "placeholder_text", "accessible_name", "button_label",
-    "accept_label", "message", "button",
+    "accept_label", "message", "button", "comments",
 }
 
 #: Methods whose first argument is interface text.
@@ -38,10 +38,10 @@ TEXT_SETTERS = {
     "set_heading", "set_body", "set_description", "set_placeholder_text",
     "set_button_label", "set_accept_label", "show_toast", "show_error",
     "new_with_label", "new_with_mnemonic", "set_tooltip_markup",
-    "set_markup", "add_titled", "set_suffix", "set_prefix",
+    "set_markup", "add_titled", "set_suffix", "set_prefix", "set_text",
     # Presence's own: a toast or an error in the theme editor, a file
     # chooser's filter.
-    "_toast", "_show_error", "make_file_filter",
+    "_toast", "_show_error", "make_file_filter", "show_banner",
 }
 
 #: Methods and the index of the argument that is interface text.
@@ -53,6 +53,7 @@ TEXT_POSITIONS = {
     "insert": 1,                # Gio.Menu: (position, label, action)
     "add_titled": 2,            # Gtk.Stack: (child, name, title)
     "set_response_label": 1,
+    "show_banner": 1,           # DiskWatch: (title, button)
 }
 
 #: Calls whose argument is interface text by construction.
@@ -153,6 +154,67 @@ def _candidates(call: ast.Call):
         yield call.args[1]
 
 
+def _spoken_names(function: ast.AST) -> set[str]:
+    """The local names a function shows to a person, or returns as text."""
+    names = set()
+    for node in ast.walk(function):
+        shown = []
+        if isinstance(node, ast.Call):
+            shown = list(_candidates(node))
+        elif isinstance(node, ast.Return) and node.value is not None:
+            shown = [node.value]
+        for value in shown:
+            names |= {n.id for n in ast.walk(value) if isinstance(n, ast.Name)}
+    return names
+
+
+def _said_in_steps(function: ast.AST):
+    """
+    Sentences put together before they are shown.
+
+    ``said = f"{time} ahead"`` a few lines above ``set_text(said)`` is
+    interface text as much as if it were written in the call, and so is an
+    f-string that a method returns for another module to show.
+    """
+    names = _spoken_names(function)
+    for node in ast.walk(function):
+        if isinstance(node, (ast.Assign, ast.AugAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(isinstance(t, ast.Name) and t.id in names for t in targets):
+                yield node.value
+        elif isinstance(node, ast.Return) and node.value is not None:
+            yield node.value
+
+
+def _is_sentence(text: str) -> bool:
+    """Words with a space between or beside them: not a name or a CSS value."""
+    return (re.search(r"(^|\s|})[A-Za-z]{2,}", text) is not None
+            and any(c.isspace() for c in text)
+            and not re.search(r"[{;]\s*[\w-]+:|^\s*[.#\[!`*>-]|</?\w", text))
+
+
+def _sentences_in(tree: ast.AST):
+    """Every f-string or literal sentence that reaches a person in steps."""
+    for function in ast.walk(tree):
+        if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        returns_text = (isinstance(function.returns, ast.Name)
+                        and function.returns.id == "str")
+        for value in _said_in_steps(function):
+            choices = [value.body, value.orelse] if isinstance(value, ast.IfExp) else [value]
+            for one in choices:
+                if _is_marked(one) or not isinstance(one, (ast.Constant, ast.JoinedStr)):
+                    continue
+                text = _text_of(one)
+                if text and _is_sentence(text) and (returns_text or _shown(function)):
+                    yield one, text
+
+
+def _shown(function: ast.AST) -> bool:
+    return any(True for node in ast.walk(function) if isinstance(node, ast.Call)
+               for _value in _candidates(node))
+
+
 def unmarked_in(path: Path) -> list[Unmarked]:
     source = path.read_text(encoding="utf-8")
     tree = ast.parse(source, str(path))
@@ -178,6 +240,11 @@ def unmarked_in(path: Path) -> list[Unmarked]:
                         continue
                     if text is not None and _has_words(text):
                         found.append(Unmarked(path, one.lineno, text))
+    seen = {u.line for u in found}
+    for node, text in _sentences_in(tree):
+        if node.lineno not in seen and "# untranslated" not in lines[node.lineno - 1]:
+            seen.add(node.lineno)
+            found.append(Unmarked(path, node.lineno, text))
     return found
 
 

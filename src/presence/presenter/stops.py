@@ -4,6 +4,8 @@ stops.py — Slides and reveal steps, as presses of the advance key.
 
 from __future__ import annotations
 
+from ..i18n import _
+
 
 def stops_from(slide_info: list) -> tuple[list[tuple[int, int]], list[int]]:
     """
@@ -31,3 +33,8 @@ def stops_from(slide_info: list) -> tuple[list[tuple[int, int]], list[int]]:
             stops.append((index, step))
             pages.append(page)
     return stops, pages
+
+
+def slide_title(info: dict, index: int) -> str:
+    """What slide *index* is called: its title, or its number without one."""
+    return info.get("title") or _("Slide {number}").format(number=index + 1)

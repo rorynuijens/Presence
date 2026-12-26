@@ -283,16 +283,21 @@ template $PresencePresenterWindow: Adw.Window {
               ]
             }
 
-            Gtk.Picture current_picture {
-              content-fit: contain;
-              width-request: 216;
-              height-request: 122;
+            // The card has the slide's shape, whatever the column's.
+            Gtk.AspectFrame current_frame {
+              obey-child: false;
               margin-start: 12;
               margin-end: 12;
 
-              styles [
-                "card",
-              ]
+              Gtk.Picture current_picture {
+                content-fit: contain;
+                width-request: 216;
+                height-request: 122;
+
+                styles [
+                  "card",
+                ]
+              }
             }
 
             // What this slide should take, so the pace can be read as "and
@@ -324,16 +329,20 @@ template $PresencePresenterWindow: Adw.Window {
               ]
             }
 
-            Gtk.Picture next_picture {
-              content-fit: contain;
-              width-request: 216;
-              height-request: 122;
+            Gtk.AspectFrame next_frame {
+              obey-child: false;
               margin-start: 12;
               margin-end: 12;
 
-              styles [
-                "card",
-              ]
+              Gtk.Picture next_picture {
+                content-fit: contain;
+                width-request: 216;
+                height-request: 122;
+
+                styles [
+                  "card",
+                ]
+              }
             }
 
             // Pushes the last line to the bottom.

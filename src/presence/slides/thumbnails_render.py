@@ -4,7 +4,7 @@ thumbnails_render.py — Render slide thumbnails from an already-generated PDF.
 Pipeline (fast path):
   1. Receive the PDF bytes that WeasyPrint already produced for the final output
   2. Open it with Poppler — one call, all pages available immediately
-  3. Render each page to a THUMB_W × THUMB_H PNG via Cairo
+  3. Render each page to a PNG that fits THUMB_W × THUMB_H, via Cairo
 
 Public API
 ----------
@@ -91,7 +91,10 @@ def render_thumbnails(
     pages:     "list[int] | None" = None,
 ) -> list[bytes | None]:
     """
-    Convert slides of *pdf_bytes* to PNG thumbnails (THUMB_W × THUMB_H).
+    Convert slides of *pdf_bytes* to PNG thumbnails.
+
+    Each has its page's own shape and fits THUMB_W × THUMB_H, so a 4:3 slide is
+    narrower and has nothing beside it.
 
     *pages* gives the PDF page each slide starts on.  A slide whose content
     overflows makes WeasyPrint emit a continuation page, so page number and
@@ -140,13 +143,14 @@ def render_thumbnails(
 # ── Internal helpers ──────────────────────────────────────────────────────────
 
 def _render_page(doc, page_index: int, cairo) -> bytes:
-    """Render one Poppler page to PNG bytes at THUMB_W × THUMB_H."""
+    """Render one Poppler page to PNG bytes, to fit THUMB_W × THUMB_H."""
     page   = doc.get_page(page_index)
     pw, ph = page.get_size()            # size in PDF points
 
     scale = min(THUMB_W / pw, THUMB_H / ph)
 
-    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, THUMB_W, THUMB_H)
+    surface = cairo.ImageSurface(
+        cairo.FORMAT_ARGB32, max(1, round(pw * scale)), max(1, round(ph * scale)))
     ctx     = cairo.Context(surface)
 
     # Fill white background (PDF backgrounds are transparent by default)
@@ -255,14 +259,18 @@ class PdfPages:
     def n_pages(self) -> int:
         return self._doc.get_n_pages() if self._doc is not None else 0
 
-    def render(self, index: int, width_px: int) -> "bytes | None":
-        """Page *index* as a PNG *width_px* wide, or None."""
+    def render(self, index: int, width_px: int, encode=None):
+        """
+        Page *index* as a PNG *width_px* wide, or None.
+
+        *encode* makes something else of the drawn cairo surface.
+        """
         if not 0 <= index < self.n_pages:
             return None
         try:
             with self._lock:
                 return _render_page_hires(self._doc, index, self._cairo,
-                                          max(1, width_px))
+                                          max(1, width_px), encode)
         except Exception as e:
             log.warning("Page render failed for page %d: %s", index + 1, e)
             return None
@@ -338,3 +346,15 @@ def _quick_png(surface) -> bytes:
     buf = io.BytesIO()
     image.save(buf, "PNG", compress_level=1)
     return buf.getvalue()
+
+
+def png_ratio(png: "bytes | None") -> "float | None":
+    """
+    Width over height of *png*, or None when it is not a PNG.
+
+    Read from the first bytes of the file, so nothing is unpacked.
+    """
+    if not png or png[:8] != b"\x89PNG\r\n\x1a\n" or len(png) < 24:
+        return None
+    width, height = (int.from_bytes(png[at:at + 4], "big") for at in (16, 20))
+    return width / height if width and height else None
