@@ -8,7 +8,7 @@ import logging
 import os
 import warnings
 from functools import lru_cache
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 from pathlib import Path
 from typing import IO
 
@@ -124,6 +124,19 @@ def timestamp() -> str:
     """Return the current local time as HH:MM:SS (used in watch-mode output)."""
     from datetime import datetime
     return datetime.now().strftime("%H:%M:%S")
+
+
+def as_a_file_name(address: str) -> str | None:
+    """
+    *address* with ``%20`` read as a space, and the like.
+
+    That is how other Markdown editors write such a name.  None when it comes
+    to the same thing, or to something no file can be called.
+    """
+    if "%" not in address:
+        return None
+    name = unquote(address)
+    return None if name == address or "\0" in name else name
 
 
 # ── Opening a picture ─────────────────────────────────────────────────────────

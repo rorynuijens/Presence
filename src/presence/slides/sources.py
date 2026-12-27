@@ -41,7 +41,7 @@ from urllib.request import Request, url2pathname
 
 from . import web
 from .theme_loader import file_state
-from .utils import (bytes_too_large, limit_pictures, picture_damaged,
+from .utils import (as_a_file_name, bytes_too_large, limit_pictures, picture_damaged,
                     picture_too_large)
 
 log = logging.getLogger(__name__)
@@ -137,7 +137,7 @@ class SourcePolicy:
         if scheme in _WEB:
             return self._check_site(web.site_of(src)), None
         if scheme == "file":
-            path = Path(url2pathname(unquote(parsed.path)))
+            path = Path(url2pathname(parsed.path))
         elif scheme and len(scheme) > 1:
             # A one-letter "scheme" is a Windows drive, not a scheme.
             return UNSAFE, None
@@ -151,9 +151,27 @@ class SourcePolicy:
 
         try:
             path = self._resolve(path)
-        except (OSError, RuntimeError):
+        except (OSError, RuntimeError, ValueError):
             return OUTSIDE, path
         return (LOCAL if self._may_read(path) else OUTSIDE), path
+
+    def as_named(self, src: str) -> str:
+        """
+        The picture address *src*, spelt the way its file is.
+
+        A name with a space is often written with ``%20``, and a file can
+        really be called that too.  So the address is taken as it stands if
+        there is such a file, and is only read the other way if that finds one.
+        """
+        name = as_a_file_name(src)
+        if name is None:
+            return src
+        verdict, path = self.check(src)
+        if verdict != LOCAL or path is None or self.is_file(path):
+            return src
+        verdict, path = self.check(name)
+        found = verdict == LOCAL and path is not None and self.is_file(path)
+        return name if found else src
 
     def _check_site(self, site: str) -> str:
         if not self.deck_asks:

@@ -13,6 +13,7 @@ writability refusal are covered without a display.
 """
 
 from pathlib import Path
+from types import SimpleNamespace
 
 
 import gi
@@ -52,6 +53,8 @@ class FakeBuilds:
         self.html_uri = None
         self.built_text = ""
         self.slide_info = []
+        self.thumbnails = []
+        self.problems = []
         self.built_pdf = None
 
     def with_current_build(self, action, on_wait=None):
@@ -83,9 +86,12 @@ class FakeWindow:
         self.documents = FakeDocuments()
         self.builds    = FakeBuilds(self)
         self.converter = FakeConverter()
+        self.listed = []
+        self.messages = SimpleNamespace(open_list=self.listed.append)
         self.toasts = []
         self.errors = []
         self.buttons = []
+        self.labels = []
         self.converts = 0
         self.deferred = []
         self.busy = []
@@ -93,6 +99,7 @@ class FakeWindow:
 
     def show_toast(self, message, timeout=None, button=None, on_button=None):
         self.toasts.append(message)
+        self.labels.append(button)
         self.buttons.append(on_button)
     def show_error(self, message):              self.errors.append(message)
     def export_busy(self, busy):                self.busy.append(busy)

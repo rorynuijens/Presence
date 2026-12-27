@@ -10,7 +10,7 @@ it lands.
 Four things live here:
 
 *  **The build's state.**  ``built_text``, ``building_text``, ``converting``,
-   ``slide_info``, ``thumbnails``, ``html_uri`` and ``built_pdf`` are all
+   ``slide_info``, ``thumbnails``, ``problems``, ``html_uri`` and ``built_pdf`` are all
    owned here.  The window asks (``self.builds.html_uri``); nothing writes
    these but this class.  They are about the document that is open: a build
    of the one before it is ignored when it lands.
@@ -55,6 +55,7 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .prefs import PresentationPrefs
     from .problem_list import MessageBanner
     from .sidebar import Sidebar
+    from .slides.diagnostics import Problem
 
 log = logging.getLogger(__name__)
 
@@ -103,6 +104,7 @@ class BuildCoordinator:
         # What the last build produced, for everything made out of it.
         self.slide_info: list = []
         self.thumbnails: list = []
+        self.problems:   list[Problem] = []
         self.html_uri:   str  = ""
         # The PDF it wrote: beside the deck, or in the cache (build_file.py).
         self.built_pdf:  Path | None = None
@@ -190,7 +192,7 @@ class BuildCoordinator:
         self._asked = None
         self.built_text = self.built_pdf = None
         self.html_uri = ""
-        self.slide_info, self.thumbnails = [], []
+        self.slide_info, self.thumbnails, self.problems = [], [], []
         self._after_build = []
         self.set_build_folds([])
         self._settle_waits()
@@ -349,6 +351,7 @@ class BuildCoordinator:
         log.debug("Built %d slides in %.2fs", n_slides, duration)
         self.slide_info = converter.slide_info
         self.thumbnails = converter.thumbnails
+        self.problems   = converter.problems
         self.html_uri   = html_uri
 
         # Anything that was waiting for a current build can run now.
@@ -383,7 +386,7 @@ class BuildCoordinator:
         # so the build has to say so.  Composed by the slides layer, which is
         # also what the CLI prints, so both say the same thing about the same
         # deck.
-        win.messages.list_problems(converter.problems)
+        win.messages.list_problems(self.problems)
 
         self._say_if_left_alone()
         if win.documents.pres_path:

@@ -52,6 +52,9 @@ def main() -> None:
     out_parent = args.output.parent
     if not out_parent.exists():
         sys.exit(f"Output directory does not exist: {out_parent}")
+    refusal = _not_to_be_replaced(args.input, args.output)
+    if refusal:
+        sys.exit(refusal)
 
     theme_dir = Path(args.theme_dir) if args.theme_dir else None
 
@@ -68,6 +71,30 @@ def main() -> None:
         except Exception as exc:
             sys.exit(describe_failure(exc))
         print("Done ✓")
+
+
+def _not_to_be_replaced(deck: Path, output: Path) -> str | None:
+    """
+    Why the PDF of *deck* may not be written to *output*, or None if it may.
+
+    Only a PDF is ever written over.  ``presence-cli *.md`` names a second
+    deck as the output, and that deck would be gone.
+    """
+    try:
+        if not output.is_file():        # new, or something like /dev/stdout
+            return None
+        if output.samefile(deck):
+            return (f"The output is the input file itself: {output}. "
+                    f"Nothing was written.")
+        with output.open("rb") as file:
+            start = file.read(1024)
+    except OSError as exc:
+        return f"Cannot use {output}: {exc.strerror or exc}"
+    # A PDF may have a few other bytes before its first line.
+    if start and b"%PDF-" not in start:
+        return (f"The output exists and is not a PDF: {output}. "
+                f"Nothing was written.")
+    return None
 
 
 # ── Argument parsing ──────────────────────────────────────────────────────────

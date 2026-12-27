@@ -278,6 +278,17 @@ def delete_recovery_file(original: Path) -> None:
         pass
 
 
+def newest_autosave() -> float:
+    """When the newest autosave on disk was written, or 0 if there is none."""
+    newest = 0.0
+    for entry in recovery_dir().glob("*.md"):
+        try:
+            newest = max(newest, entry.stat().st_mtime)
+        except OSError:
+            continue                    # it went just now
+    return newest
+
+
 # ── Drafts that were never given a name ───────────────────────────────────────
 #
 # A document with no path has no recovery *key*: recovery_path_for() hashes

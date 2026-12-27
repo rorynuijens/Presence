@@ -29,9 +29,9 @@ I33. Numbers are permanent.
 | 1.17 | What you see | Lighter strip, calmer rebuilds, one build | #46–#48 |
 | 1.18 | On stage | Idle presenter, audience view comes back, translated | #49–#51 |
 | 1.19 | Themes | True preview, real thumbnails, a choice stays with its deck | #52–#54 |
-| 1.20 | Handing over | Lighter handout, reveal steps in HTML, exports mention problems | #55–#57 |
+| 1.20 | Handing over | Lighter handout, reveal steps in HTML, exports mention problems | #55–#57, #61 |
 | 1.21 | Writing | Formatting toggles, one way to add a slide, long decks | #58–#60 |
-| 1.22 | Finish | Faster start, one table of keys, themes drawn when opened | #61–#63 |
+| 1.22 | Finish | Faster start, one table of keys, themes drawn when opened | #62–#63 |
 
 ---
 
@@ -290,7 +290,7 @@ since 1.11.0 (PRs #35 to #39).
 - **#56 `my%20photo.png` is not found.** *Fidelity, reproduced.* That is how
   other Markdown editors write a name with a space. **Decided**, see
   below. `slides/sources.py:119`
-- **#57 A crash leaves private files behind.** *Trust, read.* Nothing clears
+- **#57 A crash leaves private files behind.** *Trust, reproduced.* Nothing clears
   the unpacked bundles in `/tmp` or the built pages in the cache. This machine
   holds 78 and 160, probably from test runs. Clear what no running Presence
   owns, at the start. `pres_folder.py:29`, `converter.py:442`
@@ -337,7 +337,9 @@ since 1.11.0 (PRs #35 to #39).
 **Fixes**
 - **#61 The CLI can overwrite the deck itself.** *Trust, reproduced.*
   `presence-cli talk.md talk.md` replaces the Markdown with a PDF.
-  `slides/cli.py:42`
+  `slides/cli.py:42` Moved up to 1.20, because loss of work jumps the queue.
+  Another deck was at the same risk: `presence-cli *.md` names the second one as
+  the output. Only a PDF is written over now. Its place here is open.
 - **#62 Keys with Ctrl or Shift act on the talk.** *Trust, reproduced.* Ctrl+W
   turns the audience screen white, and Shift alone ends a blackout.
   `presenter/presenter_window.py:493`

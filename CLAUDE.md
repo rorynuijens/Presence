@@ -81,7 +81,7 @@ belongs to the class that changes it:
 | Owner | Of |
 |---|---|
 | `document_controller` | The file: path, unsaved changes, saving, `.pres` bundles (`save_as` moves it) |
-| `bundle_packer` | Writing a `.pres` on a thread, one at a time; `finish()` before removing its folder |
+| `bundle_packer`, `scratch` | Writing a `.pres` on a thread; working folders, locked in use: `finish()`, then remove |
 | `build_coordinator`, `build_file` | When a build runs, its results, who waits for it; which PDF it may replace |
 | `settle_clock` | When typing becomes a picture; the current slide |
 | `problem_list`, `web_pictures` | The banner and its list; who lets a deck load from the web |

@@ -10,12 +10,12 @@ unpacked in a temporary folder, and every save packs that folder again
 from __future__ import annotations
 
 import logging
-import os
 import shutil
-import tempfile
 from pathlib import Path
 
+from . import scratch
 from .i18n import _
+from .session import newest_autosave
 from .slides import bundle, guide
 from .slides.archive import (PRES_MAX_BYTES, PRES_MAX_ENTRIES, ArchiveRefused,
                              open_zip, safe_extract)
@@ -27,14 +27,8 @@ UNPACK_ERRORS = (ArchiveRefused, OSError)
 
 
 def make_folder() -> Path:
-    """
-    A new, empty working folder.
-
-    In the shared /tmp under Flatpak, whose own $TMPDIR is private: the PDF
-    built in here has to be reachable by the viewer the OpenURI portal starts.
-    """
-    base = "/tmp" if os.environ.get("FLATPAK_ID") else None
-    return Path(tempfile.mkdtemp(prefix="presence-", dir=base))
+    """A new, empty working folder."""
+    return scratch.make(scratch.temp_folder())
 
 
 def unpack(pres_path: Path, folder: Path) -> None:
@@ -106,5 +100,25 @@ def copy_guide_pictures(text: str, dest: Path) -> list[str]:
 
 def remove(folder: Path | None) -> None:
     """Delete a working folder that is no longer needed."""
-    if folder and folder.exists():
-        shutil.rmtree(folder, ignore_errors=True)
+    if folder:
+        scratch.remove(folder)
+
+
+def clear_abandoned() -> None:
+    """
+    Delete the working folders that a crash left behind.
+
+    One whose deck was saved before the newest autosave stays for now.  That
+    autosave may be of this deck, and a picture added since the save is only
+    in here.  Once the autosave is restored or discarded, the next start
+    clears the folder.
+    """
+    autosaved = newest_autosave()
+
+    def unsaved(folder: Path) -> bool:
+        try:
+            return (folder / bundle.SLIDES_NAME).stat().st_mtime <= autosaved
+        except OSError:
+            return False                # never got as far as a deck
+
+    scratch.clear_abandoned(scratch.temp_folder(), keep=unsaved)

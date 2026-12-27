@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from presence.build_file import (_KEEP_SECONDS, cache_file, is_build,
+from presence.build_file import (_KEEP_SECONDS, clear_abandoned, is_build,
                                  without_mark, write_build)
 
 
@@ -74,10 +74,11 @@ def test_an_exported_copy_is_not_a_build(tmp_path):
     assert _build(tmp_path, beside) == tmp_path / "spare.pdf"
 
 
-def test_forgotten_cache_files_are_cleared_after_a_month(tmp_path):
+def test_an_older_presences_cache_files_are_cleared_after_a_month():
     import os
-    folder = tmp_path / "cache"
-    folder.mkdir()
+    from presence import scratch
+    folder = scratch.cache_folder()
+    folder.mkdir(parents=True)
     old, new, other = (folder / n for n in ("build-a.pdf", "build-b.pdf", "x.pdf"))
     for path in (old, new, other):
         path.write_bytes(b"")
@@ -85,9 +86,9 @@ def test_forgotten_cache_files_are_cleared_after_a_month(tmp_path):
     os.utime(old, (past, past))
     os.utime(other, (past, past))
 
-    made = cache_file(folder, ".pdf")
+    clear_abandoned()
 
-    assert sorted(folder.iterdir()) == sorted([new, other, made])
+    assert sorted(folder.iterdir()) == sorted([new, other])
 
 
 def test_the_mark_does_not_stop_a_reader(tmp_path):
@@ -198,7 +199,7 @@ def test_the_real_builds_of_two_decks_and_an_export(tmp_path, monkeypatch):
     (first, second) = landed
     assert first[:2] == ("a", "# A") and second == ("b", "# B", tmp_path / "b.pdf")
     assert mine.read_bytes() == b"%PDF mine"
-    assert first[2].parent == tmp_path / "cache" / "presence" and is_build(first[2])
+    assert first[2].parent.parent == tmp_path / "cache" / "presence" and is_build(first[2])
     conv.discard_cache_files()
     assert not first[2].exists() and second[2].exists()
 
@@ -258,7 +259,7 @@ def test_images_are_written_as_they_are_drawn(tmp_path, monkeypatch):
             return b"png"
     monkeypatch.setattr(render, "PdfPages", Pages)
     exports, win = _exports()
-    win.builds = SimpleNamespace(slide_info=[], built_pdf=_build(
+    win.builds = SimpleNamespace(slide_info=[], problems=[], built_pdf=_build(
         tmp_path, tmp_path / "talk.pdf"))
 
     exports.write_images(out)

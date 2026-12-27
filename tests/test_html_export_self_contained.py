@@ -146,7 +146,7 @@ def test_export_html_writes_the_self_contained_page(tmp_path, monkeypatch):
 
     class Win:
         builds = type("B", (), {"html_uri": conv._cache_file(".html").as_uri(),
-                                "built_text": text})()
+                                "built_text": text, "problems": []})()
         documents = type("D", (), {"base_dir": tmp_path})()
         converter = conv
 

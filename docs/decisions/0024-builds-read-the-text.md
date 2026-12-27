@@ -36,6 +36,15 @@ talk builds again. Only file dates and sizes are looked at, so the question is
 cheap enough to ask at every pause; coming back to the window asks it too. A
 picture from the web is not looked at again.
 
+**What a crash leaves behind is cleared** (1.20). Unpacked bundles and builds in
+the cache are the writer's work, and a window that crashed cannot remove them.
+Each sits in a folder that its window keeps locked (`scratch.py`), and the next
+start deletes the ones nobody has. A lock and not a process number, because
+inside Flatpak every Presence has the same few. A working folder saved before
+the newest autosave is kept until that is restored or discarded: a picture
+pasted since the save is nowhere else. Folders from before 1.20 are not locked,
+so those are left to the system, and the cache's to the old rule of a month.
+
 **Consequences.**
 - An action that waits for a build waits for the newest one asked for, and is
   released on failure as well as on success. Everything that waits runs, in the

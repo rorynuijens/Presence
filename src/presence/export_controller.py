@@ -20,7 +20,7 @@ import threading
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -41,6 +41,8 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .converter import Converter
     from .document_controller import DocumentController
     from .editor import Editor
+    from .problem_list import MessageBanner
+    from .slides.diagnostics import Problem
 
 log = logging.getLogger(__name__)
 
@@ -58,6 +60,7 @@ class ExportHost(Protocol):
     documents:   DocumentController
     builds:      BuildCoordinator
     converter:   Converter
+    messages:    MessageBanner
     export_busy: Callable[[bool], None]   # window._BusyIndicator
 
     def show_toast(self, message: str, timeout: int = ...,
@@ -68,10 +71,6 @@ class ExportHost(Protocol):
 # Width, in pixels, of an exported slide image.  1920 is sharp on any normal
 # screen without making a folder of PNGs unreasonable to move around.
 IMAGE_EXPORT_WIDTH = 1920
-
-# A handout is read at arm's length rather than projected, so its pictures
-# need far less resolution than an exported image does.
-HANDOUT_IMAGE_WIDTH = 1000
 
 
 class ExportController:
@@ -149,7 +148,8 @@ class ExportController:
 
     # ── The one export ────────────────────────────────────────────────────────
 
-    def _export(self, dest: Path, work: Callable[[], str | None]) -> None:
+    def _export(self, dest: Path, work: Callable[[], str | None],
+                problems: Sequence[Problem] = ()) -> None:
         """
         Run *work*, which writes *dest*, on a thread, and say how it went.
 
@@ -157,6 +157,10 @@ class ExportController:
         there is more to it than that *dest* was exported.  Whatever it raises
         is the reason that it was not.  It may touch neither the window nor
         the editor, so what it needs from them is looked up before.
+
+        *problems* are what is wrong with the deck, which whoever gets the
+        file will see.  So the message counts them, and offers the list in
+        place of the file.  *work* may still add to a list given here.
         """
         win = self._win
         win.export_busy(True)
@@ -178,10 +182,17 @@ class ExportController:
                 win.show_toast(_("Could not export “{name}”: {error}").format(
                     name=dest.name, error=error), timeout=8)
                 return GLib.SOURCE_REMOVE
+            if problems:
+                message = message or ngettext(
+                    "Exported “{name}”. The presentation has {count} problem.",
+                    "Exported “{name}”. The presentation has {count} problems.",
+                    len(problems)).format(name=dest.name, count=len(problems))
             win.show_toast(
                 message or _("Exported “{name}”").format(name=dest.name),
-                timeout=8, button=_("Open"),
-                on_button=lambda: open_on_desktop(win, dest, win.show_error))
+                timeout=8, button=_("Show…") if problems else _("Open"),
+                on_button=lambda: (
+                    win.messages.open_list(problems) if problems
+                    else open_on_desktop(win, dest, win.show_error)))
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=_run, daemon=True).start()
@@ -194,7 +205,7 @@ class ExportController:
 
     # ── PDF ───────────────────────────────────────────────────────────────────
 
-    def export_pdf(self, *_) -> None:
+    def export_pdf(self, *_args) -> None:
         """
         Export the deck as a PDF, asking about reveal steps if it has any.
 
@@ -204,7 +215,11 @@ class ExportController:
         chooses; when it has none, there is nothing to ask.
         """
         if self._deck_has_steps():
-            self._ask_about_steps()
+            self._ask_about_steps(
+                _("Some slides show their content one piece at a time. The "
+                  "PDF can have a page for every step, the way you will "
+                  "present it, or show each slide once, complete."),
+                _("One page per slide"), self._choose_pdf_path)
         else:
             self._choose_pdf_path(with_steps=True)
 
@@ -212,15 +227,17 @@ class ExportController:
         """True when any slide in the document reveals in more than one step."""
         return parse_deck(self._win.editor.get_text()).has_steps
 
-    def _ask_about_steps(self) -> None:
-        dialog = Adw.AlertDialog(
-            heading=_("Export reveal steps?"),
-            body=(_("Some slides show their content one piece at a time. The "
-                  "PDF can have a page for every step, the way you will "
-                  "present it, or show each slide once, complete.")),
-        )
+    def _ask_about_steps(self, body: str, once: str,
+                         on_chosen: Callable[[bool], None]) -> None:
+        """
+        Ask whether to export every step or each slide *once*.
+
+        *body* says what that means for this format, and *on_chosen* is told
+        whether to export the steps.
+        """
+        dialog = Adw.AlertDialog(heading=_("Export reveal steps?"), body=body)
         dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("slides", _("One page per slide"))
+        dialog.add_response("slides", once)
         dialog.add_response("steps",  _("Every step"))
         dialog.set_response_appearance("steps", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("steps")
@@ -228,7 +245,7 @@ class ExportController:
 
         def _on_response(_dlg, response: str) -> None:
             if response in ("steps", "slides"):
-                self._choose_pdf_path(with_steps=(response == "steps"))
+                on_chosen(response == "steps")
 
         dialog.connect("response", _on_response)
         dialog.present(self._win)
@@ -247,7 +264,8 @@ class ExportController:
         """Copy the built PDF, which has a page for every step, to *dest*."""
         pdf = self._read_built_pdf()
         if pdf is not None:
-            self._export(dest, lambda: write_file(dest, without_mark(pdf)))
+            self._export(dest, lambda: write_file(dest, without_mark(pdf)),
+                         self._win.builds.problems)
 
     def write_slides_pdf(self, dest: Path) -> None:
         """
@@ -260,39 +278,67 @@ class ExportController:
         converter = win.converter
         deck = (win.editor.get_text(), win.documents.base_dir,
                 converter.allowed_sites)
-        self._export(dest, lambda: write_file(dest, converter.slides_pdf(*deck)))
+        problems: list[Problem] = []
+
+        def _work() -> None:
+            pdf, found = converter.slides_pdf(*deck)
+            write_file(dest, pdf)
+            problems.extend(found)
+
+        self._export(dest, _work, problems)
 
     # ── HTML ──────────────────────────────────────────────────────────────────
 
     def export_html(self, *_args) -> None:
-        """Save a self-contained copy of the generated HTML file."""
+        """
+        Save the deck as one web page, asking about reveal steps if it has any.
+
+        The page shows all slides below each other, so a slide with steps is
+        there several times.
+        """
+        if self._deck_has_steps():
+            self._ask_about_steps(
+                _("Some slides show their content one piece at a time. The "
+                  "web page can repeat such a slide for every step, or show "
+                  "each slide once, complete."),
+                _("Each slide once"), self._choose_html_path)
+        else:
+            self._choose_html_path(with_steps=True)
+
+    def _choose_html_path(self, with_steps: bool) -> None:
         self._ask_save_path(
             title=_("Export HTML"),
             suffix=".html",
             filter_label=_("HTML files"),
             initial_name=f"{self._document_stem()}.html",
-            on_chosen=partial(self._export_built, write=self.write_html),
+            on_chosen=partial(
+                self._export_built,
+                write=partial(self.write_html, with_steps=with_steps)),
         )
 
-    def write_html(self, dest: Path) -> None:
+    def write_html(self, dest: Path, with_steps: bool = True) -> None:
         """
         Write the built page to *dest* with its pictures and fonts inside it.
 
         The build's own page points at files on this machine, which is no
         use to whoever the export is for, so each is put in as a data URI,
         read under the deck's source policy (slides/self_contained.py).
+
+        Without *with_steps* each slide is there once, which the build's page
+        cannot say, so it is written again.
         """
         from urllib.parse import urlparse
         from urllib.request import url2pathname
 
         win = self._win
         converter = win.converter
-        src_path = Path(url2pathname(urlparse(win.builds.html_uri).path))
+        built = (Path(url2pathname(urlparse(win.builds.html_uri).path))
+                 if with_steps else None)
         text = win.builds.built_text or ""
         base_dir = win.documents.base_dir
 
         def _work() -> str | None:
-            page, kept = converter.self_contained_html(src_path, text, base_dir)
+            page, kept = converter.self_contained_html(built, text, base_dir)
             write_file(dest, page)
             if not kept:
                 return None
@@ -301,7 +347,7 @@ class ExportController:
                 "Exported “{name}”, but {count} files could not be included",
                 len(kept)).format(name=dest.name, count=len(kept))
 
-        self._export(dest, _work)
+        self._export(dest, _work, win.builds.problems)
 
     # ── Images ────────────────────────────────────────────────────────────────
 
@@ -364,7 +410,7 @@ class ExportController:
                             "Exported {count} images to “{folder}”",
                             count).format(count=count, folder=folder.name)
 
-        self._export(folder, _work)
+        self._export(folder, _work, self._win.builds.problems)
 
     # ── Handout ───────────────────────────────────────────────────────────────
 
@@ -379,25 +425,22 @@ class ExportController:
         )
 
     def write_handout(self, dest: Path) -> None:
-        """Write the document of slide pictures and their script to *dest*."""
+        """
+        Write the document of slide pictures and their script to *dest*.
+
+        The pictures are the ones the build drew for the strip, which are
+        sharp enough for paper.
+        """
         win = self._win
-        pdf = self._read_built_pdf()
-        if pdf is None:
-            return
         meta = parse_deck(win.editor.get_text()).meta
         slide_info = list(win.builds.slide_info)
-        pages = self._slide_pages()
+        pngs = list(win.builds.thumbnails)
 
         def _work() -> None:
-            from .slides.thumbnails_render import PdfPages
             from .slides.handout import build_handout_html
             from .slides.sources import SourcePolicy
             import weasyprint
 
-            built = PdfPages(pdf)
-            pngs = built.render_many(
-                list(range(built.n_pages)) if pages is None else pages,
-                HANDOUT_IMAGE_WIDTH)
             # Every picture in a handout is already inside the page as data,
             # so it has no reason to load anything else.
             handout = weasyprint.HTML(
@@ -407,7 +450,7 @@ class ExportController:
             assert handout is not None  # it is, when no file is named
             write_file(dest, handout)
 
-        self._export(dest, _work)
+        self._export(dest, _work, win.builds.problems)
 
     # ── Script ────────────────────────────────────────────────────────────────
 

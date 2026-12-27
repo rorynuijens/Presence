@@ -36,11 +36,11 @@ def test_a_build_leaves_the_writers_html_alone(tmp_path, cache):
     assert (tmp_path / "talk.pdf").is_file()
     assert mine.read_text(encoding="utf-8") == "<p>my own page</p>"
     built = conv._cache_file(".html")
-    assert built.parent == cache / "presence"
+    assert built.parent.parent == cache / "presence"
     assert "<h2" in built.read_text(encoding="utf-8")
 
     conv.discard_cache_files()
-    assert not built.exists()
+    assert list((cache / "presence").iterdir()) == []
 
 
 def test_the_cli_writes_only_the_pdf(tmp_path):
@@ -80,7 +80,7 @@ def test_export_html_to_the_suggested_name_works(tmp_path, cache):
 
     class Win:
         builds = type("B", (), {"html_uri": conv._cache_file(".html").as_uri(),
-                                "built_text": DECK})()
+                                "built_text": DECK, "problems": []})()
         documents = type("D", (), {"base_dir": tmp_path})()
         converter = conv
 

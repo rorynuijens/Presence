@@ -33,6 +33,7 @@ _IMG_SRC_RE    = re.compile(r'(<img\b[^>]*?\bsrc=")([^"]*)(")', re.IGNORECASE)
 _STYLE_RE      = re.compile(r'(<style\b[^>]*>)(.*?)(</style>)',
                             re.IGNORECASE | re.DOTALL)
 _STYLE_ATTR_RE = re.compile(r'(\bstyle=")([^"]*)(")', re.IGNORECASE)
+_MIME_RE       = re.compile(r"[\w.+-]+/[\w.+-]+", re.ASCII)
 _URL_RE        = re.compile(r'''url\(\s*(['"]?)([^'")]+?)\1\s*\)''',
                             re.IGNORECASE)
 
@@ -83,6 +84,9 @@ def self_contained(page: str, policy: SourcePolicy,
             kind = (getattr(response, "content_type", None)
                     or mimetypes.guess_type(absolute)[0]
                     or "application/octet-stream")
+            # A web site says what it sent, and this goes into the page.
+            if not _MIME_RE.fullmatch(kind):
+                kind = "application/octet-stream"
             uri = f"data:{kind};base64,{base64.b64encode(body).decode('ascii')}"
         except Exception as exc:          # refused, missing, unreadable
             log.warning("Exported HTML keeps %s as an address: %s", address, exc)

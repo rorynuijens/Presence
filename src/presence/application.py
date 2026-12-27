@@ -3,6 +3,7 @@ application.py — Adw.Application subclass.
 """
 
 import sys
+import threading
 from pathlib import Path
 
 import gi
@@ -10,6 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib
 
+from . import build_file, pres_folder
 from .i18n import _
 from .window  import MainWindow
 from .session import note_launch, take_guide_due
@@ -17,6 +19,12 @@ from .slides.version import app_version
 from .app_id import APP_ID
 from .app_logging import configure_logging
 from .prefs import PresentationPrefs
+
+
+def _clear_what_a_crash_left() -> None:
+    """Delete the bundles and builds of windows that never got to close."""
+    pres_folder.clear_abandoned()
+    build_file.clear_abandoned()
 
 
 class Application(Adw.Application):
@@ -27,12 +35,17 @@ class Application(Adw.Application):
         )
         # The presentation settings, one copy for every window (prefs.py).
         self.prefs = PresentationPrefs.load()
-        self.connect("startup", lambda _app: note_launch())
+        self.connect("startup", self._on_startup)
         self.connect("activate", self._on_activate)
         self.connect("open", self._on_open)
         self._setup_actions()
 
     # ── Lifecycle ─────────────────────────────────────────────────────────────
+
+    def _on_startup(self, _app: "Application") -> None:
+        note_launch()
+        # On a thread, because a bundle may be full of photographs.
+        threading.Thread(target=_clear_what_a_crash_left, daemon=True).start()
 
     def _on_activate(self, app: "Application") -> None:
         # Started with no file: the window opens on its welcome page, which

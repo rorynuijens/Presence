@@ -42,6 +42,11 @@
 - **Settings are read as text** (1.13). `frontmatter.py` gives YAML no numbers
   or dates to build, a limit on nesting, and no references to lists, which
   grow tenfold per line. A block that breaks a rule stays in the deck.
+- **A stylesheet stays inside its element** (1.20). `</style>` in a theme or a
+  `custom_css` ended it, and what followed was part of the page, such as a
+  redirect. `html.py` writes it as `<\/style`, which is the same to CSS.
+- **`%20` is read once, in `SourcePolicy.as_named()`** (1.20), and the name it
+  stands for is checked like any other, so it is no way out of the folder.
 - **An exported HTML page** carries its pictures and fonts, read through the
   same policy. What was refused is reported.
 
