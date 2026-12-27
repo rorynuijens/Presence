@@ -76,6 +76,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.20.0" date="2026-12-27">
+      <description>
+        <p>What you hand over is right, and what you keep stays private.</p>
+        <ul>
+          <li>After an export, Presence says if something is wrong with the presentation, such as a missing picture, and shows you where.</li>
+          <li>A web page can show each slide once, complete, instead of repeating it for every reveal step.</li>
+          <li>Handouts are made about twice as fast.</li>
+          <li>Pictures with a space in their name are found when the space is written as %20.</li>
+          <li>If Presence crashes, the private copies it was working with are removed the next time it starts.</li>
+          <li>A theme or stylesheet from somebody else can no longer change where an exported web page leads.</li>
+          <li>The command line tool no longer writes a PDF over your Markdown.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.19.0" date="2026-12-26">
       <description>
         <p>Themes look here as they do on your slides.</p>

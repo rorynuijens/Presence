@@ -121,6 +121,26 @@ def isolated_session(tmp_path, monkeypatch):
     monkeypatch.setattr(session, "_data_dir", lambda: data)
 
 
+@pytest.fixture(autouse=True)
+def isolated_scratch(tmp_path, monkeypatch):
+    """
+    Keep unpacked bundles and builds out of the user's /tmp and cache.
+
+    A test seldom closes its window, so these stayed behind, by the hundred.
+    Starting Presence also clears both places of what nobody has open.
+    """
+    try:
+        from gi.repository import GLib
+        import presence.scratch as scratch
+    except ImportError:                      # gi missing; nothing to isolate
+        return
+    temp = tmp_path / "scratch-temp"
+    temp.mkdir()
+    monkeypatch.setattr(scratch, "temp_folder", lambda: temp)
+    monkeypatch.setattr(GLib, "get_user_cache_dir",
+                        lambda: str(tmp_path / "scratch-cache"))
+
+
 @pytest.fixture
 def pack_at_once(monkeypatch):
     """Bundles are packed by the time pack() returns, for tests of what is in them."""

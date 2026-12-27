@@ -275,10 +275,6 @@ class PdfPages:
             log.warning("Page render failed for page %d: %s", index + 1, e)
             return None
 
-    def render_many(self, pages: "list[int]", width_px: int) -> list:
-        """Each of *pages* in turn, taking the lock a page at a time."""
-        return [self.render(page, width_px) for page in pages]
-
     def close(self) -> None:
         """Let the parsed document go."""
         with self._lock:

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 15:41+0300\n"
+"POT-Creation-Date: 2026-12-27 13:00+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -24,37 +24,37 @@ msgstr "Afbeeldingen"
 msgid "Could not open “{name}”: {error}. It is at {path}"
 msgstr "Kon “{name}” niet openen: {error}. Het staat op {path}"
 
-#: src/presence/application.py:127
+#: src/presence/application.py:140
 msgid "Convert Markdown files to PDF slideshows."
 msgstr "Maak van Markdown-bestanden presentaties in PDF."
 
-#: src/presence/build_coordinator.py:262
+#: src/presence/build_coordinator.py:264
 msgid "Building…"
 msgstr "Bezig met opbouwen…"
 
-#: src/presence/build_coordinator.py:265
+#: src/presence/build_coordinator.py:267
 msgid "Building the PDF…"
 msgstr "PDF wordt opgebouwd…"
 
-#: src/presence/build_coordinator.py:270
+#: src/presence/build_coordinator.py:272
 msgid "Rebuild now (Ctrl+Return)"
 msgstr "Nu opnieuw opbouwen (Ctrl+Enter)"
 
-#: src/presence/build_coordinator.py:273 src/presence/ui/main-window.blp:157
+#: src/presence/build_coordinator.py:275 src/presence/ui/main-window.blp:157
 msgid "Up to date"
 msgstr "Bijgewerkt"
 
-#: src/presence/build_coordinator.py:277
+#: src/presence/build_coordinator.py:279
 msgid "Rebuild needed"
 msgstr "Opnieuw opbouwen nodig"
 
 #. Translators: the chip's state ("Up to date"), then what clicking does.
-#: src/presence/build_coordinator.py:283
+#: src/presence/build_coordinator.py:285
 #, python-brace-format
 msgid "{state} — rebuild"
 msgstr "{state} — opnieuw opbouwen"
 
-#: src/presence/build_coordinator.py:405
+#: src/presence/build_coordinator.py:408
 #, python-brace-format
 msgid "“{name}” was left as it is, because it may be a PDF you want to keep"
 msgstr "“{name}” is niet vervangen, omdat het misschien een PDF is die je wilt bewaren"
@@ -158,7 +158,7 @@ msgstr "Je wijzigingen gaan verloren als je ze niet opslaat."
 
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
 #: src/presence/document_questions.py:86 src/presence/document_questions.py:98
-#: src/presence/export_controller.py:222 src/presence/export_controller.py:428
+#: src/presence/export_controller.py:239 src/presence/export_controller.py:471
 #: src/presence/theme_manager_ui.py:338 src/presence/theme_manager_ui.py:397
 #: src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
@@ -381,119 +381,138 @@ msgstr "Tabel van {col} × {row}"
 msgid "Insert table"
 msgstr "Tabel invoegen"
 
-#: src/presence/export_controller.py:131 src/presence/save_as.py:83
+#: src/presence/export_controller.py:130 src/presence/save_as.py:83
 #, python-brace-format
 msgid "Cannot write to '{parent}' — permission denied."
 msgstr "Kan niet schrijven naar ‘{parent}’ — toegang geweigerd."
 
-#: src/presence/export_controller.py:178
+#: src/presence/export_controller.py:182
 #, python-brace-format
 msgid "Could not export “{name}”: {error}"
 msgstr "Kon “{name}” niet exporteren: {error}"
 
-#: src/presence/export_controller.py:182
+#: src/presence/export_controller.py:187
+#, python-brace-format
+msgid "Exported “{name}”. The presentation has {count} problem."
+msgid_plural "Exported “{name}”. The presentation has {count} problems."
+msgstr[0] "“{name}” geëxporteerd. De presentatie heeft {count} probleem."
+msgstr[1] "“{name}” geëxporteerd. De presentatie heeft {count} problemen."
+
+#: src/presence/export_controller.py:191
 #, python-brace-format
 msgid "Exported “{name}”"
 msgstr "“{name}” geëxporteerd"
 
-#: src/presence/export_controller.py:183 src/presence/ui/main-window.blp:33
+#: src/presence/export_controller.py:192 src/presence/ui/main-window.blp:33
 msgid "Open"
 msgstr "Openen"
 
-#: src/presence/export_controller.py:217
-msgid "Export reveal steps?"
-msgstr "Onthulstappen exporteren?"
+#: src/presence/export_controller.py:192 src/presence/problem_list.py:84
+msgid "Show…"
+msgstr "Tonen…"
 
-#: src/presence/export_controller.py:218
+#: src/presence/export_controller.py:219
 msgid "Some slides show their content one piece at a time. The PDF can have a page for every step, the way you will present it, or show each slide once, complete."
 msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De PDF kan een pagina per stap hebben, zoals je presenteert, of elke dia één keer tonen, volledig."
 
-#: src/presence/export_controller.py:223
+#: src/presence/export_controller.py:222
 msgid "One page per slide"
 msgstr "Eén pagina per dia"
 
-#: src/presence/export_controller.py:224
+#: src/presence/export_controller.py:238
+msgid "Export reveal steps?"
+msgstr "Onthulstappen exporteren?"
+
+#: src/presence/export_controller.py:241
 msgid "Every step"
 msgstr "Elke stap"
 
-#: src/presence/export_controller.py:238 src/presence/ui/shortcuts.blp:33
+#: src/presence/export_controller.py:255 src/presence/ui/shortcuts.blp:33
 msgid "Export PDF"
 msgstr "PDF exporteren"
 
-#: src/presence/export_controller.py:240 src/presence/export_controller.py:376
+#: src/presence/export_controller.py:257 src/presence/export_controller.py:422
 msgid "PDF files"
 msgstr "PDF-bestanden"
 
-#: src/presence/export_controller.py:270
+#: src/presence/export_controller.py:301
+msgid "Some slides show their content one piece at a time. The web page can repeat such a slide for every step, or show each slide once, complete."
+msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De webpagina kan zo’n dia voor elke stap herhalen, of elke dia één keer tonen, volledig."
+
+#: src/presence/export_controller.py:304
+msgid "Each slide once"
+msgstr "Elke dia één keer"
+
+#: src/presence/export_controller.py:310
 msgid "Export HTML"
 msgstr "HTML exporteren"
 
-#: src/presence/export_controller.py:272
+#: src/presence/export_controller.py:312
 msgid "HTML files"
 msgstr "HTML-bestanden"
 
-#: src/presence/export_controller.py:300
+#: src/presence/export_controller.py:346
 #, python-brace-format
 msgid "Exported “{name}”, but {count} file could not be included"
 msgid_plural "Exported “{name}”, but {count} files could not be included"
 msgstr[0] "“{name}” geëxporteerd, maar {count} bestand kon niet worden meegenomen"
 msgstr[1] "“{name}” geëxporteerd, maar {count} bestanden konden niet worden meegenomen"
 
-#: src/presence/export_controller.py:312
+#: src/presence/export_controller.py:358
 msgid "Choose export folder"
 msgstr "Exportmap kiezen"
 
-#: src/presence/export_controller.py:357
+#: src/presence/export_controller.py:403
 msgid "no slide could be drawn"
 msgstr "geen enkele dia kon worden getekend"
 
 #. Translators: {slides} is one or more slide numbers: "2, 5".
-#: src/presence/export_controller.py:360
+#: src/presence/export_controller.py:406
 #, python-brace-format
 msgid "Exported to “{folder}”, but could not draw slide {slides}"
 msgstr "Geëxporteerd naar “{folder}”, maar dia {slides} kon niet worden getekend"
 
-#: src/presence/export_controller.py:363
+#: src/presence/export_controller.py:409
 #, python-brace-format
 msgid "Exported {count} image to “{folder}”"
 msgid_plural "Exported {count} images to “{folder}”"
 msgstr[0] "{count} afbeelding geëxporteerd naar “{folder}”"
 msgstr[1] "{count} afbeeldingen geëxporteerd naar “{folder}”"
 
-#: src/presence/export_controller.py:374
+#: src/presence/export_controller.py:420
 msgid "Export handout"
 msgstr "Hand-out exporteren"
 
-#: src/presence/export_controller.py:423
+#: src/presence/export_controller.py:466
 msgid "Export the script as"
 msgstr "Spreektekst exporteren als"
 
-#: src/presence/export_controller.py:424
+#: src/presence/export_controller.py:467
 msgid "Your speaker notes, with each slide's title above them. Markdown keeps your formatting; plain text takes it out, for apps that do not read Markdown."
 msgstr "Je sprekersnotities, met de titel van elke dia erboven. Markdown behoudt je opmaak; platte tekst haalt die weg, voor apps die geen Markdown lezen."
 
-#: src/presence/export_controller.py:429
+#: src/presence/export_controller.py:472
 msgid "Plain text"
 msgstr "Platte tekst"
 
-#: src/presence/export_controller.py:430
+#: src/presence/export_controller.py:473
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/presence/export_controller.py:445
+#: src/presence/export_controller.py:488
 msgid "Export script"
 msgstr "Spreektekst exporteren"
 
-#: src/presence/export_controller.py:447 src/presence/open_controller.py:167
+#: src/presence/export_controller.py:490 src/presence/open_controller.py:167
 #: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr "Markdown-bestanden"
 
-#: src/presence/export_controller.py:447
+#: src/presence/export_controller.py:490
 msgid "Text files"
 msgstr "Tekstbestanden"
 
-#: src/presence/export_controller.py:483
+#: src/presence/export_controller.py:526
 #, python-brace-format
 msgid "Could not read the built PDF: {error}"
 msgstr "Kon de opgebouwde PDF niet lezen: {error}"
@@ -618,7 +637,7 @@ msgstr "Presence-bundel"
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr "Sla de presentatie eerst op, zodat het logo een map heeft om in te gaan"
 
-#: src/presence/pres_folder.py:78
+#: src/presence/pres_folder.py:72
 #, python-brace-format
 msgid "Could not copy the bundle's files: {error}"
 msgstr "Kon de bestanden van de bundel niet kopiëren: {error}"
@@ -757,10 +776,6 @@ msgid "{count} problem in this presentation"
 msgid_plural "{count} problems in this presentation"
 msgstr[0] "{count} probleem in deze presentatie"
 msgstr[1] "{count} problemen in deze presentatie"
-
-#: src/presence/problem_list.py:84
-msgid "Show…"
-msgstr "Tonen…"
 
 #: src/presence/save_as.py:44 src/presence/ui/shortcuts.blp:28
 msgid "Save as"

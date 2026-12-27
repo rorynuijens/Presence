@@ -53,7 +53,8 @@ cover shows the `author` and `date` settings, and no footer.
 
 The words in the brackets describe the picture for someone who cannot see it.
 They are never instructions. The address ends at a space or a closing
-bracket, so a file name can hold neither.
+bracket, so it can hold neither. Write a space as `%20`: `my%20photo.png` is
+`my photo.png`, unless there is a file really called `my%20photo.png`.
 
 Without a `{…}` block, Presence places the picture from what else is on the
 slide. The block goes straight after the tag, on the same line, and overrules

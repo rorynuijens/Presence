@@ -31,7 +31,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, GObject
 
-from .build_file import cache_file, write_build
+from . import scratch
+from .build_file import make_cache_folder, write_build
 from .memory import release_unused
 from .model import parse_deck
 from .slides import guide
@@ -45,7 +46,7 @@ from .slides.self_contained import self_contained
 from .slides.frontmatter import parse_frontmatter
 from .slides.render_context import (AppDefaults, RenderContext,
                                     RenderContexts)
-from .slides.diagnostics import build_problems, describe_failure
+from .slides.diagnostics import Problem, build_problems, describe_failure
 from .slides.thumbnails_render import render_thumbnails
 
 log = logging.getLogger(__name__)
@@ -132,11 +133,11 @@ class Converter(GObject.Object):
         self._frame_busy:    bool           = False
         # What the live path keeps from one keystroke to the next.
         self._live = LiveRenderer()
-        # What the builds write in the cache folder, by suffix: the HTML on its
-        # way to the PDF, because a file called talk.html beside talk.md
-        # belongs to the writer, and the PDF when it cannot go beside the
-        # deck.  One of each per converter, reused by every build.
-        self._cache_files: dict[str, Path] = {}
+        # Where the builds write what does not go beside the deck: the HTML on
+        # its way to the PDF, because a file called talk.html beside talk.md
+        # belongs to the writer, and the PDF when it cannot go there.  One
+        # folder per converter, reused by every build.
+        self._cache_folder: Path | None = None
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -404,9 +405,9 @@ class Converter(GObject.Object):
     # ── One page per slide ────────────────────────────────────────────────────
 
     def slides_pdf(self, text: str, base_dir: Path | None,
-                   sites: frozenset[str]) -> bytes:
+                   sites: frozenset[str]) -> tuple[bytes, list[Problem]]:
         """
-        A PDF with each slide once, complete.
+        A PDF with each slide once, complete, and what is wrong with the deck.
 
         The normal build gives a slide that reveals in steps one page per
         step, because that is how it is presented.  Someone reading the deck
@@ -414,21 +415,34 @@ class Converter(GObject.Object):
         without steps.  It takes as long as a build, so call it on a thread;
         it never touches the build's state.
         """
-        _deck, _look, built = self._built(
+        deck, look, built = self._built(
             text, base_dir, self._app_defaults(), sites, reveal=False)
-        return built.pdf
+        return built.pdf, build_problems(built.slide_info, look.warnings,
+                                         deck.settings_problem)
 
     # ── Where things may be read from, and written to ─────────────────────────
 
-    def self_contained_html(self, html_path: Path, text: str,
+    def self_contained_html(self, html_path: Path | None, text: str,
                             base_dir: Path | None) -> tuple[str, list[str]]:
         """
         The built page at *html_path* with its pictures and fonts inside it,
         read under the same policy the build of *text* used, and the
         addresses that had to stay addresses (see slides/self_contained.py).
+
+        The built page has a copy of a slide for each of its reveal steps.
+        Without *html_path* the page is written anew from *text*, with each
+        slide once, complete.  Nothing is laid out, so that is quick.
         """
         meta, _body = parse_frontmatter(text)
-        page = Path(html_path).read_text(encoding="utf-8")
+        if html_path is not None:
+            page = Path(html_path).read_text(encoding="utf-8")
+        else:
+            look = self._render_context(meta, base_dir)
+            page, _info = deck_to_html(
+                parse_deck(text), look.css, look.logo_b64,
+                width=look.width, height=look.height,
+                base_url=_base_url(base_dir),
+                sources=self._sources(meta, base_dir, self.allowed_sites))
         return self_contained(
             page, self._sources(meta, base_dir, self.allowed_sites),
             _base_url(base_dir))
@@ -464,19 +478,19 @@ class Converter(GObject.Object):
                             local_anywhere=base_dir is None)
 
     def _cache_file(self, suffix: str) -> Path:
-        """This converter's file in the cache folder (see __init__)."""
+        """This converter's file in its cache folder (see __init__)."""
         with self._lock:
-            if suffix not in self._cache_files:
-                self._cache_files[suffix] = cache_file(
-                    Path(GLib.get_user_cache_dir()) / "presence", suffix)
-            return self._cache_files[suffix]
+            # The cache is anybody's to empty, also while a window is open.
+            if self._cache_folder is None or not self._cache_folder.is_dir():
+                self._cache_folder = make_cache_folder()
+            return self._cache_folder / f"build{suffix}"
 
     def discard_cache_files(self) -> None:
         """Delete what the builds left in the cache.  For a closing window."""
         with self._lock:
-            files, self._cache_files = self._cache_files, {}
-        for path in files.values():
-            path.unlink(missing_ok=True)
+            folder, self._cache_folder = self._cache_folder, None
+        if folder is not None:
+            scratch.remove(folder)
 
     # ── Main-thread callbacks ─────────────────────────────────────────────────
 

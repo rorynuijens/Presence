@@ -5,6 +5,7 @@ What each arrangement of a slide looks like is ``slides/kinds/``.
 """
 
 import html as _html
+import re
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -204,7 +205,8 @@ def _screen_images(images: list[dict],
         "damaged_images": [], "local_images": [],
         "fetched_images": [], **{key: [] for key in _HELD_BACK.values()}}
     for img in images:
-        src = img.get("src", "")
+        # From here on it is the file's own name, for all that read it.
+        src = img["src"] = sources.as_named(img.get("src", ""))
         verdict, path = sources.check(src)
         if verdict == LOCAL:
             if path is None or not path.is_absolute():
@@ -227,6 +229,21 @@ def _screen_images(images: list[dict],
 
 # ── The page around them ──────────────────────────────────────────────────────
 
+_STYLE_END = re.compile(r"</(?=style)", re.IGNORECASE)
+
+
+def _held_in(css: str) -> str:
+    """
+    *css*, unable to end the ``<style>`` element it is put in.
+
+    A theme or a deck's own stylesheet can come from anyone, and what follows
+    a ``</style>`` in it would be read as part of the page.  To CSS the
+    backslash changes nothing, so a picture written into the stylesheet with
+    a ``</style>`` of its own still shows.
+    """
+    return _STYLE_END.sub(r"<\\/", css)
+
+
 def _document(meta: dict, css: str, fragments: list[str]) -> str:
     """The whole page, as WeasyPrint and Export HTML read it."""
     lang = _html.escape(str(meta.get("lang", "en")) or "en")
@@ -237,7 +254,7 @@ def _document(meta: dict, css: str, fragments: list[str]) -> str:
 {_document_metadata(meta)}
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'self' data:; style-src 'unsafe-inline'; script-src 'none';">
-<style>{css}</style>
+<style>{_held_in(css)}</style>
 </head>
 <body>
 {''.join(fragments)}

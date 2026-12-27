@@ -29,6 +29,7 @@ from .frontmatter import parse_frontmatter
 from .splitter import split_slides
 from .syntax import pictures
 from .theme_loader import DECK_THEME_DIR, load_theme_from_dir, theme_folder
+from .utils import as_a_file_name
 
 # The name of the deck inside the bundle.
 SLIDES_NAME = "slides.md"
@@ -72,9 +73,14 @@ def _inside(folder: Path, src: str) -> Path | None:
         resolved = (folder / candidate).resolve()
         if not resolved.is_relative_to(folder.resolve()):
             return None
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError, ValueError):
         return None
     return resolved if resolved.is_file() else None
+
+
+def _picture(folder: Path, src: str) -> Path | None:
+    """The same for a picture, whose name may be written with ``%20`` in it."""
+    return _inside(folder, src) or _inside(folder, as_a_file_name(src) or "")
 
 
 def referenced_files(text: str, folder: Path) -> list[Path]:
@@ -87,12 +93,12 @@ def referenced_files(text: str, folder: Path) -> list[Path]:
     belong to the deck's folder and would not travel with it.
     """
     meta, body = parse_frontmatter(text)
-    sources = [slide[slice(*p.src_span)] for slide in split_slides(body)
-               for p in pictures(slide)]
-    sources += [str(meta[k]) for k in ("logo", "custom_css") if meta.get(k)]
+    named = [_picture(folder, slide[slice(*p.src_span)])
+             for slide in split_slides(body) for p in pictures(slide)]
+    named += [_inside(folder, str(meta[k])) for k in ("logo", "custom_css")
+              if meta.get(k)]
     found: list[Path] = []
-    for src in sources:
-        path = _inside(folder, src)
+    for path in named:
         if path is not None and path not in found:
             found.append(path)
     return found

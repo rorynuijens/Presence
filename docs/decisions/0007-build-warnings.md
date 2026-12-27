@@ -34,5 +34,10 @@ an error. `utils.picture_damaged()` adds up a PNG's parts and looks for the mark
 that ends a JPEG, once per version of a file. Anything WeasyPrint itself cannot
 use is named too.
 
+**An export says it too** (1.20). The banner is about the document; the message
+about an exported file counts the same problems and opens the same list, since
+somebody else is about to see them. The script export does not: it has only
+words in it.
+
 **Consequences.** A new problem the slides cannot show belongs in
 `diagnostics.py`, not in either frontend.

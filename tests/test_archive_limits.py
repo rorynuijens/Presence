@@ -85,7 +85,7 @@ def test_an_entry_that_climbs_out_is_refused(tmp_path):
 
 def test_a_bundle_over_the_limit_is_refused_on_open(tmp_path, monkeypatch):
     from tests.test_document_controller import controller
-    from presence import pres_folder
+    from presence import pres_folder, scratch
 
     monkeypatch.setattr(pres_folder, "PRES_MAX_BYTES", 1000)
     work = tmp_path / "work"
@@ -93,7 +93,7 @@ def test_a_bundle_over_the_limit_is_refused_on_open(tmp_path, monkeypatch):
     def mkdtemp(**_):
         work.mkdir()
         return str(work)
-    monkeypatch.setattr(pres_folder.tempfile, "mkdtemp", mkdtemp)
+    monkeypatch.setattr(scratch.tempfile, "mkdtemp", mkdtemp)
     pres = make_zip(tmp_path / "talk.pres", {
         "slides.md": "# Hi",
         "assets/big.png": b"\0" * 5000,

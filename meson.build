@@ -56,6 +56,7 @@ sources = {
     'rehearsals.py',
     'resources.py',
     'save_as.py',
+    'scratch.py',
     'session.py',
     'settings_dialog.py',
     'settle_clock.py',

@@ -98,5 +98,14 @@ class MessageBanner:
             self.hide()
             return
         # The banner stays, so the next problem is one click away as well.
-        ProblemsDialog(self._problems, self._go_to_slide,
-                       self.hide).present(self._window)
+        self.open_list(self._problems)
+
+    def open_list(self, problems: Sequence[Problem]) -> None:
+        """Show *problems*, one row each, and let a row go to its slide."""
+        ProblemsDialog(problems, self._go_to_slide,
+                       self._dismiss).present(self._window)
+
+    def _dismiss(self) -> None:
+        # The list can also come from an export, with an error in the banner.
+        if self._problems:
+            self.hide()

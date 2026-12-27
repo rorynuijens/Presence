@@ -57,14 +57,6 @@ def test_it_draws_what_the_one_shot_renderer_draws(deck_pdf):
                 == _pixels(render_page_png(deck_pdf, index, 320)))
 
 
-def test_render_many_follows_the_page_list(deck_pdf):
-    pages = PdfPages(deck_pdf)
-    if pages.n_pages == 0:
-        pytest.skip("Poppler is not available")
-    assert pages.render_many([2, 0], 200) == [pages.render(2, 200),
-                                              pages.render(0, 200)]
-
-
 def test_out_of_range_and_unreadable_draw_nothing(deck_pdf, tmp_path):
     pages = PdfPages(deck_pdf)
     assert pages.render(-1, 200) is None

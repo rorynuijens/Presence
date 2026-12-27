@@ -15,18 +15,18 @@ from __future__ import annotations
 
 import logging
 import os
-import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
 
+from . import scratch
 from .slides.files import write_file
 
 log = logging.getLogger(__name__)
 
 _MARK = b"\n%Presence build\n"
 
-#: How long a cache file that no window came back for is kept.
+#: How long a file that a Presence before 1.20 built in the cache is kept.
 _KEEP_SECONDS = 30 * 24 * 3600
 
 
@@ -67,20 +67,25 @@ def without_mark(pdf: bytes) -> bytes:
     return pdf.removesuffix(_MARK)
 
 
-def cache_file(folder: Path, suffix: str) -> Path:
-    """
-    A new file in *folder* for what a window builds on the way.
+def make_cache_folder() -> Path:
+    """A new folder in the cache, for what one window builds on the way."""
+    parent = scratch.cache_folder()
+    parent.mkdir(parents=True, exist_ok=True)
+    return scratch.make(parent)
 
-    The window deletes it on closing.  One that crashed could not, so files
-    that have been left for a month are cleared here.
+
+def clear_abandoned() -> None:
     """
-    folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.glob("build-*"):
+    Delete what windows that crashed left in the cache.
+
+    Before 1.20 that was a file of its own, which nothing says is still in
+    use, so those have to be a month old.
+    """
+    parent = scratch.cache_folder()
+    scratch.clear_abandoned(parent)
+    for old in parent.glob("build-*"):
         try:
             if time.time() - old.stat().st_mtime > _KEEP_SECONDS:
                 old.unlink()
         except OSError as e:
             log.debug("Could not clear %s: %s", old, e)
-    fd, name = tempfile.mkstemp(prefix="build-", suffix=suffix, dir=folder)
-    os.close(fd)
-    return Path(name)

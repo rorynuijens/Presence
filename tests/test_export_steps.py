@@ -34,7 +34,8 @@ class _Window:
 def _controller(text, monkeypatch):
     exports = ExportController(_Window(text))
     asked, chosen = [], []
-    monkeypatch.setattr(exports, "_ask_about_steps", lambda: asked.append(True))
+    monkeypatch.setattr(exports, "_ask_about_steps",
+                        lambda _body, _once, _on_chosen: asked.append(True))
     monkeypatch.setattr(exports, "_choose_pdf_path",
                         lambda with_steps: chosen.append(with_steps))
     return exports, asked, chosen
@@ -98,5 +99,5 @@ def test_one_page_per_slide_really_is(tmp_path, monkeypatch):
 
     # The export shows each slide once.
     (tmp_path / "read.pdf").write_bytes(
-        conv.slides_pdf(STEPPED, tmp_path, frozenset()))
+        conv.slides_pdf(STEPPED, tmp_path, frozenset())[0])
     assert _pages(tmp_path / "read.pdf") == 2
