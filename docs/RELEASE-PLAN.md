@@ -1,7 +1,7 @@
 # Release plan, 1.23 to 1.32
 
 **Drawn up:** 27 December 2026, against `ab9fb37`. **Status:** agreed;
-1.23 is built. The four decisions at the end were agreed the same day.
+1.23 is out. The four decisions at the end were agreed the same day.
 
 Ten releases. **No new features.** Each release holds:
 
