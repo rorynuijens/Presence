@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.22.0" date="2026-12-27">
+      <description>
+        <p>A lighter start, and talks that end cleanly.</p>
+        <ul>
+          <li>Presence starts a little faster, most of all the first time.</li>
+          <li>Managing themes is lighter: a theme is drawn when you open it.</li>
+          <li>Shortcuts such as Ctrl+W no longer blank the audience screen during a talk, and Shift alone no longer ends a blackout.</li>
+          <li>The windows of a talk no longer stay in memory after it ends.</li>
+          <li>Saving while a .pres bundle is being written can no longer put a temporary file in it.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.21.0" date="2026-12-27">
       <description>
         <p>Writing goes the way you expect.</p>
