@@ -1,7 +1,7 @@
 # Release plan, 1.23 to 1.32
 
 **Drawn up:** 27 December 2026, against `ab9fb37`. **Status:** proposed;
-nothing is built. Four questions at the end each hold up one release.
+nothing is built. The four decisions at the end were agreed the same day.
 
 Ten releases. **No new features.** Each release holds:
 
@@ -71,7 +71,7 @@ but it can still make Presence work for ever.
 **Improvements**
 - **I37. A build can be stopped.** *Easier.* While a build runs, the chip in
   the header is greyed out and there is nothing to press. Make it stop the
-  build. Needs the answer to question 1. `build_coordinator.py:262`
+  build. See decision 1. `build_coordinator.py:262`
 - **I38. Say what a build is waiting for.** *Clearer.* "Building…" looks the
   same for a second and for a minute. After a few seconds, name what it is
   busy with, such as the site a picture comes from.
@@ -152,7 +152,7 @@ but it can still make Presence work for ever.
 - **I46. The main menu, as GNOME does it.** *Clearer.* It sits at the start of
   the header bar, where the HIG puts it at the end, and it has some twenty
   entries. Move it, group it, and take out what the Export button already
-  offers. Question 2. `ui/main-window.blp`
+  offers. Decision 2. `ui/main-window.blp`
 - **I47. The strip works without a mouse.** *Easier.* Move, duplicate and
   delete are behind a right click only. Open the same menu with the Menu key,
   Shift+F10 and a long press, and let Alt+Up and Alt+Down work there as they
@@ -264,7 +264,7 @@ but it can still make Presence work for ever.
   are the same. `slides/thumbnails_render.py:88`
 - **I59. Lighter PDFs.** *Leaner.* A photo goes in at the camera's size, so
   five photos made a 30 MB PDF. Shrink what is far larger than any screen can
-  show. Question 3. `slides/build.py:81`
+  show. Decision 3. `slides/build.py:81`
 - **I60. A deck is read once per build.** *Reuse, leaner.* The converter reads
   the same text twice, and the coordinator and the web question again (0017).
   Measure; the gain may be only in the code. `converter.py:365`
@@ -288,7 +288,7 @@ but it can still make Presence work for ever.
 - **I61. Problems in your own language.** *Clearer.* The banner and its list
   are English in a Dutch window, right where help is needed. Let the library
   say what is wrong and with what, and the window put it into words. The CLI
-  stays English. Question 4. `slides/diagnostics.py`
+  stays English. Decision 4. `slides/diagnostics.py`
 - **I62. Usable with a keyboard and a screen reader.** *Easier.* Go through
   every window with Orca, large text and high contrast, and fix what is found.
   Start with what a colour alone says: the clock, the notes pencil, "FULL".
@@ -309,12 +309,12 @@ but it can still make Presence work for ever.
 
 ---
 
-## Questions
+## Decisions
 
-The release named waits for the answer. Each changes something that is written
-down now.
+Agreed on 27 December 2026. Each changes a decision note, which is updated in
+the release named.
 
-| | Release | Question | Proposal | Changes |
+| | Release | Question | Answer | Changes |
 |---|---|---|---|---|
 | 1 | 1.24 | May a build run in a process of its own? | Yes. A thread cannot be stopped, so without this there is no Stop and no real limit (#68, I37). It would also give all its memory back. Measure start-up and memory first. | 0024 |
 | 2 | 1.27 | May the main menu move to the end of the header bar? | Yes. Every GNOME app has it there, but it changes a habit. | 0030 |
