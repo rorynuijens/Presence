@@ -24,6 +24,7 @@ import re
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, UTC
+from functools import lru_cache
 from pathlib import Path
 
 from .files import write_file
@@ -124,6 +125,8 @@ class Rehearsal:
 
 # ── Naming a slide ────────────────────────────────────────────────────────────
 
+# Remembered, like a slide's timing: only the slide being typed is new.
+@lru_cache(maxsize=4096)
 def slide_key(slide_body: str, notes: str) -> str:
     """The identity a slide's time is filed under: its words, not its place."""
     text = "\x00".join(_SPACE.sub(" ", part).strip() for part in (slide_body, notes))

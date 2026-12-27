@@ -30,7 +30,7 @@ from gi.repository import Gtk, Adw, Gio, GLib
 from .i18n import _, ngettext
 from .app_utils import make_file_filter, make_filter_store, open_on_desktop
 from .build_file import without_mark
-from .document_questions import ask_replace_file
+from .document_questions import ask_replace_file, ask_replace_images
 from .memory import release_unused
 from .model import parse_deck
 from .slides.files import write_file
@@ -375,7 +375,8 @@ class ExportController:
 
     def write_images(self, folder: Path) -> None:
         """
-        Draw each slide into *folder*, one at a time.
+        Draw each slide into *folder*, one at a time, asking first when that
+        would replace a file.
 
         Each is written before the next is drawn, so a long deck takes no
         more memory than a short one.
@@ -387,17 +388,19 @@ class ExportController:
             return
         stem  = self._document_stem("slide")
         pages = self._slide_pages()
+        wanted = range(PdfPages(pdf).n_pages) if pages is None else pages
+        files = [folder / f"{stem}_{number:02d}.png"
+                 for number in range(1, len(wanted) + 1)]
 
         def _work() -> str:
             built = PdfPages(pdf)
             missed = []
-            wanted = range(built.n_pages) if pages is None else pages
-            for number, page in enumerate(wanted, start=1):
+            for number, (page, file) in enumerate(zip(wanted, files), start=1):
                 png = built.render(page, IMAGE_EXPORT_WIDTH)
                 if png is None:
                     missed.append(str(number))
                     continue
-                write_file(folder / f"{stem}_{number:02d}.png", png, sync=False)
+                write_file(file, png, sync=False)
             count = len(wanted) - len(missed)
             if not count:
                 raise RuntimeError(_("no slide could be drawn"))
@@ -410,7 +413,12 @@ class ExportController:
                             "Exported {count} images to “{folder}”",
                             count).format(count=count, folder=folder.name)
 
-        self._export(folder, _work, self._win.builds.problems)
+        export = partial(self._export, folder, _work, self._win.builds.problems)
+        taken = sum(file.exists() for file in files)
+        if taken:
+            ask_replace_images(self._win, taken, folder.name, export)
+        else:
+            export()
 
     # ── Handout ───────────────────────────────────────────────────────────────
 

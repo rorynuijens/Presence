@@ -273,20 +273,20 @@ class BufferOnly(PictureCursor):
 
 def test_a_block_is_written_onto_a_bare_tag():
     ed = BufferOnly("## Heading\n\n![a red barn](barn.jpg)\n")
-    ed.write_attrs(2, "left sepia")
+    ed.write_attrs((2, 0), "left sepia")
     assert "![a red barn](barn.jpg){left sepia}" in ed.get_text()
 
 
 def test_an_existing_block_is_replaced_not_appended():
     ed = BufferOnly("![a](a.png){left sepia}\n")
-    ed.write_attrs(0, "background darken")
+    ed.write_attrs((0, 0), "background darken")
     assert ed.get_text().startswith("![a](a.png){background darken}")
     assert "sepia" not in ed.get_text()
 
 
 def test_an_empty_block_hands_the_picture_back():
     ed = BufferOnly("![a](a.png){left sepia}\n")
-    ed.write_attrs(0, "")
+    ed.write_attrs((0, 0), "")
     assert ed.get_text().startswith("![a](a.png)\n")
     assert "{" not in ed.get_text()
 
@@ -294,7 +294,7 @@ def test_an_empty_block_hands_the_picture_back():
 def test_only_the_tag_is_touched():
     """Text either side of the picture must survive the replacement."""
     ed = BufferOnly("before ![a](a.png){left} after\n")
-    ed.write_attrs(0, "right")
+    ed.write_attrs((0, 0), "right")
     assert ed.get_text().startswith("before ![a](a.png){right} after")
 
 
@@ -302,12 +302,12 @@ def test_writing_the_same_block_changes_nothing():
     """The panel re-emits freely; an unchanged write must not stack undo
     steps or start a build."""
     ed = BufferOnly("![a](a.png){left}\n")
-    assert ed.write_attrs(0, "left") is False
+    assert ed.write_attrs((0, 0), "left") is False
 
 
 def test_a_write_says_that_it_wrote():
     ed = BufferOnly("![a](a.png)\n")
-    assert ed.write_attrs(0, "left") is True
+    assert ed.write_attrs((0, 0), "left") is True
 
 
 def test_the_editor_announces_a_write_once(gtk):
@@ -318,30 +318,30 @@ def test_the_editor_announces_a_write_once(gtk):
     editor.set_text("![a](a.png)\n")
     heard = []
     editor.connect("changed", lambda _editor, text: heard.append(text))
-    editor.set_image_attrs(0, "left")
-    editor.set_image_attrs(0, "left")       # nothing to change
+    editor.set_image_attrs((0, 0), "left")
+    editor.set_image_attrs((0, 0), "left")       # nothing to change
     assert heard == ["![a](a.png){left}\n"]
 
 
 def test_a_line_with_no_picture_is_left_alone():
     ed = BufferOnly("just some prose\n")
-    assert ed.write_attrs(0, "left") is False
+    assert ed.write_attrs((0, 0), "left") is False
     assert ed.get_text() == "just some prose\n"
 
 
 def test_the_cursor_landing_on_a_picture_reports_what_it_pins():
     seen = []
     ed = BufferOnly("## Heading\n\n![a red barn](barn.jpg){left sepia}\n")
-    ed.report = lambda attrs, desc, line: seen.append((attrs, desc, line))
+    ed.report = lambda attrs, desc, place: seen.append((attrs, desc, place))
     ed.put_cursor_on_line(2)
     ed.check()
-    assert seen == [({"position": "left", "filter": "sepia"}, "a red barn", 2)]
+    assert seen == [({"position": "left", "filter": "sepia"}, "a red barn", (2, 0))]
 
 
 def test_moving_off_a_picture_is_reported_once():
     seen = []
     ed = BufferOnly("![a](a.png)\n\nprose\n")
-    ed.report = lambda attrs, desc, line: seen.append(attrs)
+    ed.report = lambda attrs, desc, place: seen.append(attrs)
     ed.put_cursor_on_line(0)
     ed.check()
     ed.put_cursor_on_line(2)
@@ -353,7 +353,7 @@ def test_moving_off_a_picture_is_reported_once():
 def test_staying_on_one_picture_does_not_re_report_it():
     seen = []
     ed = BufferOnly("![a](a.png){left}\n")
-    ed.report = lambda attrs, desc, line: seen.append(attrs)
+    ed.report = lambda attrs, desc, place: seen.append(attrs)
     ed.put_cursor_on_line(0)
     ed.check()
     ed.check()
@@ -364,7 +364,7 @@ def test_a_click_re_reports_the_picture_already_showing():
     """Clicking the picture you are on must still open its settings."""
     seen = []
     ed = BufferOnly("![a](a.png){left}\n")
-    ed.report = lambda attrs, desc, line: seen.append(attrs)
+    ed.report = lambda attrs, desc, place: seen.append(attrs)
     ed.put_cursor_on_line(0)
     ed.check()
     ed.check(force=True)

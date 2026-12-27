@@ -25,7 +25,7 @@ from .find_bar import FindBar
 from .image_files import DeckFolder
 from .line_overlays import FoldRules, SlideBands
 from .markup_tags import MarkupTags
-from .picture_cursor import PictureCursor
+from .picture_cursor import PictureCursor, Place
 from .pictures import Pictures
 from .slide_blocks import SlideBlocks
 from .source_view import GtkSource, build_view
@@ -60,6 +60,8 @@ class Editor(Gtk.Box):
         # argument is -1 (up) or +1 (down).  The editor only hears the key;
         # the window owns the document and decides what the move does.
         "move-slide": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+        # The toolbar's button: add a slide after the one under the cursor.
+        "new-slide": (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
     _find_revealer: Gtk.Revealer       = Gtk.Template.Child("find_revealer")
@@ -168,7 +170,7 @@ class Editor(Gtk.Box):
 
     def _connect_toolbar(self) -> None:
         for button, act in (
-            (self._new_slide_btn, self.actions.new_slide),
+            (self._new_slide_btn, lambda: self.emit("new-slide")),
             (self._columns_btn,   self.actions.two_columns),
             (self._step_btn,      self.actions.reveal_step),
             (self._notes_btn,     self.actions.speaker_notes),
@@ -506,8 +508,9 @@ class Editor(Gtk.Box):
         """
         Tell the window which picture the writer is on.
 
-        Called with (attrs, description, line) when the cursor is inside an
-        image tag, and (None, "", -1) when it leaves one.
+        Called with (attrs, description, place) when the cursor is on a line
+        with an image tag, and (None, "", None) when it leaves one.  *place*
+        is what :meth:`set_image_attrs` takes.
         """
         self.picture.report = cb
 
@@ -519,9 +522,9 @@ class Editor(Gtk.Box):
         if n_press == 1:        # a double-click is a word selection, not this
             self.picture.check(force=True)
 
-    def set_image_attrs(self, line_no: int, block: str) -> None:
-        """Write *block* onto the image tag on *line_no*, as one edit."""
+    def set_image_attrs(self, place: Place, block: str) -> None:
+        """Write *block* onto the image tag at *place*, as one edit."""
         with self._unannounced():
-            wrote = self.picture.write_attrs(line_no, block)
+            wrote = self.picture.write_attrs(place, block)
         if wrote:
             self.emit("changed", self.get_text())

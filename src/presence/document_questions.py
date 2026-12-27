@@ -16,7 +16,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
-from .i18n import _
+from .i18n import _, ngettext
 
 Answer = Callable[[], object]
 
@@ -95,6 +95,20 @@ def ask_replace_file(parent: Gtk.Window, name: str, on_replace: Answer) -> None:
     _ask(parent,
          _("Replace “{name}”?").format(name=name),
          _("A file with this name already exists. Saving will replace it."),
+         [("cancel",  _("Cancel")),
+          ("replace", _("Replace"))],
+         {"replace": on_replace},
+         destructive="replace")
+
+
+def ask_replace_images(parent: Gtk.Window, count: int, folder: str,
+                       on_replace: Answer) -> None:
+    """The folder chosen for a deck's pictures holds files of the same names."""
+    _ask(parent,
+         ngettext("Replace {count} image?", "Replace {count} images?",
+                  count).format(count=count),
+         _("“{folder}” already has images with the names this presentation "
+           "uses. Exporting will replace them.").format(folder=folder),
          [("cancel",  _("Cancel")),
           ("replace", _("Replace"))],
          {"replace": on_replace},

@@ -27,6 +27,7 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .converter import Converter
     from .document_controller import DocumentController
     from .editor import Editor
+    from .editor.picture_cursor import Place
     from .inspector import Inspector
     from .settle_clock import SettleClock
 
@@ -62,10 +63,10 @@ class PanelController:
         # The logo the panel shows, so a settle that did not move it does
         # not redraw the row.  A sentinel, because None means "no logo".
         self._shown_logo: Path | None | object = object()
-        # Which line the inspector's image context was opened on, so the
-        # panel writes back to the picture it is showing rather than to
-        # whichever one the cursor has since wandered onto.
-        self._image_line: int = -1
+        # Where the picture is that the inspector's image context was opened
+        # on, so the panel writes back to the picture it is showing rather
+        # than to whichever one the cursor has since wandered onto.
+        self._image_place: Place | None = None
         # The build that waits for the logo slider to rest.
         self._rest_source: int | None = None
 
@@ -181,7 +182,8 @@ class PanelController:
         self._inspector.theme_panel.show_logo(self._shown_logo)
         return True
 
-    def _on_image_context(self, attrs, description: str, line: int) -> None:
+    def _on_image_context(self, attrs, description: str,
+                          place: Place | None) -> None:
         """
         The writer clicked a picture, or clicked off one.
 
@@ -193,21 +195,21 @@ class PanelController:
         appear.
         """
         if attrs is None:
-            self._image_line = -1
+            self._image_place = None
             if self._toggle.get_active():
                 self._inspector.show_slide_context()
             return
 
-        self._image_line = line
+        self._image_place = place
         if not self._toggle.get_active():
             self._toggle.set_active(True)
         self._inspector.show_image_context(attrs, description)
 
     def _on_image_attrs_changed(self, _panel, block: str) -> None:
         """Write what the panel now says onto the picture it was opened on."""
-        if self._image_line < 0:
+        if self._image_place is None:
             return
-        self._win.editor.set_image_attrs(self._image_line, block)
+        self._win.editor.set_image_attrs(self._image_place, block)
         self._win.mark_modified()
 
     def _sync_frontmatter_key(self, key: str, value: str) -> None:
