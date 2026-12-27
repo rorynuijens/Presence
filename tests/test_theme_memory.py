@@ -67,7 +67,7 @@ def test_a_closed_editor_keeps_no_picture_and_draws_no_more(gtk, monkeypatch):
     editor.emit("closed")
 
     assert view._picture.get_paintable() is None
-    assert view._debounce is None
+    assert not view._paused.waiting
     # A drawing already on its way when the dialog closed shows nothing.
     view._render()
     view._drawn(b"png")

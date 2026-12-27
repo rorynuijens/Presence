@@ -10,6 +10,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, PangoCairo
 
+from ..handlers import Weakly, connect, connect_call
 from ..resources import ui_path
 
 
@@ -29,18 +30,17 @@ class FontPopover(Gtk.Popover):
         self.set_parent(anchor)
         for family in _system_families():
             self._list.append(_family_row(family))
-        self._list.set_filter_func(lambda row, *_args: self._matches(row))
-        self._search.connect(
-            "search-changed", lambda *_args: self._list.invalidate_filter())
-        self._list.connect("row-activated", self._on_activated)
-        self.connect("closed", lambda popover: popover.unparent())
+        self._list.set_filter_func(Weakly(self._matches))
+        connect_call(self._search, "search-changed", self._list.invalidate_filter)
+        connect(self._list, "row-activated", self._on_activated)
+        connect_call(self, "closed", self.unparent)
 
     def open(self) -> None:
         """Show the list, ready to type a filter."""
         self.popup()
         self._search.grab_focus()
 
-    def _matches(self, row: Gtk.ListBoxRow) -> bool:
+    def _matches(self, row: Gtk.ListBoxRow, *_args) -> bool:
         return self._search.get_text().lower() in row.family.lower()
 
     def _on_activated(self, _list, row: Gtk.ListBoxRow) -> None:

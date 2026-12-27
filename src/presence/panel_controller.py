@@ -14,8 +14,9 @@ from typing import TYPE_CHECKING, Protocol
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk
+from gi.repository import Gtk
 
+from .handlers import Delayed, Weakly, connect
 from .i18n import _
 from .model import Deck
 from .slides.frontmatter import parse_frontmatter, set_frontmatter_string
@@ -68,18 +69,18 @@ class PanelController:
         # than to whichever one the cursor has since wandered onto.
         self._image_place: Place | None = None
         # The build that waits for the logo slider to rest.
-        self._rest_source: int | None = None
+        self._rested = Delayed(self.REST_MS, self._build_at_rest)
 
     def attach(self, inspector: Inspector, toggle: Gtk.ToggleButton) -> None:
         """Take the inspector and the header button that shows and hides it."""
         self._inspector = inspector
         self._toggle    = toggle
         theme_panel = inspector.theme_panel
-        theme_panel.connect("rebuild-needed", self._on_rebuild_needed)
-        theme_panel.connect("logo-size-changed", self._on_logo_size_changed)
-        theme_panel.set_document_handler(self.on_choice)
-        inspector.image_panel.connect("attrs-changed", self._on_image_attrs_changed)
-        self._win.editor.set_image_context_callback(self._on_image_context)
+        connect(theme_panel, "rebuild-needed", self._on_rebuild_needed)
+        connect(theme_panel, "logo-size-changed", self._on_logo_size_changed)
+        theme_panel.set_document_handler(Weakly(self.on_choice))
+        connect(inspector.image_panel, "attrs-changed", self._on_image_attrs_changed)
+        self._win.editor.set_image_context_callback(Weakly(self._on_image_context))
 
     # ── What the document says ────────────────────────────────────────────────
 
@@ -244,16 +245,11 @@ class PanelController:
         """
         self._win.clock.refresh()
         self._win.builds.update_chip()
-        self.stop()
-        self._rest_source = GLib.timeout_add(self.REST_MS, self._on_rest)
+        self._rested.start()
 
-    def _on_rest(self) -> bool:
-        self._rest_source = None
+    def _build_at_rest(self) -> None:
         self._win.builds.build_if_needed()
-        return GLib.SOURCE_REMOVE
 
     def stop(self) -> None:
         """Forget the build that waits for the slider."""
-        if self._rest_source is not None:
-            GLib.source_remove(self._rest_source)
-            self._rest_source = None
+        self._rested.cancel()

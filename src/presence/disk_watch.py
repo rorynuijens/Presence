@@ -16,6 +16,7 @@ from pathlib import Path
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib
+from .handlers import Delayed, connect, connect_call
 
 log = logging.getLogger(__name__)
 
@@ -41,14 +42,15 @@ class DiskWatch:
     def __init__(self, path_of: Callable[[], Path | None],
                  on_change: Callable[[], None]) -> None:
         self._path_of   = path_of
-        self._on_change = on_change
         # The file as this window last read or wrote it, as (modified time,
         # size).  A different answer later means another program — git,
         # another editor — has changed it.
         self._stamp:   Stamp | None           = None
         self._monitor: Gio.FileMonitor | None = None
         self._watched: Path | None            = None
-        self._settle_source: int | None       = None
+        # One save in another program is often several events in a row
+        # (write, then rename, then attribute change).
+        self._settled = Delayed(300, on_change)
         self._banner = None
 
     # ── What the file was ─────────────────────────────────────────────────────
@@ -93,7 +95,7 @@ class DiskWatch:
             # to the window, so nothing is lost but the early warning.
             log.info("Not watching %s: %s", path, e)
             return
-        self._monitor.connect("changed", self._on_monitor_changed)
+        connect(self._monitor, "changed", self._on_monitor_changed)
 
     def _unwatch(self) -> None:
         if self._monitor is not None:
@@ -102,23 +104,11 @@ class DiskWatch:
         self._watched = None
 
     def _on_monitor_changed(self, *_args) -> None:
-        # One save in another program is often several events in a row
-        # (write, then rename, then attribute change).  Wait for them to
-        # stop before looking.
-        if self._settle_source is not None:
-            GLib.source_remove(self._settle_source)
-        self._settle_source = GLib.timeout_add(300, self._on_settled)
-
-    def _on_settled(self) -> bool:
-        self._settle_source = None
-        self._on_change()
-        return GLib.SOURCE_REMOVE
+        self._settled.start()
 
     def stop(self) -> None:
         """Release what outlives a closed window."""
-        if self._settle_source is not None:
-            GLib.source_remove(self._settle_source)
-            self._settle_source = None
+        self._settled.cancel()
         self._unwatch()
 
     # ── Saying so ─────────────────────────────────────────────────────────────
@@ -126,7 +116,7 @@ class DiskWatch:
     def attach_banner(self, banner, on_button: Callable[[], None]) -> None:
         """Take the banner that reports outside changes, and its one button."""
         self._banner = banner
-        banner.connect("button-clicked", lambda _banner: on_button())
+        connect_call(banner, "button-clicked", on_button)
 
     def show_banner(self, title: str, button: str) -> None:
         if self._banner is not None:

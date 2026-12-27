@@ -158,14 +158,15 @@ def test_present_asked_twice_opens_one_talk():
 
 def test_the_logo_slider_builds_once_it_rests(monkeypatch):
     pytest.importorskip("gi")
+    from presence import handlers
     from presence import panel_controller as mod
     done, timers = [], {}
 
     def timeout_add(_ms, fn):
         timers[len(done) + 1] = fn
         return len(done) + 1
-    monkeypatch.setattr(mod.GLib, "timeout_add", timeout_add)
-    monkeypatch.setattr(mod.GLib, "source_remove", timers.pop)
+    monkeypatch.setattr(handlers.GLib, "timeout_add", timeout_add)
+    monkeypatch.setattr(handlers.GLib, "source_remove", timers.pop)
     panels = mod.PanelController(SimpleNamespace(
         clock=SimpleNamespace(refresh=lambda: done.append("preview")),
         builds=SimpleNamespace(update_chip=lambda: None,

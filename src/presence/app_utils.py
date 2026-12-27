@@ -13,35 +13,12 @@ from pathlib import Path
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib, GObject
+from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
 
 from .i18n import _
 from .slides.utils import PICTURE_TYPES
 
 log = logging.getLogger(__name__)
-
-
-class Connections:
-    """
-    Signal handlers that go when their window does.
-
-    A window whose buttons call it back is in a loop: it holds the button,
-    whose handler holds the window.  Python cannot see through GTK's half of
-    that, so the window stayed in memory until the app ended.
-    """
-
-    def __init__(self) -> None:
-        self._made: list[tuple[GObject.Object, int]] = []
-
-    def connect(self, source: GObject.Object, signal: str,
-                handler: Callable) -> None:
-        self._made.append((source, source.connect(signal, handler)))
-
-    def drop(self) -> None:
-        """Disconnect them all.  Safe to call twice."""
-        made, self._made = self._made, []
-        for source, handler in made:
-            source.disconnect(handler)
 
 
 def png_bytes_to_texture(png: bytes) -> Gdk.Texture | None:

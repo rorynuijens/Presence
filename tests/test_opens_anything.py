@@ -323,7 +323,7 @@ def test_the_strip_is_left_alone_while_the_cursor_rests(clock):
     win.sidebar.scrolled.clear()
     _spin(c.CURSOR_MS * 8)
     assert win.sidebar.scrolled == []
-    assert c._cursor_source is None
+    assert not c._moving.waiting
 
     win.editor.offset = SLIDES.index("# Two")
     c.on_cursor_moved(win.editor)
@@ -339,7 +339,7 @@ def test_a_closed_window_follows_nothing(clock):
     c.stop()
     c.on_cursor_moved(win.editor)
     c.refresh()
-    assert c._cursor_source is None
+    assert not c._moving.waiting
 
 
 def test_every_way_the_cursor_moves_is_reported(gtk):

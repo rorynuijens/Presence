@@ -13,8 +13,9 @@ from typing import TYPE_CHECKING, Protocol
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, Gtk
 
+from .handlers import Delayed, connect
 from .session import save_window_state
 from .sidebar import sidebar_width
 from .slides.thumbnails_render import rasterizer_available
@@ -45,10 +46,8 @@ class LayoutController:
         # Whether slides can be rasterized at all, so a machine without
         # Poppler or Cairo does not ask on every keystroke.
         self._can_rasterize: bool = rasterizer_available()
-        # Debounce sources for writing down the window's size and the
-        # thumbnail size.
-        self._size_save_source: int | None = None
-        self._thumb_size_source: int | None = None
+        # Writing the window's state down waits until nothing moves.
+        self._save_later = Delayed(500, self._save_window_state)
 
     def attach(self, split: Adw.OverlaySplitView, narrow: Adw.Breakpoint,
                strip_btn: Gtk.ToggleButton, revealer: Gtk.Revealer,
@@ -67,11 +66,11 @@ class LayoutController:
             state.get("thumbnail_size", 320), notify=False)
         self._apply_strip_width()
 
-        self._win.sidebar.connect("thumbnail-size-changed", self._on_thumbnail_size)
-        self._strip_btn.connect("toggled", self._on_strip_toggled)
-        self._split.connect("notify::show-sidebar", self._on_split_changed)
-        self._inspector_btn.connect("toggled", self._on_inspector_toggled)
-        self._revealer.connect("notify::child-revealed", self._on_inspector_revealed)
+        connect(self._win.sidebar, "thumbnail-size-changed", self._on_thumbnail_size)
+        connect(self._strip_btn, "toggled", self._on_strip_toggled)
+        connect(self._split, "notify::show-sidebar", self._on_split_changed)
+        connect(self._inspector_btn, "toggled", self._on_inspector_toggled)
+        connect(self._revealer, "notify::child-revealed", self._on_inspector_revealed)
         # Through the button, so that everything it does on a click happens.
         if state.get("theme_panel_visible", False):
             self._inspector_btn.set_active(True)
@@ -79,15 +78,11 @@ class LayoutController:
     def follow_size(self) -> None:
         """Write the window's size down whenever it changes from here on."""
         for prop in ("default-width", "default-height", "maximized"):
-            self._win.connect(f"notify::{prop}", self._on_size_changed)
+            connect(self._win, f"notify::{prop}", self._on_size_changed)
 
     def stop(self) -> None:
         """The window is closing: write nothing more down."""
-        for attr in ("_size_save_source", "_thumb_size_source"):
-            source = getattr(self, attr)
-            if source is not None:
-                GLib.source_remove(source)
-                setattr(self, attr, None)
+        self._save_later.cancel()
 
     # ── The strip ─────────────────────────────────────────────────────────────
 
@@ -132,13 +127,8 @@ class LayoutController:
         build's oversized one.
         """
         self._apply_strip_width()
-        self._debounce("_thumb_size_source", 400, self._flush_thumbnail_size)
+        self._save_later.start()
         self._win.clock.request_render_soon()
-
-    def _flush_thumbnail_size(self) -> bool:
-        self._thumb_size_source = None
-        self._save_window_state()
-        return GLib.SOURCE_REMOVE
 
     def _on_strip_toggled(self, btn: Gtk.ToggleButton) -> None:
         """Show or hide the slide panel (F9)."""
@@ -178,12 +168,7 @@ class LayoutController:
 
     def _on_size_changed(self, *_args) -> None:
         # Debounce: only write the session after 500 ms of no resize events.
-        self._debounce("_size_save_source", 500, self._flush_window_state)
-
-    def _flush_window_state(self) -> bool:
-        self._size_save_source = None
-        self._save_window_state()
-        return GLib.SOURCE_REMOVE
+        self._save_later.start()
 
     def _save_window_state(self) -> None:
         """Write the full window state — every caller saves every key."""
@@ -195,12 +180,4 @@ class LayoutController:
             "thumbnail_size":      self._win.sidebar.thumbnail_width,
         })
 
-    def _debounce(self, attr: str, delay_ms: int, cb, *args) -> None:
-        src = getattr(self, attr, None)
-        if src is not None:
-            GLib.source_remove(src)
-        def _fire():
-            setattr(self, attr, None)
-            cb(*args)
-            return GLib.SOURCE_REMOVE
-        setattr(self, attr, GLib.timeout_add(delay_ms, _fire))
+

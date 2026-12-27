@@ -17,6 +17,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk
 
 from ..app_utils import png_bytes_to_texture
+from ..handlers import Delayed, connect
 from ..i18n import _
 from ..memory import release_unused
 from ..resources import ui_path
@@ -52,7 +53,7 @@ class ThemePreview(Gtk.Box):
     def __init__(self) -> None:
         super().__init__()
         self._source: Callable[[], tuple[Theme, str]] | None = None
-        self._debounce: int | None = None
+        self._paused = Delayed(_PREVIEW_DEBOUNCE_MS, self._render)
         self._live = LiveRenderer()
         self._drawing = False       # a thread is at work
         self._stale   = False       # and what it draws is out of date
@@ -64,7 +65,7 @@ class ThemePreview(Gtk.Box):
         """Draw what *source* answers now, and again on every change."""
         self._source = source
         self.update_contrast()
-        self._slide_drop.connect("notify::selected", self.schedule)
+        connect(self._slide_drop, "notify::selected", self.schedule)
         GLib.idle_add(self.schedule)
 
     def update_contrast(self) -> None:
@@ -102,28 +103,22 @@ class ThemePreview(Gtk.Box):
 
     def schedule(self, *_args) -> bool:
         """Draw the preview once the writer pauses."""
-        if self._debounce is not None:
-            GLib.source_remove(self._debounce)
-        self._debounce = GLib.timeout_add(
-            _PREVIEW_DEBOUNCE_MS, self._render
-        )
+        self._paused.start()
         return GLib.SOURCE_REMOVE
 
-    def _render(self) -> bool:
+    def _render(self) -> None:
         """Draw on a thread, one slide at a time and always the latest."""
-        self._debounce = None
         if self._closed:
-            return GLib.SOURCE_REMOVE
+            return
         if self._drawing:
             self._stale = True
-            return GLib.SOURCE_REMOVE
+            return
         self._drawing, self._stale = True, False
         theme, custom_css = self._source()
         threading.Thread(
             target=self._draw,
             args=(theme, custom_css, _SLIDES[self._slide_drop.get_selected()]),
             daemon=True).start()
-        return GLib.SOURCE_REMOVE
 
     def _draw(self, theme: Theme, custom_css: str, index: int) -> None:
         png = None
@@ -147,12 +142,8 @@ class ThemePreview(Gtk.Box):
     def shut_down(self) -> None:
         """
         Stop drawing, and let go of the picture and what drew it.
-
-        A closed dialog is not freed while the app runs.
         """
         self._closed = True
-        if self._debounce is not None:
-            GLib.source_remove(self._debounce)
-            self._debounce = None
+        self._paused.cancel()
         self._picture.set_paintable(None)
         self._live.forget()

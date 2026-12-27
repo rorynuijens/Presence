@@ -42,6 +42,7 @@ sources = {
     'draft_recovery.py',
     'export_controller.py',
     'export_popover.py',
+    'handlers.py',
     'i18n.py',
     'image_panel.py',
     'inspector.py',
@@ -49,6 +50,7 @@ sources = {
     'memory.py',
     'motion.py',
     'open_controller.py',
+    'outside_edits.py',
     'panel_controller.py',
     'prefs.py',
     'pres_folder.py',
@@ -99,6 +101,7 @@ sources = {
   ],
   'presence/presenter': [
     '__init__.py',
+    'awake.py',
     'monitors.py',
     'overview.py',
     'presenter_window.py',
@@ -169,6 +172,7 @@ sources = {
   ],
   'presence/theme_editor': [
     '__init__.py',
+    'bundled_fonts.py',
     'css_view.py',
     'dialog.py',
     'font_popover.py',

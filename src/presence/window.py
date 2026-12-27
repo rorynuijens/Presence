@@ -38,10 +38,12 @@ from .document_controller import UNTITLED, DocumentController
 from .editor import Editor
 from .export_controller import ExportController
 from .export_popover import ExportPopover
+from .handlers import Weakly, connect, connect_call
 from .i18n import _, ngettext
 from .inspector import Inspector
 from .layout_controller import LayoutController
 from .model import Deck
+from .memory import release_unused
 from .open_controller import OpenController
 from .panel_controller import PanelController
 from .prefs import PresentationPrefs
@@ -146,7 +148,7 @@ class MainWindow(Adw.ApplicationWindow):
         # Saved values first, signals second.
         self._restore_editor_prefs(prefs)
         self.sidebar.set_speaking_rate(self.prefs.speaking_rate)
-        self.sidebar.set_rehearsal_source(self.talks.rehearsed_for)
+        self.sidebar.set_rehearsal_source(Weakly(self.talks.rehearsed_for))
 
         self._connect_controllers()
         self._connect_widgets()
@@ -177,13 +179,13 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _connect_controllers(self) -> None:
         """Give each controller the widgets and signals that are its own."""
-        self.converter.connect("conversion-started",  self.builds.on_started)
-        self.converter.connect("conversion-complete", self.builds.on_complete)
-        self.converter.connect("conversion-failed",   self.builds.on_failed)
+        connect(self.converter, "conversion-started",  self.builds.on_started)
+        connect(self.converter, "conversion-complete", self.builds.on_complete)
+        connect(self.converter, "conversion-failed",   self.builds.on_failed)
         self.builds.attach_chip(self._build_chip, self._chip_stack,
                                 self._chip_icon, self._chip_spinner,
                                 self._chip_label)
-        self.documents.attach_disk_banner(self._disk_banner)
+        self.documents.outside.attach_banner(self._disk_banner)
         self.opening.attach_menus(self._starters_menu, self._recent_menu)
         self.slides.attach(self.sidebar, self.editor)
         self.layout.attach(self._left_split, self._narrow_bp, self._sidebar_btn,
@@ -193,28 +195,27 @@ class MainWindow(Adw.ApplicationWindow):
         self._unsubscribe_prefs = self.prefs.subscribe(self._on_prefs_changed)
 
     def _connect_widgets(self) -> None:
-        self._open_btn.connect("clicked", self.opening.ask)
-        self.present_button.connect("clicked", self.talks.present)
-        self._build_chip.connect("clicked", self.builds.trigger)
+        connect(self._open_btn, "clicked", self.opening.ask)
+        connect(self.present_button, "clicked", self.talks.present)
+        connect(self._build_chip, "clicked", self.builds.trigger)
 
-        self.sidebar.connect("slide-selected", self._on_slide_selected)
-        self.editor.connect_undo_notify(self._on_undo_state_changed)
-        self.editor.set_insert_image_callback(self._on_insert_image)
-        self.editor.connect("changed", self.clock.on_editor_changed)
-        self.editor.connect("cursor-moved", self.clock.on_cursor_moved)
-        self.editor.connect("notify-user", self._on_editor_notify_user)
+        connect(self.sidebar, "slide-selected", self._on_slide_selected)
+        self.editor.connect_undo_notify(Weakly(self._on_undo_state_changed))
+        connect(self.editor, "changed", self.clock.on_editor_changed)
+        connect(self.editor, "cursor-moved", self.clock.on_cursor_moved)
+        connect(self.editor, "notify-user", self._on_editor_notify_user)
         self._welcome.start(
             on_new=self.opening.start_here,
             on_open=self.opening.show_chooser,
             on_guide=self.opening.guide,
-            on_open_recent=lambda path: self.open_file(path),
+            on_open_recent=self.open_file,
         )
 
     def _connect_window(self) -> None:
         self.layout.follow_size()
-        self.connect("close-request",          self._on_close_request)
-        self.connect("notify::is-active", self._on_active_changed)
-        self.connect("destroy",                self._on_destroy)
+        connect(self, "close-request",          self._on_close_request)
+        connect(self, "notify::is-active", self._on_active_changed)
+        connect(self, "destroy",                self._on_destroy)
 
     def _on_active_changed(self, *_args) -> None:
         """
@@ -225,7 +226,7 @@ class MainWindow(Adw.ApplicationWindow):
         """
         if not self.is_active():
             return
-        self.documents.check_disk()
+        self.documents.outside.check()
         self.builds.update_chip()
         if self.builds.state() == "stale":
             self.clock.refresh()
@@ -253,10 +254,6 @@ class MainWindow(Adw.ApplicationWindow):
             "save":           self._on_save,
             "save-as":        self._on_save_as,
             "convert":        self.builds.trigger,
-            "undo":           lambda *_args: self.editor.undo(),
-            "redo":           lambda *_args: self.editor.redo(),
-            "find":           lambda *_args: self.editor.show_find(),
-            "find-replace":   lambda *_args: self.editor.show_find_replace(),
             "export":         self.exports.export_pdf,
             "export-html":    self.exports.export_html,
             "export-images":  self.exports.export_images,
@@ -270,21 +267,30 @@ class MainWindow(Adw.ApplicationWindow):
             "guide":          self.opening.guide,
             "shortcuts":      self._on_shortcuts,
             "insert-image":   self._on_insert_image,
-            "insert-comment": lambda *_args: self.editor.insert_comment(),
-            "bold":           lambda *_args: self.editor.bold(),
-            "italic":         lambda *_args: self.editor.italic(),
-            "link":           lambda *_args: self.editor.insert_link(),
             "toggle-sidebar":     self.layout.toggle_strip,
             "toggle-theme-panel": self.layout.toggle_inspector,
         }
         for name, callback in actions.items():
             action = Gio.SimpleAction.new(name, None)
-            action.connect("activate", callback)
+            connect(action, "activate", callback)
+            self.add_action(action)
+        for name, act in {
+            "undo":           self.editor.undo,
+            "redo":           self.editor.redo,
+            "find":           self.editor.show_find,
+            "find-replace":   self.editor.show_find_replace,
+            "insert-comment": self.editor.insert_comment,
+            "bold":           self.editor.bold,
+            "italic":         self.editor.italic,
+            "link":           self.editor.insert_link,
+        }.items():
+            action = Gio.SimpleAction.new(name, None)
+            connect_call(action, "activate", act)
             self.add_action(action)
 
         # The File › New window submenu names a starter deck by its key.
         new_from = Gio.SimpleAction.new("new-from", GLib.VariantType.new("s"))
-        new_from.connect("activate", self.opening.new_from)
+        connect(new_from, "activate", self.opening.new_from)
         self.add_action(new_from)
 
         # Focus mode carries state so the menu can draw it checked, which
@@ -292,7 +298,7 @@ class MainWindow(Adw.ApplicationWindow):
         focus = Gio.SimpleAction.new_stateful(
             "focus-mode", None, GLib.Variant.new_boolean(False)
         )
-        focus.connect("activate", self._on_focus_mode)
+        connect(focus, "activate", self._on_focus_mode)
         self.add_action(focus)
 
         for name, keys in ACCELERATORS.items():
@@ -356,9 +362,8 @@ class MainWindow(Adw.ApplicationWindow):
     def _shut_down(self) -> None:
         """Release everything that outlives a closed window."""
         # The prefs belong to the app and outlive this window.  Not done in
-        # the "destroy" handler: PyGObject keeps a reference to the window,
-        # so GTK does not dispose it, and "destroy" does not fire, until the
-        # process ends.
+        # the "destroy" handler, which only runs once nothing holds the
+        # window any more.
         self._unsubscribe_prefs()
         self.clock.stop()
         if self._autosave_source is not None:
@@ -368,11 +373,12 @@ class MainWindow(Adw.ApplicationWindow):
         self.panels.stop()
         self.opening.stop()
         self.documents.shut_down()
-        # The unpacked copy of a .pres.  Here for the same reason: nothing
-        # else would remove it while the app runs.
+        # The unpacked copy of a .pres.
         self.documents.discard_pres_temp()
         # Delete the files the builds wrote to the cache folder.
         self.converter.discard_cache_files()
+        # Once it is gone, give its memory back.
+        GLib.idle_add(release_unused, priority=GLib.PRIORITY_LOW)
 
     def _on_destroy(self, *_args) -> None:
         self.documents.discard_pres_temp()

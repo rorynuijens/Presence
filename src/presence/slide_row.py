@@ -11,6 +11,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, Gio, GObject, Gtk
 
 from .app_utils import png_bytes_to_texture
+from .handlers import connect, connect_call, loosely
 from .i18n import _, ngettext
 from .resources import ui_path
 from .slides.script import Timing
@@ -78,7 +79,8 @@ class SlideRow(Gtk.ListBoxRow):
     def __init__(self, number: int, sidebar: Sidebar) -> None:
         super().__init__()
         _ensure_css_provider(self.get_display())
-        self._sidebar = sidebar
+        # Not held: the strip holds its rows, so neither would be let go.
+        self._sidebar_ref = loosely(sidebar)
         self._png_bytes = None
         #: Whether the row is near enough to the view to hold its picture
         #: ready to draw.  The strip decides (Sidebar._decode_near_view).
@@ -92,18 +94,22 @@ class SlideRow(Gtk.ListBoxRow):
 
         drag_source = Gtk.DragSource()
         drag_source.set_actions(Gdk.DragAction.MOVE)
-        drag_source.connect("prepare",    self._on_drag_prepare)
-        drag_source.connect("drag-begin", self._on_drag_begin)
-        drag_source.connect("drag-end",   self._on_drag_end)
+        connect(drag_source, "prepare",    self._on_drag_prepare)
+        connect(drag_source, "drag-begin", self._on_drag_begin)
+        connect(drag_source, "drag-end",   self._on_drag_end)
         self._outer.add_controller(drag_source)
 
         drop_target = Gtk.DropTarget.new(GObject.TYPE_INT, Gdk.DragAction.MOVE)
-        drop_target.connect("drop",   self._on_drop)
-        drop_target.connect("motion", self._on_drop_motion)
-        drop_target.connect("leave",  self._on_drop_leave)
+        connect(drop_target, "drop",   self._on_drop)
+        connect(drop_target, "motion", self._on_drop_motion)
+        connect(drop_target, "leave",  self._on_drop_leave)
         self._outer.add_controller(drop_target)
 
         self._connect_menu()
+
+    @property
+    def _sidebar(self) -> Sidebar:
+        return self._sidebar_ref()
 
     # ── Context menu ──────────────────────────────────────────────────────────
 
@@ -111,14 +117,14 @@ class SlideRow(Gtk.ListBoxRow):
         """Right-click (or the Menu key) on a row: move, copy or remove it."""
         actions = Gio.SimpleActionGroup()
         self._menu_actions = {}
-        for name, handler in (
-            ("move-up",   lambda *_args: self._sidebar.emit("slide-move", self.index, -1)),
-            ("move-down", lambda *_args: self._sidebar.emit("slide-move", self.index, 1)),
-            ("duplicate", lambda *_args: self._sidebar.emit("slide-duplicate", self.index)),
-            ("delete",    lambda *_args: self._sidebar.emit("slide-delete", self.index)),
+        for name, signal, *by in (
+            ("move-up",   "slide-move", -1),
+            ("move-down", "slide-move", 1),
+            ("duplicate", "slide-duplicate"),
+            ("delete",    "slide-delete"),
         ):
             action = Gio.SimpleAction.new(name, None)
-            action.connect("activate", handler)
+            connect_call(action, "activate", self._ask, signal, *by)
             actions.add_action(action)
             self._menu_actions[name] = action
         self.insert_action_group("slide", actions)
@@ -126,8 +132,12 @@ class SlideRow(Gtk.ListBoxRow):
 
         click = Gtk.GestureClick()
         click.set_button(Gdk.BUTTON_SECONDARY)
-        click.connect("pressed", self._on_context_click)
+        connect(click, "pressed", self._on_context_click)
         self._outer.add_controller(click)
+
+    def _ask(self, signal: str, *by: int) -> None:
+        """Have the strip ask for this row's slide to be changed."""
+        self._sidebar.emit(signal, self.index, *by)
 
     def update_menu(self, count: int) -> None:
         """Enable only what can be done to this row in a deck of *count*."""

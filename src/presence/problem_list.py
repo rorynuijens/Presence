@@ -17,6 +17,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
+from .handlers import connect
 from .i18n import _, ngettext
 from .resources import ui_path
 from .slides.diagnostics import Problem
@@ -39,7 +40,8 @@ class ProblemsDialog(Adw.Dialog):
         self.rows = [self._row(problem) for problem in problems]
         for row in self.rows:
             self._group.add(row)
-        self._dismiss_btn.connect("clicked", lambda *_args: (dismiss(), self.close()))
+        self._dismiss = dismiss
+        connect(self._dismiss_btn, "clicked", self._on_dismiss)
 
     def _row(self, problem: Problem) -> Adw.ActionRow:
         # Not markup: a file's name may have an & in it.
@@ -49,8 +51,12 @@ class ProblemsDialog(Adw.Dialog):
             row.set_activatable(True)
             row.set_tooltip_text(_("Go to slide {number}").format(
                 number=problem.slide + 1))
-            row.connect("activated", self._on_activated, problem.slide)
+            connect(row, "activated", self._on_activated, problem.slide)
         return row
+
+    def _on_dismiss(self, *_args) -> None:
+        self._dismiss()
+        self.close()
 
     def _on_activated(self, _row, slide: int) -> None:
         self.close()
@@ -66,7 +72,7 @@ class MessageBanner:
         self._window = window
         self._go_to_slide = go_to_slide
         self._problems: list[Problem] = []
-        banner.connect("button-clicked", self._on_button)
+        connect(banner, "button-clicked", self._on_button)
 
     def say(self, message: str) -> None:
         """Show an error, until it is closed."""

@@ -10,6 +10,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from ..handlers import Weakly
+
 
 class ProgressDots(Gtk.DrawingArea):
     """The strip of dots under the presenter's header."""
@@ -24,7 +26,7 @@ class ProgressDots(Gtk.DrawingArea):
         super().__init__()
         self._current  = 0
         self._n_slides = 0
-        self.set_draw_func(self._draw)
+        self.set_draw_func(Weakly(self._draw))
 
     def show_slide(self, current: int, n_slides: int) -> None:
         """Fill the dots up to slide *current* of *n_slides*."""

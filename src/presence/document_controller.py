@@ -40,6 +40,7 @@ from .document_questions import (ask_open_anyway, ask_overwrite,
                                  ask_save_changes)
 from .draft_recovery import DraftRecovery
 from .i18n import _
+from .outside_edits import OutsideEdits
 from .save_as import SaveAs
 from .session import save_recent_file
 from .slides import bundle
@@ -116,8 +117,10 @@ class DocumentController:
 
         #: Its autosaves.
         self.recovery = DraftRecovery(window, self)
-        #: Whether another program has changed it.
-        self.disk = DiskWatch(lambda: self.display_path, self.check_disk)
+        #: What to do when another program has changed it.
+        self.outside = OutsideEdits(window, self)
+        #: Whether one has.
+        self.disk = DiskWatch(lambda: self.display_path, self.outside.check)
 
         #: The web sites it may load pictures from.
         self.web = WebPictures(window, self)
@@ -164,76 +167,6 @@ class DocumentController:
             GLib.source_remove(self._initial_convert_source)
             self._initial_convert_source = None
         self.disk.stop()
-
-    # ── Changes made elsewhere ────────────────────────────────────────────────
-    #
-    # If the writer has no unsaved changes here, the new version is simply
-    # loaded (and Ctrl+Z brings the old one back).  If they do, a banner says
-    # so and offers Reload; and Save asks before writing over the other
-    # program's changes.
-
-    def attach_disk_banner(self, banner) -> None:
-        """Take the banner that reports outside changes, and its one button."""
-        self.disk.attach_banner(banner, self._on_disk_banner_button)
-
-    def check_disk(self, *_args) -> None:
-        """
-        Look at the file on disk, and act if another program changed it.
-
-        Called when the file watch fires and whenever the window comes back
-        into focus, because not every folder can be watched.
-        """
-        if self.packer.busy or not self.disk.changed():
-            return                      # what changed it may be this window
-        name = self.display_name
-        if not self.disk.exists():
-            self.disk.show_banner(
-                _("“{name}” was deleted or moved by another program")
-                .format(name=name), _("Save"))
-        elif self.modified:
-            self.disk.show_banner(
-                _("“{name}” was changed by another program").format(name=name),
-                _("Reload"))
-        else:
-            # Nothing here would be lost, so just show the newer version.
-            self.reload_from_disk()
-            if not self.disk.changed():        # else it could not be read
-                self._win.show_toast(
-                    _("“{name}” was changed by another program").format(name=name))
-
-    def _on_disk_banner_button(self) -> None:
-        if self.disk.exists():
-            self.reload_from_disk()
-        else:
-            self.save()                 # put the file back where it was
-
-    def reload_from_disk(self) -> None:
-        """
-        Replace the editor's text with the file on disk.
-
-        For a Markdown file this is one undoable step, so Ctrl+Z gets the
-        writer's own version back if Reload was the wrong choice.
-        """
-        win = self._win
-        if self.pres_path is not None:
-            self.open_pres_file(self.pres_path, offer_theme=False)
-            return
-        path = self.file_path
-        if path is None:
-            return
-        read = self._read(path)
-        if read is None:
-            return
-        text, self.stored = read
-        cursor = win.editor.get_cursor_offset()
-        win.editor.set_text_as_user_action(text)
-        win.editor.place_cursor_at_offset(cursor)
-        win.clock.document_replaced(text)
-        self.modified = False
-        self.recovery.forget()
-        win.set_document_title(path.name)
-        self.disk.remember()
-        win.builds.trigger()
 
     # ── Unsaved changes ───────────────────────────────────────────────────────
 
@@ -307,7 +240,7 @@ class DocumentController:
 
     def load_into_editor(self, path: Path) -> None:
         """Read *path* into the editor and start the first build."""
-        read = self._read(path)
+        read = self.read_file(path)
         if read is None:
             return
         # A file from outside the unpacked bundle is a document of its own,
@@ -318,7 +251,7 @@ class DocumentController:
         else:
             self._show(path, read)
 
-    def _read(self, path: Path) -> tuple[str, TextFormat] | None:
+    def read_file(self, path: Path) -> tuple[str, TextFormat] | None:
         """*path* as text, or None after saying why it cannot be read."""
         try:
             return read_text(path)
@@ -470,7 +403,7 @@ class DocumentController:
         ask_overwrite(
             self._win, self.display_name,
             on_save=lambda: self.write_document(on_done=on_done, overwrite=True),
-            on_reload=self.reload_from_disk)
+            on_reload=self.outside.reload)
 
     def save_as_dialog(self, on_done=None) -> bool:
         """Ask where to save, then save there.  See :meth:`save`."""
@@ -524,7 +457,7 @@ class DocumentController:
             win.show_error(_("Invalid .pres file: 'slides.md' not found inside."))
             pres_folder.remove(folder)
             return
-        read = self._read(md_path)
+        read = self.read_file(md_path)
         if read is None:
             pres_folder.remove(folder)
             return

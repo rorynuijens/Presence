@@ -11,6 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
+from .handlers import Weakly, connect
 from .resources import ui_path
 
 if TYPE_CHECKING:                       # imported for the annotation only
@@ -38,7 +39,7 @@ class ExportPopover(Gtk.Popover):
             (self._handout_row, exports.export_handout),
             (self._script_row,  exports.export_script),
         ):
-            row.connect("activated", self._on_activated, export)
+            connect(row, "activated", self._on_activated, Weakly(export))
 
     def _on_activated(self, _row, export) -> None:
         self.popdown()

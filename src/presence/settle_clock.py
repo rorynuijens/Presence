@@ -50,8 +50,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Protocol
 
-from gi.repository import GLib
 
+from .handlers import Delayed
 from .model import Deck, parse_deck
 
 if TYPE_CHECKING:                       # imported for the annotations only
@@ -104,10 +104,10 @@ class SettleClock:
         #: The slide the cursor is in — which is the one that gets rendered.
         self.current_slide: int = 0
 
-        self._settle_source: int | None = None
-        self._live_source:   int | None = None
-        self._resize_source: int | None = None
-        self._cursor_source: int | None = None
+        self._settling = Delayed(self.SETTLE_MS, self._settle)
+        self._typing   = Delayed(self.LIVE_MS,   self.refresh)
+        self._resizing = Delayed(self.RESIZE_MS, self.refresh)
+        self._moving   = Delayed(self.CURSOR_MS, self._follow_cursor)
         #: Whether the cursor is followed: between start() and stop().
         self._following:     bool       = False
 
@@ -139,9 +139,8 @@ class SettleClock:
     def stop(self) -> None:
         """Release every timer.  The window calls this on the way out."""
         self._following = False
-        for attr in ("_settle_source", "_live_source",
-                     "_resize_source", "_cursor_source"):
-            self._cancel(attr)
+        for timer in (self._settling, self._typing, self._resizing, self._moving):
+            timer.cancel()
 
     # ── What the editor reports ───────────────────────────────────────────────
 
@@ -152,8 +151,8 @@ class SettleClock:
         # and not 400 ms later.  Both setters underneath compare before they
         # notify, so a title that has not moved costs nothing.
         self._win.mark_modified()
-        self._arm("_live_source",   self.LIVE_MS,   self.refresh)
-        self._arm("_settle_source", self.SETTLE_MS, self._settle)
+        self._typing.start()
+        self._settling.start()
 
     def on_cursor_moved(self, _editor) -> None:
         """The cursor went somewhere else, or the text around it changed."""
@@ -172,8 +171,8 @@ class SettleClock:
         it was, which is what an edit that rewrote the text under a stationary
         cursor — a frontmatter key, a reorder — wants.
         """
-        for attr in ("_settle_source", "_live_source", "_resize_source"):
-            self._cancel(attr)
+        for timer in (self._settling, self._typing, self._resizing):
+            timer.cancel()
         self._pending_text = text
         if slide is not None:
             self.current_slide = slide
@@ -195,7 +194,7 @@ class SettleClock:
         cursor came from the live path at the old width, so it alone has to
         be made again.
         """
-        self._arm("_resize_source", self.RESIZE_MS, self.refresh)
+        self._resizing.start()
 
     # ── Publishing ────────────────────────────────────────────────────────────
 
@@ -213,7 +212,7 @@ class SettleClock:
         if text == self._published_text:
             return False
         self._published_text = text
-        self._cancel("_settle_source")
+        self._settling.cancel()
 
         # Read once, and the same reading goes to everything that shows it.
         deck = self._deck_for(text)
@@ -242,8 +241,8 @@ class SettleClock:
 
     def refresh(self) -> None:
         """Ask for the slide under the cursor, at the text last reported."""
-        for attr in ("_live_source", "_resize_source"):
-            self._cancel(attr)
+        self._typing.cancel()
+        self._resizing.cancel()
         # The strip may have been opened or resized, which moves its rows.
         self._follow_soon()
 
@@ -298,8 +297,8 @@ class SettleClock:
         an arrow key is held down.  Nothing runs while the cursor rests,
         which leaves the strip where the writer scrolled it.
         """
-        if self._following and self._cursor_source is None:
-            self._arm("_cursor_source", self.CURSOR_MS, self._follow_cursor)
+        if self._following and not self._moving.waiting:
+            self._moving.start()
 
     def _follow_cursor(self) -> None:
         """Show the slide the cursor is in, and render it if it is another."""
@@ -333,22 +332,3 @@ class SettleClock:
             win.editor.check_cursor_for_image()
         except Exception:
             log.debug("Cursor sync error", exc_info=True)
-
-    # ── Timers ────────────────────────────────────────────────────────────────
-
-    def _arm(self, attr: str, delay_ms: int, callback) -> None:
-        """(Re)start one named timer.  The name is cleared before it fires."""
-        self._cancel(attr)
-
-        def _fire() -> bool:
-            setattr(self, attr, None)
-            callback()
-            return GLib.SOURCE_REMOVE
-
-        setattr(self, attr, GLib.timeout_add(delay_ms, _fire))
-
-    def _cancel(self, attr: str) -> None:
-        source = getattr(self, attr, None)
-        if source is not None:
-            GLib.source_remove(source)
-            setattr(self, attr, None)

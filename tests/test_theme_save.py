@@ -180,7 +180,7 @@ def test_the_editor_lists_a_themes_fonts_when_it_has_no_stylesheet(gtk, themes_d
     parent = gtk.Window()
     win = ThemeEditor(parent, existing_theme=theme)
     try:
-        assert [f.name for f in win._font_files] == ["Harbour-Regular.woff2"]
+        assert [f.name for f in win._bundled.files] == ["Harbour-Regular.woff2"]
     finally:
         win._on_destroy()
         parent.destroy()
@@ -222,8 +222,8 @@ def test_the_editor_holds_its_file_chooser_while_it_is_open(gtk, monkeypatch):
     parent = gtk.Window()
     win = ThemeEditor(parent)
     try:
-        win._on_add_font()
-        assert win._file_dialog is opened[-1]
+        win._bundled.ask()
+        assert win._bundled._file_dialog is opened[-1]
         win._on_export_zip()
         assert win._file_dialog is opened[-1]
     finally:

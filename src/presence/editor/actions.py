@@ -14,6 +14,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, Gtk
 
 from . import formatting
+from ..handlers import connect_call
 
 
 def selection_bounds(buffer: Gtk.TextBuffer) -> tuple | None:
@@ -62,11 +63,14 @@ class EditorActions:
     def group(self) -> Gio.SimpleActionGroup:
         """The commands as actions, for a widget to publish."""
         group = Gio.SimpleActionGroup()
-        for name, run in self.commands.items():
+        for name in self.commands:
             action = Gio.SimpleAction.new(name, None)
-            action.connect("activate", lambda _action, _param, run=run: run())
+            connect_call(action, "activate", self._run, name)
             group.add_action(action)
         return group
+
+    def _run(self, name: str) -> None:
+        self.commands[name]()
 
     def insert(self, text: str) -> None:
         self._buffer.begin_user_action()

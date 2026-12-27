@@ -552,7 +552,7 @@ def test_fonts_are_bundled_and_a_missing_one_is_skipped(editor, tmp_path):
     gone = tmp_path / "Deleted-Bold.woff2"
 
     win = editor()
-    win._font_files = [real, gone]
+    win._bundled.files = [real, gone]
     dest = tmp_path / "with-fonts"
     win._write_to_dir(dest)
 
@@ -572,10 +572,10 @@ def test_adding_a_font_lists_it_once(editor, tmp_path):
     face = tmp_path / "MyFace-Regular.woff2"
     face.write_bytes(b"x")
     win = editor()
-    win._add_font_row(face)
-    win._add_font_row(face)
-    assert win._font_files == [face]
-    assert list(win._font_rows) == [face]
+    win._bundled.add(face)
+    win._bundled.add(face)
+    assert win._bundled.files == [face]
+    assert list(win._bundled.rows) == [face]
 
 
 def test_a_font_named_wrongly_is_flagged_rather_than_refused(editor, tmp_path):
@@ -584,23 +584,23 @@ def test_a_font_named_wrongly_is_flagged_rather_than_refused(editor, tmp_path):
     for p in (bad, good):
         p.write_bytes(b"x")
     win = editor()
-    win._add_font_row(bad)
-    win._add_font_row(good)
+    win._bundled.add(bad)
+    win._bundled.add(good)
 
-    assert "error" in win._font_rows[bad].get_css_classes()
-    assert "Rename" in win._font_rows[bad].get_subtitle()
-    assert "error" not in win._font_rows[good].get_css_classes()
-    assert win._font_files == [bad, good]     # still bundled
+    assert "error" in win._bundled.rows[bad].get_css_classes()
+    assert "Rename" in win._bundled.rows[bad].get_subtitle()
+    assert "error" not in win._bundled.rows[good].get_css_classes()
+    assert win._bundled.files == [bad, good]     # still bundled
 
 
 def test_removing_a_font_drops_it_from_the_bundle(editor, tmp_path):
     face = tmp_path / "MyFace-Regular.woff2"
     face.write_bytes(b"x")
     win = editor()
-    win._add_font_row(face)
-    win._remove_font(face, win._font_rows[face])
-    assert win._font_files == []
-    assert win._font_rows == {}
+    win._bundled.add(face)
+    win._bundled.remove(face)
+    assert win._bundled.files == []
+    assert win._bundled.rows == {}
 
 
 # ── Installing ────────────────────────────────────────────────────────────────

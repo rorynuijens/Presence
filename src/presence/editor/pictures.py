@@ -17,6 +17,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, Gio, GLib, GObject, Gtk
 
 from ..app_utils import make_filter_store, picture_filter
+from ..handlers import connect
 from ..i18n import _
 from ..session import pasted_dir
 from ..slides.files import write_file
@@ -58,10 +59,10 @@ class Pictures:
     def listen(self) -> None:
         """Take what is dropped on the view, and pictures pasted into it."""
         drop_target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        drop_target.connect("drop", self._on_drop)
+        connect(drop_target, "drop", self._on_drop)
         self._view.add_controller(drop_target)
         # Ctrl+V, and Paste in the context menu, both arrive here.
-        self._view.connect("paste-clipboard", self._on_paste_clipboard)
+        connect(self._view, "paste-clipboard", self._on_paste_clipboard)
 
     # ── The one way in ────────────────────────────────────────────────────────
 

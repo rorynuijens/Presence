@@ -20,6 +20,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
 from .app_utils import small_texture
+from .handlers import connect, connect_call
 from .resources import ui_path
 from .slides import colours
 from .slides.render_context import DEFAULT_RATIO
@@ -111,10 +112,11 @@ class ThemeChooser(Adw.Dialog):
         super().__init__()
         self._on_chosen = on_chosen
         self._ratio = DEFAULT_RATIO
-        self._manage_btn.connect("clicked", on_manage)
+        self._on_manage = on_manage
+        connect_call(self._manage_btn, "clicked", self._manage)
         # The pictures wait until someone looks: the dialog is made with the
         # window, and most launches never open it.
-        self.connect("map", self._on_map)
+        connect(self, "map", self._on_map)
 
     def cards(self) -> Iterator[SwatchCard]:
         """The swatches, in the order they are shown."""
@@ -134,7 +136,7 @@ class ThemeChooser(Adw.Dialog):
             else:
                 card.set_group(first)
             card.set_active(slug == current)
-            card.connect("toggled", self._on_toggled)
+            connect(card, "toggled", self._on_toggled)
             self._swatches.append(card)
         self._draw()
 
@@ -142,6 +144,9 @@ class ThemeChooser(Adw.Dialog):
         """Show the themes on slides of this shape."""
         self._ratio = ratio
         self._draw()
+
+    def _manage(self) -> None:
+        self._on_manage()
 
     def _on_map(self, *_args) -> None:
         self._draw()

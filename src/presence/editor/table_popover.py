@@ -10,6 +10,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from ..handlers import Weakly, connect, connect_call
 from ..i18n import _
 from ..resources import ui_path
 
@@ -39,15 +40,15 @@ class TablePopover(Gtk.Popover):
         pitch = self._CELL_PX + self._GAP_PX
         self._grid.set_size_request(self._MAX_COLS * pitch + self._GAP_PX,
                                     self._MAX_ROWS * pitch + self._GAP_PX)
-        self._grid.set_draw_func(self._draw)
+        self._grid.set_draw_func(Weakly(self._draw))
 
         motion = Gtk.EventControllerMotion()
-        motion.connect("motion", self._on_motion)
-        motion.connect("leave", lambda _ctrl: self._hover(0, 0))
+        connect(motion, "motion", self._on_motion)
+        connect_call(motion, "leave", self._hover, 0, 0)
         self._grid.add_controller(motion)
 
         click = Gtk.GestureClick()
-        click.connect("released", self._on_click)
+        connect(click, "released", self._on_click)
         self._grid.add_controller(click)
 
     def _draw(self, area, cr, _width: int, _height: int) -> None:

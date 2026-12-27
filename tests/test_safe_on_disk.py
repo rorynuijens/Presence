@@ -90,7 +90,7 @@ def test_reloading_a_half_written_bundle_keeps_the_document(open_bundle):
     doc, win, pres = open_bundle
     pres.write_bytes(b"half")
 
-    doc.check_disk()
+    doc.outside.check()
 
     assert doc.file_path.is_file()
     assert win.editor.get_text() == "# Bundled deck\n"

@@ -33,6 +33,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, GObject, Gdk
 
+from .handlers import connect
 from .i18n import _
 from .resources import ui_path
 from .slides.image_attrs import IMAGE_ALIGNMENTS, format_attrs
@@ -125,11 +126,11 @@ class ImagePanel(Gtk.Box):
                              (self._align_row, _ALIGNMENTS),
                              (self._filter_row, _FILTERS)):
             row.set_model(Gtk.StringList.new([label for _token, label in options]))
-            row.connect("notify::selected", self._on_changed)
-        self._opacity.connect("value-changed", self._on_changed)
-        self._tint_btn.connect("notify::rgba", self._on_tint_picked)
-        self._tint_clear.connect("clicked", self._on_tint_cleared)
-        self._reset.connect("clicked", self._on_reset)
+            connect(row, "notify::selected", self._on_changed)
+        connect(self._opacity, "value-changed", self._on_changed)
+        connect(self._tint_btn, "notify::rgba", self._on_tint_picked)
+        connect(self._tint_clear, "clicked", self._on_tint_cleared)
+        connect(self._reset, "clicked", self._on_reset)
 
     # ── Being told ───────────────────────────────────────────────────────
 

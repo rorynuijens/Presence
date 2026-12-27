@@ -19,6 +19,7 @@ try:
 except (ValueError, ImportError):
     GtkSource = None
 
+from ..handlers import connect
 from ..i18n import _
 
 
@@ -38,7 +39,7 @@ def css_view(css: str, on_changed: Callable) -> Gtk.TextView:
         buf = Gtk.TextBuffer()
         view = Gtk.TextView.new_with_buffer(buf)
     buf.set_text(css)
-    buf.connect("changed", on_changed)
+    connect(buf, "changed", on_changed)
 
     view.set_monospace(True)
     view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
