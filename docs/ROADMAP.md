@@ -1,7 +1,8 @@
 # Presence 1.x roadmap
 
-**What is next:** [`RELEASE-PLAN.md`](RELEASE-PLAN.md), releases 1.12 to 1.22. This
-page is the record of what has shipped.
+**What is next:** [`RELEASE-PLAN.md`](RELEASE-PLAN.md), releases 1.23 to 1.32,
+proposed. The plan before it, 1.12 to 1.22, is
+[finished](RELEASE-PLAN-1.12-1.22.md). This page is the record of what has shipped.
 
 Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
 three fixes. The fixes came from reading all of `src/presence` with four
