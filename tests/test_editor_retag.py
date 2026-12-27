@@ -340,7 +340,7 @@ def test_a_picture_tag_in_code_is_not_coloured_and_has_no_settings(gtk):
     src = _spans(editor, "presence-img-src")
     assert [text[a:b] for a, b in src] == ["b.png"]
 
-    editor.set_image_attrs(1, "right")          # the example: left alone
+    editor.set_image_attrs((1, 0), "right")          # the example: left alone
     assert editor.get_text() == text
-    editor.set_image_attrs(4, "right")
+    editor.set_image_attrs((4, 0), "right")
     assert editor.get_text() == text.replace("(b.png){left}", "(b.png){right}")

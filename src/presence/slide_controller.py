@@ -22,7 +22,7 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .settle_clock import SettleClock
     from .sidebar import Sidebar
 
-#: What the strip's add-slide button puts in.
+#: What a new slide says.
 _NEW_SLIDE = "## New slide\n\nYour content here."
 
 
@@ -51,8 +51,15 @@ class SlideController:
         sidebar.connect("slide-duplicate",    self._on_duplicate)
         sidebar.connect("slide-delete",       self._on_delete)
         editor.connect("move-slide",          self._on_editor_move)
+        editor.connect("new-slide",           self._on_editor_new)
 
     def _on_insert_after(self, _sidebar, after_index: int) -> None:
+        self._insert_after(after_index)
+
+    def _on_editor_new(self, editor) -> None:
+        self._insert_after(editor.deck().slide_at(editor.get_cursor_offset()))
+
+    def _insert_after(self, after_index: int) -> None:
         """Put a new slide in after *after_index*, and take the writer to it."""
         edit = slide_ops.insert_slide(self._win.editor.get_text(), after_index,
                                       _NEW_SLIDE)

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 13:00+0300\n"
+"POT-Creation-Date: 2026-12-27 14:28+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -161,9 +161,9 @@ msgstr ""
 
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
 #: src/presence/document_questions.py:86 src/presence/document_questions.py:98
-#: src/presence/export_controller.py:239 src/presence/export_controller.py:471
-#: src/presence/theme_manager_ui.py:338 src/presence/theme_manager_ui.py:397
-#: src/presence/ui/theme-editor.blp:20
+#: src/presence/document_questions.py:112 src/presence/export_controller.py:239
+#: src/presence/export_controller.py:479 src/presence/theme_manager_ui.py:338
+#: src/presence/theme_manager_ui.py:397 src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr ""
 
@@ -206,56 +206,68 @@ msgstr ""
 msgid "A file with this name already exists. Saving will replace it."
 msgstr ""
 
-#: src/presence/document_questions.py:99 src/presence/theme_manager_ui.py:339
-#: src/presence/ui/find-bar.blp:124
+#: src/presence/document_questions.py:99 src/presence/document_questions.py:113
+#: src/presence/theme_manager_ui.py:339 src/presence/ui/find-bar.blp:124
 msgid "Replace"
 msgstr ""
 
-#: src/presence/document_questions.py:112
+#: src/presence/document_questions.py:108
+#, python-brace-format
+msgid "Replace {count} image?"
+msgid_plural "Replace {count} images?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/presence/document_questions.py:110
+#, python-brace-format
+msgid "“{folder}” already has images with the names this presentation uses. Exporting will replace them."
+msgstr ""
+
+#: src/presence/document_questions.py:126
 msgid "Restore autosaved version?"
 msgstr ""
 
-#: src/presence/document_questions.py:113
+#: src/presence/document_questions.py:127
 #, python-brace-format
 msgid "An autosave of '{name}' is newer than the saved file. Keeping the saved version deletes the autosave."
 msgstr ""
 
-#: src/presence/document_questions.py:115
+#: src/presence/document_questions.py:129
 msgid "Keep saved version"
 msgstr ""
 
-#: src/presence/document_questions.py:116
+#: src/presence/document_questions.py:130
 msgid "Restore autosave"
 msgstr ""
 
-#: src/presence/document_questions.py:132
+#: src/presence/document_questions.py:146
 msgid "Restore unsaved draft?"
 msgstr ""
 
 #. Translators: {day} {month} is a date, "22 December"; {time}
 #. is the time of day, "14:05".
-#: src/presence/document_questions.py:135
+#: src/presence/document_questions.py:149
 #, python-brace-format
 msgid "A draft that was never saved was left behind on {day} {month} at {time}. Restore it, or discard it for good?"
 msgstr ""
 
-#: src/presence/document_questions.py:138
+#: src/presence/document_questions.py:152
 msgid "Not now"
 msgstr ""
 
-#: src/presence/document_questions.py:139
+#: src/presence/document_questions.py:153
 msgid "Discard draft"
 msgstr ""
 
-#: src/presence/document_questions.py:140
+#: src/presence/document_questions.py:154
 msgid "Restore"
 msgstr ""
 
-#: src/presence/document_questions.py:154
+#: src/presence/document_questions.py:168
 msgid "Load pictures from the web?"
 msgstr ""
 
-#: src/presence/document_questions.py:155
+#: src/presence/document_questions.py:169
 #, python-brace-format
 msgid ""
 "“{name}” wants to load pictures from:\n"
@@ -265,11 +277,11 @@ msgid ""
 "Those sites will be able to see that you opened it. If you did not write it yourself, load the pictures only if you trust whoever did."
 msgstr ""
 
-#: src/presence/document_questions.py:159
+#: src/presence/document_questions.py:173
 msgid "Don't load"
 msgstr ""
 
-#: src/presence/document_questions.py:160
+#: src/presence/document_questions.py:174
 msgid "Load pictures"
 msgstr ""
 
@@ -429,7 +441,7 @@ msgstr ""
 msgid "Export PDF"
 msgstr ""
 
-#: src/presence/export_controller.py:257 src/presence/export_controller.py:422
+#: src/presence/export_controller.py:257 src/presence/export_controller.py:430
 msgid "PDF files"
 msgstr ""
 
@@ -460,57 +472,57 @@ msgstr[1] ""
 msgid "Choose export folder"
 msgstr ""
 
-#: src/presence/export_controller.py:403
+#: src/presence/export_controller.py:406
 msgid "no slide could be drawn"
 msgstr ""
 
 #. Translators: {slides} is one or more slide numbers: "2, 5".
-#: src/presence/export_controller.py:406
+#: src/presence/export_controller.py:409
 #, python-brace-format
 msgid "Exported to “{folder}”, but could not draw slide {slides}"
 msgstr ""
 
-#: src/presence/export_controller.py:409
+#: src/presence/export_controller.py:412
 #, python-brace-format
 msgid "Exported {count} image to “{folder}”"
 msgid_plural "Exported {count} images to “{folder}”"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/export_controller.py:420
+#: src/presence/export_controller.py:428
 msgid "Export handout"
 msgstr ""
 
-#: src/presence/export_controller.py:466
+#: src/presence/export_controller.py:474
 msgid "Export the script as"
 msgstr ""
 
-#: src/presence/export_controller.py:467
+#: src/presence/export_controller.py:475
 msgid "Your speaker notes, with each slide's title above them. Markdown keeps your formatting; plain text takes it out, for apps that do not read Markdown."
 msgstr ""
 
-#: src/presence/export_controller.py:472
+#: src/presence/export_controller.py:480
 msgid "Plain text"
 msgstr ""
 
-#: src/presence/export_controller.py:473
+#: src/presence/export_controller.py:481
 msgid "Markdown"
 msgstr ""
 
-#: src/presence/export_controller.py:488
+#: src/presence/export_controller.py:496
 msgid "Export script"
 msgstr ""
 
-#: src/presence/export_controller.py:490 src/presence/open_controller.py:167
+#: src/presence/export_controller.py:498 src/presence/open_controller.py:167
 #: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr ""
 
-#: src/presence/export_controller.py:490
+#: src/presence/export_controller.py:498
 msgid "Text files"
 msgstr ""
 
-#: src/presence/export_controller.py:526
+#: src/presence/export_controller.py:534
 #, python-brace-format
 msgid "Could not read the built PDF: {error}"
 msgstr ""
@@ -631,7 +643,7 @@ msgstr ""
 msgid "Presence bundle"
 msgstr ""
 
-#: src/presence/panel_controller.py:175
+#: src/presence/panel_controller.py:176
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr ""
 
@@ -726,7 +738,7 @@ msgstr ""
 msgid "{time} estimated"
 msgstr ""
 
-#: src/presence/presenter/timer.py:253 src/presence/slide_row.py:249
+#: src/presence/presenter/timer.py:253 src/presence/slide_row.py:253
 #, python-brace-format
 msgid "{time} rehearsed"
 msgstr ""
@@ -788,11 +800,11 @@ msgstr ""
 msgid "Your system is set to reduce motion, so slides cut instead."
 msgstr ""
 
-#: src/presence/slide_controller.py:103
+#: src/presence/slide_controller.py:110
 msgid "Slide deleted"
 msgstr ""
 
-#: src/presence/slide_controller.py:103 src/presence/talk_controller.py:122
+#: src/presence/slide_controller.py:110 src/presence/talk_controller.py:122
 #: src/presence/ui/main-window.blp:254 src/presence/ui/shortcuts.blp:52
 msgid "Undo"
 msgstr ""
@@ -809,21 +821,21 @@ msgstr ""
 msgid "{minutes}m {seconds:02d}s"
 msgstr ""
 
-#: src/presence/slide_row.py:239
+#: src/presence/slide_row.py:243
 #, python-brace-format
 msgid "{count} script word · ~{time}"
 msgid_plural "{count} script words · ~{time}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/slide_row.py:244
+#: src/presence/slide_row.py:248
 #, python-brace-format
 msgid "{count} word · ~{time}"
 msgid_plural "{count} words · ~{time}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/slide_row.py:252
+#: src/presence/slide_row.py:256
 #, python-brace-format
 msgid "{count} step"
 msgid_plural "{count} steps"

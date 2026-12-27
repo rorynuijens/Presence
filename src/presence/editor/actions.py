@@ -49,8 +49,8 @@ class EditorActions:
             "heading-3":     lambda: self._heading(3),
             "bold":          self.bold,
             "italic":        self.italic,
-            "strikethrough": lambda: self._wrap("~~", "~~", "text"),
-            "inline-code":   lambda: self._wrap("`", "`", "code"),
+            "strikethrough": lambda: self._toggle("~~", "text"),
+            "inline-code":   lambda: self._toggle("`", "code"),
             "code-block":    self._code_block,
             "blockquote":    lambda: self._line_prefix("> "),
             "bullet-list":   lambda: self._line_prefix("- "),
@@ -80,9 +80,6 @@ class EditorActions:
 
     # ── Slide structure ───────────────────────────────────────────────────────
 
-    def new_slide(self) -> None:
-        self.insert(formatting.NEW_SLIDE)
-
     def two_columns(self) -> None:
         self.insert(formatting.TWO_COLUMNS)
 
@@ -104,10 +101,10 @@ class EditorActions:
     # ── Formatting ────────────────────────────────────────────────────────────
 
     def bold(self) -> None:
-        self._wrap("**", "**", "bold text")
+        self._toggle("**", "bold text")
 
     def italic(self) -> None:
-        self._wrap("*", "*", "italic text")
+        self._toggle("*", "italic text")
 
     def link(self) -> None:
         selected, has_sel = selected_text(self._buffer)
@@ -115,11 +112,34 @@ class EditorActions:
         if not has_sel:
             self._select_placeholder("link text")
 
-    def _wrap(self, before: str, after: str, placeholder: str) -> None:
-        selected, has_sel = selected_text(self._buffer)
-        self.insert(f"{before}{selected if has_sel else placeholder}{after}")
-        if not has_sel:
-            self._select_placeholder(placeholder)
+    def _toggle(self, mark: str, placeholder: str) -> None:
+        """
+        Put *mark* round the selected words, or take it off them.
+
+        The words stay selected, so the same key undoes it.  With nothing
+        selected it writes *placeholder* to type over, and at the end of a
+        marked piece it steps out of it.
+        """
+        buf = self._buffer
+        text = buf.get_text(*buf.get_bounds(), True)
+        bounds = selection_bounds(buf)
+        if bounds is None:
+            at = buf.get_iter_at_mark(buf.get_insert()).get_offset()
+            if formatting.closes_here(text, at, mark):
+                buf.place_cursor(buf.get_iter_at_offset(at + len(mark)))
+                self._view.grab_focus()
+                return
+            self.insert(f"{mark}{placeholder}{mark}")
+            first, last = at + len(mark), at + len(mark) + len(placeholder)
+        else:
+            start, end = (it.get_offset() for it in bounds)
+            edit = formatting.toggle(text, start, end, mark)
+            buf.select_range(buf.get_iter_at_offset(edit.start),
+                             buf.get_iter_at_offset(edit.end))
+            self.insert(edit.text)
+            first, last = edit.words
+        buf.select_range(buf.get_iter_at_offset(first),
+                         buf.get_iter_at_offset(last))
 
     def _code_block(self) -> None:
         selected, has_sel = selected_text(self._buffer)

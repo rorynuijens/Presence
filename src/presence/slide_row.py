@@ -84,6 +84,7 @@ class SlideRow(Gtk.ListBoxRow):
         #: ready to draw.  The strip decides (Sidebar._decode_near_view).
         self._near      = False
         self._stale     = False
+        self._stats: tuple | None = None    # what set_stats() last wrote
         # Content identity, set by the strip.  What makes a row this slide
         # rather than the slide that happens to sit at its index.
         self.key: str = ""
@@ -220,7 +221,7 @@ class SlideRow(Gtk.ListBoxRow):
         self._picture.set_opacity(self._STALE_OPACITY if faded else 1.0)
 
     def set_stats(self, timing: Timing, steps: int = 1,
-                  rehearsed: float | None|float | None = None) -> None:
+                  rehearsed: float | None = None) -> None:
         """
         Show how long the slide takes, and the words that estimate counted.
 
@@ -232,6 +233,9 @@ class SlideRow(Gtk.ListBoxRow):
         looks like every other row will be presented in three presses and
         nothing else on the strip would say so.
         """
+        if (timing, steps, rehearsed) == self._stats:
+            return                      # most rows, at every pause in typing
+        self._stats = timing, steps, rehearsed
         parts = []
         if timing.words:
             time_str = _strip_time(timing.seconds)

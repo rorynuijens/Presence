@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.21.0" date="2026-12-27">
+      <description>
+        <p>Writing goes the way you expect.</p>
+        <ul>
+          <li>Pressing bold, italic, strikethrough or code a second time takes it away again.</li>
+          <li>The new slide button below the text adds a slide after the current one, and no longer cuts a slide in two.</li>
+          <li>Long presentations keep up better when you pause in typing.</li>
+          <li>Picture filters keep the clear parts of a picture clear, and keep its colour profile.</li>
+          <li>Exporting images asks before it replaces any.</li>
+          <li>With two pictures on one line, the picture settings change the one you are on.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.20.0" date="2026-12-27">
       <description>
         <p>What you hand over is right, and what you keep stays private.</p>

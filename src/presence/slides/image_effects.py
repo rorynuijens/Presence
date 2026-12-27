@@ -138,6 +138,17 @@ def apply_img_effects(src: str, base_url: str | None, layout: dict,
                      lambda: _baked(path, filt, blur, tint, box)) or src
 
 
+def _rgb_profile(img) -> bytes | None:
+    """
+    What *img* says its colours mean, for the picture made from it.
+
+    Only a profile for RGB, because that is what the picture becomes: one for
+    a printer's inks or for greys would be wrong about it.
+    """
+    profile = img.info.get("icc_profile")
+    return profile if profile and profile[16:20] == b"RGB " else None
+
+
 def _baked(path: str, filt: str | None, blur: int, tint: str | None,
            box: tuple[int, int] | None = None) -> str | None:
     """The picture at *path*, treated, as a data URI; None if it cannot be."""
@@ -156,7 +167,14 @@ def _baked(path: str, filt: str | None, blur: int, tint: str | None,
         # The note saying which way up it goes is lost below, so it is
         # turned now, as WeasyPrint turns an untreated one.
         img = upright(img)
-        has_alpha = img.mode in ("RGBA", "LA", "PA")
+        profile = _rgb_profile(img)
+        # A PNG can also name one colour, or some of its palette, as clear.
+        has_alpha = (img.mode in ("RGBA", "LA", "PA")
+                     or "transparency" in img.info)
+        if img.mode.startswith("I"):
+            # 16 bits a pixel, which convert() cuts off at white.
+            img = img.convert("I").point(lambda v: v * (1 / 256)).convert("L")
+            has_alpha = False
         img = img.convert("RGBA" if has_alpha else "RGB")
         if scale < 1:
             img = img.resize((max(1, round(width * scale)),
@@ -196,6 +214,8 @@ def _baked(path: str, filt: str | None, blur: int, tint: str | None,
         buf = BytesIO()
         fmt = "PNG" if alpha is not None else "JPEG"
         save_kw = {} if fmt == "PNG" else {"quality": 85, "optimize": True}
+        if profile:
+            save_kw["icc_profile"] = profile
         rgb.save(buf, format=fmt, **save_kw)
         b64 = base64.b64encode(buf.getvalue()).decode()
         mime = "image/png" if fmt == "PNG" else "image/jpeg"

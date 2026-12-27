@@ -1,7 +1,7 @@
 # Release plan, 1.12 to 1.22
 
 **Drawn up:** 23 December 2026, against `1e09f46`. **Status:** in progress;
-1.12 to 1.20 have shipped. The four decisions in it were agreed the same day.
+1.12 to 1.21 have shipped. The four decisions in it were agreed the same day.
 
 Eleven releases. **No new features.** Each release holds:
 
@@ -31,7 +31,7 @@ I33. Numbers are permanent.
 | 1.19 | Themes | True preview, real thumbnails, a choice stays with its deck | #52–#54 |
 | 1.20 | Handing over | Lighter handout, reveal steps in HTML, exports mention problems | #55–#57, #61 |
 | 1.21 | Writing | Formatting toggles, one way to add a slide, long decks | #58–#60 |
-| 1.22 | Finish | Faster start, one table of keys, themes drawn when opened | #62–#63 |
+| 1.22 | Finish | Faster start, one table of keys, themes drawn when opened | #62–#64 |
 
 ---
 
@@ -308,7 +308,9 @@ since 1.11.0 (PRs #35 to #39).
 - **I30. Typing in long decks.** *Leaner.* Each key press reads and splits the
   whole text. Measure a 200-slide deck first, set a target, and touch only
   what changed. If it is fast enough already, say so and pick something else.
-  `editor/markup_tags.py:110`
+  `editor/markup_tags.py:110` It was: 2 ms a key at 200 slides. The pause
+  after it was not. It read every slide's script and wrote every row of the
+  strip again, about 16 ms in all, so that was done instead, with 10 ms as the target.
 
 **Fixes**
 - **#58 A filter changes more than it should.** *Fidelity.* Clear parts of some
@@ -339,13 +341,17 @@ since 1.11.0 (PRs #35 to #39).
   `presence-cli talk.md talk.md` replaces the Markdown with a PDF.
   `slides/cli.py:42` Moved up to 1.20, because loss of work jumps the queue.
   Another deck was at the same risk: `presence-cli *.md` names the second one as
-  the output. Only a PDF is written over now. Its place here is open.
+  the output. Only a PDF is written over now. #64 took its place here.
 - **#62 Keys with Ctrl or Shift act on the talk.** *Trust, reproduced.* Ctrl+W
   turns the audience screen white, and Shift alone ends a blackout.
   `presenter/presenter_window.py:493`
 - **#63 A talk's memory is not given back.** *Memory, read.* A build returns
   its memory to the system, the presenter does not. Measure over ten talks.
   `presenter/presenter_window.py:546`
+- **#64 A test of bundles fails now and then.** *Trust, seen once.*
+  `test_a_bundle_that_has_not_changed_is_not_written` failed in one full run on
+  27 December and passes alone. Find out whether the test is at fault or a
+  bundle is sometimes packed for nothing. `bundle_packer.py:113`
 
 ---
 

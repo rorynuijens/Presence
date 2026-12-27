@@ -14,34 +14,37 @@ from ..slides.syntax import Picture
 from .buffer_text import BufferText
 
 
+#: A picture's place in the document: its line, and which one on that line.
+Place = tuple[int, int]
+
+
 class PictureCursor:
     """Reports the picture under the cursor, and rewrites its settings."""
 
     def __init__(self, text: BufferText) -> None:
         self._text   = text
         self._buffer = text.buffer
-        #: Called with (attrs, description, line) when the cursor is inside
-        #: an image tag, and (None, "", -1) when it leaves one.
-        self.report: Callable[[dict | None, str, int], None] | None = None
-        # The line the last reported picture was on, so moving about within
-        # one image tag does not re-report it, and -1 for "not on a picture".
-        self._last_line: int = -1
+        #: Called with (attrs, description, place) when the cursor is on a
+        #: line with a picture, and (None, "", None) when it leaves one.
+        self.report: Callable[[dict | None, str, Place | None], None] | None = None
+        # Where the last reported picture is, so moving about within one
+        # image tag does not re-report it, and None for "not on a picture".
+        self._last: Place | None = None
 
-    def _image_on_line(self, line_no: int) -> Picture | None:
+    def _images_on_line(self, line_no: int) -> list[Picture]:
         """
-        The picture tag on *line_no*, by its place in the document, or None.
+        The picture tags on *line_no*, by their place in the document.
 
         A tag inside code is not a picture, so it has no settings to show.
         """
         ok, start = self._buffer.get_iter_at_line(line_no)
         if not ok:
-            return None
+            return []
         end = start.copy()
         if not end.ends_line():
             end.forward_to_line_end()
-        found = self._text.deck().pictures_between(start.get_offset(),
-                                                   end.get_offset())
-        return found[0] if found else None
+        return self._text.deck().pictures_between(start.get_offset(),
+                                                  end.get_offset())
 
     def check(self, force: bool = False) -> None:
         """
@@ -50,34 +53,41 @@ class PictureCursor:
         Cheap enough to call every time the cursor moves: the deck is read
         once per edit however often this asks, and it only reports when
         the answer moved, which is the same shape as SlideBlocks.mark().
-        *force* reports even when the line has not changed, which is what a
+        Between two pictures on one line it is the nearer one.
+        *force* reports even when the picture is the same, which is what a
         click wants — clicking the picture you are already on should still
         open its settings.
         """
         if self.report is None:
             return
 
-        line_no = self._text.cursor().get_line()
-        picture = self._image_on_line(line_no)
+        cursor = self._text.cursor()
+        at, line_no = cursor.get_offset(), cursor.get_line()
+        pictures = self._images_on_line(line_no)
 
-        if picture is None:
-            if self._last_line != -1:
-                self._last_line = -1
-                self.report(None, "", -1)
+        if not pictures:
+            if self._last is not None:
+                self._last = None
+                self.report(None, "", None)
             return
 
-        if line_no == self._last_line and not force:
+        def distance(i: int) -> int:
+            return max(pictures[i].start - at, at - pictures[i].end, 0)
+
+        nearest = min(range(len(pictures)), key=distance)
+        picture, place = pictures[nearest], (line_no, nearest)
+        if place == self._last and not force:
             return
-        self._last_line = line_no
+        self._last = place
 
         text = self._text.read()
         block = text[slice(*picture.attrs_span)] if picture.attrs_span else ""
         self.report(parse_attrs(block),
-                    text[slice(*picture.alt_span)].strip(), line_no)
+                    text[slice(*picture.alt_span)].strip(), place)
 
-    def write_attrs(self, line_no: int, block: str) -> bool:
+    def write_attrs(self, place: Place, block: str) -> bool:
         """
-        Write *block* onto the image tag on *line_no*.
+        Write *block* onto the image tag at *place*.
 
         The one place the attribute syntax is written into a document.  An
         empty *block* removes it, which is how a picture is handed back to
@@ -89,9 +99,11 @@ class PictureCursor:
         the scroll position each time.  One user action, so one slider move is
         one undo.  Returns whether anything changed.
         """
-        picture = self._image_on_line(line_no)
-        if picture is None:
+        line_no, nth = place
+        pictures = self._images_on_line(line_no)
+        if nth >= len(pictures):
             return False
+        picture = pictures[nth]
 
         text = self._text.read()
         new_block = f"{{{block}}}" if block else ""

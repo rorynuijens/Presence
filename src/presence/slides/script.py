@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 # Block kinds a script can contain.  Deliberately few: a script is read
 # aloud, so the distinctions that matter are "is this a section title",
@@ -269,6 +270,9 @@ class Timing:
     from_script: bool
 
 
+# Remembered by its words: every pause in typing times the whole deck, and one
+# slide of it changed.
+@lru_cache(maxsize=4096)
 def slide_timing(notes_md: str, body_md: str = "", wpm: int = 110) -> Timing:
     """
     How long one slide takes to deliver, and what the estimate counted.
