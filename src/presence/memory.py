@@ -31,8 +31,9 @@ def release_unused() -> None:
     """
     Collect dead objects and return the freed pages to the system.
 
-    Call it from a worker thread, once nothing refers to the build's
-    document; before that there is little to give back.
+    Call it once nothing refers to what is to go; before that there is little
+    to give back.  After a build that is on its worker thread, because it
+    takes a moment.  After widgets it has to be on the main thread.
     """
     gc.collect()
     if _malloc_trim is not None:

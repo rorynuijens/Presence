@@ -14,6 +14,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
+from ..app_utils import Connections
 from ..memory import release_unused
 from ..motion import reduces_motion
 from ..resources import ui_path
@@ -136,8 +137,11 @@ class SlideshowWindow(Adw.Window):
         self._surround.get_style_context().add_provider(
             self._surround_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
-        self._fullscreen_btn.connect("clicked", lambda *_args: self.toggle_fullscreen())
-        self.connect("notify::fullscreened", self._on_fullscreened)
+        self._connections = Connections()
+        self._connections.connect(self._fullscreen_btn, "clicked",
+                                  lambda *_args: self.toggle_fullscreen())
+        self._connections.connect(self, "notify::fullscreened",
+                                  self._on_fullscreened)
         self.placement = AudiencePlacement(self, parent_window)
 
         # The keys work here too.  A click on the audience screen gives it
@@ -145,7 +149,7 @@ class SlideshowWindow(Adw.Window):
         # Page Down to whichever window has focus.  Every key goes to the
         # presenter, which owns where the talk is; this window only shows it.
         keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", self._on_key)
+        self._connections.connect(keys, "key-pressed", self._on_key)
         self.add_controller(keys)
 
     def _on_key(self, _ctrl, keyval, _keycode, state) -> bool:
@@ -378,8 +382,9 @@ class SlideshowWindow(Adw.Window):
         self._closing = True          # guards all pending callbacks
         self._presenter = None        # break reference cycle
         self.placement.stop()
-        # Drop the drawn pages, the ones on screen too: the window itself may
-        # stay in memory until the app ends.
+        self._connections.drop()
+        # Drop the drawn pages, the ones on screen too: they are the most of
+        # what this window holds.
         for picture in self._pictures():
             picture.set_paintable(None)
         self._pages = {}

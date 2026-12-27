@@ -13,9 +13,10 @@ from typing import TYPE_CHECKING, Protocol
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import GLib, Gtk
 
 from .i18n import _, ngettext
+from .memory import release_unused
 from .model import Deck
 from .presenter import PresenterWindow
 from .rehearsals import DeckRehearsals
@@ -142,4 +143,7 @@ class TalkController:
     def _on_closed(self, _presenter) -> bool:
         """Restore subtitle when presenter window closes."""
         self._win.update_word_count(self._win.clock.deck)
+        # Once the windows are gone.  Here and not on a thread, because it is
+        # widgets that are collected, and GTK wants those on this one.
+        GLib.idle_add(release_unused, priority=GLib.PRIORITY_LOW)
         return False   # allow normal close to proceed

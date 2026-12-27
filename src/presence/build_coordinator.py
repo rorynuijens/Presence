@@ -44,6 +44,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from .accelerators import with_key
 from .build_file import is_build
 from .i18n import _
 from .model import parse_deck
@@ -269,7 +270,7 @@ class BuildCoordinator:
             self._spinner.stop()
             self._visual.set_visible_child_name("icon")
             self._chip.set_sensitive(True)
-            self._chip.set_tooltip_text(_("Rebuild now (Ctrl+Return)"))
+            self._chip.set_tooltip_text(with_key(_("Rebuild now"), "win.convert"))
             if state == "current":
                 self._icon.set_from_icon_name("object-select-symbolic")
                 self._label.set_label(_("Up to date"))

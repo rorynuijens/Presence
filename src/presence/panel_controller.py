@@ -103,7 +103,7 @@ class PanelController:
             self._inspector.theme_panel.select_ratio(ratio)
 
         theme = str(meta.get("theme") or self._win.converter.theme)
-        if theme != self._shown_theme and self._inspector.theme_panel.has_theme(theme):
+        if theme != self._shown_theme:
             self._shown_theme = theme
             self._inspector.theme_panel.select_theme(theme)
 

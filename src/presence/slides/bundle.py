@@ -24,7 +24,7 @@ import tempfile
 from pathlib import Path
 
 from .archive import write_zip
-from .files import swap_folder
+from .files import is_temporary, swap_folder
 from .frontmatter import parse_frontmatter
 from .splitter import split_slides
 from .syntax import pictures
@@ -40,10 +40,12 @@ def files_in(folder: Path) -> list[Path]:
     Every file under *folder*, in order.
 
     Symbolic links are left out, so a link can never pull in a file from
-    outside the folder.
+    outside the folder.  A file that is still being written is left out too:
+    a save may write the deck while the bundle is being packed.
     """
     return [path for path in sorted(folder.rglob("*"))
-            if path.is_file() and not path.is_symlink()]
+            if path.is_file() and not path.is_symlink()
+            and not is_temporary(path)]
 
 
 def pack(zip_path: Path, folder: Path, md_path: Path) -> None:

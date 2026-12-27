@@ -107,6 +107,15 @@ def read_text(path: Path) -> tuple[str, TextFormat]:
     return text, TextFormat(encoding, mark, newline)
 
 
+# What the file is called that a new version is written to, beside the old one.
+_TEMPORARY = ".presence-"
+
+
+def is_temporary(path: Path) -> bool:
+    """Whether *path* is a file somebody is still writing."""
+    return path.name.startswith(_TEMPORARY) and path.name.endswith("~")
+
+
 def write_file(path: Path, data: str | bytes, sync: bool = True) -> None:
     """
     Make *data* the contents of *path*, or raise OSError and leave it alone.
@@ -150,7 +159,7 @@ def write_with(path: Path, write: Callable[[IO[bytes]], None],
             _write_in_place(target, write)
             return
 
-    tmp = target.with_name(f".presence-{secrets.token_hex(6)}~")
+    tmp = target.with_name(f"{_TEMPORARY}{secrets.token_hex(6)}~")
     try:
         _write_new(tmp, write, sync)
         if before is not None:

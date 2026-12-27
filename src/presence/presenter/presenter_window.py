@@ -15,7 +15,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, GObject, Gtk
 
-from ..app_utils import png_bytes_to_texture
+from ..app_utils import Connections, png_bytes_to_texture
 from ..i18n import _, ngettext
 from ..prefs import PresentationPrefs
 from ..resources import ui_path
@@ -29,6 +29,20 @@ from .teleprompter import Teleprompter
 from .timer import TalkTimer, time_of_day
 
 log = logging.getLogger(__name__)
+
+#: Held down, these make a key a shortcut of something else.
+_SHORTCUT_KEYS = int(Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK
+                     | Gdk.ModifierType.SUPER_MASK | Gdk.ModifierType.META_MASK)
+#: The keys that go somewhere in the talk, or end it, and what each calls.
+#: Down and Up move by slide, past whatever it is still revealing: the way out
+#: when the room has read ahead of the build anyway.
+_MOVES = {
+    Gdk.KEY_Right: "_next", Gdk.KEY_Page_Down: "_next", Gdk.KEY_space: "_next",
+    Gdk.KEY_Left: "_prev", Gdk.KEY_Page_Up: "_prev", Gdk.KEY_BackSpace: "_prev",
+    Gdk.KEY_Down: "_next_slide", Gdk.KEY_Up: "_prev_slide",
+    # The presenter is maximized, not fullscreen, so Escape always closes it.
+    Gdk.KEY_Escape: "close",
+}
 
 
 @Gtk.Template(resource_path=ui_path("presenter-window"))
@@ -116,6 +130,7 @@ class PresenterWindow(Adw.Window):
         # Set when the window starts to close, so a callback that was queued
         # before that and runs after it leaves the window alone.
         self._closing = False
+        self._connections = Connections()
         # The app's presentation settings (prefs.py), handed in.
         self._prefs = prefs if prefs is not None else PresentationPrefs()
         self._notes_font_size: int = self._prefs.presenter_notes_font
@@ -160,6 +175,7 @@ class PresenterWindow(Adw.Window):
         GLib.idle_add(self._deferred_start)
 
     def _connect_widgets(self) -> None:
+        connect = self._connections.connect
         for button, act in (
             (self._prev_btn,      self._prev),
             (self._next_btn,      self._next),
@@ -172,25 +188,23 @@ class PresenterWindow(Adw.Window):
             (self._font_down_btn, self._on_font_decrease),
             (self._end_btn,       self.close),
         ):
-            button.connect("clicked", lambda _button, act=act: act())
-        self._timer.connect("shown", lambda *_args:
+            connect(button, "clicked", lambda _button, act=act: act())
+        connect(self._timer, "shown", lambda *_args:
                             self._time_of_day_label.set_text(time_of_day()))
-        self._timer.connect("second", lambda timer, elapsed:
+        connect(self._timer, "second", lambda timer, elapsed:
                             self.emit("timer-tick", elapsed, timer.target_secs))
-        self._overview.connect(
-            "child-activated",
-            lambda _grid, child: self._pick_from_overview(child.get_index()))
-        self._body.connect("notify::max-position", self._on_body_resized)
+        connect(self._overview, "child-activated", lambda _grid, child:
+                self._pick_from_overview(child.get_index()))
+        connect(self._body, "notify::max-position", self._on_body_resized)
 
         # In the capture phase, before the script view would take the key.
         keys = Gtk.EventControllerKey()
         keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-        keys.connect("key-pressed", self._on_key)
+        connect(keys, "key-pressed", self._on_key)
         self.add_controller(keys)
 
-        self._monitors_model = Gdk.Display.get_default().get_monitors()
-        self._monitors_handler: int | None = self._monitors_model.connect(
-            "items-changed", self._on_monitors_changed)
+        connect(Gdk.Display.get_default().get_monitors(),
+                "items-changed", self._on_monitors_changed)
 
     # ── The window ────────────────────────────────────────────────────────────
 
@@ -525,8 +539,12 @@ class PresenterWindow(Adw.Window):
         Act on a key pressed in either window of the talk.
 
         The audience screen forwards its keys here, so a clicker works
-        whichever of the two has focus.
+        whichever of the two has focus.  A key the talk does not know, Shift
+        on its own included, does nothing, and neither does a shortcut of the
+        desktop or the app: Ctrl+W is not W.
         """
+        if int(state) & _SHORTCUT_KEYS:
+            return False
         # The grid of slides takes the keys it needs to be moved around in
         # and picked from; G or Escape puts the talk back as it was.
         if self.overview_open:
@@ -547,29 +565,14 @@ class PresenterWindow(Adw.Window):
         if keyval in (Gdk.KEY_w, Gdk.KEY_W):
             self._toggle_blank("white")
             return True
-        # If screen is blanked, any navigation key un-blanks first
-        if self._blank_color:
+        move = _MOVES.get(keyval)
+        if move is None:
+            return False
+        if self._blank_color:           # the first one only brings it back
             self._toggle_blank(self._blank_color)
-            return True
-        if keyval in (Gdk.KEY_Right, Gdk.KEY_Page_Down, Gdk.KEY_space):
-            self._next()
-            return True
-        if keyval in (Gdk.KEY_Left, Gdk.KEY_Page_Up, Gdk.KEY_BackSpace):
-            self._prev()
-            return True
-        # Down and Up move by slide, past whatever it is still revealing —
-        # the way out when the room has read ahead of the build anyway.
-        if keyval == Gdk.KEY_Down:
-            self._next_slide()
-            return True
-        if keyval == Gdk.KEY_Up:
-            self._prev_slide()
-            return True
-        if keyval == Gdk.KEY_Escape:
-            # Presenter uses maximize(), not fullscreen(). Escape always closes.
-            self.close()
-            return True
-        return False
+        else:
+            getattr(self, move)()
+        return True
 
     # ── Closing ───────────────────────────────────────────────────────────────
 
@@ -589,9 +592,7 @@ class PresenterWindow(Adw.Window):
         self._let_the_session_sleep()
         # Before any surface goes, so that no monitor change reaches a window
         # that is no longer there.
-        if self._monitors_handler is not None:
-            self._monitors_model.disconnect(self._monitors_handler)
-            self._monitors_handler = None
+        self._connections.drop()
         self._style.remove()
         self._slideshow.close_by_presenter()
         if self._pdf is not None:

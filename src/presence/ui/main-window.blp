@@ -18,7 +18,7 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
       [start]
       Gtk.ToggleButton sidebar_btn {
         icon-name: "sidebar-show-symbolic";
-        tooltip-text: _("Show slide panel (F9)");
+        tooltip-text: _("Show slide panel");
         active: true;
       }
 
@@ -27,7 +27,7 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
 
       [start]
       Gtk.Button open_btn {
-        tooltip-text: _("Open… (Ctrl+O)");
+        tooltip-text: _("Open…");
 
         accessibility {
           label: _("Open");
@@ -49,7 +49,7 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
       [end]
       Gtk.ToggleButton theme_panel_btn {
         icon-name: "sidebar-show-right-symbolic";
-        tooltip-text: _("Show inspector (F10)");
+        tooltip-text: _("Show inspector");
 
         accessibility {
           label: _("Show inspector");
@@ -62,7 +62,7 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
 
       [end]
       Gtk.MenuButton share_btn {
-        tooltip-text: _("Export… (Ctrl+P for PDF)");
+        tooltip-text: _("Export… ({key} for PDF)");
 
         popover: $PresenceExportPopover export_popover {};
 
@@ -95,7 +95,7 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
 
       [end]
       Gtk.Button present_button {
-        tooltip-text: _("Present (F5)");
+        tooltip-text: _("Present");
 
         accessibility {
           label: _("Present");

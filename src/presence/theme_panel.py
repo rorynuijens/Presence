@@ -72,8 +72,9 @@ class ThemePanel(Gtk.Box):
         self._thumb_cancelled: list[bool] = [False]
         # Asked first about every choice; see set_document_handler.
         self._document_takes = None
-        # The theme on show: the deck's, where it names one.
-        self._slug = ""
+        # The theme on show, and the one last asked for: the deck's, where it
+        # names one.  They differ while that one is not installed.
+        self._slug = self._asked = ""
         self._converter  = None
         self._window     = None
         self._all_themes: dict = {}
@@ -101,12 +102,21 @@ class ThemePanel(Gtk.Box):
     # ── Public API ────────────────────────────────────────────────────────────
 
     def attach(self, window, converter) -> None:
-        """Bind to window and converter. Call once after construction."""
+        """
+        Bind to window and converter. Call once after construction.
+
+        The installed themes are read when the panel is first seen: behind
+        the welcome page, or closed, it has nobody to show them to.
+        """
         self._window    = window
         self._converter = converter
-        self._slug = converter.theme
+        self._slug = self._asked = converter.theme
         self._sync_controls()
-        self.refresh_themes()
+        self.connect("map", self._on_map)
+
+    def _on_map(self, *_args) -> None:
+        if not self._all_themes:
+            self.refresh_themes()
 
     def refresh_themes(self) -> None:
         """
@@ -118,12 +128,10 @@ class ThemePanel(Gtk.Box):
             return
         from .slides.theme_loader import load_all_themes
         self._all_themes = load_all_themes()
+        if self._asked in self._all_themes:
+            self._slug = self._asked
         self._chooser.show_themes(self._all_themes, self._slug)
         self._refresh_preview()
-
-    def has_theme(self, slug: str) -> bool:
-        """True when *slug* names a theme this panel can display."""
-        return slug in self._all_themes
 
     def select_theme(self, slug: str) -> None:
         """
@@ -132,8 +140,12 @@ class ThemePanel(Gtk.Box):
         The window calls this with the theme the document will actually
         render at — its frontmatter's, where it pins one, and the app's
         default otherwise, so a deck carrying `theme: berlin` shows berlin
-        here whatever this machine last chose.
+        here whatever this machine last chose.  One that is not installed
+        is shown as soon as it is.
         """
+        self._asked = slug
+        if slug not in self._all_themes:
+            return
         self._slug = slug
         self._refresh_preview()
         self._chooser.select(slug)
@@ -211,7 +223,7 @@ class ThemePanel(Gtk.Box):
     def _on_theme_chosen(self, slug: str) -> None:
         if self._converter is None:
             return
-        self._slug = slug
+        self._slug = self._asked = slug
         self._refresh_preview()
         if not self._deck_takes("theme", slug):
             self._converter.theme = slug

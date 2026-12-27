@@ -99,6 +99,7 @@ def panel(gtk, monkeypatch):
         win  = FakeWindow()
         if attach:
             p.attach(win, conv)
+            p.refresh_themes()              # as when it is first seen
         made.append(p)
         p._test_converter = conv
         p._test_window    = win
@@ -132,13 +133,10 @@ def test_an_unattached_panel_does_nothing_rather_than_raising(panel):
     p = panel(attach=False)
     p.refresh_themes()                       # no converter yet
     assert _cards(p) == []
-    assert p.has_theme("light") is False
 
 
 def test_attaching_loads_the_themes_and_syncs_the_controls(panel):
     p = panel(theme="berlin", ratio="4:3")
-    assert p.has_theme("berlin") is True
-    assert p.has_theme("nonesuch") is False
     assert [c.slug for c in _cards(p)] == ["berlin", "light", "noir"]
     assert p._ratio_row.get_selected() == p._ratios.index("4:3")
     assert p._preview_name.get_label() == "Berlin"

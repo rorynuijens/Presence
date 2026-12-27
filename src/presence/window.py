@@ -29,7 +29,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .accelerators import ACCELERATORS, DOCUMENT_ACTIONS
+from .accelerators import ACCELERATORS, DOCUMENT_ACTIONS, with_key
 from .build_coordinator import BuildCoordinator
 from .built_pdf import BuiltPdf
 from .busy_indicator import BusyIndicator
@@ -297,6 +297,13 @@ class MainWindow(Adw.ApplicationWindow):
 
         for name, keys in ACCELERATORS.items():
             self.get_application().set_accels_for_action(name, keys)
+        for button, name in ((self._sidebar_btn,     "win.toggle-sidebar"),
+                             (self._open_btn,        "win.open"),
+                             (self._theme_panel_btn, "win.toggle-theme-panel"),
+                             (self._share_btn,       "win.export"),
+                             (self.present_button,   "win.presenter")):
+            button.set_tooltip_text(
+                with_key(button.get_tooltip_text() or "", name))
 
     # A Gio.SimpleAction calls its handler with (action, parameter), and
     # save(on_done=None) would take the action object as its continuation and

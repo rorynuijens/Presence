@@ -153,6 +153,7 @@ def window(app_factory, tmp_path, monkeypatch):
         win = MainWindow(application=app_factory())
         win.editor.set_text(text)
         win.converter.theme, win.converter.ratio = "light", "16:9"
+        win._inspector.theme_panel.refresh_themes()     # as when it is seen
         from presence.model import parse_deck
         win.panels.sync_to_document(parse_deck(text))
         saved.clear()
