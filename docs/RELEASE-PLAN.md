@@ -1,7 +1,7 @@
 # Release plan, 1.23 to 1.32
 
-**Drawn up:** 27 December 2026, against `ab9fb37`. **Status:** proposed;
-nothing is built. The four decisions at the end were agreed the same day.
+**Drawn up:** 27 December 2026, against `ab9fb37`. **Status:** agreed;
+1.23 is out. The four decisions at the end were agreed the same day.
 
 Ten releases. **No new features.** Each release holds:
 
@@ -40,10 +40,10 @@ Memory goes first: it is the largest leak found, and 1.22 already has the cure
 for it.
 
 **Improvements**
-- **I34. One way to connect a window.** *Reuse.* `Connections`, made in 1.22
-  for the talk's windows, drops a window's signal handlers when it closes. Use
-  it in the main window, the dialogs and the strip's rows. #65 to #67 build on
-  it. `app_utils.py`
+- **I34. One way to connect a window.** *Reuse.* `Connections`, made in 1.22,
+  drops a talk window's signal handlers when it closes. Built differently: a
+  handler no longer holds its owner at all, so none has to be dropped, and
+  `Connections` is gone (0032). #65 to #67 build on it. `handlers.py`
 - **I35. One timer.** *Reuse.* Five classes each start, replace and cancel
   their own delayed call: the settle clock, layout, panels, disk watch and the
   theme preview. One small helper does all of them.

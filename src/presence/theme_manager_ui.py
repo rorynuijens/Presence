@@ -22,6 +22,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from .app_utils import png_bytes_to_texture
+from .handlers import connect, connect_call, loosely
 from .i18n import _
 from .memory import release_unused
 from .resources import ui_path
@@ -155,19 +156,34 @@ class ThemesPage(Adw.PreferencesPage):
 
     def __init__(self, parent_window, ratio: str, refresher) -> None:
         super().__init__()
-        self._parent_window = parent_window
+        # Not held: this page is inside the one and opened by the other.
+        self._window_ref    = loosely(parent_window)
+        self._refresher_ref = loosely(refresher)
         self._ratio         = ratio
-        self._refresher     = refresher
         self._folder_row.set_subtitle(str(user_themes_dir()))
 
-        self._new_btn.connect("clicked", lambda *_args: ThemeEditor(
-            parent_window,
-            on_installed=lambda t: _on_installed(t, self),
-        ).present(parent_window))
-        self._install_btn.connect(
-            "clicked", lambda *_args: _on_install(parent_window, self))
-        self._folder_btn.connect(
-            "clicked", lambda *_args: _open_themes_folder(parent_window))
+        connect_call(self._new_btn, "clicked", self._new_theme)
+        connect_call(self._install_btn, "clicked", self._install)
+        connect_call(self._folder_btn, "clicked", self._open_folder)
+
+    @property
+    def _parent_window(self):
+        return self._window_ref()
+
+    @property
+    def _refresher(self):
+        return self._refresher_ref()
+
+    def _new_theme(self) -> None:
+        ThemeEditor(self._parent_window,
+                    on_installed=lambda t: _on_installed(t, self),
+                    ).present(self._parent_window)
+
+    def _install(self) -> None:
+        _on_install(self._parent_window, self)
+
+    def _open_folder(self) -> None:
+        _open_themes_folder(self._parent_window)
 
 
 def build_themes_page(parent_window, ratio: str,
@@ -228,7 +244,7 @@ class ThemeRow(Adw.ExpanderRow):
         # Drawn when the row is first opened: most never are.
         self._draw: Callable[[], None] | None = lambda: _thumb_cache.get_async(
             theme, ratio, self._on_thumb)
-        self.connect("notify::expanded", self._on_expanded)
+        connect(self, "notify::expanded", self._on_expanded)
 
         if theme.description:
             self._description_row.set_title(theme.description)
@@ -238,15 +254,24 @@ class ThemeRow(Adw.ExpanderRow):
         if is_builtin:
             self.remove(self._actions_row)
             return
-        self._edit_btn.connect("clicked", lambda *_args: ThemeEditor(
-            parent_window,
-            existing_theme=theme,
-            on_installed=lambda _theme: _after_change(
-                group, parent_window, ratio, refresher),
-        ).present(parent_window))
-        self._uninstall_btn.connect("clicked", lambda btn: _on_uninstall(
-            theme.slug, btn.get_root() or parent_window, group, ratio,
-            refresher))
+        self._theme = theme
+        self._ratio = ratio
+        # None of them is held, because each of them holds this row.
+        self._list, self._window, self._refresher = map(
+            loosely, (group, parent_window, refresher))
+        connect_call(self._edit_btn, "clicked", self._edit)
+        connect_call(self._uninstall_btn, "clicked", self._uninstall)
+
+    def _edit(self) -> None:
+        group, window, refresher = self._list(), self._window(), self._refresher()
+        ThemeEditor(window, existing_theme=self._theme,
+                    on_installed=lambda _theme: _after_change(
+                        group, window, self._ratio, refresher),
+                    ).present(window)
+
+    def _uninstall(self) -> None:
+        _on_uninstall(self._theme.slug, self.get_root() or self._window(),
+                      self._list(), self._ratio, self._refresher())
 
     def _warn_about_contrast(self, theme: Theme) -> None:
         """

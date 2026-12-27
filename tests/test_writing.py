@@ -120,7 +120,8 @@ def test_the_toolbar_adds_a_slide_where_the_strip_does(editor):
     from presence.slide_controller import SlideController
     deck = "# One\n\nfirst words\n\n---\n\n# Two\n"
     strip = Sidebar()
-    SlideController(SlideWindow(editor)).attach(strip, editor)
+    slides = SlideController(SlideWindow(editor))
+    slides.attach(strip, editor)
 
     editor.set_text(deck)
     strip.emit("slide-insert-after", 0)

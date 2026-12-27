@@ -27,12 +27,14 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from ..document_questions import ask_save_changes
+from ..handlers import Weakly, connect, connect_call
 from ..i18n import _
 from ..resources import ui_path
 from ..slides.archive import write_zip
 from ..slides.theme_install import save_theme, stage_theme, theme_fonts
 from ..slides.themes import BUILTIN_THEMES, Theme
 from .css_view import css_view
+from .bundled_fonts import BundledFonts
 from .font_popover import FontPopover
 from .form import (CALLOUT_KINDS, FONTS, PRESETS, auto_slug, initial_theme,
                    load_custom_css, slug_problem, theme_json)
@@ -137,9 +139,9 @@ class ThemeEditor(Adw.Dialog):
         # following after the first keystroke.
         self._slug_touched  = existing_theme is not None
         self._syncing_slug  = False
-        self._font_files: list[Path] = []
         self._slug_error_icon = None
-        self._font_rows: dict[Path, Adw.ActionRow] = {}
+        #: The font files that go with the theme.
+        self._bundled = BundledFonts(self._fonts_group, self._add_font_btn)
         # The open file chooser.  A Gtk.FileDialog answered through a
         # callback is collected while it is open unless something holds it.
         self._file_dialog: Gtk.FileDialog | None = None
@@ -173,20 +175,23 @@ class ThemeEditor(Adw.Dialog):
         self._start_colours()
         self._start_typography()
         self._start_extras()
-        self._preview.start(lambda: (self._theme, self._custom_css))
+        self._preview.start(Weakly(self._what_to_show))
         # What there is to lose when the dialog closes: see _on_close_attempt.
         self._as_opened = self._contents()
         self.set_can_close(False)
-        self.connect("close-attempt", self._on_close_attempt)
+        connect(self, "close-attempt", self._on_close_attempt)
         # "closed" rather than "destroy": a dialog that is closed is
         # unparented, not disposed, so the destroy handler may never run.
-        self.connect("closed", self._on_destroy)
+        connect(self, "closed", self._on_destroy)
+
+    def _what_to_show(self) -> tuple[Theme, str]:
+        return self._theme, self._custom_css
 
     # ── Closing ───────────────────────────────────────────────────────────────
 
     def _contents(self) -> tuple:
         """Everything the writer can change here, to compare."""
-        return self._theme, self._custom_css, tuple(self._font_files)
+        return self._theme, self._custom_css, tuple(self._bundled.files)
 
     def _on_close_attempt(self, *_args) -> None:
         """Cancel, Escape or the window's own close: ask before losing work."""
@@ -199,10 +204,10 @@ class ThemeEditor(Adw.Dialog):
     # ── Filling the form in ───────────────────────────────────────────────────
 
     def _start_header(self) -> None:
-        self._cancel_btn.connect("clicked", lambda *_args: self.close())
-        self._install_btn.connect("clicked", self._on_install)
-        self._export_btn.connect("clicked", self._on_export_zip)
-        self._banner.connect("button-clicked", self._on_fork)
+        connect_call(self._cancel_btn, "clicked", self.close)
+        connect(self._install_btn, "clicked", self._on_install)
+        connect(self._export_btn, "clicked", self._on_export_zip)
+        connect(self._banner, "button-clicked", self._on_fork)
 
     def _start_identity(self) -> None:
         for row, text, handler in (
@@ -212,13 +217,13 @@ class ThemeEditor(Adw.Dialog):
             (self._desc_row,   self._theme.description, self._on_meta_changed),
         ):
             row.set_text(text)
-            row.connect("changed", handler)
+            connect(row, "changed", handler)
 
     def _start_colours(self) -> None:
         self._preset_btns: list[Gtk.Button] = []
         for i, (label, bg, _fg, accent, _tbg, _tfg) in enumerate(PRESETS):
             btn = PaletteButton(label, bg, accent)
-            btn.connect("clicked", self._on_preset_clicked, i)
+            connect(btn, "clicked", self._on_preset_clicked, i)
             self._preset_btns.append(btn)
             self._palettes.append(btn)
 
@@ -227,14 +232,14 @@ class ThemeEditor(Adw.Dialog):
                 **self._extra_rows, **self._title_rows}
         for field, row in rows.items():
             row.start(getattr(self._theme, field, "") or "",
-                      lambda v, f=field: self._on_colour_changed(f, v))
-        self._match_btn.connect("clicked", lambda *_args: self._apply_title_style(False))
-        self._invert_btn.connect("clicked", lambda *_args: self._apply_title_style(True))
+                      Weakly(self._on_colour_changed, field))
+        connect_call(self._match_btn, "clicked", self._apply_title_style, False)
+        connect_call(self._invert_btn, "clicked", self._apply_title_style, True)
 
     def _start_typography(self) -> None:
         for i, (label, stack, sample) in enumerate(FONTS):
             btn = FontButton(label, stack, sample)
-            btn.connect("clicked", self._on_font_preset_clicked, i)
+            connect(btn, "clicked", self._on_font_preset_clicked, i)
             self._fonts.append(btn)
 
         buttons = {"body_font": self._body_font_btn,
@@ -242,18 +247,12 @@ class ThemeEditor(Adw.Dialog):
                    "mono_font": self._mono_font_btn}
         for field, row in self._font_rows_by_field.items():
             row.set_text(getattr(self._theme, field))
-            row.connect("changed", lambda r, f=field:
-                        self._on_simple_change(f, r.get_text()))
-            buttons[field].connect("clicked", lambda btn, r=row:
-                                   self._open_font_popover(btn, r))
-        self._heading_font_row.connect(
-            "realize", lambda r: self._set_placeholder(r, _("Same as body font")))
+            connect(row, "changed", self._on_font_changed, field)
+            connect(buttons[field], "clicked", self._open_font_popover, field)
+        connect_call(self._heading_font_row, "realize", self._show_font_placeholder)
 
         self._size_spin.set_value(self._theme.base_size)
-        self._size_spin.connect(
-            "value-changed",
-            lambda s: self._on_simple_change("base_size", int(s.get_value())),
-        )
+        connect(self._size_spin, "value-changed", self._on_size_changed)
 
         try:
             from pygments.styles import get_all_styles
@@ -263,12 +262,9 @@ class ThemeEditor(Adw.Dialog):
         self._pygments_drop.set_model(Gtk.StringList.new(styles))
         if self._theme.pygments_style in styles:
             self._pygments_drop.set_selected(styles.index(self._theme.pygments_style))
-        self._pygments_drop.connect(
-            "notify::selected",
-            lambda d, _param: self._on_simple_change(
-                "pygments_style", styles[d.get_selected()]
-            ),
-        )
+        connect(
+            self._pygments_drop, "notify::selected",
+            self._on_pygments_changed, styles)
 
     def _start_extras(self) -> None:
         """The callouts, the bundled fonts and the custom stylesheet."""
@@ -276,16 +272,18 @@ class ThemeEditor(Adw.Dialog):
             row.start(
                 getattr(self._theme, f"callout_{kind}"),
                 getattr(self._theme, f"callout_icon_{kind}"),
-                on_colours=lambda t, k=kind: self._on_callout_changed(k, t),
-                on_icon=lambda v, k=kind: self._on_icon_changed(k, v),
+                on_colours=Weakly(self._on_callout_changed, kind),
+                on_icon=Weakly(self._on_icon_changed, kind),
             )
-        self._add_font_btn.connect("clicked", self._on_add_font)
         # The theme's own fonts, whether or not it also has a theme.css.
         if self._editing:
             for f in theme_fonts(self._editing):
-                self._add_font_row(f)
+                self._bundled.add(f)
         self._css_expander.set_expanded(bool(self._custom_css.strip()))
         self._css_scroll.set_child(css_view(self._custom_css, self._on_css_changed))
+
+    def _show_font_placeholder(self) -> None:
+        self._set_placeholder(self._heading_font_row, _("Same as body font"))
 
     @staticmethod
     def _set_placeholder(row: Adw.EntryRow, placeholder: str) -> None:
@@ -301,8 +299,8 @@ class ThemeEditor(Adw.Dialog):
             return False
         _walk(row)
 
-    def _open_font_popover(self, anchor: Gtk.Widget, row: Adw.EntryRow) -> None:
-        FontPopover(anchor, row.set_text).open()
+    def _open_font_popover(self, anchor: Gtk.Widget, field: str) -> None:
+        FontPopover(anchor, self._font_rows_by_field[field].set_text).open()
 
     # ── Signal handlers ───────────────────────────────────────────────────────
 
@@ -334,6 +332,16 @@ class ThemeEditor(Adw.Dialog):
             author=self._author_row.get_text(),
             description=self._desc_row.get_text(),
         )
+
+    def _on_font_changed(self, row: Adw.EntryRow, field: str) -> None:
+        self._on_simple_change(field, row.get_text())
+
+    def _on_size_changed(self, spin) -> None:
+        self._on_simple_change("base_size", int(spin.get_value()))
+
+    def _on_pygments_changed(self, drop: Gtk.DropDown, _param,
+                             styles: list[str]) -> None:
+        self._on_simple_change("pygments_style", styles[drop.get_selected()])
 
     def _on_colour_changed(self, field: str, value: str) -> None:
         self._theme = dataclasses.replace(self._theme, **{field: value})
@@ -395,63 +403,6 @@ class ThemeEditor(Adw.Dialog):
         )
         self._preview.schedule()
 
-    def _on_add_font(self, *_args) -> None:
-        dialog = Gtk.FileDialog()
-        dialog.set_title(_("Add font file"))
-        f = Gtk.FileFilter()
-        f.set_name(_("Font files (woff2, woff, ttf, otf)"))
-        for pat in ("*.woff2", "*.woff", "*.ttf", "*.otf"):
-            f.add_pattern(pat)
-        store = Gio.ListStore.new(Gtk.FileFilter)
-        store.append(f)
-        dialog.set_filters(store)
-        self._file_dialog = dialog
-        dialog.open(self.get_root(), None, self._on_font_chosen)
-
-    def _on_font_chosen(self, dialog, result) -> None:
-        self._file_dialog = None
-        try:
-            gfile = dialog.open_finish(result)
-        except GLib.Error:
-            return
-        path_str = gfile.get_path()
-        if not path_str:
-            return
-        self._add_font_row(Path(path_str))
-
-    def _add_font_row(self, path: Path) -> None:
-        if path in self._font_files:
-            return
-        self._font_files.append(path)
-        valid    = "-" in path.stem
-        subtitle = (
-            _("Will be bundled on export") if valid
-            else _("⚠ Rename to FamilyName-WeightStyle.woff2")
-        )
-        row = Adw.ActionRow(title=path.name, subtitle=subtitle)
-        if not valid:
-            row.add_css_class("error")
-        remove_btn = Gtk.Button()
-        remove_btn.set_child(Gtk.Image.new_from_icon_name("edit-delete-symbolic"))
-        remove_btn.add_css_class("flat")
-        remove_btn.set_tooltip_text(_("Remove from bundle"))
-        remove_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL], [_("Remove {name}").format(name=path.name)]
-        )
-        remove_btn.set_valign(Gtk.Align.CENTER)
-        remove_btn.connect(
-            "clicked", lambda *_, p=path, r=row: self._remove_font(p, r)
-        )
-        row.add_suffix(remove_btn)
-        self._fonts_group.add(row)
-        self._font_rows[path] = row
-
-    def _remove_font(self, path: Path, row: Adw.ActionRow) -> None:
-        if path in self._font_files:
-            self._font_files.remove(path)
-        self._fonts_group.remove(row)
-        self._font_rows.pop(path, None)
-
     def _on_fork(self, *_args) -> None:
         forked = dataclasses.replace(
             self._theme,
@@ -499,7 +450,7 @@ class ThemeEditor(Adw.Dialog):
         base = (Path(self._editing.source_dir)
                 if self._editing and self._editing.source_dir else None)
         stage_theme(dest, theme_json(self._theme), self._custom_css,
-                    self._font_files, base)
+                    self._bundled.files, base)
 
     def _on_install(self, *_args) -> None:
         slug = self._theme.slug.strip()
@@ -516,7 +467,7 @@ class ThemeEditor(Adw.Dialog):
             # The identifier was checked against the installed themes above,
             # so the only theme this can replace is the one being edited.
             installed = save_theme(theme_json(self._theme),
-                                   self._custom_css, self._font_files,
+                                   self._custom_css, self._bundled.files,
                                    edited=self._editing)
 
             if self._on_installed:

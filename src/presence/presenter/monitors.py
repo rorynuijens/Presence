@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, GLib
+from ..handlers import connect
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .slideshow_window import SlideshowWindow
@@ -54,8 +55,8 @@ class AudiencePlacement:
         # GTK asks for both signals: items-changed on the list for a monitor
         # added or removed, invalidate on each for one going away.
         self._monitors_model = Gdk.Display.get_default().get_monitors()
-        self._monitors_handler: int | None = self._monitors_model.connect(
-            "items-changed", self._on_monitors_changed)
+        self._monitors_handler: int | None = connect(
+            self._monitors_model, "items-changed", self._on_monitors_changed)
         for i in range(self._monitors_model.get_n_items()):
             self._watch_monitor(self._monitors_model.get_item(i))
         # From an idle, so the window has a surface before it is placed.
@@ -100,7 +101,7 @@ class AudiencePlacement:
         if monitor is None:
             return
         try:
-            handler = monitor.connect("invalidate", self._on_monitor_invalidate)
+            handler = connect(monitor, "invalidate", self._on_monitor_invalidate)
         except Exception:
             return
         self._monitor_handlers.append((monitor, handler))

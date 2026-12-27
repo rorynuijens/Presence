@@ -16,6 +16,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
+from ..handlers import Weakly, connect, connect_call
 from ..model import Deck
 from ..resources import ui_path
 from .actions import EditorActions
@@ -79,7 +80,6 @@ class Editor(Gtk.Box):
 
     def __init__(self) -> None:
         super().__init__()
-        self._insert_image_cb: Callable[[], None] | None = None
         self._table_popover: TablePopover | None = None
         self._font_size: int = 13
         self._line_length: int = 64  # column position for margin guide
@@ -93,7 +93,7 @@ class Editor(Gtk.Box):
 
         self.text    = BufferText(self._buffer)
         self.tags    = MarkupTags(self.text)
-        self.blocks  = SlideBlocks(self.text, redraw=self._redraw_overlays)
+        self.blocks  = SlideBlocks(self.text, redraw=Weakly(self._redraw_overlays))
         self.folder  = DeckFolder()
         self.actions = EditorActions(self._view)
         self.picture = PictureCursor(self.text)
@@ -130,15 +130,14 @@ class Editor(Gtk.Box):
         The rest of the app hears of it, the lines it touched are tagged, and
         then the slides are found again and the one being written is marked.
         """
-        self._buffer.connect("changed", self._on_buffer_changed)
-        self._buffer.connect("changed", self.tags.retag_changed)
-        self._buffer.connect("changed", self._on_blocks_moved)
-        self._buffer.connect("mark-set", self._on_cursor_moved)
+        connect(self._buffer, "changed", self._on_buffer_changed)
+        connect(self._buffer, "changed", self.tags.retag_changed)
+        connect(self._buffer, "changed", self._on_blocks_moved)
+        connect(self._buffer, "mark-set", self._on_cursor_moved)
         # Both, because a document swapped for another can leave the cursor
         # at the same offset.  Never blocked, unlike "changed" above.
         for signal in ("notify::cursor-position", "changed"):
-            self._buffer.connect(signal,
-                                 lambda *_args: self.emit("cursor-moved"))
+            connect_call(self._buffer, signal, self.emit, "cursor-moved")
 
     def _publish_actions(self) -> None:
         self.actions.commands |= {
@@ -148,16 +147,16 @@ class Editor(Gtk.Box):
         self.insert_action_group("editor", self.actions.group())
 
     def _connect_view(self) -> None:
-        self._text_scroll.get_vadjustment().connect(
-            "value-changed", lambda _adjustment: self._redraw_overlays())
-        self._find_bar.connect("close", lambda _bar: self.hide_find())
+        connect_call(self._text_scroll.get_vadjustment(), "value-changed",
+                     self._redraw_overlays)
+        connect_call(self._find_bar, "close", self.hide_find)
         self.pictures.listen()
 
         # Alt+Up and Alt+Down.  In the capture phase, because GtkSourceView
         # binds the same keys to "move line" and would otherwise answer first.
         keys = Gtk.EventControllerKey()
         keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-        keys.connect("key-pressed", self._on_slide_move_key)
+        connect(keys, "key-pressed", self._on_slide_move_key)
         self._view.add_controller(keys)
 
         # Clicking a picture opens its settings.  On "released", because by
@@ -165,28 +164,31 @@ class Editor(Gtk.Box):
         # the cursor's line is the one that was clicked.
         click = Gtk.GestureClick()
         click.set_button(1)
-        click.connect("released", self._on_click)
+        connect(click, "released", self._on_click)
         self._view.add_controller(click)
 
     def _connect_toolbar(self) -> None:
         for button, act in (
-            (self._new_slide_btn, lambda: self.emit("new-slide")),
+            (self._new_slide_btn, self._ask_for_a_slide),
             (self._columns_btn,   self.actions.two_columns),
             (self._step_btn,      self.actions.reveal_step),
             (self._notes_btn,     self.actions.speaker_notes),
-            (self._image_btn,     self._insert_image),
+            (self._image_btn,     self.pictures.choose),
             (self._table_btn,     self._open_table_popover),
         ):
-            button.connect("clicked", lambda _button, act=act: act())
+            connect_call(button, "clicked", act)
+
+    def _ask_for_a_slide(self) -> None:
+        self.emit("new-slide")
 
     def _follow_system_style(self) -> None:
         # The style manager is a singleton that outlives every window, so a
         # handler left on it would keep this editor and its buffer alive after
         # the window closed; it comes off when the widget leaves its window.
         self._style_manager = Adw.StyleManager.get_default()
-        self._dark_handler: int | None = self._style_manager.connect(
-            "notify::dark", lambda *_args: self._apply_style())
-        self.connect("notify::root", self._on_root_changed)
+        self._dark_handler: int | None = connect_call(
+            self._style_manager, "notify::dark", self._apply_style)
+        connect(self, "notify::root", self._on_root_changed)
 
     def _on_root_changed(self, *_args) -> None:
         """Let go of the style manager once this editor has no window."""
@@ -347,10 +349,13 @@ class Editor(Gtk.Box):
 
     def connect_undo_notify(self, callback: Callable[[bool, bool], None]) -> None:
         """Call *callback* with (can undo, can redo) when either changes."""
-        def notify(*_args) -> None:
-            callback(self._buffer.get_can_undo(), self._buffer.get_can_redo())
-        self._buffer.connect("notify::can-undo", notify)
-        self._buffer.connect("notify::can-redo", notify)
+        self._undo_changed = callback
+        for signal in ("notify::can-undo", "notify::can-redo"):
+            connect_call(self._buffer, signal, self._tell_undo)
+
+    def _tell_undo(self) -> None:
+        self._undo_changed(self._buffer.get_can_undo(),
+                           self._buffer.get_can_redo())
 
     def _on_buffer_changed(self, _buffer) -> None:
         self.emit("changed", self.get_text())
@@ -470,13 +475,6 @@ class Editor(Gtk.Box):
     def set_base_path(self, path: str | Path | None) -> None:
         """Say which file this is, so pictures can be put next to it."""
         self.folder.document = Path(path) if path else None
-
-    def set_insert_image_callback(self, cb: Callable[[], None]) -> None:
-        """What the image button does, when not simply asking for a file."""
-        self._insert_image_cb = cb
-
-    def _insert_image(self) -> None:
-        (self._insert_image_cb or self.pictures.choose)()
 
     def choose_image_to_insert(self) -> None:
         """Ask for a picture and insert it at the cursor."""

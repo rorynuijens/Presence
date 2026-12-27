@@ -76,6 +76,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.23.0" date="2026-12-27">
+      <description>
+        <p>What you close is let go.</p>
+        <ul>
+          <li>A closed window gives its memory back. Before, each one kept about 25 MB until you quit.</li>
+          <li>The settings and the theme editor are let go when you close them, and so are the pictures of slides you delete.</li>
+          <li>Two Dutch questions about exporting read more naturally.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.22.0" date="2026-12-27">
       <description>
         <p>A lighter start, and talks that end cleanly.</p>

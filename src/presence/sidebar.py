@@ -8,6 +8,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, GObject, Gtk
 
+from .handlers import connect, connect_call
 from .model import Deck, parse_deck
 from .resources import ui_path
 from .slide_row import SlideRow
@@ -99,17 +100,17 @@ class Sidebar(Gtk.Box):
         self._size_slider.set_range(THUMBNAIL_MIN, THUMBNAIL_MAX)
         self._size_slider.set_value(THUMBNAIL_DEFAULT)
 
-        self._add_btn.connect("clicked", self._on_add_slide_clicked)
-        self._size_slider.connect("value-changed", self._on_size_slider)
-        self._list.connect("row-activated", self._on_row_activated)
+        connect(self._add_btn, "clicked", self._on_add_slide_clicked)
+        connect(self._size_slider, "value-changed", self._on_size_slider)
+        connect(self._list, "row-activated", self._on_row_activated)
 
         #: The rows that hold their picture ready to draw.
         self._near: set[SlideRow] = set()
         self._near_source: int | None = None
         # "changed" is the list or the window getting another height.
         view = self._scroller.get_vadjustment()
-        view.connect("value-changed", lambda _adj: self._decode_near_view())
-        view.connect("changed", lambda _adj: self._decode_near_view_soon())
+        connect_call(view, "value-changed", self._decode_near_view)
+        connect_call(view, "changed", self._decode_near_view_soon)
 
     # ── Which pictures are ready to draw ──────────────────────────────────────
 

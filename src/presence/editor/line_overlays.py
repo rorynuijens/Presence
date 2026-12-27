@@ -17,6 +17,7 @@ try:
 except ImportError:                     # the rules are then drawn unnamed
     PangoCairo = None
 
+from ..handlers import Weakly
 from ..i18n import _
 from .markup_tags import SEP_SPACE, STEP_SPACE
 from .slide_blocks import SlideBlocks
@@ -29,7 +30,7 @@ class _LineOverlay(Gtk.DrawingArea):
         super().__init__()
         self._view: Gtk.TextView | None = None
         self._blocks: SlideBlocks | None = None
-        self.set_draw_func(self._draw_over_text)
+        self.set_draw_func(Weakly(self._draw_over_text))
 
     def attach(self, view: Gtk.TextView, blocks: SlideBlocks) -> None:
         """Draw over *view*, at the lines *blocks* knows."""

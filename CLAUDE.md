@@ -80,7 +80,7 @@ belongs to the class that changes it:
 
 | Owner | Of |
 |---|---|
-| `document_controller` | The file: path, unsaved changes, saving, `.pres` bundles (`save_as` moves it) |
+| `document_controller` | The file: path, unsaved changes, saving, `.pres` bundles; `save_as`, `outside_edits` |
 | `bundle_packer`, `scratch` | Writing a `.pres` on a thread; working folders, locked in use: `finish()`, then remove |
 | `build_coordinator`, `build_file` | When a build runs, its results, who waits for it; which PDF it may replace |
 | `settle_clock` | When typing becomes a picture; the current slide |
@@ -134,8 +134,8 @@ belongs to the class that changes it:
   Blueprint, in `ui/`, one kebab-case `.blp` per template class, listed in
   `ui/presence.gresource.xml`, `meson.build` and `po/POTFILES`. Python sets no
   margins, alignment or spacing on a templated widget (0020).
-- **Set saved values first, then connect signals, in Python.** A signal
-  declared in a `.blp` would save every setting as the dialog opens.
+- **Set saved values first, then connect signals, in Python**, through
+  `handlers.py`, which keeps no closed window alive (0032).
 - **Interface text is `_("…")`** with named placeholders filled by
   `.format()`, never an f-string, or is marked `# untranslated`. Never use `_`
   as a variable in the window's code. `slides/` and `model/` stay English

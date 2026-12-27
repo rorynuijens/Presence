@@ -21,6 +21,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
 from .app_id import APP_ID
+from .handlers import Weakly, connect_call
 from .resources import ui_path
 
 #: How many recent decks the page lists. The menu's Recent files lists
@@ -60,10 +61,10 @@ class WelcomePage(Adw.Bin):
               on_guide: Callable[[], None],
               on_open_recent: Callable[[Path], None]) -> None:
         """Say who is told of each of the four choices."""
-        self._on_open_recent = on_open_recent
-        self.new_button.connect("clicked", lambda *_args: on_new())
-        self.open_button.connect("clicked", lambda *_args: on_open())
-        self.guide_button.connect("clicked", lambda *_args: on_guide())
+        self._on_open_recent = Weakly(on_open_recent)
+        connect_call(self.new_button, "clicked", on_new)
+        connect_call(self.open_button, "clicked", on_open)
+        connect_call(self.guide_button, "clicked", on_guide)
 
     def show_recent(self, paths: list[str]) -> None:
         """List *paths*, newest first. With none, the section is hidden."""
@@ -79,6 +80,9 @@ class WelcomePage(Adw.Bin):
             row.set_subtitle(folder_label(path))
             row.set_tooltip_text(str(path))
             row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
-            row.connect("activated", lambda _row, p=path: self._on_open_recent(p))
+            connect_call(row, "activated", self._open_recent, path)
             self.recent_list.append(row)
         self._recent_box.set_visible(bool(shown))
+
+    def _open_recent(self, path: Path) -> None:
+        self._on_open_recent(path)

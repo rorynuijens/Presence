@@ -8,6 +8,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, GLib, GObject, Gtk
 
+from ..handlers import connect, connect_call
 from ..i18n import _, ngettext
 from ..resources import ui_path
 from .actions import selected_text, selection_bounds
@@ -63,23 +64,23 @@ class FindBar(Gtk.Box):
                 self._buffer, self._search_settings)
             self._search_context.set_highlight(True)
             # Counting a long deck takes a moment, and finishes by itself.
-            self._search_context.connect("notify::occurrences-count",
+            connect(self._search_context, "notify::occurrences-count",
                                          self._update_match_label)
-            self._buffer.connect("notify::cursor-position",
+            connect(self._buffer, "notify::cursor-position",
                                  self._update_match_label)
-            self._search_entry.connect("search-changed", self._search)
-            self._search_entry.connect("activate", self._find_next)
-            self._previous_btn.connect("clicked", self._find_prev)
-            self._next_btn.connect("clicked", self._find_next)
-            self._case_btn.connect("toggled", self._search)
-            self._regex_btn.connect("toggled", self._search)
-            self._replace_entry.connect("activate", self._replace_one)
-            self._replace_btn.connect("clicked", self._replace_one)
-            self._replace_all_btn.connect("clicked", self._replace_all)
-        self._close_btn.connect("clicked", lambda *_args: self.emit("close"))
+            connect(self._search_entry, "search-changed", self._search)
+            connect(self._search_entry, "activate", self._find_next)
+            connect(self._previous_btn, "clicked", self._find_prev)
+            connect(self._next_btn, "clicked", self._find_next)
+            connect(self._case_btn, "toggled", self._search)
+            connect(self._regex_btn, "toggled", self._search)
+            connect(self._replace_entry, "activate", self._replace_one)
+            connect(self._replace_btn, "clicked", self._replace_one)
+            connect(self._replace_all_btn, "clicked", self._replace_all)
+        connect_call(self._close_btn, "clicked", self.emit, "close")
 
         keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", self._on_key)
+        connect(keys, "key-pressed", self._on_key)
         self.add_controller(keys)
 
     def open(self, replace: bool) -> None:

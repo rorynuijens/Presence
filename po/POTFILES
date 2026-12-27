@@ -15,8 +15,10 @@ src/presence/export_controller.py
 src/presence/image_panel.py
 src/presence/inspector.py
 src/presence/open_controller.py
+src/presence/outside_edits.py
 src/presence/panel_controller.py
 src/presence/pres_folder.py
+src/presence/presenter/awake.py
 src/presence/presenter/overview.py
 src/presence/presenter/presenter_window.py
 src/presence/presenter/stops.py
@@ -29,6 +31,7 @@ src/presence/slide_controller.py
 src/presence/slide_row.py
 src/presence/syntax_reference.py
 src/presence/talk_controller.py
+src/presence/theme_editor/bundled_fonts.py
 src/presence/theme_editor/css_view.py
 src/presence/theme_editor/dialog.py
 src/presence/theme_editor/form.py

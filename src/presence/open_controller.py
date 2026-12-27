@@ -17,6 +17,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk
 
 from .app_utils import make_file_filter, make_filter_store
+from .handlers import connect
 from .i18n import _
 from .session import load_recent_files, prune_recovery_files
 from .slides import guide
@@ -92,9 +93,11 @@ class OpenController:
             path = Path(name)
             self._recent_menu.append(path.name, f"win.open-recent-{i}")
             action = Gio.SimpleAction.new(f"open-recent-{i}", None)
-            action.connect("activate", lambda *_args, p=path:
-                           win.documents.check_unsaved(lambda: win.open_file(p)))
+            connect(action, "activate", self._open_recent, path)
             win.add_action(action)
+
+    def _open_recent(self, _action, _param, path: Path) -> None:
+        self._win.documents.check_unsaved(lambda: self._win.open_file(path))
 
     # ── A new deck ────────────────────────────────────────────────────────────
 

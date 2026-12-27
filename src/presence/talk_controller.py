@@ -15,6 +15,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk
 
+from .handlers import connect
 from .i18n import _, ngettext
 from .memory import release_unused
 from .model import Deck
@@ -97,8 +98,8 @@ class TalkController:
             on_rehearsed=lambda measured: self.keep_rehearsal(path, text, measured),
             application=self._win.get_application(),
         )
-        presenter.connect("timer-tick", self._on_timer_tick)
-        presenter.connect("close-request", self._on_closed)
+        connect(presenter, "timer-tick", self._on_timer_tick)
+        connect(presenter, "close-request", self._on_closed)
         presenter.present()
 
     def rehearsed_for(self, slides: list) -> list:

@@ -23,6 +23,8 @@ A choice goes to the document first: see ``set_document_handler``.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
+from collections.abc import Callable
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -33,6 +35,7 @@ from . import syntax_reference  # noqa: F401  registers the type the .blp names
 from .app_utils import (make_filter_store, picture_filter,
                         png_bytes_to_texture)
 from .editor.image_files import picture_problem, refusal
+from .handlers import connect, loosely
 from .i18n import _
 from .resources import ui_path
 from .slides.themes import ASPECT_RATIOS
@@ -76,7 +79,7 @@ class ThemePanel(Gtk.Box):
         # names one.  They differ while that one is not installed.
         self._slug = self._asked = ""
         self._converter  = None
-        self._window     = None
+        self._window_ref: Callable[[], Any] = lambda: None
         self._all_themes: dict = {}
         # Strong reference to any active Gtk.FileDialog — prevents GC collection
         # before the async callback fires. Cleared in each completion callback.
@@ -86,17 +89,17 @@ class ThemePanel(Gtk.Box):
         self._ratios = list(ASPECT_RATIOS.keys())
         self._ratio_row.set_model(Gtk.StringList.new(self._ratios))
 
-        self._change_btn.connect("clicked", self._on_change_theme)
-        self._ratio_row.connect("notify::selected", self._on_ratio_changed)
-        self._choose_btn.connect("clicked", self._on_choose_logo)
-        self._logo_clear_btn.connect("clicked", self._on_clear_logo)
-        self._logo_scale.connect("value-changed", self._on_logo_size_changed)
+        connect(self._change_btn, "clicked", self._on_change_theme)
+        connect(self._ratio_row, "notify::selected", self._on_ratio_changed)
+        connect(self._choose_btn, "clicked", self._on_choose_logo)
+        connect(self._logo_clear_btn, "clicked", self._on_clear_logo)
+        connect(self._logo_scale, "value-changed", self._on_logo_size_changed)
 
         # Drag-and-drop onto the logo row as a secondary affordance.
         logo_drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        logo_drop.connect("drop",  self._on_logo_drop)
-        logo_drop.connect("enter", self._on_logo_drop_enter)
-        logo_drop.connect("leave", self._on_logo_drop_leave)
+        connect(logo_drop, "drop",  self._on_logo_drop)
+        connect(logo_drop, "enter", self._on_logo_drop_enter)
+        connect(logo_drop, "leave", self._on_logo_drop_leave)
         self._logo_row.add_controller(logo_drop)
 
     # ── Public API ────────────────────────────────────────────────────────────
@@ -108,11 +111,16 @@ class ThemePanel(Gtk.Box):
         The installed themes are read when the panel is first seen: behind
         the welcome page, or closed, it has nobody to show them to.
         """
-        self._window    = window
+        # Not held: the window holds this panel, so neither would be let go.
+        self._window_ref = loosely(window)
         self._converter = converter
         self._slug = self._asked = converter.theme
         self._sync_controls()
-        self.connect("map", self._on_map)
+        connect(self, "map", self._on_map)
+
+    @property
+    def _window(self):
+        return self._window_ref()
 
     def _on_map(self, *_args) -> None:
         if not self._all_themes:

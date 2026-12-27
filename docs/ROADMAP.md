@@ -1,7 +1,7 @@
 # Presence 1.x roadmap
 
-**What is next:** [`RELEASE-PLAN.md`](RELEASE-PLAN.md), releases 1.23 to 1.32,
-proposed. The plan before it, 1.12 to 1.22, is
+**What is next:** [`RELEASE-PLAN.md`](RELEASE-PLAN.md), releases 1.23 to 1.32.
+The plan before it, 1.12 to 1.22, is
 [finished](RELEASE-PLAN-1.12-1.22.md). This page is the record of what has shipped.
 
 Ten releases, v1.1 to v1.10, one every two weeks. Each ships two features and
@@ -37,6 +37,7 @@ Rules for every release: see [`decisions/0013-release-train.md`](decisions/0013-
 | 1.5.0 | Rehearse | 18 Dec 2026 | Rehearse (Shift+F5) times every slide, shown beside the estimate; one-screen mode opens the audience view beside the presenter; fixes #13–#14, plus `.pres` temp folders no longer left behind. |
 | 1.6.0 | Instant typing | 21 Dec 2026 | Spell checking (libspelling, built into the Flatpak) in the deck's `lang`, skipping code, picture tags and frontmatter; Alt+↑/↓ and a strip menu to move, duplicate and delete a slide as a single range edit (`slides/slide_ops.py`); fixes #16 and #16a. |
 | 1.7.0 | For theme authors | 21 Dec 2026 | Slide variants (`<!-- class: -->`, a checked `<!-- background: -->`), a deck `footer:` and `<!-- number: off -->`; edited themes keep their folder; theme caches keyed on file contents; one colour parser (`slides/colours.py`); CLI options outrank the frontmatter; fixes #19–#21b. |
+| 1.23.0 | Letting go | 27 Dec 2026 | A handler no longer holds its owner (`handlers.py`, 0032); one `Delayed` for five hand-written timers; the presenter window, theme editor and document controller are split (I34–I36); closed windows, closed dialogs and the rows of deleted slides are freed (fixes #65–#67) (PR #57) |
 | 1.22.0 | Finish | 27 Dec 2026 | The inspector reads the themes when it is first seen; app keys are written only in `accelerators.py`, which the shortcuts dialog and the tooltips read; the manage page draws a theme when its row is opened (I31–I33); a shortcut or a stray key does nothing to a talk; a talk's windows are freed when it ends; a file still being written is not packed into a bundle (fixes #62–#64) (PR #54) |
 | 1.21.0 | Writing | 27 Dec 2026 | Bold, italic, strikethrough and code take their marks away again; the toolbar adds a slide as the strip does; a pause in typing reads and rewrites only the slide that changed (I28–I30); a filter keeps clear parts, an RGB colour profile and 16-bit greys; exporting images asks before replacing any; the picture panel edits the picture under the cursor (fixes #58–#60) (PR #53) |
 | 1.20.0 | Handing over | 27 Dec 2026 | The handout uses the pictures the build drew; Export HTML asks about reveal steps; an export's message counts the deck's problems and opens the list (I25–I27); a stylesheet cannot end its own element; `%20` in a picture's address is a space; unpacked bundles and builds sit in locked folders, and the next start clears what a crash left (`scratch.py`) (fixes #55–#57); `presence-cli` writes over nothing but a PDF (#61, moved up from 1.22) (PR #52) |

@@ -14,6 +14,7 @@ import gi
 gi.require_version("GLib", "2.0")
 from gi.repository import GLib
 
+from .handlers import connect
 from .i18n import _
 from .slides import slide_ops
 
@@ -45,13 +46,13 @@ class SlideController:
 
     def attach(self, sidebar: Sidebar, editor: Editor) -> None:
         """Listen to the strip and the editor for what to do to a slide."""
-        sidebar.connect("slide-insert-after", self._on_insert_after)
-        sidebar.connect("slides-reordered",   self._on_reordered)
-        sidebar.connect("slide-move",         self._on_move)
-        sidebar.connect("slide-duplicate",    self._on_duplicate)
-        sidebar.connect("slide-delete",       self._on_delete)
-        editor.connect("move-slide",          self._on_editor_move)
-        editor.connect("new-slide",           self._on_editor_new)
+        connect(sidebar, "slide-insert-after", self._on_insert_after)
+        connect(sidebar, "slides-reordered",   self._on_reordered)
+        connect(sidebar, "slide-move",         self._on_move)
+        connect(sidebar, "slide-duplicate",    self._on_duplicate)
+        connect(sidebar, "slide-delete",       self._on_delete)
+        connect(editor, "move-slide",          self._on_editor_move)
+        connect(editor, "new-slide",           self._on_editor_new)
 
     def _on_insert_after(self, _sidebar, after_index: int) -> None:
         self._insert_after(after_index)

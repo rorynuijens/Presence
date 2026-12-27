@@ -12,6 +12,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
+from ..handlers import Weakly, connect
 from ..model import Deck, parse_deck
 
 
@@ -27,13 +28,13 @@ class BufferText:
         self._dirty: tuple[int, int] | None = None
         # insert-text and delete-range are the only two things that can
         # change the text, and both say where before the buffer moves.
-        buffer.connect("insert-text",  self._on_insert_text)
-        buffer.connect("delete-range", self._on_delete_range)
+        connect(buffer, "insert-text",  self._on_insert_text)
+        connect(buffer, "delete-range", self._on_delete_range)
         # After the default handler too: anyone who reads the text between the
         # first notice and the edit itself would otherwise leave the cache
         # holding text that is about to be wrong.
-        buffer.connect_after("insert-text",  self._on_edit_done)
-        buffer.connect_after("delete-range", self._on_edit_done)
+        buffer.connect_after("insert-text", Weakly(self._on_edit_done))
+        buffer.connect_after("delete-range", Weakly(self._on_edit_done))
 
     def read(self) -> str:
         """

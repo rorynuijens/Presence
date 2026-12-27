@@ -176,7 +176,7 @@ def test_a_window_with_no_application_still_opens(gtk, monkeypatch):
         thumbnails=[],
         parent_window=parent,
     )
-    assert win._inhibit_cookie == 0
+    assert win._awake.cookie == 0
     win.do_close_request()
     win.destroy()
     parent.destroy()

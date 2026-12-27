@@ -67,7 +67,7 @@ def opened(tmp_path, text="# One\n"):
     win.editor = Editor()
     doc = DocumentController(win)
     banner = Banner()
-    doc.attach_disk_banner(banner)
+    doc.outside.attach_banner(banner)
     doc.load_into_editor(path)
     return doc, win, banner, path
 
@@ -84,7 +84,7 @@ def change_elsewhere(path, text):
 def test_nothing_happens_while_the_file_is_untouched(tmp_path):
     doc, win, banner, _path = opened(tmp_path)
 
-    doc.check_disk()
+    doc.outside.check()
 
     assert not doc.disk.changed()
     assert banner.revealed is False
@@ -96,7 +96,7 @@ def test_a_clean_document_takes_the_new_version_as_one_undoable_step(tmp_path):
     win.editor.cursor = 3
 
     change_elsewhere(path, "# One, from git\n")
-    doc.check_disk()
+    doc.outside.check()
 
     assert win.editor.get_text() == "# One, from git\n"
     assert win.editor.user_actions == 1            # Ctrl+Z brings it back
@@ -113,7 +113,7 @@ def test_unsaved_edits_are_never_replaced_without_asking(tmp_path):
     doc.modified = True
 
     change_elsewhere(path, "# Theirs\n")
-    doc.check_disk()
+    doc.outside.check()
 
     assert win.editor.get_text() == "# My unsaved words\n"
     assert banner.revealed is True
@@ -126,7 +126,7 @@ def test_reload_from_the_banner_takes_their_version(tmp_path):
     win.editor._text = "# Mine\n"
     doc.modified = True
     change_elsewhere(path, "# Theirs\n")
-    doc.check_disk()
+    doc.outside.check()
 
     banner.click()
 
@@ -139,7 +139,7 @@ def test_a_deleted_file_offers_to_save_it_back(tmp_path):
     doc, win, banner, path = opened(tmp_path)
     path.unlink()
 
-    doc.check_disk()
+    doc.outside.check()
 
     assert banner.revealed is True
     assert banner.button == "Save"
@@ -182,7 +182,7 @@ def test_this_windows_own_save_is_not_a_change_made_elsewhere(tmp_path):
     win.editor._text = "# Saved here\n"
 
     doc.save()
-    doc.check_disk()
+    doc.outside.check()
 
     assert path.read_text() == "# Saved here\n"
     assert banner.revealed is False

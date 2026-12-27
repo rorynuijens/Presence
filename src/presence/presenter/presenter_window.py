@@ -15,11 +15,13 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, GObject, Gtk
 
-from ..app_utils import Connections, png_bytes_to_texture
+from ..app_utils import png_bytes_to_texture
+from ..handlers import connect, connect_call
 from ..i18n import _, ngettext
 from ..prefs import PresentationPrefs
 from ..resources import ui_path
 from ..slides.thumbnails_render import PdfPages
+from .awake import StayAwake
 from .overview import SlideOverview, slide_ratio
 from .progress import ProgressDots
 from .slideshow_window import NoAudience, PresenterHost, SlideshowWindow
@@ -130,7 +132,6 @@ class PresenterWindow(Adw.Window):
         # Set when the window starts to close, so a callback that was queued
         # before that and runs after it leaves the window alone.
         self._closing = False
-        self._connections = Connections()
         # The app's presentation settings (prefs.py), handed in.
         self._prefs = prefs if prefs is not None else PresentationPrefs()
         self._notes_font_size: int = self._prefs.presenter_notes_font
@@ -166,7 +167,7 @@ class PresenterWindow(Adw.Window):
         self._slideshow.present()
         self._slideshow.load()
 
-        self._hold_the_session_awake()
+        self._awake = StayAwake(self, parent_window)
 
         # Defer initial slide and timer until after the first layout pass
         # so all Picture widgets have been allocated before we try to
@@ -175,12 +176,10 @@ class PresenterWindow(Adw.Window):
         GLib.idle_add(self._deferred_start)
 
     def _connect_widgets(self) -> None:
-        connect = self._connections.connect
         for button, act in (
             (self._prev_btn,      self._prev),
             (self._next_btn,      self._next),
             (self._overview_btn,  self._toggle_overview),
-            (self._blank_btn,     lambda: self._toggle_blank("black")),
             (self._swap_btn,      self._swap_screens),
             (self._reset_btn,     self._timer.reset),
             (self._pause_btn,     self._toggle_pause),
@@ -188,13 +187,11 @@ class PresenterWindow(Adw.Window):
             (self._font_down_btn, self._on_font_decrease),
             (self._end_btn,       self.close),
         ):
-            connect(button, "clicked", lambda _button, act=act: act())
-        connect(self._timer, "shown", lambda *_args:
-                            self._time_of_day_label.set_text(time_of_day()))
-        connect(self._timer, "second", lambda timer, elapsed:
-                            self.emit("timer-tick", elapsed, timer.target_secs))
-        connect(self._overview, "child-activated", lambda _grid, child:
-                self._pick_from_overview(child.get_index()))
+            connect_call(button, "clicked", act)
+        connect_call(self._blank_btn, "clicked", self._toggle_blank, "black")
+        connect_call(self._timer, "shown", self._show_time_of_day)
+        connect(self._timer, "second", self._on_second)
+        connect(self._overview, "child-activated", self._on_overview_activated)
         connect(self._body, "notify::max-position", self._on_body_resized)
 
         # In the capture phase, before the script view would take the key.
@@ -203,48 +200,21 @@ class PresenterWindow(Adw.Window):
         connect(keys, "key-pressed", self._on_key)
         self.add_controller(keys)
 
-        connect(Gdk.Display.get_default().get_monitors(),
-                "items-changed", self._on_monitors_changed)
+        # The list of screens is the desktop's own, so its handler comes off.
+        self._monitors = Gdk.Display.get_default().get_monitors()
+        self._monitors_handler = connect(
+            self._monitors, "items-changed", self._on_monitors_changed)
+
+    def _show_time_of_day(self) -> None:
+        self._time_of_day_label.set_text(time_of_day())
+
+    def _on_second(self, timer, elapsed: int) -> None:
+        self.emit("timer-tick", elapsed, timer.target_secs)
+
+    def _on_overview_activated(self, _grid, child: Gtk.FlowBoxChild) -> None:
+        self._pick_from_overview(child.get_index())
 
     # ── The window ────────────────────────────────────────────────────────────
-
-    def _hold_the_session_awake(self) -> None:
-        """
-        Ask the session not to blank or lock while the talk is running.
-
-        A speaker is talking, not typing, and GNOME blanks the screen after
-        five minutes of no input: a slide discussed for longer than that would
-        take the audience screen down with it.
-
-        The cookie is the release token; 0 means the session manager refused
-        or is not there, and there is nothing to release.
-        """
-        self._inhibit_cookie = 0
-        get_app = getattr(self._parent_window, "get_application", None)
-        app: Gtk.Application | None = get_app() if callable(get_app) else None
-        if app is None:
-            return
-        try:
-            self._inhibit_cookie = app.inhibit(
-                self, Gtk.ApplicationInhibitFlags.IDLE, _("Presenting a slideshow")
-            )
-        except Exception as e:                       # no session manager
-            log.debug("could not inhibit idle: %s", e)
-
-    def _let_the_session_sleep(self) -> None:
-        """Give the idle inhibit back, with the window that took it."""
-        cookie = getattr(self, "_inhibit_cookie", 0)
-        if not cookie:
-            return
-        self._inhibit_cookie = 0
-        get_app = getattr(self._parent_window, "get_application", None)
-        app: Gtk.Application | None = get_app() if callable(get_app) else None
-        if app is None:
-            return
-        try:
-            app.uninhibit(cookie)
-        except Exception as e:
-            log.debug("could not release idle inhibit: %s", e)
 
     def _enter_fullscreen(self) -> bool:
         # Maximize the presenter window rather than fullscreening —
@@ -589,10 +559,10 @@ class PresenterWindow(Adw.Window):
             GLib.source_remove(self._share_source)
             self._share_source = None
         # The talk is over, so the session may blank and lock again.
-        self._let_the_session_sleep()
+        self._awake.stop()
         # Before any surface goes, so that no monitor change reaches a window
         # that is no longer there.
-        self._connections.drop()
+        self._monitors.disconnect(self._monitors_handler)
         self._style.remove()
         self._slideshow.close_by_presenter()
         if self._pdf is not None:

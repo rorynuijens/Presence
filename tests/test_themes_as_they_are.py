@@ -235,7 +235,7 @@ def test_an_editor_with_changes_asks_first(editor):
 @pytest.mark.parametrize("change", [
     lambda win: win._on_colour_changed("accent", "#0a3d62"),
     lambda win: setattr(win, "_custom_css", ".x {}"),
-    lambda win: win._add_font_row(Path("/fonts/Harbour-Bold.woff2")),
+    lambda win: win._bundled.add(Path("/fonts/Harbour-Bold.woff2")),
 ])
 def test_every_part_of_a_theme_counts_as_work(editor, change):
     win, asked, closed = editor()

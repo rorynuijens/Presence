@@ -17,6 +17,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GObject, Gtk, Pango
 
+from ..handlers import Weakly, connect
 from ..i18n import _
 from ..resources import ui_path
 from ..slides import colours
@@ -119,8 +120,8 @@ class ColourRow(Adw.ActionRow):
         if self.nullable and not initial:
             self._set_empty_swatch()
 
-        self._entry.connect("changed", self._on_entry_changed)
-        self._picker.connect("notify::rgba", self._on_picker_changed)
+        connect(self._entry, "changed", self._on_entry_changed)
+        connect(self._picker, "notify::rgba", self._on_picker_changed)
 
     def set_colour(self, hex_val: str) -> None:
         """Programmatically update both picker and entry without re-entrancy."""
@@ -187,13 +188,17 @@ class CalloutRow(Adw.ExpanderRow):
         self._triple     = list(triple)
         rows = (self._bg_row, self._fg_row, self._border_row)
         for i, (row, initial) in enumerate(zip(rows, triple)):
-            row.start(initial, lambda v, idx=i: self._on_changed(idx, v))
+            row.start(initial, Weakly(self._on_changed, i))
         self._icon_row.set_text(icon)
-        self._icon_row.connect("changed", lambda r: on_icon(r.get_text()))
+        self._on_icon = on_icon
+        connect(self._icon_row, "changed", self._on_icon_changed)
 
     def _on_changed(self, idx: int, value: str) -> None:
         self._triple[idx] = value
         self._on_colours(tuple(self._triple))
+
+    def _on_icon_changed(self, row: Adw.EntryRow) -> None:
+        self._on_icon(row.get_text())
 
 
 # ── Presets ───────────────────────────────────────────────────────────────────

@@ -16,6 +16,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw
 
+from .handlers import connect
 from .i18n import _
 from .session import load_editor_prefs, save_editor_prefs
 from .motion import reduces_motion
@@ -123,13 +124,13 @@ class SettingsDialog(Adw.PreferencesDialog):
             (self._font_spin_row,  self._on_font_size_spin_row),
             (self._ll_spin_row,    self._on_line_length_spin_row),
         ):
-            row.connect("notify::value", handler)
-        self._crossfade_row.connect(
-            "notify::active", self._on_crossfade_toggled)
-        self._auto_convert_row.connect(
-            "notify::active", self._on_auto_convert_toggled)
+            connect(row, "notify::value", handler)
+        connect(
+            self._crossfade_row, "notify::active", self._on_crossfade_toggled)
+        connect(
+            self._auto_convert_row, "notify::active", self._on_auto_convert_toggled)
         for key, row in self._switch_rows.items():
-            row.connect("notify::active", self._on_editor_toggle, key)
+            connect(row, "notify::active", self._on_editor_toggle, key)
 
     # ── Signal handlers ───────────────────────────────────────────────────────
 
