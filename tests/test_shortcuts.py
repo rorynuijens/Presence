@@ -17,6 +17,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gtk  # noqa: E402
 
+from presence.accelerators import ACCELERATORS  # noqa: E402
 from presence.resources import ui_path  # noqa: E402
 from presence.shortcuts import build_shortcuts_dialog  # noqa: E402
 from presence.window import MainWindow  # noqa: E402
@@ -43,12 +44,13 @@ def _documented() -> set[str | None]:
     """
     Every accelerator the shortcuts dialog lists.
 
-    One row may name more than one key — GTK's accelerator syntax takes them
-    space-separated — which is how Export PDF shows both Ctrl+P and the
-    Ctrl+Shift+E it used to answer to.
+    A row that names an action shows the keys of that action, which is how
+    Export PDF shows both Ctrl+P and the Ctrl+Shift+E it used to answer to.
     """
     return {_normalise(accel) for item in _items()
-            for accel in item.get_accelerator().split()}
+            for accel in (ACCELERATORS[item.get_action_name()]
+                          if item.get_action_name()
+                          else item.get_accelerator().split())}
 
 
 @pytest.fixture

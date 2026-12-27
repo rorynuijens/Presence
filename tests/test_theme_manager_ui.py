@@ -190,9 +190,13 @@ def test_the_page_never_offers_to_apply_a_theme(themes_page):
             assert "Use" not in (label or "")
 
 
-def test_every_row_asks_for_its_thumbnail_at_the_deck_ratio(themes_page):
+def test_a_theme_is_drawn_when_its_row_is_first_opened(themes_page):
     page = themes_page()
-    assert sorted(page._test_thumbs) == [("light", "4:3"), ("my-theme", "4:3")]
+    assert page._test_thumbs == []
+    row = _rows(page)["My Theme"]
+    for opened in (True, False, True):
+        row.set_expanded(opened)
+    assert page._test_thumbs == [("my-theme", "4:3")]   # at the deck's ratio
 
 
 def test_repopulating_replaces_the_rows_rather_than_stacking_them(themes_page):

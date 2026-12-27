@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import gi
@@ -224,7 +225,10 @@ class ThemeRow(Adw.ExpanderRow):
         self.set_subtitle(_("{author}  ·  v{version}").format(
             author=theme.author, version=theme.version))
         self._warn_about_contrast(theme)
-        _thumb_cache.get_async(theme, ratio, self._on_thumb)
+        # Drawn when the row is first opened: most never are.
+        self._draw: Callable[[], None] | None = lambda: _thumb_cache.get_async(
+            theme, ratio, self._on_thumb)
+        self.connect("notify::expanded", self._on_expanded)
 
         if theme.description:
             self._description_row.set_title(theme.description)
@@ -270,6 +274,11 @@ class ThemeRow(Adw.ExpanderRow):
             [_("Low contrast: {warning}").format(warning=warning)])
         self.add_prefix(self._warning_icon)
         self._warning_row.set_subtitle(warning)
+
+    def _on_expanded(self, *_args) -> None:
+        if self._draw is not None and self.get_expanded():
+            draw, self._draw = self._draw, None
+            draw()
 
     def _on_thumb(self, png_bytes: bytes | None) -> None:
         texture = png_bytes_to_texture(png_bytes) if png_bytes else None

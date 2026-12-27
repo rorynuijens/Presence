@@ -1,7 +1,7 @@
 # Release plan, 1.12 to 1.22
 
-**Drawn up:** 23 December 2026, against `1e09f46`. **Status:** in progress;
-1.12 to 1.21 have shipped. The four decisions in it were agreed the same day.
+**Drawn up:** 23 December 2026, against `1e09f46`. **Status:** complete;
+1.12 to 1.22 have shipped. The four decisions in it were agreed the same day.
 
 Eleven releases. **No new features.** Each release holds:
 
@@ -347,11 +347,14 @@ since 1.11.0 (PRs #35 to #39).
   `presenter/presenter_window.py:493`
 - **#63 A talk's memory is not given back.** *Memory, read.* A build returns
   its memory to the system, the presenter does not. Measure over ten talks.
-  `presenter/presenter_window.py:546`
+  `presenter/presenter_window.py:546` It was a leak: both windows of every talk
+  stayed in memory, held by their own signal handlers.
 - **#64 A test of bundles fails now and then.** *Trust, seen once.*
   `test_a_bundle_that_has_not_changed_is_not_written` failed in one full run on
   27 December and passes alone. Find out whether the test is at fault or a
-  bundle is sometimes packed for nothing. `bundle_packer.py:113`
+  bundle is sometimes packed for nothing. `bundle_packer.py:113` The test was
+  right: the packer could meet the file a save was still writing, and then
+  pack it, or fail.
 
 ---
 

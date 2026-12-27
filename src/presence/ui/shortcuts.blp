@@ -1,45 +1,45 @@
 using Gtk 4.0;
 using Adw 1;
 translation-domain "presence";
-// Every key the app binds must be listed here: test_shortcuts.py checks.
-// One row's alternatives are separated by spaces, which is GTK's own
-// syntax for them.
+// A row with an action shows the keys accelerators.py gives it, and every
+// action there must be listed here: test_shortcuts.py checks.  The other keys
+// belong to one window or text field, which reads them itself.
 Adw.ShortcutsDialog shortcuts {
   Adw.ShortcutsSection {
     title: _("File");
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>n";
+      action-name: "win.new";
       title: _("New window");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>o";
+      action-name: "win.open";
       title: _("Open file");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>s";
+      action-name: "win.save";
       title: _("Save");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary><Shift>s";
+      action-name: "win.save-as";
       title: _("Save as");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>p <Primary><Shift>e";
+      action-name: "win.export";
       title: _("Export PDF");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>comma";
+      action-name: "app.preferences";
       title: _("Settings");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>q";
+      action-name: "app.quit";
       title: _("Quit");
     }
   }
@@ -48,22 +48,22 @@ Adw.ShortcutsDialog shortcuts {
     title: _("Editing");
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>z";
+      action-name: "win.undo";
       title: _("Undo");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary><Shift>z";
+      action-name: "win.redo";
       title: _("Redo");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>f";
+      action-name: "win.find";
       title: _("Find");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>h";
+      action-name: "win.find-replace";
       title: _("Find and replace");
     }
 
@@ -73,7 +73,7 @@ Adw.ShortcutsDialog shortcuts {
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>Return";
+      action-name: "win.convert";
       title: _("Rebuild the PDF");
     }
 
@@ -92,17 +92,17 @@ Adw.ShortcutsDialog shortcuts {
     title: _("Markdown formatting");
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>b";
+      action-name: "win.bold";
       title: _("Bold");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>i";
+      action-name: "win.italic";
       title: _("Italic");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>k";
+      action-name: "win.link";
       title: _("Insert link");
     }
   }
@@ -111,17 +111,17 @@ Adw.ShortcutsDialog shortcuts {
     title: _("View");
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary><Shift>f";
+      action-name: "win.focus-mode";
       title: _("Focus mode (dim every slide but this one)");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "F9";
+      action-name: "win.toggle-sidebar";
       title: _("Toggle slide panel");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "F10";
+      action-name: "win.toggle-theme-panel";
       title: _("Toggle theme panel");
     }
   }
@@ -130,12 +130,12 @@ Adw.ShortcutsDialog shortcuts {
     title: _("Presenter mode");
 
     Adw.ShortcutsItem {
-      accelerator: "F5";
+      action-name: "win.presenter";
       title: _("Present (convert if needed, then present)");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<shift>F5";
+      action-name: "win.rehearse";
       title: _("Rehearse: the presenter alone, timing every slide");
     }
 
@@ -199,12 +199,12 @@ Adw.ShortcutsDialog shortcuts {
     title: _("Help");
 
     Adw.ShortcutsItem {
-      accelerator: "F1";
+      action-name: "win.guide";
       title: _("Guide");
     }
 
     Adw.ShortcutsItem {
-      accelerator: "<Primary>question";
+      action-name: "win.shortcuts";
       title: _("Keyboard shortcuts");
     }
   }

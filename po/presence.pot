@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 14:28+0300\n"
+"POT-Creation-Date: 2026-12-27 15:14+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,46 +18,46 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/presence/app_utils.py:69
+#: src/presence/app_utils.py:92
 msgid "Pictures"
 msgstr ""
 
-#: src/presence/app_utils.py:118
+#: src/presence/app_utils.py:141
 #, python-brace-format
 msgid "Could not open “{name}”: {error}. It is at {path}"
 msgstr ""
 
-#: src/presence/application.py:140
+#: src/presence/application.py:141
 msgid "Convert Markdown files to PDF slideshows."
 msgstr ""
 
-#: src/presence/build_coordinator.py:264
+#: src/presence/build_coordinator.py:265
 msgid "Building…"
 msgstr ""
 
-#: src/presence/build_coordinator.py:267
+#: src/presence/build_coordinator.py:268
 msgid "Building the PDF…"
 msgstr ""
 
-#: src/presence/build_coordinator.py:272
-msgid "Rebuild now (Ctrl+Return)"
+#: src/presence/build_coordinator.py:273
+msgid "Rebuild now"
 msgstr ""
 
-#: src/presence/build_coordinator.py:275 src/presence/ui/main-window.blp:157
+#: src/presence/build_coordinator.py:276 src/presence/ui/main-window.blp:157
 msgid "Up to date"
 msgstr ""
 
-#: src/presence/build_coordinator.py:279
+#: src/presence/build_coordinator.py:280
 msgid "Rebuild needed"
 msgstr ""
 
 #. Translators: the chip's state ("Up to date"), then what clicking does.
-#: src/presence/build_coordinator.py:285
+#: src/presence/build_coordinator.py:286
 #, python-brace-format
 msgid "{state} — rebuild"
 msgstr ""
 
-#: src/presence/build_coordinator.py:408
+#: src/presence/build_coordinator.py:409
 #, python-brace-format
 msgid "“{name}” was left as it is, because it may be a PDF you want to keep"
 msgstr ""
@@ -162,8 +162,8 @@ msgstr ""
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
 #: src/presence/document_questions.py:86 src/presence/document_questions.py:98
 #: src/presence/document_questions.py:112 src/presence/export_controller.py:239
-#: src/presence/export_controller.py:479 src/presence/theme_manager_ui.py:338
-#: src/presence/theme_manager_ui.py:397 src/presence/ui/theme-editor.blp:20
+#: src/presence/export_controller.py:479 src/presence/theme_manager_ui.py:347
+#: src/presence/theme_manager_ui.py:406 src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr ""
 
@@ -197,7 +197,7 @@ msgstr ""
 msgid "Save anyway"
 msgstr ""
 
-#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:334
+#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:343
 #, python-brace-format
 msgid "Replace “{name}”?"
 msgstr ""
@@ -207,7 +207,7 @@ msgid "A file with this name already exists. Saving will replace it."
 msgstr ""
 
 #: src/presence/document_questions.py:99 src/presence/document_questions.py:113
-#: src/presence/theme_manager_ui.py:339 src/presence/ui/find-bar.blp:124
+#: src/presence/theme_manager_ui.py:348 src/presence/ui/find-bar.blp:124
 msgid "Replace"
 msgstr ""
 
@@ -305,7 +305,7 @@ msgid "No results"
 msgstr ""
 
 #: src/presence/editor/find_bar.py:182
-#: src/presence/presenter/presenter_window.py:352
+#: src/presence/presenter/presenter_window.py:367
 #, python-brace-format
 msgid "{position} of {count}"
 msgstr ""
@@ -585,7 +585,7 @@ msgid "Top"
 msgstr ""
 
 #: src/presence/image_panel.py:68 src/presence/image_panel.py:184
-#: src/presence/theme_panel.py:236 src/presence/ui/image-panel.blp:104
+#: src/presence/theme_panel.py:248 src/presence/ui/image-panel.blp:104
 #: src/presence/ui/theme-panel.blp:79
 msgid "None"
 msgstr ""
@@ -657,59 +657,59 @@ msgstr ""
 msgid "Slide {number}: {title}"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:128
+#: src/presence/presenter/presenter_window.py:143
 #: src/presence/ui/presenter-window.blp:107
 msgid "Rehearsal"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:215
+#: src/presence/presenter/presenter_window.py:230
 msgid "Presenting a slideshow"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:294
+#: src/presence/presenter/presenter_window.py:309
 msgid "The slideshow is closed"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:298
+#: src/presence/presenter/presenter_window.py:313
 #, python-brace-format
 msgid "Slideshow on second monitor ({count} screen detected)"
 msgid_plural "Slideshow on second monitor ({count} screens detected)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/presenter/presenter_window.py:305
+#: src/presence/presenter/presenter_window.py:320
 msgid "No second monitor detected — slideshow window is on the same screen"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:335
+#: src/presence/presenter/presenter_window.py:350
 msgid "Next step"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:336
+#: src/presence/presenter/presenter_window.py:351
 #: src/presence/ui/presenter-window.blp:51
 #: src/presence/ui/presenter-window.blp:321
 msgid "Next slide"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:441
+#: src/presence/presenter/presenter_window.py:456
 msgid "Show slideshow again"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:442
+#: src/presence/presenter/presenter_window.py:457
 #: src/presence/ui/presenter-window.blp:141
 #: src/presence/ui/presenter-window.blp:144
 msgid "Move slideshow to other screen"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:455
+#: src/presence/presenter/presenter_window.py:470
 msgid "Resume timer"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:457
+#: src/presence/presenter/presenter_window.py:472
 msgid "Pause timer"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:459
+#: src/presence/presenter/presenter_window.py:474
 #, python-brace-format
 msgid "{label} (P)"
 msgstr ""
@@ -804,7 +804,7 @@ msgstr ""
 msgid "Slide deleted"
 msgstr ""
 
-#: src/presence/slide_controller.py:110 src/presence/talk_controller.py:122
+#: src/presence/slide_controller.py:110 src/presence/talk_controller.py:123
 #: src/presence/ui/main-window.blp:254 src/presence/ui/shortcuts.blp:52
 msgid "Undo"
 msgstr ""
@@ -1010,11 +1010,11 @@ msgstr ""
 msgid "Yellow warning callout box"
 msgstr ""
 
-#: src/presence/talk_controller.py:81
+#: src/presence/talk_controller.py:82
 msgid "Convert the presentation first to open presenter mode."
 msgstr ""
 
-#: src/presence/talk_controller.py:119
+#: src/presence/talk_controller.py:120
 #, python-brace-format
 msgid "Rehearsal timings saved for {count} slide"
 msgid_plural "Rehearsal timings saved for {count} slides"
@@ -1022,12 +1022,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: elapsed time, then the target, "Speaking: 04:10 / 20:00".
-#: src/presence/talk_controller.py:136
+#: src/presence/talk_controller.py:137
 #, python-brace-format
 msgid "Speaking: {elapsed} / {target}"
 msgstr ""
 
-#: src/presence/talk_controller.py:139
+#: src/presence/talk_controller.py:140
 #, python-brace-format
 msgid "Speaking: {elapsed}"
 msgstr ""
@@ -1089,7 +1089,7 @@ msgstr ""
 msgid "Give the theme a name so it can be told apart from the others."
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:525 src/presence/theme_manager_ui.py:365
+#: src/presence/theme_editor/dialog.py:525 src/presence/theme_manager_ui.py:374
 #, python-brace-format
 msgid "Theme '{name}' installed"
 msgstr ""
@@ -1115,7 +1115,7 @@ msgstr ""
 msgid "Could not export the theme"
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:595 src/presence/theme_manager_ui.py:379
+#: src/presence/theme_editor/dialog.py:595 src/presence/theme_manager_ui.py:388
 msgid "OK"
 msgstr ""
 
@@ -1224,59 +1224,59 @@ msgstr ""
 msgid "Use {label} for the body font — {sample}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:224
+#: src/presence/theme_manager_ui.py:225
 #, python-brace-format
 msgid "{author}  ·  v{version}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:264
+#: src/presence/theme_manager_ui.py:268
 #, python-brace-format
 msgid "Headings, bold text and links sit at {ratio:.1f}:1 on this theme's background — below the {minimum}:1 minimum."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:270
+#: src/presence/theme_manager_ui.py:274
 #, python-brace-format
 msgid "Low contrast: {warning}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:287
+#: src/presence/theme_manager_ui.py:296
 msgid "Choose theme package"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:289
+#: src/presence/theme_manager_ui.py:298
 msgid "Theme packages (folder or .zip)"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:325
+#: src/presence/theme_manager_ui.py:334
 msgid "Failed to install theme"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:335
+#: src/presence/theme_manager_ui.py:344
 msgid "A theme with the same name is already installed. Replacing it changes every deck that uses it."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:393
+#: src/presence/theme_manager_ui.py:402
 msgid "Uninstall theme?"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:394
+#: src/presence/theme_manager_ui.py:403
 #, python-brace-format
 msgid "'{display_name}' will be removed from your themes folder."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:398 src/presence/ui/theme-row.blp:67
+#: src/presence/theme_manager_ui.py:407 src/presence/ui/theme-row.blp:67
 msgid "Uninstall"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:411
+#: src/presence/theme_manager_ui.py:420
 msgid "Could not uninstall the theme"
 msgstr ""
 
-#: src/presence/theme_panel.py:231
+#: src/presence/theme_panel.py:243
 msgid "Choose a picture, or drop one on this row"
 msgstr ""
 
-#: src/presence/theme_panel.py:285
+#: src/presence/theme_panel.py:297
 msgid "Choose logo image"
 msgstr ""
 
@@ -1492,43 +1492,32 @@ msgid "Main menu"
 msgstr ""
 
 #: src/presence/ui/main-window.blp:21
-msgid "Show slide panel (F9)"
+msgid "Show slide panel"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:30
-msgid "Open… (Ctrl+O)"
+#: src/presence/ui/main-window.blp:30 src/presence/ui/main-window.blp:248
+#: src/presence/ui/welcome-page.blp:35
+msgid "Open…"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:52
-msgid "Show inspector (F10)"
-msgstr ""
-
-#: src/presence/ui/main-window.blp:55
+#: src/presence/ui/main-window.blp:52 src/presence/ui/main-window.blp:55
 msgid "Show inspector"
 msgstr ""
 
 #: src/presence/ui/main-window.blp:65
-msgid "Export… (Ctrl+P for PDF)"
+msgid "Export… ({key} for PDF)"
 msgstr ""
 
 #: src/presence/ui/main-window.blp:70 src/presence/ui/main-window.blp:264
 msgid "Export"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:98
-msgid "Present (F5)"
-msgstr ""
-
-#: src/presence/ui/main-window.blp:101
+#: src/presence/ui/main-window.blp:98 src/presence/ui/main-window.blp:101
 msgid "Present"
 msgstr ""
 
 #: src/presence/ui/main-window.blp:245 src/presence/ui/shortcuts.blp:13
 msgid "New window"
-msgstr ""
-
-#: src/presence/ui/main-window.blp:248 src/presence/ui/welcome-page.blp:35
-msgid "Open…"
 msgstr ""
 
 #: src/presence/ui/main-window.blp:250
@@ -2318,7 +2307,7 @@ msgstr ""
 msgid "Built-in themes cannot be removed"
 msgstr ""
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:520
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:527
 msgid "Presence"
 msgstr ""
 
@@ -2343,18 +2332,18 @@ msgid "Recent decks"
 msgstr ""
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:491
+#: src/presence/window.py:498
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr ""
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:494
+#: src/presence/window.py:501
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr ""
 
-#: src/presence/window.py:497
+#: src/presence/window.py:504
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"
