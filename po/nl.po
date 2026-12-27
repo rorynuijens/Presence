@@ -425,7 +425,7 @@ msgstr "Tonen…"
 
 #: src/presence/export_controller.py:219
 msgid "Some slides show their content one piece at a time. The PDF can have a page for every step, the way you will present it, or show each slide once, complete."
-msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De PDF kan een pagina per stap hebben, zoals je presenteert, of elke dia één keer tonen, volledig."
+msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De PDF kan een pagina per stap hebben, zoals je presenteert, of elke dia één keer volledig tonen."
 
 #: src/presence/export_controller.py:222
 msgid "One page per slide"
@@ -449,7 +449,7 @@ msgstr "PDF-bestanden"
 
 #: src/presence/export_controller.py:301
 msgid "Some slides show their content one piece at a time. The web page can repeat such a slide for every step, or show each slide once, complete."
-msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De webpagina kan zo’n dia voor elke stap herhalen, of elke dia één keer tonen, volledig."
+msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De webpagina kan zo’n dia voor elke stap herhalen, of elke dia één keer volledig tonen."
 
 #: src/presence/export_controller.py:304
 msgid "Each slide once"
