@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.27.0" date="2026-12-28">
+      <description>
+        <p>Presence now fits narrow windows and small screens, and the slide strip works without a mouse.</p>
+        <ul>
+          <li>The main menu is at the end of the header bar, as in other GNOME apps, and is shorter. Exporting is under the Export button.</li>
+          <li>In the slide strip, Alt+Up and Alt+Down move a slide. The Menu key, Shift+F10 or a long press opens its menu.</li>
+          <li>In a narrow window the inspector lies over the text, instead of pushing the Close button out of sight.</li>
+          <li>With one screen, the presenter and the slideshow each fit in half of it, also on a small laptop.</li>
+          <li>A slide you drag lands where the line is drawn.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.26.0" date="2026-12-28">
       <description>
         <p>Several Presence windows now work together instead of against each other.</p>
