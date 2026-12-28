@@ -69,10 +69,10 @@ deck; do not split or search the text again (0017).
 | Write the page | `renderer`, `html`, `kinds/` (one per arrangement), `stamps`, `image_effects` |
 | Choose its look | `render_context` (theme, ratio, logo and stylesheet, for the window and the CLI) |
 | Style it | `themes`, `theme_loader`, `theme_install`, `css`, `css_text`, `css_pinned`, `css_pictures`, `colours` |
-| Lay it out and read it back | `build`, `pagination`, `live` (one slide while typing), `convert` (the CLI) |
+| Lay it out and read it back | `build`, `pagination`, `live` (while typing), `convert` (CLI), `worker` (process) |
 | Say what went wrong | `diagnostics` |
 | Hand it over | `thumbnails_render`, `theme_sample`, `handout`, `self_contained`, `script_export`, `bundle` |
-| Keep it safe | `sources` (what may load), `web`, `archive` (zips), `files` (read, write), `utils.open_picture` |
+| Keep it safe | `limits`, `sources` (what may load), `web`, `archive` (zips), `files`, `utils.open_picture` |
 | Work on the text | `slide_ops`, `spellscope`, `script`, `rehearsal`, `starters`, `guide` (0031) |
 
 **The window** is everything else. `window.py` is layout and wiring; each fact
@@ -85,7 +85,7 @@ belongs to the class that changes it:
 | `build_coordinator`, `build_file` | When a build runs, its results, who waits for it; which PDF it may replace |
 | `settle_clock` | When typing becomes a picture; the current slide |
 | `problem_list`, `web_pictures` | The banner and its list; who lets a deck load from the web |
-| `converter` | Rendering on worker threads: `convert()` and `render_slide_async()` |
+| `converter` | Rendering off the main thread: `convert()`, `stop()` and `render_slide_async()` |
 | `open_`, `slide_`, `panel_`, `layout_`, `talk_`, `export_controller`, `built_pdf` | What the matching actions do |
 | `prefs`, `session` | The app's settings; what is kept between launches |
 | `editor/`, `presenter/`, `theme_editor/` | The editor, the talk's two windows, the theme editor |
@@ -111,7 +111,7 @@ belongs to the class that changes it:
 - **A deck is untrusted.** Every `weasyprint.HTML()` gets a `SourcePolicy`
   fetcher, every picture goes through `open_picture()`, every zip through
   `archive.py`, every colour through `colours.safe()`. A deck asks for the web
-  and a person answers; the local network is never reached (0026).
+  and a person answers; never the local network (0026). A `Worker` draws (0033).
 - **A theme owns the arrangement.** Inline styles hold custom properties only;
   colour treatments are baked into the picture (0004, 0005).
 - **A picture comes in one way**, `Pictures.bring_in()`, and `utils.PICTURE_TYPES`

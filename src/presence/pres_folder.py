@@ -16,9 +16,8 @@ from pathlib import Path
 from . import scratch
 from .i18n import _
 from .session import newest_autosave
-from .slides import bundle, guide
-from .slides.archive import (PRES_MAX_BYTES, PRES_MAX_ENTRIES, ArchiveRefused,
-                             open_zip, safe_extract)
+from .slides import bundle, guide, limits
+from .slides.archive import ArchiveRefused, open_zip, safe_extract
 
 log = logging.getLogger(__name__)
 
@@ -39,8 +38,7 @@ def unpack(pres_path: Path, folder: Path) -> None:
     to something enormous is refused rather than allowed to fill the disk.
     """
     with open_zip(pres_path) as zf:
-        safe_extract(zf, folder, max_bytes=PRES_MAX_BYTES,
-                     max_entries=PRES_MAX_ENTRIES)
+        safe_extract(zf, folder, limits.BUNDLE)
 
 
 def holds(folder: Path | None, path: Path) -> bool:

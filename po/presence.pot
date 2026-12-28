@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:13+0300\n"
+"POT-Creation-Date: 2026-12-28 15:32+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,33 +31,47 @@ msgstr ""
 msgid "Convert Markdown files to PDF slideshows."
 msgstr ""
 
-#: src/presence/build_coordinator.py:265
+#: src/presence/build_coordinator.py:285 src/presence/build_coordinator.py:322
 msgid "Building…"
 msgstr ""
 
-#: src/presence/build_coordinator.py:268
-msgid "Building the PDF…"
+#: src/presence/build_coordinator.py:287 src/presence/build_coordinator.py:329
+msgid "Stop building"
 msgstr ""
 
-#: src/presence/build_coordinator.py:273
+#: src/presence/build_coordinator.py:291
 msgid "Rebuild now"
 msgstr ""
 
-#: src/presence/build_coordinator.py:276 src/presence/ui/main-window.blp:157
+#: src/presence/build_coordinator.py:294 src/presence/ui/main-window.blp:158
 msgid "Up to date"
 msgstr ""
 
-#: src/presence/build_coordinator.py:280
+#: src/presence/build_coordinator.py:298
 msgid "Rebuild needed"
 msgstr ""
 
-#. Translators: the chip's state ("Up to date"), then what clicking does.
-#: src/presence/build_coordinator.py:286
+#: src/presence/build_coordinator.py:305 src/presence/build_coordinator.py:332
+#, python-brace-format
+msgid "{state} — stop"
+msgstr ""
+
+#: src/presence/build_coordinator.py:306
 #, python-brace-format
 msgid "{state} — rebuild"
 msgstr ""
 
-#: src/presence/build_coordinator.py:409
+#: src/presence/build_coordinator.py:318
+#, python-brace-format
+msgid "Waiting for {site}…"
+msgstr ""
+
+#: src/presence/build_coordinator.py:320
+#, python-brace-format
+msgid "Drawing slide {number}…"
+msgstr ""
+
+#: src/presence/build_coordinator.py:463
 #, python-brace-format
 msgid "“{name}” was left as it is, because it may be a PDF you want to keep"
 msgstr ""
@@ -139,7 +153,7 @@ msgstr ""
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
 #: src/presence/document_questions.py:86 src/presence/document_questions.py:98
 #: src/presence/document_questions.py:112 src/presence/export_controller.py:239
-#: src/presence/export_controller.py:479 src/presence/theme_manager_ui.py:372
+#: src/presence/export_controller.py:469 src/presence/theme_manager_ui.py:372
 #: src/presence/theme_manager_ui.py:431 src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr ""
@@ -149,7 +163,7 @@ msgid "Discard"
 msgstr ""
 
 #: src/presence/document_questions.py:62 src/presence/outside_edits.py:45
-#: src/presence/theme_editor/dialog.py:164 src/presence/ui/main-window.blp:249
+#: src/presence/theme_editor/dialog.py:164 src/presence/ui/main-window.blp:252
 #: src/presence/ui/shortcuts.blp:23
 msgid "Save"
 msgstr ""
@@ -314,7 +328,7 @@ msgid "Replaced {count}"
 msgstr ""
 
 #. Translators: "a.png, b.png, c.png and 2 more".
-#: src/presence/editor/image_files.py:61
+#: src/presence/editor/image_files.py:62
 #, python-brace-format
 msgid "{names} and {count} more"
 msgid_plural "{names} and {count} more"
@@ -322,32 +336,32 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: {types} is "PNG, JPEG, … or TIFF".
-#: src/presence/editor/image_files.py:106
+#: src/presence/editor/image_files.py:107
 #, python-brace-format
 msgid "Not a picture Presence can show: {names}. It has to be a {types} file."
 msgstr ""
 
-#: src/presence/editor/image_files.py:109
+#: src/presence/editor/image_files.py:110
 #, python-brace-format
 msgid "Too many pixels: {names}. The most a picture can have is {count} million."
 msgstr ""
 
-#: src/presence/editor/image_files.py:116
+#: src/presence/editor/image_files.py:117
 #, python-brace-format
 msgid "Presence could not copy '{name}' next to the presentation, and the picture's own location is temporary, so a link to it would not survive. Save the presentation into Documents, Pictures, Downloads or Desktop and add the picture again."
 msgstr ""
 
-#: src/presence/editor/image_files.py:125
+#: src/presence/editor/image_files.py:126
 #, python-brace-format
 msgid "Could not add {names} to an unsaved presentation because of the spaces or brackets in the name. Save the presentation first and Presence will copy them next to it."
 msgstr ""
 
-#: src/presence/editor/image_files.py:130
+#: src/presence/editor/image_files.py:131
 #, python-brace-format
 msgid "Presence could not create an 'assets' folder next to '{name}', so it has nowhere to put the picture. Move the presentation into Documents, Pictures, Downloads or Desktop, or use Save as to put it there."
 msgstr ""
 
-#: src/presence/editor/image_files.py:134
+#: src/presence/editor/image_files.py:135
 #, python-brace-format
 msgid "Could not read {names}. Presence may not have permission to open files in that folder."
 msgstr ""
@@ -480,36 +494,36 @@ msgstr[1] ""
 msgid "Export handout"
 msgstr ""
 
-#: src/presence/export_controller.py:474
+#: src/presence/export_controller.py:464
 msgid "Export the script as"
 msgstr ""
 
-#: src/presence/export_controller.py:475
+#: src/presence/export_controller.py:465
 msgid "Your speaker notes, with each slide's title above them. Markdown keeps your formatting; plain text takes it out, for apps that do not read Markdown."
 msgstr ""
 
-#: src/presence/export_controller.py:480
+#: src/presence/export_controller.py:470
 msgid "Plain text"
 msgstr ""
 
-#: src/presence/export_controller.py:481
+#: src/presence/export_controller.py:471
 msgid "Markdown"
 msgstr ""
 
-#: src/presence/export_controller.py:496
+#: src/presence/export_controller.py:486
 msgid "Export script"
 msgstr ""
 
-#: src/presence/export_controller.py:498 src/presence/open_controller.py:170
+#: src/presence/export_controller.py:488 src/presence/open_controller.py:170
 #: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr ""
 
-#: src/presence/export_controller.py:498
+#: src/presence/export_controller.py:488
 msgid "Text files"
 msgstr ""
 
-#: src/presence/export_controller.py:534
+#: src/presence/export_controller.py:524
 #, python-brace-format
 msgid "Could not read the built PDF: {error}"
 msgstr ""
@@ -644,7 +658,7 @@ msgstr ""
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr ""
 
-#: src/presence/pres_folder.py:72
+#: src/presence/pres_folder.py:70
 #, python-brace-format
 msgid "Could not copy the bundle's files: {error}"
 msgstr ""
@@ -773,7 +787,7 @@ msgstr ""
 msgid "Go to slide {number}"
 msgstr ""
 
-#: src/presence/problem_list.py:79 src/presence/ui/main-window.blp:171
+#: src/presence/problem_list.py:79 src/presence/ui/main-window.blp:174
 msgid "Close"
 msgstr ""
 
@@ -802,7 +816,7 @@ msgid "Slide deleted"
 msgstr ""
 
 #: src/presence/slide_controller.py:111 src/presence/talk_controller.py:124
-#: src/presence/ui/main-window.blp:254 src/presence/ui/shortcuts.blp:52
+#: src/presence/ui/main-window.blp:257 src/presence/ui/shortcuts.blp:52
 msgid "Undo"
 msgstr ""
 
@@ -1360,7 +1374,7 @@ msgstr ""
 msgid "Format"
 msgstr ""
 
-#: src/presence/ui/export-popover.blp:19 src/presence/ui/main-window.blp:265
+#: src/presence/ui/export-popover.blp:19 src/presence/ui/main-window.blp:268
 msgid "PDF…"
 msgstr ""
 
@@ -1368,7 +1382,7 @@ msgstr ""
 msgid "The deck as a PDF file"
 msgstr ""
 
-#: src/presence/ui/export-popover.blp:30 src/presence/ui/main-window.blp:266
+#: src/presence/ui/export-popover.blp:30 src/presence/ui/main-window.blp:269
 msgid "HTML…"
 msgstr ""
 
@@ -1376,7 +1390,7 @@ msgstr ""
 msgid "A self-contained web page"
 msgstr ""
 
-#: src/presence/ui/export-popover.blp:41 src/presence/ui/main-window.blp:267
+#: src/presence/ui/export-popover.blp:41 src/presence/ui/main-window.blp:270
 msgid "Images…"
 msgstr ""
 
@@ -1384,7 +1398,7 @@ msgstr ""
 msgid "One PNG per slide, into a folder"
 msgstr ""
 
-#: src/presence/ui/export-popover.blp:52 src/presence/ui/main-window.blp:268
+#: src/presence/ui/export-popover.blp:52 src/presence/ui/main-window.blp:271
 msgid "Handout…"
 msgstr ""
 
@@ -1392,7 +1406,7 @@ msgstr ""
 msgid "Your slides and script, to read or print"
 msgstr ""
 
-#: src/presence/ui/export-popover.blp:63 src/presence/ui/main-window.blp:269
+#: src/presence/ui/export-popover.blp:63 src/presence/ui/main-window.blp:272
 msgid "Script…"
 msgstr ""
 
@@ -1493,7 +1507,7 @@ msgstr ""
 msgid "Show slide panel"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:30 src/presence/ui/main-window.blp:248
+#: src/presence/ui/main-window.blp:30 src/presence/ui/main-window.blp:251
 #: src/presence/ui/welcome-page.blp:35
 msgid "Open…"
 msgstr ""
@@ -1506,7 +1520,7 @@ msgstr ""
 msgid "Export… ({key} for PDF)"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:70 src/presence/ui/main-window.blp:264
+#: src/presence/ui/main-window.blp:70 src/presence/ui/main-window.blp:267
 msgid "Export"
 msgstr ""
 
@@ -1514,55 +1528,55 @@ msgstr ""
 msgid "Present"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:245 src/presence/ui/shortcuts.blp:13
+#: src/presence/ui/main-window.blp:248 src/presence/ui/shortcuts.blp:13
 msgid "New window"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:250
+#: src/presence/ui/main-window.blp:253
 msgid "Save as…"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:255 src/presence/ui/shortcuts.blp:57
+#: src/presence/ui/main-window.blp:258 src/presence/ui/shortcuts.blp:57
 msgid "Redo"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:260
+#: src/presence/ui/main-window.blp:263
 msgid "Focus mode"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:273
+#: src/presence/ui/main-window.blp:276
 msgid "Rehearse"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:277
+#: src/presence/ui/main-window.blp:280
 msgid "Open the built PDF"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:278
+#: src/presence/ui/main-window.blp:281
 msgid "Show output folder"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:279
+#: src/presence/ui/main-window.blp:282
 msgid "Copy PDF path"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:284
+#: src/presence/ui/main-window.blp:287
 msgid "Recent files"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:288 src/presence/ui/shortcuts.blp:203
+#: src/presence/ui/main-window.blp:291 src/presence/ui/shortcuts.blp:203
 msgid "Guide"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:289 src/presence/ui/shortcuts.blp:208
+#: src/presence/ui/main-window.blp:292 src/presence/ui/shortcuts.blp:208
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:290
+#: src/presence/ui/main-window.blp:293
 msgid "Settings…"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:291
+#: src/presence/ui/main-window.blp:294
 msgid "About Presence"
 msgstr ""
 
@@ -2305,7 +2319,7 @@ msgstr ""
 msgid "Built-in themes cannot be removed"
 msgstr ""
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:533
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:534
 msgid "Presence"
 msgstr ""
 
@@ -2330,18 +2344,18 @@ msgid "Recent decks"
 msgstr ""
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:504
+#: src/presence/window.py:505
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr ""
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:507
+#: src/presence/window.py:508
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr ""
 
-#: src/presence/window.py:510
+#: src/presence/window.py:511
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"

@@ -24,12 +24,19 @@ import pytest
 from PIL import Image
 
 from presence.model import parse_deck
-from presence.slides import image_effects, utils, web
+from presence.slides import image_effects, limits, utils, web
 from presence.slides.html import deck_to_html
 from presence.slides.sources import INSIDE, SourcePolicy
+from tests.in_process import InProcess
 
 # The module, not the function of the same name that slides/__init__ exports.
 convert_mod = importlib.import_module("presence.slides.convert")
+
+
+@pytest.fixture(autouse=True)
+def in_process(monkeypatch):
+    """The site names below are made up in this process."""
+    monkeypatch.setattr(convert_mod, "Worker", InProcess)
 
 
 def _png(size=(8, 8), colour="red") -> bytes:
@@ -257,7 +264,7 @@ def test_a_site_cannot_send_without_end(tmp_path, server, names, public,
                                         monkeypatch, caplog):
     names["pictures.example"] = "127.0.0.1"
     public.add("127.0.0.1")
-    monkeypatch.setattr(web, "MAX_BYTES", 1000)
+    monkeypatch.setattr(limits, "WEB_PICTURE_BYTES", 1000)
     server.answers["/a.png"] = (200, {"Content-Type": "image/png"},
                                 _png() + b"x" * 2000)
     url = f"http://pictures.example:{server.server_port}/a.png"

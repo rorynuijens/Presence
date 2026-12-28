@@ -1,5 +1,5 @@
 """
-memory.py — giving a finished build's memory back to the system.
+memory.py — giving memory back to the system.
 
 Laying out a deck makes a few hundred megabytes of short-lived objects.  All
 of it is freed, but WeasyPrint's box tree refers to itself, so it waits for

@@ -22,7 +22,11 @@ from __future__ import annotations
 import base64
 import html as _html
 
+from . import limits
+from .build import count_pages
 from .renderer import render_slide_content
+from .sources import SourcePolicy
+from .worker import TookTooLong, Worker
 
 __all__ = ["build_handout_html"]
 
@@ -220,3 +224,32 @@ def build_handout_html(
 {''.join(entries)}
 </body>
 </html>"""
+
+
+def build_handout(slide_info: list[dict], pngs: list, meta: dict) -> bytes:
+    """
+    The handout as a PDF.
+
+    Laid out in a process of its own (``worker.py``), because speaker notes
+    can take as long as slides can.
+    """
+    page = build_handout_html(slide_info, pngs, meta)
+    with Worker() as worker:
+        try:
+            return worker.call(_lay_out, page, stall=limits.STALL_SECONDS,
+                               in_all=limits.BUILD_SECONDS)
+        except TookTooLong:
+            raise ValueError("the speaker notes take too long to lay out") from None
+
+
+def _lay_out(page: str) -> bytes:
+    import weasyprint
+
+    count_pages()
+    # Every picture in a handout is already inside the page as data, so it has
+    # no reason to load anything else.
+    handout = weasyprint.HTML(
+        string=page, url_fetcher=SourcePolicy.data_only().fetcher(),
+    ).write_pdf(pdf_tags=True)
+    assert handout is not None          # it is, when no file is named
+    return handout

@@ -445,18 +445,8 @@ class ExportController:
         pngs = list(win.builds.thumbnails)
 
         def _work() -> None:
-            from .slides.handout import build_handout_html
-            from .slides.sources import SourcePolicy
-            import weasyprint
-
-            # Every picture in a handout is already inside the page as data,
-            # so it has no reason to load anything else.
-            handout = weasyprint.HTML(
-                string=build_handout_html(slide_info, pngs, meta),
-                url_fetcher=SourcePolicy.data_only().fetcher(),
-            ).write_pdf(pdf_tags=True)
-            assert handout is not None  # it is, when no file is named
-            write_file(dest, handout)
+            from .slides.handout import build_handout
+            write_file(dest, build_handout(slide_info, pngs, meta))
 
         self._export(dest, _work, win.builds.problems)
 

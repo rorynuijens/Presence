@@ -15,7 +15,8 @@ through the OpenURI portal.
 
 **Consequences.**
 - `tests/test_flatpak_permissions.py` and `tests/test_sandbox_escape.py` pin
-  both rules.
+  both rules. Presence does start its own Python again, inside the sandbox, to
+  draw slides (0033).
 - Never write a portal path into a saved document. It belongs to one run of
   the app, and the tag breaks on the next open. `Editor._is_portal_path()`
   recognises one.

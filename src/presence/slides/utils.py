@@ -12,6 +12,8 @@ from urllib.parse import unquote, urlparse
 from pathlib import Path
 from typing import IO
 
+from . import limits
+
 log = logging.getLogger(__name__)
 
 
@@ -52,11 +54,6 @@ PICTURE_TYPES: dict[str, str] = {
 #: The same list, to say to somebody.
 PICTURE_NAMES = "PNG, JPEG, GIF, WebP, SVG, BMP or TIFF"
 
-# Maximum logo file size (5 MB).  Prevents memory exhaustion when a
-# frontmatter logo path points at a large file (e.g. a video file with a
-# .png extension, or /dev/urandom on a system with a permissive /dev).
-_MAX_LOGO_BYTES = 5 * 1024 * 1024
-
 
 def encode_logo(logo_path: Path) -> str | None:
     """
@@ -77,19 +74,14 @@ def encode_logo(logo_path: Path) -> str | None:
         )
         return None
 
-    # Check size before reading to avoid allocating a huge buffer.
     try:
-        size = logo_path.stat().st_size
+        with logo_path.open("rb") as file:
+            body = limits.read_at_most(file, limits.LOGO_BYTES)
+    except limits.TooLarge as exc:
+        log.warning("Logo file too large (%s): %s", exc, logo_path)
+        return None
     except OSError:
         return None
-    if size > _MAX_LOGO_BYTES:
-        log.warning(
-            "Logo file too large (%d KB > %d KB limit): %s",
-            size // 1024, _MAX_LOGO_BYTES // 1024, logo_path,
-        )
-        return None
-
-    body = logo_path.read_bytes()
     if bytes_too_large(body):
         log.warning("Logo has too many pixels: %s", logo_path)
         return None
@@ -149,23 +141,18 @@ def as_a_file_name(address: str) -> str | None:
 # never sees it; WeasyPrint draws SVG itself.
 PICTURE_FORMATS = ("PNG", "JPEG", "GIF", "WEBP", "BMP", "TIFF")
 
-#: The most pixels a picture may have.  Each takes 4 bytes once unpacked, so
-#: this is 300 MB, whatever the file's own size: 20 KB can hold 169 million.
-#: The largest cameras in common use have 61 million.
-MAX_PIXELS = 75_000_000
-
 
 def limit_pictures() -> None:
     """
-    Have Pillow refuse a picture of more than :data:`MAX_PIXELS`.
+    Have Pillow refuse a picture of more than ``limits.PICTURE_PIXELS``.
 
     For the whole process, because WeasyPrint opens pictures itself.  Pillow
     refuses above twice its own number and warns above it; the warning is
     about pictures that are fine here.
     """
     from PIL import Image
-    if Image.MAX_IMAGE_PIXELS != MAX_PIXELS // 2:
-        Image.MAX_IMAGE_PIXELS = MAX_PIXELS // 2
+    if Image.MAX_IMAGE_PIXELS != limits.PICTURE_PIXELS // 2:
+        Image.MAX_IMAGE_PIXELS = limits.PICTURE_PIXELS // 2
         warnings.filterwarnings("ignore", category=Image.DecompressionBombWarning)
 
 
@@ -175,7 +162,7 @@ def open_picture(path: str | os.PathLike | IO[bytes]):
 
     Raises what ``Image.open`` raises, including ``UnidentifiedImageError``
     for a file in any other format, whatever its name says, and
-    ``DecompressionBombError`` for one of more than :data:`MAX_PIXELS`.
+    ``DecompressionBombError`` for one of more than ``limits.PICTURE_PIXELS``.
     """
     from PIL import Image
     limit_pictures()
@@ -228,7 +215,7 @@ def _size_in(file: "str | IO[bytes]") -> "tuple[int, int] | None":
 
 
 def bytes_too_large(body: bytes) -> bool:
-    """Whether the picture *body* is has more than :data:`MAX_PIXELS`."""
+    """Whether the picture *body* is has more than ``limits.PICTURE_PIXELS``."""
     return _size_in(io.BytesIO(body)) == _TOO_LARGE
 
 

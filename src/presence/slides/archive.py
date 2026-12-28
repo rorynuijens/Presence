@@ -28,14 +28,7 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
 from .files import write_with
-
-# A bundle carries the deck's photographs, so it may be large.
-PRES_MAX_BYTES   = 2 * 1024 ** 3        # 2 GiB unpacked
-PRES_MAX_ENTRIES = 10_000
-
-# A theme is a stylesheet, some fonts and perhaps a few pictures.
-THEME_MAX_BYTES   = 256 * 1024 ** 2     # 256 MiB unpacked
-THEME_MAX_ENTRIES = 2_000
+from .limits import Unpacked, megabytes
 
 
 class ArchiveRefused(ValueError):
@@ -82,29 +75,24 @@ def open_zip(path: Path) -> Iterator[zipfile.ZipFile]:
             "It is damaged, or packed in a way Presence cannot read.") from e
 
 
-def _megabytes(n: int) -> str:
-    return f"{n / 1024 ** 2:,.0f} MB"
-
-
-def check_archive(zf: zipfile.ZipFile, *, max_bytes: int,
-                  max_entries: int) -> list[zipfile.ZipInfo]:
+def check_archive(zf: zipfile.ZipFile, most: Unpacked) -> list[zipfile.ZipInfo]:
     """
     Return the entries of *zf*, or raise :class:`ArchiveRefused`.
 
-    Refuses a zip with more than *max_entries* entries, or one that would
-    unpack to more than *max_bytes*, or one with a name that would climb
-    out of the folder it is unpacked into, or one locked with a password.
+    Refuses a zip with more entries, or one that would unpack to more bytes,
+    than *most* allows, or one with a name that would climb out of the folder
+    it is unpacked into, or one locked with a password.
     """
     infos = zf.infolist()
-    if len(infos) > max_entries:
+    if len(infos) > most.entries:
         raise ArchiveRefused(
             f"It holds {len(infos):,} files. The most Presence will "
-            f"unpack is {max_entries:,}.")
+            f"unpack is {most.entries:,}.")
     total = sum(i.file_size for i in infos)
-    if total > max_bytes:
+    if total > most.bytes:
         raise ArchiveRefused(
-            f"It would unpack to {_megabytes(total)}. The most Presence "
-            f"will unpack is {_megabytes(max_bytes)}.")
+            f"It would unpack to {megabytes(total)}. The most Presence "
+            f"will unpack is {megabytes(most.bytes)}.")
     if any(info.flag_bits & 0x1 for info in infos):
         raise ArchiveRefused("It is locked with a password. Unlock it with "
                              "the program that made it, and try again.")
@@ -117,10 +105,10 @@ def check_archive(zf: zipfile.ZipFile, *, max_bytes: int,
     return infos
 
 
-def safe_extract(zf: zipfile.ZipFile, dest: Path, *, max_bytes: int,
-                 max_entries: int) -> list[zipfile.ZipInfo]:
+def safe_extract(zf: zipfile.ZipFile, dest: Path,
+                 most: Unpacked) -> list[zipfile.ZipInfo]:
     """Check *zf* (see :func:`check_archive`), then unpack it into *dest*."""
-    infos = check_archive(zf, max_bytes=max_bytes, max_entries=max_entries)
+    infos = check_archive(zf, most)
     zf.extractall(dest)
     return infos
 

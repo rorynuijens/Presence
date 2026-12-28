@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from presence import memory
+from tests.in_process import InProcess
 
 
 def test_release_collects_before_it_trims(monkeypatch):
@@ -60,6 +61,7 @@ def test_a_build_releases_once_its_document_is_let_go(
         released.set()
 
     monkeypatch.setattr(build, "_lay_out", recording_lay_out)
+    monkeypatch.setattr(converter, "Worker", InProcess)
     monkeypatch.setattr(converter, "release_unused", recording_release)
 
     conv, loop, said = converter.Converter(theme="light"), GLib.MainLoop(), []
@@ -111,6 +113,7 @@ def test_the_one_page_per_slide_export_releases_too(tmp_path, monkeypatch,
         released.set()
 
     monkeypatch.setattr(build, "_lay_out", recording_lay_out)
+    monkeypatch.setattr(converter_module, "Worker", InProcess)
     monkeypatch.setattr(export_controller, "release_unused", recording_release)
 
     loop, toasts = GLib.MainLoop(), []

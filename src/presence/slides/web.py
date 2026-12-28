@@ -10,6 +10,9 @@ the name turns out to have, and the connection goes to that same address.
 Looking it up a second time could give another answer.  A redirect opens a
 new connection, so it is checked in the same way.
 
+How long that may take, and how much may come in, is limited for each picture
+and for all of them together (:class:`Allowance`).
+
 Proxies are not used: behind one, the proxy looks the name up, and nothing
 here can see where it leads.
 """
@@ -19,15 +22,18 @@ import http.client
 import ipaddress
 import re
 import socket
-from collections.abc import Container, Iterable
+import threading
+import time
+from collections.abc import Callable, Container, Iterable
+from typing import Any
 from urllib import request
 from urllib.parse import urlsplit
 
-__all__ = ["EVERY_SITE", "MAX_BYTES", "LocalNetworkError", "guarded",
-           "is_inside", "is_web", "named_sites", "site_of"]
+from . import limits
 
-#: No picture on a slide needs more, and a server can go on sending for ever.
-MAX_BYTES = 50 * 1024 ** 2
+__all__ = ["EVERY_SITE", "Allowance", "LocalNetworkError", "TooSlowError",
+           "UsedUpError", "guarded", "is_inside", "is_web", "named_sites",
+           "site_of"]
 
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 _CSS_URL = re.compile(r"""url\(\s*['"]?\s*(https?://[^'")\s]+)""", re.IGNORECASE)
@@ -45,6 +51,14 @@ EVERY_SITE: Container[str] = _EverySite()
 
 class LocalNetworkError(OSError):
     """The address is on this computer or its own network."""
+
+
+class TooSlowError(OSError):
+    """The site did not send all of it in time."""
+
+
+class UsedUpError(OSError):
+    """This render has loaded as much from the web as it may."""
 
 
 # ── Addresses ─────────────────────────────────────────────────────────────────
@@ -108,6 +122,102 @@ def _is_public(address: str | int) -> bool:
     return ip.is_global and not ip.is_multicast
 
 
+# ── How long, and how much ────────────────────────────────────────────────────
+
+_now = threading.local()
+
+
+class _Deadline:
+    """
+    Cuts the connections made inside it once *seconds* are over.
+
+    The time-out a socket has is for each piece, so a site that sends a byte
+    a second never reaches it, and neither does one that is as slow about its
+    headers.  Cutting the connection ends the wait wherever it is.
+    """
+
+    def __init__(self, seconds: float) -> None:
+        self._ends = time.monotonic() + seconds
+        self._lock = threading.Lock()
+        self._open: list[socket.socket] = []
+        self._timer = threading.Timer(seconds, self._cut)
+        self._timer.daemon = True
+
+    @property
+    def left(self) -> float:
+        """The seconds that are left, or :class:`TooSlowError`."""
+        left = self._ends - time.monotonic()
+        if left <= 0:
+            raise TooSlowError("Out of time")
+        return left
+
+    def follow(self, connection: socket.socket) -> None:
+        # A copy, because the original is taken over by the one for HTTPS.
+        with self._lock:
+            self._open.append(connection.dup())
+
+    def _cut(self) -> None:
+        with self._lock:
+            for connection in self._open:
+                try:
+                    connection.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass                # it had ended already
+
+    def __enter__(self) -> _Deadline:
+        _now.deadline = self
+        self._timer.start()
+        return self
+
+    def __exit__(self, _kind, exc, _trace) -> None:
+        _now.deadline = None
+        self._timer.cancel()
+        with self._lock:
+            for connection in self._open:
+                connection.close()
+            self._open.clear()
+        # One that was cut can look like one that ended well.
+        if isinstance(exc, Exception) or exc is None:
+            if time.monotonic() >= self._ends:
+                raise TooSlowError("It took too long") from exc
+
+
+class Allowance:
+    """What one render may still load from the web, in bytes and seconds."""
+
+    def __init__(self) -> None:
+        self.bytes = limits.WEB_ALL_BYTES
+        self.seconds = limits.WEB_ALL_SECONDS
+
+    def load(self, ask: Callable[[], Any]) -> tuple[Any, bytes]:
+        """
+        The response *ask* returns, and all of its body.
+
+        Raises :class:`TooSlowError`, ``limits.TooLarge``, or
+        :class:`UsedUpError` when it is the others that took too much.
+        """
+        if self.bytes <= 0 or self.seconds <= 0:
+            raise UsedUpError("Nothing more may be loaded")
+        most = min(limits.WEB_PICTURE_BYTES, self.bytes)
+        began = time.monotonic()
+        try:
+            with _Deadline(min(limits.WEB_PICTURE_SECONDS, self.seconds)):
+                response = ask()
+                try:
+                    body = limits.read_at_most(response, most)
+                finally:
+                    response.close()
+        except limits.TooLarge as exc:
+            self.bytes -= most
+            if most < limits.WEB_PICTURE_BYTES:
+                raise UsedUpError("Nothing more may be loaded") from exc
+            raise
+        finally:
+            self.seconds -= time.monotonic() - began
+        self.bytes -= len(body)
+        return response, body
+
+
 # ── Connections ───────────────────────────────────────────────────────────────
 
 def _connect(address: tuple[str, int], timeout=None,
@@ -119,11 +229,17 @@ def _connect(address: tuple[str, int], timeout=None,
     public = [ip for ip in found if _is_public(ip)]
     if not public:
         raise LocalNetworkError(f"{host} is on this computer or its network")
+    deadline: _Deadline | None = getattr(_now, "deadline", None)
     failure: OSError | None = None
     for ip in public:
+        if deadline is not None:
+            timeout = min(timeout or deadline.left, deadline.left)
         try:
-            return socket.create_connection((str(ip), port), timeout,
-                                            source_address)
+            connection = socket.create_connection((str(ip), port), timeout,
+                                                  source_address)
+            if deadline is not None:
+                deadline.follow(connection)
+            return connection
         except OSError as exc:
             failure = exc
     raise failure or OSError(f"Could not connect to {host}")

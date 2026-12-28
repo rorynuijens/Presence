@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 18:13+0300\n"
+"POT-Creation-Date: 2026-12-28 15:28+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -28,33 +28,47 @@ msgstr "Kon “{name}” niet openen: {error}. Het staat op {path}"
 msgid "Convert Markdown files to PDF slideshows."
 msgstr "Maak van Markdown-bestanden presentaties in PDF."
 
-#: src/presence/build_coordinator.py:265
+#: src/presence/build_coordinator.py:285 src/presence/build_coordinator.py:322
 msgid "Building…"
 msgstr "Bezig met opbouwen…"
 
-#: src/presence/build_coordinator.py:268
-msgid "Building the PDF…"
-msgstr "PDF wordt opgebouwd…"
+#: src/presence/build_coordinator.py:287 src/presence/build_coordinator.py:329
+msgid "Stop building"
+msgstr "Stoppen met opbouwen"
 
-#: src/presence/build_coordinator.py:273
+#: src/presence/build_coordinator.py:291
 msgid "Rebuild now"
 msgstr "Nu opnieuw opbouwen"
 
-#: src/presence/build_coordinator.py:276 src/presence/ui/main-window.blp:157
+#: src/presence/build_coordinator.py:294 src/presence/ui/main-window.blp:158
 msgid "Up to date"
 msgstr "Bijgewerkt"
 
-#: src/presence/build_coordinator.py:280
+#: src/presence/build_coordinator.py:298
 msgid "Rebuild needed"
 msgstr "Opnieuw opbouwen nodig"
 
-#. Translators: the chip's state ("Up to date"), then what clicking does.
-#: src/presence/build_coordinator.py:286
+#: src/presence/build_coordinator.py:305 src/presence/build_coordinator.py:332
+#, python-brace-format
+msgid "{state} — stop"
+msgstr "{state} — stoppen"
+
+#: src/presence/build_coordinator.py:306
 #, python-brace-format
 msgid "{state} — rebuild"
 msgstr "{state} — opnieuw opbouwen"
 
-#: src/presence/build_coordinator.py:409
+#: src/presence/build_coordinator.py:318
+#, python-brace-format
+msgid "Waiting for {site}…"
+msgstr "Wachten op {site}…"
+
+#: src/presence/build_coordinator.py:320
+#, python-brace-format
+msgid "Drawing slide {number}…"
+msgstr "Dia {number} tekenen…"
+
+#: src/presence/build_coordinator.py:463
 #, python-brace-format
 msgid "“{name}” was left as it is, because it may be a PDF you want to keep"
 msgstr "“{name}” is niet vervangen, omdat het misschien een PDF is die je wilt bewaren"
@@ -136,7 +150,7 @@ msgstr "Je wijzigingen gaan verloren als je ze niet opslaat."
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
 #: src/presence/document_questions.py:86 src/presence/document_questions.py:98
 #: src/presence/document_questions.py:112 src/presence/export_controller.py:239
-#: src/presence/export_controller.py:479 src/presence/theme_manager_ui.py:372
+#: src/presence/export_controller.py:469 src/presence/theme_manager_ui.py:372
 #: src/presence/theme_manager_ui.py:431 src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr "Annuleren"
@@ -146,7 +160,7 @@ msgid "Discard"
 msgstr "Verwerpen"
 
 #: src/presence/document_questions.py:62 src/presence/outside_edits.py:45
-#: src/presence/theme_editor/dialog.py:164 src/presence/ui/main-window.blp:249
+#: src/presence/theme_editor/dialog.py:164 src/presence/ui/main-window.blp:252
 #: src/presence/ui/shortcuts.blp:23
 msgid "Save"
 msgstr "Opslaan"
@@ -316,7 +330,7 @@ msgid "Replaced {count}"
 msgstr "{count} vervangen"
 
 #. Translators: "a.png, b.png, c.png and 2 more".
-#: src/presence/editor/image_files.py:61
+#: src/presence/editor/image_files.py:62
 #, python-brace-format
 msgid "{names} and {count} more"
 msgid_plural "{names} and {count} more"
@@ -324,32 +338,32 @@ msgstr[0] "{names} en nog {count}"
 msgstr[1] "{names} en nog {count}"
 
 #. Translators: {types} is "PNG, JPEG, … or TIFF".
-#: src/presence/editor/image_files.py:106
+#: src/presence/editor/image_files.py:107
 #, python-brace-format
 msgid "Not a picture Presence can show: {names}. It has to be a {types} file."
 msgstr "Geen afbeelding die Presence kan tonen: {names}. Het moet een {types}-bestand zijn."
 
-#: src/presence/editor/image_files.py:109
+#: src/presence/editor/image_files.py:110
 #, python-brace-format
 msgid "Too many pixels: {names}. The most a picture can have is {count} million."
 msgstr "Te veel pixels: {names}. Een afbeelding kan er hoogstens {count} miljoen hebben."
 
-#: src/presence/editor/image_files.py:116
+#: src/presence/editor/image_files.py:117
 #, python-brace-format
 msgid "Presence could not copy '{name}' next to the presentation, and the picture's own location is temporary, so a link to it would not survive. Save the presentation into Documents, Pictures, Downloads or Desktop and add the picture again."
 msgstr "Presence kon ‘{name}’ niet naast de presentatie kopiëren, en de eigen plek van de afbeelding is tijdelijk, dus een link ernaar zou niet blijven werken. Sla de presentatie op in Documenten, Afbeeldingen, Downloads of Bureaublad en voeg de afbeelding opnieuw toe."
 
-#: src/presence/editor/image_files.py:125
+#: src/presence/editor/image_files.py:126
 #, python-brace-format
 msgid "Could not add {names} to an unsaved presentation because of the spaces or brackets in the name. Save the presentation first and Presence will copy them next to it."
 msgstr "Kon {names} niet toevoegen aan een niet-opgeslagen presentatie, vanwege de spaties of haakjes in de naam. Sla de presentatie eerst op, dan kopieert Presence ze ernaast."
 
-#: src/presence/editor/image_files.py:130
+#: src/presence/editor/image_files.py:131
 #, python-brace-format
 msgid "Presence could not create an 'assets' folder next to '{name}', so it has nowhere to put the picture. Move the presentation into Documents, Pictures, Downloads or Desktop, or use Save as to put it there."
 msgstr "Presence kon geen map ‘assets’ aanmaken naast ‘{name}’ en kan de afbeelding dus nergens kwijt. Verplaats de presentatie naar Documenten, Afbeeldingen, Downloads of Bureaublad, of zet haar daar met Opslaan als."
 
-#: src/presence/editor/image_files.py:134
+#: src/presence/editor/image_files.py:135
 #, python-brace-format
 msgid "Could not read {names}. Presence may not have permission to open files in that folder."
 msgstr "Kon {names} niet lezen. Mogelijk heeft Presence geen toestemming om bestanden in die map te openen."
@@ -482,36 +496,36 @@ msgstr[1] "{count} afbeeldingen geëxporteerd naar “{folder}”"
 msgid "Export handout"
 msgstr "Hand-out exporteren"
 
-#: src/presence/export_controller.py:474
+#: src/presence/export_controller.py:464
 msgid "Export the script as"
 msgstr "Spreektekst exporteren als"
 
-#: src/presence/export_controller.py:475
+#: src/presence/export_controller.py:465
 msgid "Your speaker notes, with each slide's title above them. Markdown keeps your formatting; plain text takes it out, for apps that do not read Markdown."
 msgstr "Je sprekersnotities, met de titel van elke dia erboven. Markdown behoudt je opmaak; platte tekst haalt die weg, voor apps die geen Markdown lezen."
 
-#: src/presence/export_controller.py:480
+#: src/presence/export_controller.py:470
 msgid "Plain text"
 msgstr "Platte tekst"
 
-#: src/presence/export_controller.py:481
+#: src/presence/export_controller.py:471
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/presence/export_controller.py:496
+#: src/presence/export_controller.py:486
 msgid "Export script"
 msgstr "Spreektekst exporteren"
 
-#: src/presence/export_controller.py:498 src/presence/open_controller.py:170
+#: src/presence/export_controller.py:488 src/presence/open_controller.py:170
 #: src/presence/save_as.py:47
 msgid "Markdown files"
 msgstr "Markdown-bestanden"
 
-#: src/presence/export_controller.py:498
+#: src/presence/export_controller.py:488
 msgid "Text files"
 msgstr "Tekstbestanden"
 
-#: src/presence/export_controller.py:534
+#: src/presence/export_controller.py:524
 #, python-brace-format
 msgid "Could not read the built PDF: {error}"
 msgstr "Kon de opgebouwde PDF niet lezen: {error}"
@@ -646,7 +660,7 @@ msgstr "“{name}” is door een ander programma gewijzigd"
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr "Sla de presentatie eerst op, zodat het logo een map heeft om in te gaan"
 
-#: src/presence/pres_folder.py:72
+#: src/presence/pres_folder.py:70
 #, python-brace-format
 msgid "Could not copy the bundle's files: {error}"
 msgstr "Kon de bestanden van de bundel niet kopiëren: {error}"
@@ -775,7 +789,7 @@ msgstr "zoals gerepeteerd"
 msgid "Go to slide {number}"
 msgstr "Naar dia {number}"
 
-#: src/presence/problem_list.py:79 src/presence/ui/main-window.blp:171
+#: src/presence/problem_list.py:79 src/presence/ui/main-window.blp:174
 msgid "Close"
 msgstr "Sluiten"
 
@@ -804,7 +818,7 @@ msgid "Slide deleted"
 msgstr "Dia verwijderd"
 
 #: src/presence/slide_controller.py:111 src/presence/talk_controller.py:124
-#: src/presence/ui/main-window.blp:254 src/presence/ui/shortcuts.blp:52
+#: src/presence/ui/main-window.blp:257 src/presence/ui/shortcuts.blp:52
 msgid "Undo"
 msgstr "Ongedaan maken"
 
@@ -1362,7 +1376,7 @@ msgstr "Zoeken en vervangen…"
 msgid "Format"
 msgstr "Opmaak"
 
-#: src/presence/ui/export-popover.blp:19 src/presence/ui/main-window.blp:265
+#: src/presence/ui/export-popover.blp:19 src/presence/ui/main-window.blp:268
 msgid "PDF…"
 msgstr "PDF…"
 
@@ -1370,7 +1384,7 @@ msgstr "PDF…"
 msgid "The deck as a PDF file"
 msgstr "De presentatie als PDF-bestand"
 
-#: src/presence/ui/export-popover.blp:30 src/presence/ui/main-window.blp:266
+#: src/presence/ui/export-popover.blp:30 src/presence/ui/main-window.blp:269
 msgid "HTML…"
 msgstr "HTML…"
 
@@ -1378,7 +1392,7 @@ msgstr "HTML…"
 msgid "A self-contained web page"
 msgstr "Een opzichzelfstaande webpagina"
 
-#: src/presence/ui/export-popover.blp:41 src/presence/ui/main-window.blp:267
+#: src/presence/ui/export-popover.blp:41 src/presence/ui/main-window.blp:270
 msgid "Images…"
 msgstr "Afbeeldingen…"
 
@@ -1386,7 +1400,7 @@ msgstr "Afbeeldingen…"
 msgid "One PNG per slide, into a folder"
 msgstr "Eén PNG per dia, in een map"
 
-#: src/presence/ui/export-popover.blp:52 src/presence/ui/main-window.blp:268
+#: src/presence/ui/export-popover.blp:52 src/presence/ui/main-window.blp:271
 msgid "Handout…"
 msgstr "Hand-out…"
 
@@ -1394,7 +1408,7 @@ msgstr "Hand-out…"
 msgid "Your slides and script, to read or print"
 msgstr "Je dia’s en spreektekst, om te lezen of af te drukken"
 
-#: src/presence/ui/export-popover.blp:63 src/presence/ui/main-window.blp:269
+#: src/presence/ui/export-popover.blp:63 src/presence/ui/main-window.blp:272
 msgid "Script…"
 msgstr "Spreektekst…"
 
@@ -1495,7 +1509,7 @@ msgstr "Hoofdmenu"
 msgid "Show slide panel"
 msgstr "Diapaneel tonen"
 
-#: src/presence/ui/main-window.blp:30 src/presence/ui/main-window.blp:248
+#: src/presence/ui/main-window.blp:30 src/presence/ui/main-window.blp:251
 #: src/presence/ui/welcome-page.blp:35
 msgid "Open…"
 msgstr "Openen…"
@@ -1508,7 +1522,7 @@ msgstr "Inspector tonen"
 msgid "Export… ({key} for PDF)"
 msgstr "Exporteren… ({key} voor PDF)"
 
-#: src/presence/ui/main-window.blp:70 src/presence/ui/main-window.blp:264
+#: src/presence/ui/main-window.blp:70 src/presence/ui/main-window.blp:267
 msgid "Export"
 msgstr "Exporteren"
 
@@ -1516,55 +1530,55 @@ msgstr "Exporteren"
 msgid "Present"
 msgstr "Presenteren"
 
-#: src/presence/ui/main-window.blp:245 src/presence/ui/shortcuts.blp:13
+#: src/presence/ui/main-window.blp:248 src/presence/ui/shortcuts.blp:13
 msgid "New window"
 msgstr "Nieuw venster"
 
-#: src/presence/ui/main-window.blp:250
+#: src/presence/ui/main-window.blp:253
 msgid "Save as…"
 msgstr "Opslaan als…"
 
-#: src/presence/ui/main-window.blp:255 src/presence/ui/shortcuts.blp:57
+#: src/presence/ui/main-window.blp:258 src/presence/ui/shortcuts.blp:57
 msgid "Redo"
 msgstr "Opnieuw"
 
-#: src/presence/ui/main-window.blp:260
+#: src/presence/ui/main-window.blp:263
 msgid "Focus mode"
 msgstr "Focusmodus"
 
-#: src/presence/ui/main-window.blp:273
+#: src/presence/ui/main-window.blp:276
 msgid "Rehearse"
 msgstr "Oefenen"
 
-#: src/presence/ui/main-window.blp:277
+#: src/presence/ui/main-window.blp:280
 msgid "Open the built PDF"
 msgstr "De opgebouwde PDF openen"
 
-#: src/presence/ui/main-window.blp:278
+#: src/presence/ui/main-window.blp:281
 msgid "Show output folder"
 msgstr "Uitvoermap tonen"
 
-#: src/presence/ui/main-window.blp:279
+#: src/presence/ui/main-window.blp:282
 msgid "Copy PDF path"
 msgstr "PDF-pad kopiëren"
 
-#: src/presence/ui/main-window.blp:284
+#: src/presence/ui/main-window.blp:287
 msgid "Recent files"
 msgstr "Recente bestanden"
 
-#: src/presence/ui/main-window.blp:288 src/presence/ui/shortcuts.blp:203
+#: src/presence/ui/main-window.blp:291 src/presence/ui/shortcuts.blp:203
 msgid "Guide"
 msgstr "Handleiding"
 
-#: src/presence/ui/main-window.blp:289 src/presence/ui/shortcuts.blp:208
+#: src/presence/ui/main-window.blp:292 src/presence/ui/shortcuts.blp:208
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
-#: src/presence/ui/main-window.blp:290
+#: src/presence/ui/main-window.blp:293
 msgid "Settings…"
 msgstr "Voorkeuren…"
 
-#: src/presence/ui/main-window.blp:291
+#: src/presence/ui/main-window.blp:294
 msgid "About Presence"
 msgstr "Info over Presence"
 
@@ -2307,7 +2321,7 @@ msgstr "Geïnstalleerde thema’s"
 msgid "Built-in themes cannot be removed"
 msgstr "Ingebouwde thema’s kunnen niet worden verwijderd"
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:533
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:534
 msgid "Presence"
 msgstr "Presence"
 
@@ -2332,23 +2346,26 @@ msgid "Recent decks"
 msgstr "Recente presentaties"
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:504
+#: src/presence/window.py:505
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr "{minutes} min presenteren"
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:507
+#: src/presence/window.py:508
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr "{hours} u {minutes} m"
 
-#: src/presence/window.py:510
+#: src/presence/window.py:511
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"
 msgstr[0] "{words} woord · ~{time}"
 msgstr[1] "{words} woorden · ~{time}"
+
+#~ msgid "Building the PDF…"
+#~ msgstr "PDF wordt opgebouwd…"
 
 #~ msgid "Rebuild now (Ctrl+Return)"
 #~ msgstr "Nu opnieuw opbouwen (Ctrl+Enter)"

@@ -71,6 +71,7 @@ class FakeChip:
     # the spinner beside it
     def start(self): self.spinning = True
     def stop(self):  self.spinning = False
+    def get_spinning(self): return self.spinning
 
 
 class NothingToAsk:
@@ -305,7 +306,7 @@ def test_fold_lines_are_handed_out_as_a_copy():
 
 # ── What the chip says ────────────────────────────────────────────────────────
 
-def test_the_chip_shows_a_spinner_and_refuses_clicks_while_building():
+def test_the_chip_shows_a_spinner_and_offers_to_stop_while_building():
     coord, win = coordinator(current="a", built="a", converting=True)
 
     coord.update_chip()
@@ -313,7 +314,9 @@ def test_the_chip_shows_a_spinner_and_refuses_clicks_while_building():
     assert win.chip.child == "spinner"
     assert win.chip.spinning is True
     assert win.chip_label.get_label() == "Building…"
-    assert win.chip.sensitive is False
+    assert win.chip.sensitive is not False
+    assert win.chip.tooltip == "Stop building"
+    assert win.chip.a11y == "Building… — stop"
 
 
 def test_the_chip_says_up_to_date_when_the_build_matches():
@@ -323,7 +326,7 @@ def test_the_chip_says_up_to_date_when_the_build_matches():
 
     assert win.chip_label.get_label() == "Up to date"
     assert win.chip.icon == "object-select-symbolic"
-    assert win.chip.sensitive is True
+    assert win.chip.sensitive is not False
 
 
 def test_the_chip_asks_for_a_rebuild_once_the_document_moves_on():

@@ -25,7 +25,12 @@
 - **How much a picture may unpack to** is limited to 75 million pixels, or
   300 MB (1.15). A file of 20 KB could take 2.6 GB. The limit is set in Pillow
   itself, because WeasyPrint opens pictures without asking us, and what is
-  fetched may be 50 MB at most.
+  fetched may be 50 MB at most. Every limit is in `limits.py` (1.24).
+- **How long it may take, and how much may come in** (1.24). A build that gets
+  no further is ended (0033). A picture from the web has 30 seconds in all and
+  50 MB; one render has three minutes and 200 MB for all of them together. The
+  connection is cut when the time is up, because a socket's own time-out is per
+  piece, and a byte a second never reached it.
 - **What a picture may be** is a separate question. Pillow goes by a file's
   first bytes, and hands EPS to Ghostscript, which runs it
   (GHSA-r543-q48m-4c9j). `utils.open_picture()` opens `PICTURE_FORMATS` only.

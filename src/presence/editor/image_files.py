@@ -15,7 +15,8 @@ from pathlib import Path
 
 from ..i18n import _, ngettext
 from ..model import parse_deck
-from ..slides.utils import (MAX_PIXELS, PICTURE_NAMES, PICTURE_TYPES,
+from ..slides.limits import PICTURE_PIXELS
+from ..slides.utils import (PICTURE_NAMES, PICTURE_TYPES,
                             picture_too_large)
 
 log = logging.getLogger(__name__)
@@ -108,7 +109,7 @@ def refusal(problem: str, names: list[str], document: Path | None = None) -> str
     if problem == TOO_LARGE:
         return _("Too many pixels: {names}. The most a picture can have is "
                  "{count} million.").format(names=listed,
-                                            count=MAX_PIXELS // 1_000_000)
+                                            count=PICTURE_PIXELS // 1_000_000)
     if problem == TEMPORARY:
         # The chooser handed back a document-portal path, which is this
         # run's alone: written into the document it would work until the

@@ -10,10 +10,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from . import theme_loader
-from .archive import (THEME_MAX_BYTES, THEME_MAX_ENTRIES, check_archive,
-                      open_zip,
-                      has_root_files, top_level_names)
+from . import limits, theme_loader
+from .archive import check_archive, has_root_files, open_zip, top_level_names
 from .files import swap_folder, write_file
 from .theme_loader import load_theme_from_dir, slugify, subfolders
 from .themes import BUILTIN_THEMES, Theme
@@ -250,8 +248,7 @@ def _stage_zip(source: Path, staging: Path) -> Path:
     the rest would scatter files among the other installed themes.
     """
     with open_zip(source) as zf:
-        infos = check_archive(zf, max_bytes=THEME_MAX_BYTES,
-                              max_entries=THEME_MAX_ENTRIES)
+        infos = check_archive(zf, limits.THEME)
         if not infos:
             raise ValueError("Empty zip file")
         tops = top_level_names(infos)

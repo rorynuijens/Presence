@@ -135,6 +135,7 @@ sources = {
     'image_attrs.py',
     'image_effects.py',
     'layout.py',
+    'limits.py',
     'live.py',
     'pagination.py',
     'rehearsal.py',
@@ -160,6 +161,7 @@ sources = {
     'utils.py',
     'version.py',
     'web.py',
+    'worker.py',
   ],
   'presence/slides/kinds': [
     '__init__.py',

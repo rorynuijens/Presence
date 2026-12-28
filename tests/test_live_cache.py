@@ -28,6 +28,13 @@ pytestmark = pytest.mark.skipif(not rasterizer_available(),
                                 reason="needs Poppler and Cairo")
 
 DECKS = Path(__file__).parent / "golden" / "decks"
+
+@pytest.fixture(autouse=True)
+def in_process(monkeypatch):
+    """The window's own renderer is in a worker, where it cannot be looked at."""
+    monkeypatch.setattr("presence.converter.LiveProcess", live.LiveRenderer)
+
+
 BIG = "# Words\n\nBeside a photograph.\n\n![a harbour](photo.jpg)\n"
 
 
