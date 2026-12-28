@@ -199,7 +199,7 @@ def test_a_closed_settings_dialog_goes(app_factory):
     from presence.settings_dialog import SettingsDialog
     from presence.window import MainWindow
     win = MainWindow(application=app_factory())
-    dialog = SettingsDialog(win, win.prefs)
+    dialog = SettingsDialog(win.prefs, win.editor_prefs)
     gone = loosely(dialog)
     del dialog
     _collect()

@@ -18,6 +18,17 @@ controls often did nothing.
   `None`, which leaves it to the deck.
 - **Talk length and speaking rate are the app's**, in Settings only. One
   `PresentationPrefs` serves every window, and tells each about a change.
+- **The editor's settings, and the app's own theme, ratio and logo, are one
+  `EditorPrefs`** (1.26), for the same reason. Three classes used to save them,
+  each from its own window's copy, so a font size changed in one window brought
+  back the theme another had just replaced. Only `prefs.py` saves them now.
+  - A deck that names no theme is shown in the new one in every window, but
+    only the window the choice was made in builds. The others say the PDF is
+    out of date.
+  - Focus mode is a mode: each window has its own, and the last one used is how
+    the next window opens.
+- **When the PDF is rebuilt is on the Presentation page** (1.26). It says
+  nothing about the editor, where it used to be.
 
 **Themes have one dialog and one editor.**
 - Choosing and managing happen in the same dialog. A library of themes is not

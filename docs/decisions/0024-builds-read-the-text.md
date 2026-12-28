@@ -22,7 +22,7 @@ too; deleting it lets builds go beside the deck again. In a bundle's working
 folder the PDF is always a build's.
 
 **Saving does not build.** A build runs when a document is opened, when it is
-asked for, and before anything that needs the result. "Convert on save" is a
+asked for, and before anything that needs the result. "Rebuild on every save" is a
 setting, off unless chosen. Nothing is greyed out while waiting: the button
 that was pressed shows a spinner.
 

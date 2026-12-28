@@ -187,7 +187,7 @@ class SettleClock:
 
     def request_render_soon(self) -> None:
         """
-        Re-render once the size slider settles.
+        Re-render once a size slider settles, or a setting has changed.
 
         The strip resizes immediately without this — its pictures are
         rasterized larger than the slider can ask for — but the row under the

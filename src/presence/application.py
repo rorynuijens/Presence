@@ -13,13 +13,14 @@ from gi.repository import Adw, Gio, GLib
 
 from . import build_file, pres_folder
 from .accelerators import ACCELERATORS
+from .document_controller import window_holding
 from .i18n import _
 from .window  import MainWindow
 from .session import note_launch, take_guide_due
 from .slides.version import app_version
 from .app_id import APP_ID
 from .app_logging import configure_logging
-from .prefs import PresentationPrefs
+from .prefs import EditorPrefs, PresentationPrefs
 
 
 def _clear_what_a_crash_left() -> None:
@@ -34,8 +35,9 @@ class Application(Adw.Application):
             application_id=APP_ID,
             flags=Gio.ApplicationFlags.HANDLES_OPEN,
         )
-        # The presentation settings, one copy for every window (prefs.py).
+        # The app's settings, one copy for every window (prefs.py).
         self.prefs = PresentationPrefs.load()
+        self.editor_prefs = EditorPrefs.load()
         self.connect("startup", self._on_startup)
         self.connect("activate", self._on_activate)
         self.connect("open", self._on_open)
@@ -65,7 +67,8 @@ class Application(Adw.Application):
 
         Reuses the active window if it is a fresh, unmodified, untitled window
         rather than always opening a new one, so a first launch with a file
-        does not leave an empty window beside it.
+        does not leave an empty window beside it.  A file that is open
+        already is shown where it is.
         """
         existing = self.get_active_window()
         for i, gfile in enumerate(files):
@@ -73,6 +76,10 @@ class Application(Adw.Application):
             if not path_str:
                 continue
             path = Path(path_str)
+            shown = window_holding(self, path)
+            if shown is not None:
+                shown.present()
+                continue
             if (i == 0
                     and isinstance(existing, MainWindow)
                     and not existing._modified

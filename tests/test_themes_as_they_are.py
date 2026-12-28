@@ -150,9 +150,11 @@ def window(app_factory, tmp_path, monkeypatch):
     monkeypatch.setattr("presence.session.save_editor_prefs", saved.append)
 
     def make(text: str):
-        win = MainWindow(application=app_factory())
+        from presence.prefs import EditorPrefs
+        app = app_factory()
+        app.editor_prefs = EditorPrefs()
+        win = MainWindow(application=app)
         win.editor.set_text(text)
-        win.converter.theme, win.converter.ratio = "light", "16:9"
         win._inspector.theme_panel.refresh_themes()     # as when it is seen
         from presence.model import parse_deck
         win.panels.sync_to_document(parse_deck(text))

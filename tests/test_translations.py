@@ -263,13 +263,9 @@ from gi.repository import Adw, Gtk
 Adw.init()
 from presence.shortcuts import build_shortcuts_dialog
 from presence.settings_dialog import SettingsDialog
-from presence.prefs import PresentationPrefs
+from presence.prefs import EditorPrefs, PresentationPrefs
 print(build_shortcuts_dialog().get_child() is not None)
-class Editor:
-    def get_font_size(self): return 13
-class Window:
-    editor = Editor()
-dialog = SettingsDialog(Window(), PresentationPrefs())
+dialog = SettingsDialog(PresentationPrefs(), EditorPrefs())
 print(dialog._auto_indent_row.get_title())
 from presence.welcome import WelcomePage
 page = WelcomePage()

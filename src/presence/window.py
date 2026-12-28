@@ -47,11 +47,10 @@ from .model import Deck
 from .memory import release_unused
 from .open_controller import OpenController
 from .panel_controller import PanelController
-from .prefs import PresentationPrefs
+from .prefs import EditorPrefs, PresentationPrefs
 from .problem_list import MessageBanner
 from .resources import ui_path
-from .session import (load_editor_prefs, load_recent_files, load_window_state,
-                      save_editor_prefs)
+from .session import load_recent_files, load_window_state
 from .settings_dialog import SettingsDialog
 from .settle_clock import SettleClock
 from .shortcuts import build_shortcuts_dialog
@@ -112,19 +111,18 @@ class MainWindow(Adw.ApplicationWindow):
         if state.get("maximized"):
             self.maximize()
 
-        prefs = load_editor_prefs()
-        self.converter = Converter(
-            theme=prefs.get("theme", "light"),
-            ratio=prefs.get("ratio", "16:9"),
-            logo_path=Path(prefs["logo"]) if prefs.get("logo") else None,
-            logo_scale=prefs.get("logo_scale", 1.0),
-        )
-        # The presentation settings belong to the application, so a change
-        # made in Settings reaches every window (prefs.py).  A window made
-        # without one — none is, outside a test — reads its own copy.
+        # The settings belong to the application, so a change reaches every
+        # window (prefs.py).  A window made without one — none is, outside a
+        # test — reads its own copy.
         app = self.get_application()
         self.prefs: PresentationPrefs = (getattr(app, "prefs", None)
                                          or PresentationPrefs.load())
+        self.editor_prefs: EditorPrefs = (getattr(app, "editor_prefs", None)
+                                          or EditorPrefs.load())
+        look = self.editor_prefs
+        self.converter = Converter(theme=look.theme, ratio=look.ratio,
+                                   logo_path=look.logo_path,
+                                   logo_scale=look.logo_scale)
 
         self.messages  = MessageBanner(self._banner, self, self._go_to_slide)
         self.exports   = ExportController(self)
@@ -143,17 +141,18 @@ class MainWindow(Adw.ApplicationWindow):
             self.present_button, self._present_stack, self._present_spinner)
 
         # Saved values first, signals second.
-        self._restore_editor_prefs(prefs)
+        self.editor.apply_settings(self.editor_prefs.as_dict())
         self.sidebar.set_speaking_rate(self.prefs.speaking_rate)
         self.sidebar.set_rehearsal_source(Weakly(self.talks.rehearsed_for))
 
         self._connect_controllers()
         self._connect_widgets()
         self._setup_actions()
-        self._inspector.theme_panel.attach(self, self.converter)
+        self._inspector.theme_panel.attach(self, self.converter,
+                                            self.editor_prefs)
         # Focus mode is a mode, not a setting, but it still outlives the
         # window: the app should open the way it was left.
-        self._set_focus_mode(prefs.get("focus_mode", False), persist=False)
+        self._set_focus_mode(self.editor_prefs.focus_mode, persist=False)
         self.layout.restore(state)
 
         self._autosave_source: int | None = GLib.timeout_add_seconds(
@@ -164,15 +163,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.builds.update_chip()
 
     # ── Setting up ────────────────────────────────────────────────────────────
-
-    def _restore_editor_prefs(self, prefs: dict) -> None:
-        self.editor.set_font_size(prefs.get("font_size", 13))
-        self.editor.set_syntax_highlight(prefs.get("syntax_highlight", True))
-        self.editor.set_line_numbers(prefs.get("line_numbers", True))
-        self.editor.set_highlight_current_line(prefs.get("highlight_line", True))
-        self.editor.set_auto_indent(prefs.get("auto_indent", True))
-        self.editor.set_spaces_instead_of_tabs(prefs.get("spaces_tabs", True))
-        self.editor.set_line_length(prefs.get("line_length", 64))
 
     def _connect_controllers(self) -> None:
         """Give each controller the widgets and signals that are its own."""
@@ -190,7 +180,9 @@ class MainWindow(Adw.ApplicationWindow):
                            self._inspector_revealer, self._theme_panel_btn)
         self.panels.attach(self._inspector, self._theme_panel_btn)
         self._export_popover.start(self.exports)
-        self._unsubscribe_prefs = self.prefs.subscribe(self._on_prefs_changed)
+        self._unsubscribe = [
+            self.prefs.subscribe(self._on_prefs_changed),
+            self.editor_prefs.subscribe(self._on_editor_prefs_changed)]
 
     def _connect_widgets(self) -> None:
         connect(self._open_btn, "clicked", self.opening.ask)
@@ -364,7 +356,8 @@ class MainWindow(Adw.ApplicationWindow):
         # The prefs belong to the app and outlive this window.  Not done in
         # the "destroy" handler, which only runs once nothing holds the
         # window any more.
-        self._unsubscribe_prefs()
+        for unsubscribe in self._unsubscribe:
+            unsubscribe()
         self.clock.stop()
         if self._autosave_source is not None:
             GLib.source_remove(self._autosave_source)
@@ -431,7 +424,7 @@ class MainWindow(Adw.ApplicationWindow):
         if action is not None:
             action.set_state(GLib.Variant.new_boolean(enabled))
         if persist:
-            save_editor_prefs({"focus_mode": enabled})
+            self.editor_prefs.update(focus_mode=enabled)
 
     def _on_undo_state_changed(self, can_undo: bool, can_redo: bool) -> None:
         # The buttons are gone; the menu items grey out via their actions.
@@ -447,11 +440,16 @@ class MainWindow(Adw.ApplicationWindow):
             self.sidebar.set_speaking_rate(prefs.speaking_rate)
             self.update_word_count(self.clock.deck)
 
+    def _on_editor_prefs_changed(self, prefs: EditorPrefs, changed: set) -> None:
+        self.editor.apply_settings({name: getattr(prefs, name)
+                                    for name in changed})
+        self.panels.on_app_look(prefs, changed)
+
     def show_settings(self, *_args) -> None:
         # The window keeps no reference to the dialog: the theme manager,
         # which refreshes the inspector after an uninstall, is handed the
         # panel directly.
-        SettingsDialog(self, self.prefs).present(self)
+        SettingsDialog(self.prefs, self.editor_prefs).present(self)
 
     def _on_shortcuts(self, *_args) -> None:
         build_shortcuts_dialog().present(self)

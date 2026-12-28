@@ -132,6 +132,7 @@ but it can still make Presence work for ever.
 - **I43. A deck that is open already is shown.** *Easier.* Presence warns that
   opening it twice "may cause conflicts" and offers only that or Cancel. Offer
   its window first. `document_questions.py:67`
+  From the file manager there is nothing to ask: its window comes forward.
 - **I44. Settings in plain words.** *Clearer.* "0 = count up", "Convert on
   save" on the Editor page, and subtitles that repeat their title. Say what
   each does, under the page where you would look for it.
@@ -151,7 +152,7 @@ but it can still make Presence work for ever.
   the end of the text, and the strip follows. Change only that one line.
   `panel_controller.py:215`
 - **#76 The same file can be opened twice without a question.** *Trust,
-  read.* After Save as, the path is kept as it was given, and compared with
+  read.* Reproduced on 28 December, for a deck and for a bundle. After Save as, the path is kept as it was given, and compared with
   one whose links are followed. On this Fedora, `/home` is such a link.
   `document_controller.py:489`
 
