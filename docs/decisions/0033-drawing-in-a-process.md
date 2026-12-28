@@ -48,4 +48,10 @@ and cost 45 MB for as long as the window is open.
 - It ends when the one who asked ends, also after a crash: its standard input
   closes.
 - A test that looks inside a build uses `tests/in_process.py`.
-- The pictures of themes are still drawn on a thread.
+- The pictures of themes are drawn in one too (1.25, #95), since a theme can
+  come from anyone. The chooser and the manage page share a process, which ends
+  after the last picture; the theme editor has one for as long as it is open. A
+  picture that took more than 20 seconds is not tried again until the theme
+  changes or Presence restarts, so the others do not wait for it twice. Drawing
+  all 32 themes took 6.2 s instead of 6.9, and left the window at 48 MB instead
+  of 115.

@@ -15,7 +15,6 @@ build ever writes over it (build_file.py).
 from __future__ import annotations
 
 import logging
-import os
 import threading
 from functools import partial
 from pathlib import Path
@@ -23,18 +22,19 @@ from typing import TYPE_CHECKING, Protocol
 from collections.abc import Callable, Sequence
 
 import gi
-gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, Gio, GLib
+from gi.repository import Adw, GLib
 
 from .i18n import _, ngettext
-from .app_utils import make_file_filter, make_filter_store, open_on_desktop
+from .app_utils import make_file_filter, open_on_desktop
 from .build_file import without_mark
-from .document_questions import ask_replace_file, ask_replace_images
+from .document_questions import ask_replace_images
+from .file_dialogs import ask_for_folder, ask_where_to_save
 from .memory import release_unused
 from .model import parse_deck
 from .slides.files import write_file
 from .slides.script_export import MARKDOWN, PLAIN, script_of
+from .unfinished import Unfinished
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .build_coordinator import BuildCoordinator
@@ -66,7 +66,6 @@ class ExportHost(Protocol):
     def show_toast(self, message: str, timeout: int = ...,
                    button: str | None = ..., on_button=...) -> None: ...
     def show_error(self, message: str) -> None: ...
-    def hold_file_dialog(self, dialog: Gtk.FileDialog | None) -> None: ...
 
 # Width, in pixels, of an exported slide image.  1920 is sharp on any normal
 # screen without making a folder of PNGs unreasonable to move around.
@@ -78,6 +77,8 @@ class ExportController:
 
     def __init__(self, window: ExportHost) -> None:
         self._win = window
+        #: What closing the window would leave half done.
+        self.unfinished = Unfinished(window)
 
     # ── The one dialog ────────────────────────────────────────────────────────
 
@@ -92,55 +93,13 @@ class ExportController:
         """
         Ask where to save, then call ``on_chosen(path)`` with a usable one.
 
-        *suffix* is appended when the writer did not type one.  A destination
-        whose directory cannot be written is reported and *on_chosen* is not
-        called — better to say so now than to fail after a build.
-
-        The chooser asks about replacing the file it was given.  It knows
-        nothing of a name completed here, so that one is asked about.
+        *suffix* is added when the writer did not type it.
         """
-        win = self._win
-        dialog = Gtk.FileDialog()
-        dialog.set_title(title)
-
-        dialog.set_initial_name(initial_name)
-        folder = self._initial_folder()
-        if folder is not None:
-            dialog.set_initial_folder(Gio.File.new_for_path(str(folder)))
-
-        dialog.set_filters(make_filter_store(
-            make_file_filter(filter_label, f"*{suffix}")
-        ))
-
-        def _response(dlg, result) -> None:
-            win.hold_file_dialog(None)
-            try:
-                gfile = dlg.save_finish(result)
-            except GLib.Error:
-                return                      # the writer cancelled
-            path_str = gfile.get_path()
-            if not path_str:
-                return
-            path = Path(path_str)
-            completed = not path.suffix
-            if completed:
-                path = path.with_suffix(suffix)
-            if not os.access(path.parent, os.W_OK):
-                win.show_toast(
-                    _("Cannot write to '{parent}' — permission denied.").format(
-                        parent=path.parent))
-            elif completed and path.exists():
-                ask_replace_file(win, path.name, lambda: on_chosen(path))
-            else:
-                on_chosen(path)
-
-        win.hold_file_dialog(dialog)
-        dialog.save(win, None, _response)
-
-    def _initial_folder(self) -> Path | None:
-        """Where the dialog should open: beside the document being written."""
         display = self._win.documents.display_path
-        return display.parent if display else None
+        ask_where_to_save(
+            self._win, title, [make_file_filter(filter_label, f"*{suffix}")],
+            suggested=display.with_name(initial_name) if display else initial_name,
+            endings=(suffix,), on_chosen=on_chosen, on_error=self._win.show_toast)
 
     def _document_stem(self, fallback: str = "presentation") -> str:
         display = self._win.documents.display_path
@@ -164,6 +123,7 @@ class ExportController:
         """
         win = self._win
         win.export_busy(True)
+        self.unfinished.begin(dest.name)
 
         def _run() -> None:
             message = error = None
@@ -178,6 +138,7 @@ class ExportController:
 
         def _done(message: str | None, error: str | None) -> bool:
             win.export_busy(False)
+            self.unfinished.end(dest.name, failed=error is not None)
             if error is not None:
                 win.show_toast(_("Could not export “{name}”: {error}").format(
                     name=dest.name, error=error), timeout=8)
@@ -199,9 +160,28 @@ class ExportController:
 
     def _export_built(self, dest: Path,
                       write: Callable[[Path], None]) -> None:
-        """Call *write* with *dest* once a build matches the document."""
-        self._win.builds.with_current_build(partial(write, dest),
-                                            on_wait=self._win.export_busy)
+        """
+        Call *write* with *dest* once a build matches the document.
+
+        It is not called if that build fails.
+        """
+        called = []
+
+        def run() -> None:
+            called.append(True)
+            write(dest)
+
+        def on_wait(waiting: bool) -> None:
+            self._win.export_busy(waiting)
+            if waiting:
+                self.unfinished.begin(dest.name)
+            else:
+                # On idle, when what waited for the build has been called.
+                GLib.idle_add(lambda: self.unfinished.end(
+                    dest.name, failed=not called))
+
+        self._win.builds.with_current_build(
+            run, on_wait=on_wait)
 
     # ── PDF ───────────────────────────────────────────────────────────────────
 
@@ -353,25 +333,9 @@ class ExportController:
 
     def export_images(self, *_args) -> None:
         """Export each slide as a full-resolution PNG into a chosen folder."""
-        win = self._win
-        dialog = Gtk.FileDialog()
-        dialog.set_title(_("Choose export folder"))
-
-        def _response(dlg, result) -> None:
-            win.hold_file_dialog(None)
-            try:
-                gfile = dlg.select_folder_finish(result)
-            except GLib.Error:
-                return
-            path_str = gfile.get_path()
-            if not path_str:
-                return
-            folder = Path(path_str)
-            if folder.is_dir():
-                self._export_built(folder, self.write_images)
-
-        win.hold_file_dialog(dialog)
-        dialog.select_folder(win, None, _response)
+        ask_for_folder(
+            self._win, _("Choose export folder"),
+            lambda folder: self._export_built(folder, self.write_images))
 
     def write_images(self, folder: Path) -> None:
         """
@@ -416,7 +380,16 @@ class ExportController:
         export = partial(self._export, folder, _work, self._win.builds.problems)
         taken = sum(file.exists() for file in files)
         if taken:
-            ask_replace_images(self._win, taken, folder.name, export)
+            begun = self.unfinished
+            begun.begin(folder.name)
+
+            def answered(replace: bool) -> None:
+                if replace:
+                    export()
+                begun.end(folder.name, failed=not replace)
+
+            ask_replace_images(self._win, taken, folder.name,
+                               lambda: answered(True), lambda: answered(False))
         else:
             export()
 
@@ -522,4 +495,5 @@ class ExportController:
         except OSError as e:
             self._win.show_toast(
                 _("Could not read the built PDF: {error}").format(error=e))
+            self.unfinished.fail()
             return None

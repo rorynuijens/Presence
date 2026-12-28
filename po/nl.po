@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 15:28+0300\n"
+"POT-Creation-Date: 2026-12-28 16:23+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -15,11 +15,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/presence/app_utils.py:69
+#: src/presence/app_utils.py:70
 msgid "Pictures"
 msgstr "Afbeeldingen"
 
-#: src/presence/app_utils.py:118
+#: src/presence/app_utils.py:115
 #, python-brace-format
 msgid "Could not open “{name}”: {error}. It is at {path}"
 msgstr "Kon “{name}” niet openen: {error}. Het staat op {path}"
@@ -104,37 +104,37 @@ msgstr "Thema “{name}” geïnstalleerd"
 msgid "Untitled"
 msgstr "Naamloos"
 
-#: src/presence/document_controller.py:215
+#: src/presence/document_controller.py:214
 #, python-brace-format
 msgid "Cannot open file: {error}"
 msgstr "Kan bestand niet openen: {error}"
 
-#: src/presence/document_controller.py:259
+#: src/presence/document_controller.py:258
 #, python-brace-format
 msgid "Could not open file: {error}"
 msgstr "Kon bestand niet openen: {error}"
 
-#: src/presence/document_controller.py:371
-#: src/presence/document_controller.py:390
+#: src/presence/document_controller.py:370
+#: src/presence/document_controller.py:389
 #, python-brace-format
 msgid "Could not save: {error}"
 msgstr "Kon niet opslaan: {error}"
 
-#: src/presence/document_controller.py:451
+#: src/presence/document_controller.py:450
 #, python-brace-format
 msgid "Could not open '{name}': {error}"
 msgstr "Kon ‘{name}’ niet openen: {error}"
 
-#: src/presence/document_controller.py:457
+#: src/presence/document_controller.py:456
 msgid "Invalid .pres file: 'slides.md' not found inside."
 msgstr "Ongeldig .pres-bestand: ‘slides.md’ ontbreekt erin."
 
-#: src/presence/document_controller.py:475
+#: src/presence/document_controller.py:474
 #, python-brace-format
 msgid "Could not create temp directory: {error}"
 msgstr "Kon geen tijdelijke map aanmaken: {error}"
 
-#: src/presence/document_controller.py:502
+#: src/presence/document_controller.py:501
 msgid "the bundle's working folder is gone"
 msgstr "de werkmap van de bundel is verdwenen"
 
@@ -149,9 +149,9 @@ msgstr "Je wijzigingen gaan verloren als je ze niet opslaat."
 
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
 #: src/presence/document_questions.py:86 src/presence/document_questions.py:98
-#: src/presence/document_questions.py:112 src/presence/export_controller.py:239
-#: src/presence/export_controller.py:469 src/presence/theme_manager_ui.py:372
-#: src/presence/theme_manager_ui.py:431 src/presence/ui/theme-editor.blp:20
+#: src/presence/document_questions.py:125 src/presence/export_controller.py:219
+#: src/presence/export_controller.py:442 src/presence/theme_manager_ui.py:378
+#: src/presence/theme_manager_ui.py:437 src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr "Annuleren"
 
@@ -195,7 +195,7 @@ msgstr "Opnieuw laden"
 msgid "Save anyway"
 msgstr "Toch opslaan"
 
-#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:368
+#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:374
 #, python-brace-format
 msgid "Replace “{name}”?"
 msgstr "“{name}” vervangen?"
@@ -204,68 +204,85 @@ msgstr "“{name}” vervangen?"
 msgid "A file with this name already exists. Saving will replace it."
 msgstr "Er bestaat al een bestand met deze naam. Als je opslaat, wordt het vervangen."
 
-#: src/presence/document_questions.py:99 src/presence/document_questions.py:113
-#: src/presence/theme_manager_ui.py:373 src/presence/ui/find-bar.blp:124
+#: src/presence/document_questions.py:99 src/presence/document_questions.py:126
+#: src/presence/theme_manager_ui.py:379 src/presence/ui/find-bar.blp:124
 msgid "Replace"
 msgstr "Vervangen"
 
 #: src/presence/document_questions.py:108
+#, python-brace-format
+msgid "Still exporting “{name}”"
+msgstr "“{name}” wordt nog geëxporteerd"
+
+#: src/presence/document_questions.py:109
+msgid "The window closes by itself when the export is done. If you close it now, the export will not be complete."
+msgstr "Het venster sluit vanzelf als het exporteren klaar is. Als je het nu sluit, is de export niet volledig."
+
+#: src/presence/document_questions.py:111
+msgid "Keep open"
+msgstr "Open houden"
+
+#: src/presence/document_questions.py:112
+msgid "Close anyway"
+msgstr "Toch sluiten"
+
+#: src/presence/document_questions.py:121
 #, python-brace-format
 msgid "Replace {count} image?"
 msgid_plural "Replace {count} images?"
 msgstr[0] "{count} afbeelding vervangen?"
 msgstr[1] "{count} afbeeldingen vervangen?"
 
-#: src/presence/document_questions.py:110
+#: src/presence/document_questions.py:123
 #, python-brace-format
 msgid "“{folder}” already has images with the names this presentation uses. Exporting will replace them."
 msgstr "In “{folder}” staan al afbeeldingen met de namen die deze presentatie gebruikt. Bij het exporteren worden ze vervangen."
 
-#: src/presence/document_questions.py:126
+#: src/presence/document_questions.py:139
 msgid "Restore autosaved version?"
 msgstr "Automatisch opgeslagen versie herstellen?"
 
-#: src/presence/document_questions.py:127
+#: src/presence/document_questions.py:140
 #, python-brace-format
 msgid "An autosave of '{name}' is newer than the saved file. Keeping the saved version deletes the autosave."
 msgstr "Een automatisch opgeslagen versie van ‘{name}’ is nieuwer dan het opgeslagen bestand. Als je de opgeslagen versie houdt, wordt de automatische versie verwijderd."
 
-#: src/presence/document_questions.py:129
+#: src/presence/document_questions.py:142
 msgid "Keep saved version"
 msgstr "Opgeslagen versie behouden"
 
-#: src/presence/document_questions.py:130
+#: src/presence/document_questions.py:143
 msgid "Restore autosave"
 msgstr "Automatische opslag herstellen"
 
-#: src/presence/document_questions.py:146
+#: src/presence/document_questions.py:159
 msgid "Restore unsaved draft?"
 msgstr "Niet-opgeslagen concept herstellen?"
 
 #. Translators: {day} {month} is a date, "22 December"; {time}
 #. is the time of day, "14:05".
-#: src/presence/document_questions.py:149
+#: src/presence/document_questions.py:162
 #, python-brace-format
 msgid "A draft that was never saved was left behind on {day} {month} at {time}. Restore it, or discard it for good?"
 msgstr "Er is op {day} {month} om {time} een concept achtergebleven dat nooit is opgeslagen. Herstellen, of definitief verwerpen?"
 
-#: src/presence/document_questions.py:152
+#: src/presence/document_questions.py:165
 msgid "Not now"
 msgstr "Niet nu"
 
-#: src/presence/document_questions.py:153
+#: src/presence/document_questions.py:166
 msgid "Discard draft"
 msgstr "Concept verwerpen"
 
-#: src/presence/document_questions.py:154
+#: src/presence/document_questions.py:167
 msgid "Restore"
 msgstr "Herstellen"
 
-#: src/presence/document_questions.py:168
+#: src/presence/document_questions.py:181
 msgid "Load pictures from the web?"
 msgstr "Afbeeldingen van internet laden?"
 
-#: src/presence/document_questions.py:169
+#: src/presence/document_questions.py:182
 #, python-brace-format
 msgid ""
 "“{name}” wants to load pictures from:\n"
@@ -280,11 +297,11 @@ msgstr ""
 "\n"
 "Die sites kunnen zien dat je de presentatie hebt geopend. Heb je haar niet zelf gemaakt, laad de afbeeldingen dan alleen als je de maker vertrouwt."
 
-#: src/presence/document_questions.py:173
+#: src/presence/document_questions.py:186
 msgid "Don't load"
 msgstr "Niet laden"
 
-#: src/presence/document_questions.py:174
+#: src/presence/document_questions.py:187
 msgid "Load pictures"
 msgstr "Afbeeldingen laden"
 
@@ -330,7 +347,7 @@ msgid "Replaced {count}"
 msgstr "{count} vervangen"
 
 #. Translators: "a.png, b.png, c.png and 2 more".
-#: src/presence/editor/image_files.py:62
+#: src/presence/editor/image_files.py:56
 #, python-brace-format
 msgid "{names} and {count} more"
 msgid_plural "{names} and {count} more"
@@ -338,32 +355,32 @@ msgstr[0] "{names} en nog {count}"
 msgstr[1] "{names} en nog {count}"
 
 #. Translators: {types} is "PNG, JPEG, … or TIFF".
-#: src/presence/editor/image_files.py:107
+#: src/presence/editor/image_files.py:96
 #, python-brace-format
 msgid "Not a picture Presence can show: {names}. It has to be a {types} file."
 msgstr "Geen afbeelding die Presence kan tonen: {names}. Het moet een {types}-bestand zijn."
 
-#: src/presence/editor/image_files.py:110
+#: src/presence/editor/image_files.py:99
 #, python-brace-format
 msgid "Too many pixels: {names}. The most a picture can have is {count} million."
 msgstr "Te veel pixels: {names}. Een afbeelding kan er hoogstens {count} miljoen hebben."
 
-#: src/presence/editor/image_files.py:117
+#: src/presence/editor/image_files.py:106
 #, python-brace-format
 msgid "Presence could not copy '{name}' next to the presentation, and the picture's own location is temporary, so a link to it would not survive. Save the presentation into Documents, Pictures, Downloads or Desktop and add the picture again."
 msgstr "Presence kon ‘{name}’ niet naast de presentatie kopiëren, en de eigen plek van de afbeelding is tijdelijk, dus een link ernaar zou niet blijven werken. Sla de presentatie op in Documenten, Afbeeldingen, Downloads of Bureaublad en voeg de afbeelding opnieuw toe."
 
-#: src/presence/editor/image_files.py:126
+#: src/presence/editor/image_files.py:115
 #, python-brace-format
 msgid "Could not add {names} to an unsaved presentation because of the spaces or brackets in the name. Save the presentation first and Presence will copy them next to it."
 msgstr "Kon {names} niet toevoegen aan een niet-opgeslagen presentatie, vanwege de spaties of haakjes in de naam. Sla de presentatie eerst op, dan kopieert Presence ze ernaast."
 
-#: src/presence/editor/image_files.py:131
+#: src/presence/editor/image_files.py:120
 #, python-brace-format
 msgid "Presence could not create an 'assets' folder next to '{name}', so it has nowhere to put the picture. Move the presentation into Documents, Pictures, Downloads or Desktop, or use Save as to put it there."
 msgstr "Presence kon geen map ‘assets’ aanmaken naast ‘{name}’ en kan de afbeelding dus nergens kwijt. Verplaats de presentatie naar Documenten, Afbeeldingen, Downloads of Bureaublad, of zet haar daar met Opslaan als."
 
-#: src/presence/editor/image_files.py:135
+#: src/presence/editor/image_files.py:124
 #, python-brace-format
 msgid "Could not read {names}. Presence may not have permission to open files in that folder."
 msgstr "Kon {names} niet lezen. Mogelijk heeft Presence geen toestemming om bestanden in die map te openen."
@@ -372,15 +389,15 @@ msgstr "Kon {names} niet lezen. Mogelijk heeft Presence geen toestemming om best
 msgid "slide is full"
 msgstr "dia is vol"
 
-#: src/presence/editor/pictures.py:99
+#: src/presence/editor/pictures.py:98
 msgid "Choose image"
 msgstr "Afbeelding kiezen"
 
-#: src/presence/editor/pictures.py:151
+#: src/presence/editor/pictures.py:136
 msgid "The clipboard's picture could not be read."
 msgstr "De afbeelding op het klembord kon niet worden gelezen."
 
-#: src/presence/editor/pictures.py:183
+#: src/presence/editor/pictures.py:168
 msgid "The pasted picture could not be saved."
 msgstr "De geplakte afbeelding kon niet worden opgeslagen."
 
@@ -394,141 +411,151 @@ msgstr "Tabel van {col} × {row}"
 msgid "Insert table"
 msgstr "Tabel invoegen"
 
-#: src/presence/export_controller.py:130 src/presence/save_as.py:83
-#, python-brace-format
-msgid "Cannot write to '{parent}' — permission denied."
-msgstr "Kan niet schrijven naar ‘{parent}’ — toegang geweigerd."
-
-#: src/presence/export_controller.py:182
+#: src/presence/export_controller.py:143
 #, python-brace-format
 msgid "Could not export “{name}”: {error}"
 msgstr "Kon “{name}” niet exporteren: {error}"
 
-#: src/presence/export_controller.py:187
+#: src/presence/export_controller.py:148
 #, python-brace-format
 msgid "Exported “{name}”. The presentation has {count} problem."
 msgid_plural "Exported “{name}”. The presentation has {count} problems."
 msgstr[0] "“{name}” geëxporteerd. De presentatie heeft {count} probleem."
 msgstr[1] "“{name}” geëxporteerd. De presentatie heeft {count} problemen."
 
-#: src/presence/export_controller.py:191
+#: src/presence/export_controller.py:152
 #, python-brace-format
 msgid "Exported “{name}”"
 msgstr "“{name}” geëxporteerd"
 
-#: src/presence/export_controller.py:192 src/presence/ui/main-window.blp:33
+#: src/presence/export_controller.py:153 src/presence/ui/main-window.blp:33
 msgid "Open"
 msgstr "Openen"
 
-#: src/presence/export_controller.py:192 src/presence/problem_list.py:90
+#: src/presence/export_controller.py:153 src/presence/problem_list.py:90
 msgid "Show…"
 msgstr "Tonen…"
 
-#: src/presence/export_controller.py:219
+#: src/presence/export_controller.py:199
 msgid "Some slides show their content one piece at a time. The PDF can have a page for every step, the way you will present it, or show each slide once, complete."
 msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De PDF kan een pagina per stap hebben, zoals je presenteert, of elke dia één keer volledig tonen."
 
-#: src/presence/export_controller.py:222
+#: src/presence/export_controller.py:202
 msgid "One page per slide"
 msgstr "Eén pagina per dia"
 
-#: src/presence/export_controller.py:238
+#: src/presence/export_controller.py:218
 msgid "Export reveal steps?"
 msgstr "Onthulstappen exporteren?"
 
-#: src/presence/export_controller.py:241
+#: src/presence/export_controller.py:221
 msgid "Every step"
 msgstr "Elke stap"
 
-#: src/presence/export_controller.py:255 src/presence/ui/shortcuts.blp:33
+#: src/presence/export_controller.py:235 src/presence/ui/shortcuts.blp:33
 msgid "Export PDF"
 msgstr "PDF exporteren"
 
-#: src/presence/export_controller.py:257 src/presence/export_controller.py:430
+#: src/presence/export_controller.py:237 src/presence/export_controller.py:403
 msgid "PDF files"
 msgstr "PDF-bestanden"
 
-#: src/presence/export_controller.py:301
+#: src/presence/export_controller.py:281
 msgid "Some slides show their content one piece at a time. The web page can repeat such a slide for every step, or show each slide once, complete."
 msgstr "Sommige dia’s tonen hun inhoud stukje voor stukje. De webpagina kan zo’n dia voor elke stap herhalen, of elke dia één keer volledig tonen."
 
-#: src/presence/export_controller.py:304
+#: src/presence/export_controller.py:284
 msgid "Each slide once"
 msgstr "Elke dia één keer"
 
-#: src/presence/export_controller.py:310
+#: src/presence/export_controller.py:290
 msgid "Export HTML"
 msgstr "HTML exporteren"
 
-#: src/presence/export_controller.py:312
+#: src/presence/export_controller.py:292
 msgid "HTML files"
 msgstr "HTML-bestanden"
 
-#: src/presence/export_controller.py:346
+#: src/presence/export_controller.py:326
 #, python-brace-format
 msgid "Exported “{name}”, but {count} file could not be included"
 msgid_plural "Exported “{name}”, but {count} files could not be included"
 msgstr[0] "“{name}” geëxporteerd, maar {count} bestand kon niet worden meegenomen"
 msgstr[1] "“{name}” geëxporteerd, maar {count} bestanden konden niet worden meegenomen"
 
-#: src/presence/export_controller.py:358
+#: src/presence/export_controller.py:337
 msgid "Choose export folder"
 msgstr "Exportmap kiezen"
 
-#: src/presence/export_controller.py:406
+#: src/presence/export_controller.py:370
 msgid "no slide could be drawn"
 msgstr "geen enkele dia kon worden getekend"
 
 #. Translators: {slides} is one or more slide numbers: "2, 5".
-#: src/presence/export_controller.py:409
+#: src/presence/export_controller.py:373
 #, python-brace-format
 msgid "Exported to “{folder}”, but could not draw slide {slides}"
 msgstr "Geëxporteerd naar “{folder}”, maar dia {slides} kon niet worden getekend"
 
-#: src/presence/export_controller.py:412
+#: src/presence/export_controller.py:376
 #, python-brace-format
 msgid "Exported {count} image to “{folder}”"
 msgid_plural "Exported {count} images to “{folder}”"
 msgstr[0] "{count} afbeelding geëxporteerd naar “{folder}”"
 msgstr[1] "{count} afbeeldingen geëxporteerd naar “{folder}”"
 
-#: src/presence/export_controller.py:428
+#: src/presence/export_controller.py:401
 msgid "Export handout"
 msgstr "Hand-out exporteren"
 
-#: src/presence/export_controller.py:464
+#: src/presence/export_controller.py:437
 msgid "Export the script as"
 msgstr "Spreektekst exporteren als"
 
-#: src/presence/export_controller.py:465
+#: src/presence/export_controller.py:438
 msgid "Your speaker notes, with each slide's title above them. Markdown keeps your formatting; plain text takes it out, for apps that do not read Markdown."
 msgstr "Je sprekersnotities, met de titel van elke dia erboven. Markdown behoudt je opmaak; platte tekst haalt die weg, voor apps die geen Markdown lezen."
 
-#: src/presence/export_controller.py:470
+#: src/presence/export_controller.py:443
 msgid "Plain text"
 msgstr "Platte tekst"
 
-#: src/presence/export_controller.py:471
+#: src/presence/export_controller.py:444
 msgid "Markdown"
 msgstr "Markdown"
 
-#: src/presence/export_controller.py:486
+#: src/presence/export_controller.py:459
 msgid "Export script"
 msgstr "Spreektekst exporteren"
 
-#: src/presence/export_controller.py:488 src/presence/open_controller.py:170
-#: src/presence/save_as.py:47
+#: src/presence/export_controller.py:461 src/presence/open_controller.py:188
+#: src/presence/save_as.py:65
 msgid "Markdown files"
 msgstr "Markdown-bestanden"
 
-#: src/presence/export_controller.py:488
+#: src/presence/export_controller.py:461
 msgid "Text files"
 msgstr "Tekstbestanden"
 
-#: src/presence/export_controller.py:524
+#: src/presence/export_controller.py:497
 #, python-brace-format
 msgid "Could not read the built PDF: {error}"
 msgstr "Kon de opgebouwde PDF niet lezen: {error}"
+
+#: src/presence/file_dialogs.py:73
+#, python-brace-format
+msgid "Nothing was saved. “{name}” has to go in a folder on this computer."
+msgstr "Er is niets opgeslagen. “{name}” moet in een map op deze computer komen."
+
+#: src/presence/file_dialogs.py:89
+#, python-brace-format
+msgid "Cannot write to '{parent}' — permission denied."
+msgstr "Kan niet schrijven naar ‘{parent}’ — toegang geweigerd."
+
+#: src/presence/file_dialogs.py:94
+#, python-brace-format
+msgid "Nothing was saved. In that folder you have to type the whole name: “{name}”."
+msgstr "Er is niets opgeslagen. In die map moet je de hele naam typen: “{name}”."
 
 #: src/presence/image_panel.py:44 src/presence/image_panel.py:54
 #: src/presence/image_panel.py:64
@@ -588,7 +615,7 @@ msgid "Top"
 msgstr "Boven"
 
 #: src/presence/image_panel.py:69 src/presence/image_panel.py:185
-#: src/presence/theme_panel.py:256 src/presence/ui/image-panel.blp:104
+#: src/presence/theme_panel.py:253 src/presence/ui/image-panel.blp:104
 #: src/presence/ui/theme-panel.blp:79
 msgid "None"
 msgstr "Geen"
@@ -629,20 +656,20 @@ msgstr "Presentatie"
 msgid "Image"
 msgstr "Afbeelding"
 
-#: src/presence/open_controller.py:148
+#: src/presence/open_controller.py:167
 #, python-brace-format
 msgid "Could not open the guide: {error}"
 msgstr "Kon de handleiding niet openen: {error}"
 
-#: src/presence/open_controller.py:166 src/presence/ui/shortcuts.blp:18
+#: src/presence/open_controller.py:185 src/presence/ui/shortcuts.blp:18
 msgid "Open file"
 msgstr "Bestand openen"
 
-#: src/presence/open_controller.py:168
+#: src/presence/open_controller.py:186
 msgid "Presence files"
 msgstr "Presence-bestanden"
 
-#: src/presence/open_controller.py:169 src/presence/save_as.py:46
+#: src/presence/open_controller.py:187 src/presence/save_as.py:64
 msgid "Presence bundle"
 msgstr "Presence-bundel"
 
@@ -660,7 +687,7 @@ msgstr "“{name}” is door een ander programma gewijzigd"
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr "Sla de presentatie eerst op, zodat het logo een map heeft om in te gaan"
 
-#: src/presence/pres_folder.py:70
+#: src/presence/pres_folder.py:74
 #, python-brace-format
 msgid "Could not copy the bundle's files: {error}"
 msgstr "Kon de bestanden van de bundel niet kopiëren: {error}"
@@ -800,11 +827,11 @@ msgid_plural "{count} problems in this presentation"
 msgstr[0] "{count} probleem in deze presentatie"
 msgstr[1] "{count} problemen in deze presentatie"
 
-#: src/presence/save_as.py:44 src/presence/ui/shortcuts.blp:28
+#: src/presence/save_as.py:69 src/presence/ui/shortcuts.blp:28
 msgid "Save as"
 msgstr "Opslaan als"
 
-#: src/presence/save_as.py:180
+#: src/presence/save_as.py:186
 #, python-brace-format
 msgid "Saved, but not every file came along: {problems}"
 msgstr "Opgeslagen, maar niet elk bestand is meegekomen: {problems}"
@@ -1045,28 +1072,28 @@ msgstr "Spreektijd: {elapsed} / {target}"
 msgid "Speaking: {elapsed}"
 msgstr "Spreektijd: {elapsed}"
 
-#: src/presence/theme_editor/bundled_fonts.py:33
+#: src/presence/theme_editor/bundled_fonts.py:32
 #: src/presence/ui/theme-editor.blp:320
 msgid "Add font file"
 msgstr "Lettertypebestand toevoegen"
 
-#: src/presence/theme_editor/bundled_fonts.py:35
+#: src/presence/theme_editor/bundled_fonts.py:33
 msgid "Font files (woff2, woff, ttf, otf)"
 msgstr "Lettertypebestanden (woff2, woff, ttf, otf)"
 
-#: src/presence/theme_editor/bundled_fonts.py:61
+#: src/presence/theme_editor/bundled_fonts.py:44
 msgid "Will be bundled on export"
 msgstr "Wordt meegeleverd bij exporteren"
 
-#: src/presence/theme_editor/bundled_fonts.py:62
+#: src/presence/theme_editor/bundled_fonts.py:45
 msgid "⚠ Rename to FamilyName-WeightStyle.woff2"
 msgstr "⚠ Hernoem naar FamilyName-WeightStyle.woff2"
 
-#: src/presence/theme_editor/bundled_fonts.py:70
+#: src/presence/theme_editor/bundled_fonts.py:53
 msgid "Remove from bundle"
 msgstr "Uit de bundel verwijderen"
 
-#: src/presence/theme_editor/bundled_fonts.py:72
+#: src/presence/theme_editor/bundled_fonts.py:55
 #, python-brace-format
 msgid "Remove {name}"
 msgstr "{name} verwijderen"
@@ -1103,7 +1130,7 @@ msgstr "Het thema heeft een naam nodig"
 msgid "Give the theme a name so it can be told apart from the others."
 msgstr "Geef het thema een naam, zodat het van de andere te onderscheiden is."
 
-#: src/presence/theme_editor/dialog.py:476 src/presence/theme_manager_ui.py:399
+#: src/presence/theme_editor/dialog.py:476 src/presence/theme_manager_ui.py:405
 #, python-brace-format
 msgid "Theme '{name}' installed"
 msgstr "Thema ‘{name}’ geïnstalleerd"
@@ -1116,20 +1143,21 @@ msgstr "Kon het thema niet installeren"
 msgid "Export theme as zip"
 msgstr "Thema exporteren als zip"
 
-#: src/presence/theme_editor/dialog.py:489
+#: src/presence/theme_editor/dialog.py:486
 msgid "Zip archives (*.zip)"
 msgstr "Zip-archieven (*.zip)"
 
-#: src/presence/theme_editor/dialog.py:521
+#: src/presence/theme_editor/dialog.py:489
+#: src/presence/theme_editor/dialog.py:511
+msgid "Could not export the theme"
+msgstr "Kon het thema niet exporteren"
+
+#: src/presence/theme_editor/dialog.py:507
 #, python-brace-format
 msgid "Exported to {name}"
 msgstr "Geëxporteerd naar {name}"
 
-#: src/presence/theme_editor/dialog.py:525
-msgid "Could not export the theme"
-msgstr "Kon het thema niet exporteren"
-
-#: src/presence/theme_editor/dialog.py:546 src/presence/theme_manager_ui.py:413
+#: src/presence/theme_editor/dialog.py:533 src/presence/theme_manager_ui.py:419
 msgid "OK"
 msgstr "OK"
 
@@ -1238,59 +1266,59 @@ msgstr "{label} gebruiken voor de tekst"
 msgid "Use {label} for the body font — {sample}"
 msgstr "{label} gebruiken voor de tekst — {sample}"
 
-#: src/presence/theme_manager_ui.py:241
+#: src/presence/theme_manager_ui.py:269
 #, python-brace-format
 msgid "{author}  ·  v{version}"
 msgstr "{author}  ·  v{version}"
 
-#: src/presence/theme_manager_ui.py:293
+#: src/presence/theme_manager_ui.py:321
 #, python-brace-format
 msgid "Headings, bold text and links sit at {ratio:.1f}:1 on this theme's background — below the {minimum}:1 minimum."
 msgstr "Koppen, vette tekst en links hebben {ratio:.1f}:1 op de achtergrond van dit thema — onder het minimum van {minimum}:1."
 
-#: src/presence/theme_manager_ui.py:299
+#: src/presence/theme_manager_ui.py:327
 #, python-brace-format
 msgid "Low contrast: {warning}"
 msgstr "Laag contrast: {warning}"
 
-#: src/presence/theme_manager_ui.py:321
+#: src/presence/theme_manager_ui.py:348
 msgid "Choose theme package"
 msgstr "Themapakket kiezen"
 
-#: src/presence/theme_manager_ui.py:323
+#: src/presence/theme_manager_ui.py:349
 msgid "Theme packages (folder or .zip)"
 msgstr "Themapakketten (map of .zip)"
 
-#: src/presence/theme_manager_ui.py:359
+#: src/presence/theme_manager_ui.py:365
 msgid "Failed to install theme"
 msgstr "Installeren van het thema mislukt"
 
-#: src/presence/theme_manager_ui.py:369
+#: src/presence/theme_manager_ui.py:375
 msgid "A theme with the same name is already installed. Replacing it changes every deck that uses it."
 msgstr "Er is al een thema met dezelfde naam geïnstalleerd. Vervangen verandert elke presentatie die het gebruikt."
 
-#: src/presence/theme_manager_ui.py:427
+#: src/presence/theme_manager_ui.py:433
 msgid "Uninstall theme?"
 msgstr "Thema verwijderen?"
 
-#: src/presence/theme_manager_ui.py:428
+#: src/presence/theme_manager_ui.py:434
 #, python-brace-format
 msgid "'{display_name}' will be removed from your themes folder."
 msgstr "‘{display_name}’ wordt uit je themamap verwijderd."
 
-#: src/presence/theme_manager_ui.py:432 src/presence/ui/theme-row.blp:67
+#: src/presence/theme_manager_ui.py:438 src/presence/ui/theme-row.blp:67
 msgid "Uninstall"
 msgstr "Verwijderen"
 
-#: src/presence/theme_manager_ui.py:445
+#: src/presence/theme_manager_ui.py:451
 msgid "Could not uninstall the theme"
 msgstr "Kon het thema niet verwijderen"
 
-#: src/presence/theme_panel.py:251
+#: src/presence/theme_panel.py:248
 msgid "Choose a picture, or drop one on this row"
 msgstr "Kies een afbeelding, of sleep er een naar deze rij"
 
-#: src/presence/theme_panel.py:305
+#: src/presence/theme_panel.py:301
 msgid "Choose logo image"
 msgstr "Logo-afbeelding kiezen"
 
@@ -2321,7 +2349,7 @@ msgstr "Geïnstalleerde thema’s"
 msgid "Built-in themes cannot be removed"
 msgstr "Ingebouwde thema’s kunnen niet worden verwijderd"
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:534
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:533
 msgid "Presence"
 msgstr "Presence"
 
@@ -2346,18 +2374,18 @@ msgid "Recent decks"
 msgstr "Recente presentaties"
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:505
+#: src/presence/window.py:504
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr "{minutes} min presenteren"
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:508
+#: src/presence/window.py:507
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr "{hours} u {minutes} m"
 
-#: src/presence/window.py:511
+#: src/presence/window.py:510
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"

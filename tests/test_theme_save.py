@@ -207,25 +207,30 @@ def test_saving_from_the_editor_keeps_the_themes_folder(gtk, themes_dir,
     assert (folder / "fonts" / "Harbour-Regular.woff2").exists()
 
 
-def test_the_editor_holds_its_file_chooser_while_it_is_open(gtk, monkeypatch):
+def test_a_file_chooser_is_held_while_it_is_open(gtk, monkeypatch):
     """
     A Gtk.FileDialog answered through a callback is collected while it is
     open unless something holds it (#19a).
     """
     from gi.repository import Gtk
+    from presence import file_dialogs
     from presence.theme_editor import ThemeEditor
     opened = []
+    monkeypatch.setattr(file_dialogs, "_open", held := set())
     monkeypatch.setattr(Gtk.FileDialog, "open",
-                        lambda self, *a: opened.append(self))
+                        lambda self, *a: opened.append((self, a[-1])))
     monkeypatch.setattr(Gtk.FileDialog, "save",
-                        lambda self, *a: opened.append(self))
+                        lambda self, *a: opened.append((self, a[-1])))
     parent = gtk.Window()
     win = ThemeEditor(parent)
     try:
         win._bundled.ask()
-        assert win._bundled._file_dialog is opened[-1]
         win._on_export_zip()
-        assert win._file_dialog is opened[-1]
+        assert held == {dialog for dialog, _answer in opened} and len(held) == 2
+        for dialog, answer in opened:
+            with pytest.raises(TypeError):      # no result to finish with
+                answer(dialog, None)
+        assert held == set()
     finally:
         win._on_destroy()
         parent.destroy()

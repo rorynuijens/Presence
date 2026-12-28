@@ -12,6 +12,7 @@ src/presence/editor/line_overlays.py
 src/presence/editor/pictures.py
 src/presence/editor/table_popover.py
 src/presence/export_controller.py
+src/presence/file_dialogs.py
 src/presence/image_panel.py
 src/presence/inspector.py
 src/presence/open_controller.py

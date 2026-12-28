@@ -22,7 +22,7 @@ from ..i18n import _
 from ..memory import release_unused
 from ..resources import ui_path
 from ..slides.colours import contrast_ratio
-from ..slides.live import LiveRenderer
+from ..slides.live import LiveProcess
 from ..slides.render_context import DEFAULT_RATIO
 from ..slides.theme_sample import (CALLOUTS, CONTENT, TITLE, draw_sample,
                                    sample_css)
@@ -54,7 +54,7 @@ class ThemePreview(Gtk.Box):
         super().__init__()
         self._source: Callable[[], tuple[Theme, str]] | None = None
         self._paused = Delayed(_PREVIEW_DEBOUNCE_MS, self._render)
-        self._live = LiveRenderer()
+        self._live = LiveProcess()
         self._drawing = False       # a thread is at work
         self._stale   = False       # and what it draws is out of date
         self._closed  = False
@@ -126,7 +126,8 @@ class ThemePreview(Gtk.Box):
             png = draw_sample(sample_css(theme, DEFAULT_RATIO, custom_css),
                               DEFAULT_RATIO, index, _WIDTH, self._live)
         except Exception as exc:        # the last good picture stays
-            log.warning("Preview render failed: %s", exc)
+            if not self._closed:        # else it was stopped
+                log.warning("Preview render failed: %s", exc)
         GLib.idle_add(self._drawn, png)
 
     def _drawn(self, png: bytes | None) -> bool:
@@ -146,4 +147,4 @@ class ThemePreview(Gtk.Box):
         self._closed = True
         self._paused.cancel()
         self._picture.set_paintable(None)
-        self._live.forget()
+        self._live.close()

@@ -12,8 +12,10 @@ Preferences holds settings; a theme library is content.  So
 from __future__ import annotations
 
 import hashlib
+import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import gi
@@ -21,19 +23,23 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .app_utils import png_bytes_to_texture
+from .app_utils import make_file_filter, png_bytes_to_texture
+from .file_dialogs import ask_for_file
 from .handlers import connect, connect_call, loosely
 from .i18n import _
-from .memory import release_unused
 from .resources import ui_path
 from .slides.colours import contrast_ratio
 from .slides.files import write_file
+from .slides.live import LiveProcess
 from .slides.theme_install import (ThemeExistsError, install_theme,
                                    uninstall_theme)
 from .slides.theme_loader import load_all_themes, user_themes_dir
 from .slides.theme_sample import CONTENT, draw_sample, sample_css
 from .slides.themes import BUILTIN_THEMES, Theme
+from .slides.worker import TookTooLong
 from .theme_editor import CONTRAST_AA, ThemeEditor
+
+log = logging.getLogger(__name__)
 
 
 # ── Thumbnail cache ───────────────────────────────────────────────────────────
@@ -52,10 +58,16 @@ class ThumbCache:
     def __init__(self) -> None:
         self._dir = Path(GLib.get_user_cache_dir()) / "presence" / "theme-thumbs"
         self._dir.mkdir(parents=True, exist_ok=True)
-        # One picture is drawn at a time.  The chooser asks for every theme
-        # at once, and laying them all out side by side held a font map and
-        # a document for each; it was slower than taking turns as well.
+        # One picture is drawn at a time, all in one process.  The chooser asks
+        # for every theme at once.  The process is ended after the last, and
+        # its memory goes with it.
         self._render_lock = threading.Lock()
+        self._live = LiveProcess()
+        self._waiting = 0               # how many want a turn, or have it
+        self._count_lock = threading.Lock()
+        # The pictures that took too long.  Each kept the others waiting, so
+        # it is not tried again until its theme changes or the app restarts.
+        self._too_slow: set[str] = set()
         # Names from before 1.19 have no shape in them, and nothing will read
         # those pictures again.
         for stale in self._dir.glob("*.png"):
@@ -98,21 +110,31 @@ class ThumbCache:
         try:
             css = sample_css(theme, ratio)
         except Exception as exc:
-            print(f"Theme thumbnail render failed for '{theme.slug}': {exc}")
+            log.warning("Could not style the picture of '%s': %s", theme.slug, exc)
             GLib.idle_add(callback, None)
             return
         cache_file = self._dir / self.file_name(theme.slug, css, ratio)
         png = self._read(cache_file)
         if png is None:
-            with self._render_lock:
+            with self._turn():
                 # Another request may have drawn it while this one waited.
-                png = self._read(cache_file)
-                if png is None:
-                    self._render(css, ratio, cache_file, callback)
-                    # After _render() returns: its locals hold the document.
-                    release_unused()
-                    return
+                png = (self._read(cache_file)
+                       or self._render(css, ratio, cache_file))
         GLib.idle_add(callback, png)
+
+    @contextmanager
+    def _turn(self) -> Iterator[None]:
+        """Wait for a turn to draw.  The last one out ends the process."""
+        with self._count_lock:
+            self._waiting += 1
+        try:
+            with self._render_lock:
+                yield
+        finally:
+            with self._count_lock:
+                self._waiting -= 1
+                if not self._waiting:
+                    self._live.forget()
 
     @staticmethod
     def _read(cache_file: Path) -> bytes | None:
@@ -122,10 +144,13 @@ class ThumbCache:
         except OSError:
             return None
 
-    def _render(self, css: str, ratio: str, cache_file: Path, callback) -> None:
+    def _render(self, css: str, ratio: str, cache_file: Path) -> bytes | None:
+        """Draw the picture and keep it.  None if that fails."""
+        if cache_file.name in self._too_slow:
+            return None
         png = None
         try:
-            png = draw_sample(css, ratio, CONTENT, self.WIDTH)
+            png = draw_sample(css, ratio, CONTENT, self.WIDTH, self._live)
             # The theme's older pictures of this shape are out of date now.
             kin = cache_file.name.rsplit(".", 2)[0]
             for old in self._dir.glob(f"{kin}.*.png"):
@@ -133,8 +158,11 @@ class ThumbCache:
                     old.unlink(missing_ok=True)
             write_file(cache_file, png, sync=False)
         except Exception as exc:
-            print(f"Theme thumbnail render failed for '{cache_file.name}': {exc}")
-        GLib.idle_add(callback, png)
+            if isinstance(exc, TookTooLong):
+                self._too_slow.add(cache_file.name)
+            log.warning("Could not draw or keep the theme picture %s: %s",
+                        cache_file.name, exc)
+        return png
 
 
 _thumb_cache = ThumbCache()
@@ -316,32 +344,10 @@ class ThemeRow(Adw.ExpanderRow):
 # ── Actions ───────────────────────────────────────────────────────────────────
 
 def _on_install(parent_window, page) -> None:
-    from .app_utils import make_file_filter, make_filter_store
-    dialog = Gtk.FileDialog()
-    dialog.set_title(_("Choose theme package"))
-    dialog.set_filters(make_filter_store(
-        make_file_filter(_("Theme packages (folder or .zip)"), "*.zip")
-    ))
-    # Store on page to prevent GC from collecting the dialog before the
-    # async callback fires. Cleared in _on_install_response.
-    page._active_file_dialog = dialog
-    dialog.open(parent_window, None,
-                lambda d, r: _on_install_response(d, r, page))
-
-
-def _on_install_response(dialog, result, page) -> None:
-    page._active_file_dialog = None
-    try:
-        gfile = dialog.open_finish(result)
-    except GLib.Error:
-        return
-
-    path_str = gfile.get_path()
-    if not path_str:
-        return
-    source = Path(path_str)
-
-    _install_in_background(source, page, replace=False)
+    ask_for_file(
+        parent_window, _("Choose theme package"),
+        [make_file_filter(_("Theme packages (folder or .zip)"), "*.zip")],
+        lambda source: _install_in_background(source, page, replace=False))
 
 
 def _install_in_background(source: Path, page, replace: bool) -> None:

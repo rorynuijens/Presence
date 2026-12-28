@@ -16,7 +16,8 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, Gio, GLib, GObject, Gtk
 
-from ..app_utils import make_filter_store, picture_filter
+from ..app_utils import picture_filter
+from ..file_dialogs import ask_for_file
 from ..handlers import connect
 from ..i18n import _
 from ..session import pasted_dir
@@ -54,7 +55,6 @@ class Pictures:
         # Writes at the cursor, and tells the writer something.
         self._insert = insert
         self._notify = notify
-        self._active_file_dialog: Gtk.FileDialog | None = None
 
     def listen(self) -> None:
         """Take what is dropped on the view, and pictures pasted into it."""
@@ -95,23 +95,8 @@ class Pictures:
         picture from its own content — so the button opens the file chooser
         directly.
         """
-        dialog = Gtk.FileDialog.new()
-        dialog.set_title(_("Choose image"))
-        dialog.set_filters(make_filter_store(picture_filter()))
-
-        # Keep a strong reference: Gtk.FileDialog.open() is async and the
-        # dialog would otherwise be collected before the callback fires.
-        self._active_file_dialog = dialog
-
-        def _on_done(dlg, result):
-            self._active_file_dialog = None
-            try:
-                gfile = dlg.open_finish(result)
-            except GLib.Error:
-                return
-            self.add(_path_of(gfile))
-
-        dialog.open(self._view.get_root(), None, _on_done)
+        ask_for_file(self._view.get_root(), _("Choose image"),
+                     [picture_filter()], self.add)
 
     def add(self, src: Path) -> None:
         """Insert a tag for the picture *src* at the cursor."""

@@ -25,7 +25,7 @@ gi.require_version("Gtk", "4.0")
 
 from gi.repository import Gio, GLib          # noqa: E402
 
-import presence.document_controller as dc    # noqa: E402
+import presence.file_dialogs as fd           # noqa: E402
 from presence.document_controller import DocumentController  # noqa: E402
 
 
@@ -53,7 +53,8 @@ class FakeFileDialog:
     # Gtk.FileDialog's setters, all uninteresting here.
     def set_title(self, title) -> None:         pass
     def set_filters(self, filters) -> None:     pass
-    def set_initial_file(self, gfile) -> None:  pass
+    def set_initial_name(self, name) -> None:   self.name = name
+    def set_initial_folder(self, gfile) -> None: self.folder = gfile.get_path()
 
     def save(self, parent, cancellable, callback) -> None:
         self._callback = callback
@@ -79,7 +80,7 @@ class FakeFileDialog:
 @pytest.fixture(autouse=True)
 def fake_chooser(monkeypatch):
     FakeFileDialog.opened = []
-    monkeypatch.setattr(dc.Gtk, "FileDialog", FakeFileDialog)
+    monkeypatch.setattr(fd.Gtk, "FileDialog", FakeFileDialog)
     return FakeFileDialog
 
 

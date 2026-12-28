@@ -18,5 +18,8 @@ through the OpenURI portal.
   both rules. Presence does start its own Python again, inside the sandbox, to
   draw slides (0033).
 - Never write a portal path into a saved document. It belongs to one run of
-  the app, and the tag breaks on the next open. `Editor._is_portal_path()`
+  the app, and the tag breaks on the next open. `app_utils.is_portal_path()`
   recognises one.
+- Never write under another name than the one that was chosen there. The portal
+  takes such a file, keeps it hidden under a temporary name, and reports no
+  error (1.25).

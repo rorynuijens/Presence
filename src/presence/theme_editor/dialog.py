@@ -17,6 +17,7 @@ from __future__ import annotations
 import dataclasses
 import tempfile
 import threading
+from functools import partial
 from pathlib import Path
 from typing import Protocol
 from collections.abc import Callable
@@ -24,9 +25,11 @@ from collections.abc import Callable
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, GLib, Gtk
 
+from ..app_utils import make_file_filter
 from ..document_questions import ask_save_changes
+from ..file_dialogs import ask_where_to_save
 from ..handlers import Weakly, connect, connect_call
 from ..i18n import _
 from ..resources import ui_path
@@ -142,9 +145,6 @@ class ThemeEditor(Adw.Dialog):
         self._slug_error_icon = None
         #: The font files that go with the theme.
         self._bundled = BundledFonts(self._fonts_group, self._add_font_btn)
-        # The open file chooser.  A Gtk.FileDialog answered through a
-        # callback is collected while it is open unless something holds it.
-        self._file_dialog: Gtk.FileDialog | None = None
 
         # The rows that show one field each, by the field's name.
         self._title_rows = {"title_bg": self._title_bg_row,
@@ -481,29 +481,15 @@ class ThemeEditor(Adw.Dialog):
 
     def _on_export_zip(self, *_args) -> None:
         slug = self._theme.slug.strip() or "theme"
-        dialog = Gtk.FileDialog()
-        dialog.set_title(_("Export theme as zip"))
-        dialog.set_initial_name(f"{slug}.zip")
-        store = Gio.ListStore.new(Gtk.FileFilter)
-        f = Gtk.FileFilter()
-        f.set_name(_("Zip archives (*.zip)"))
-        f.add_pattern("*.zip")
-        store.append(f)
-        dialog.set_filters(store)
-        self._file_dialog = dialog
-        dialog.save(self.get_root(), None, self._on_export_zip_chosen)
+        ask_where_to_save(
+            self.get_root(), _("Export theme as zip"),
+            [make_file_filter(_("Zip archives (*.zip)"), "*.zip")],
+            suggested=f"{slug}.zip", endings=(".zip",),
+            on_chosen=self._write_zip,
+            on_error=partial(self._show_error, _("Could not export the theme")))
 
-    def _on_export_zip_chosen(self, dialog, result) -> None:
-        self._file_dialog = None
-        try:
-            gfile = dialog.save_finish(result)
-        except GLib.Error:
-            return
-        path_str = gfile.get_path()
-        if not path_str:
-            return
-        zip_path = Path(path_str)
-        slug     = self._theme.slug.strip() or "theme"
+    def _write_zip(self, zip_path: Path) -> None:
+        slug = self._theme.slug.strip() or "theme"
 
         def _do():
             try:
@@ -525,7 +511,8 @@ class ThemeEditor(Adw.Dialog):
             self._show_error(_("Could not export the theme"), msg)
             return GLib.SOURCE_REMOVE
 
-        threading.Thread(target=_do, daemon=True).start()
+        # Not a daemon: quitting waits until it is written.
+        threading.Thread(target=_do).start()
 
     # ── Helpers ───────────────────────────────────────────────────────────────
 

@@ -83,13 +83,13 @@ belongs to the class that changes it:
 | `document_controller` | The file: path, unsaved changes, saving, `.pres` bundles; `save_as`, `outside_edits` |
 | `bundle_packer`, `scratch` | Writing a `.pres` on a thread; working folders, locked in use: `finish()`, then remove |
 | `build_coordinator`, `build_file` | When a build runs, its results, who waits for it; which PDF it may replace |
-| `settle_clock` | When typing becomes a picture; the current slide |
+| `settle_clock`, `unfinished` | When typing becomes a picture, the current slide; the exports closing waits for |
 | `problem_list`, `web_pictures` | The banner and its list; who lets a deck load from the web |
 | `converter` | Rendering off the main thread: `convert()`, `stop()` and `render_slide_async()` |
 | `open_`, `slide_`, `panel_`, `layout_`, `talk_`, `export_controller`, `built_pdf` | What the matching actions do |
 | `prefs`, `session` | The app's settings; what is kept between launches |
 | `editor/`, `presenter/`, `theme_editor/` | The editor, the talk's two windows, the theme editor |
-| `sidebar`, `inspector`, `theme_panel`, `image_panel` | The strip and the inspector |
+| `sidebar`, `inspector`, `theme_panel`, `image_panel`, `file_dialogs` | The strip, the inspector, every file chooser |
 
 ## Invariants
 

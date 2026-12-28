@@ -374,7 +374,7 @@ def test_a_cached_thumbnail_is_read_rather_than_rendered(cache, tmp_path,
                                                           monkeypatch):
     rendered = []
     monkeypatch.setattr(tmu.ThumbCache, "_render",
-                        lambda self, css, ratio, f, cb: rendered.append(f))
+                        lambda self, css, ratio, f: rendered.append(f))
     (tmp_path / _name_for(MINE)).write_bytes(b"cached png")
 
     got = []
@@ -387,7 +387,7 @@ def test_a_cached_thumbnail_is_read_rather_than_rendered(cache, tmp_path,
 def test_a_missing_thumbnail_is_rendered(cache, tmp_path, monkeypatch):
     rendered = []
     monkeypatch.setattr(tmu.ThumbCache, "_render",
-                        lambda self, css, ratio, f, cb: rendered.append(f.name))
+                        lambda self, css, ratio, f: rendered.append(f.name))
 
     cache._load_or_render(MINE, "16:9", lambda p: None)
     assert rendered == [_name_for(MINE)]

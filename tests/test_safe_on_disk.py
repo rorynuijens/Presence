@@ -272,7 +272,7 @@ def test_a_name_completed_here_is_asked_about(loose, monkeypatch):
     doc, _win, away = loose
     (away / "taken.pres").write_text("something else")
     asked = []
-    monkeypatch.setattr("presence.save_as.ask_replace_file",
+    monkeypatch.setattr("presence.file_dialogs.ask_replace_file",
                         lambda _w, name, go: asked.append((name, go)))
 
     doc.chooser.save_to(away / "taken")

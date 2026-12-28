@@ -96,14 +96,12 @@ class FakeWindow:
         self.title = None
         self.errors = []
         self.toasts = []
-        self.dialogs = []
 
     # collaborators the controller calls back into
     def show_error(self, message):  self.errors.append(message)
     def show_toast(self, message, timeout=None): self.toasts.append(message)
     def set_document_title(self, title):     self.title = title
     def refresh_recent(self):            pass
-    def hold_file_dialog(self, dialog):  self.dialogs.append(dialog)
     def get_application(self):       return None
 
     @property
