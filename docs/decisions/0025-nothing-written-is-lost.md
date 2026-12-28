@@ -26,6 +26,11 @@
   was. Save as never replaces a picture that is already in the new folder.
 - **Quitting asks.** Ctrl+Q closes the windows one at a time. A plain
   `Application.quit()` ends the app without asking any of them.
+- **An export is waited for** (1.25, `unfinished.py`), and so is the build it
+  waits for. Closing says which file is still being written and goes on by
+  itself when that is done. If the export fails, the window stays to say why.
+- **A name gets its ending added, never swapped** (1.25, `file_dialogs.py`):
+  "Report v1.2" is a whole name. Every chooser is opened in that one module.
 - **Discard does not clear "unsaved".** Only what follows does, so cancelling
   a file chooser leaves the words unsaved and closing asks again.
 - **An autosave lives as long as its words are unsaved** (1.14). Saving and

@@ -95,7 +95,6 @@ class FakeWindow:
         self.converts = 0
         self.deferred = []
         self.busy = []
-        self.dialogs = []
 
     def show_toast(self, message, timeout=None, button=None, on_button=None):
         self.toasts.append(message)
@@ -103,7 +102,6 @@ class FakeWindow:
         self.buttons.append(on_button)
     def show_error(self, message):              self.errors.append(message)
     def export_busy(self, busy):                self.busy.append(busy)
-    def hold_file_dialog(self, dialog):         self.dialogs.append(dialog)
 
 
 class FakeGFile:
@@ -218,9 +216,9 @@ def test_an_unwritable_folder_is_refused_before_any_work(tmp_path):
 
 def test_a_completed_name_that_is_taken_is_asked_about(tmp_path, monkeypatch):
     """The chooser asked about "deck", which is not the file that would go."""
-    import presence.export_controller as ec
+    import presence.file_dialogs as fd
     asked = []
-    monkeypatch.setattr(ec, "ask_replace_file",
+    monkeypatch.setattr(fd, "ask_replace_file",
                         lambda _win, name, on_replace: asked.append((name, on_replace)))
     (tmp_path / "deck.pdf").write_bytes(b"%PDF mine")
     exports, _win = controller()
@@ -230,15 +228,6 @@ def test_a_completed_name_that_is_taken_is_asked_about(tmp_path, monkeypatch):
     assert got == [] and asked[0][0] == "deck.pdf"
     asked[0][1]()
     assert got == [tmp_path / "deck.pdf"]
-
-
-def test_the_dialog_clears_the_window_s_handle_on_it(tmp_path):
-    """A handle still held would keep the dialog alive after it closed."""
-    exports, win = controller()
-
-    answer(exports, tmp_path / "deck.pdf")
-
-    assert win.dialogs[-1] is None, "the window was never told to let go"
 
 
 # ── Reading the built PDF ─────────────────────────────────────────────────────

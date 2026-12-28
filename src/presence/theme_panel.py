@@ -29,12 +29,12 @@ from collections.abc import Callable
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
+from gi.repository import Adw, Gdk, GObject, Gtk
 
 from . import syntax_reference  # noqa: F401  registers the type the .blp names
-from .app_utils import (make_filter_store, picture_filter,
-                        png_bytes_to_texture)
+from .app_utils import picture_filter, png_bytes_to_texture
 from .editor.image_files import picture_problem, refusal
+from .file_dialogs import ask_for_file
 from .handlers import connect, loosely
 from .i18n import _
 from .resources import ui_path
@@ -81,9 +81,6 @@ class ThemePanel(Gtk.Box):
         self._converter  = None
         self._window_ref: Callable[[], Any] = lambda: None
         self._all_themes: dict = {}
-        # Strong reference to any active Gtk.FileDialog — prevents GC collection
-        # before the async callback fires. Cleared in each completion callback.
-        self._active_file_dialog = None
         self._chooser = ThemeChooser(self._on_theme_chosen, self._on_manage_themes)
 
         self._ratios = list(ASPECT_RATIOS.keys())
@@ -266,13 +263,13 @@ class ThemePanel(Gtk.Box):
         """Accept a file dropped onto the logo row."""
         self._logo_row.remove_css_class("accent")
         files = file_list.get_files()
-        return bool(files) and self._take_logo(files[0])
+        return bool(files) and self._take_logo(
+            Path(files[0].get_path() or files[0].get_basename() or ""))
 
-    def _take_logo(self, gfile: Gio.File) -> bool:
-        """Use *gfile* as the logo, or say why it cannot be one."""
+    def _take_logo(self, path: Path) -> bool:
+        """Use *path* as the logo, or say why it cannot be one."""
         if self._converter is None:
             return False
-        path = Path(gfile.get_path() or gfile.get_basename() or "")
         problem = picture_problem(path)
         if problem:
             self._window.show_toast(refusal(problem, [path.name]), timeout=6)
@@ -301,21 +298,8 @@ class ThemePanel(Gtk.Box):
     def _on_choose_logo(self, *_args) -> None:
         if self._window is None:
             return
-        dialog = Gtk.FileDialog()
-        dialog.set_title(_("Choose logo image"))
-        dialog.set_filters(make_filter_store(picture_filter()))
-        # Keep a strong reference so the GC cannot collect the dialog before
-        # the async callback fires. Cleared in _on_logo_chosen.
-        self._active_file_dialog = dialog
-        dialog.open(self._window, None, self._on_logo_chosen)
-
-    def _on_logo_chosen(self, dialog, result) -> None:
-        self._active_file_dialog = None
-        try:
-            gfile = dialog.open_finish(result)
-        except GLib.Error:
-            return
-        self._take_logo(gfile)
+        ask_for_file(self._window, _("Choose logo image"), [picture_filter()],
+                     self._take_logo)
 
     def _on_clear_logo(self, *_args) -> None:
         if self._converter is None:

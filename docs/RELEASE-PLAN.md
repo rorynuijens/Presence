@@ -1,7 +1,7 @@
 # Release plan, 1.23 to 1.32
 
 **Drawn up:** 27 December 2026, against `ab9fb37`. **Status:** agreed;
-1.23 and 1.24 are out. The four decisions at the end were agreed the same day.
+1.23 to 1.25 are out. The four decisions at the end were agreed the same day.
 
 Ten releases. **No new features.** Each release holds:
 
@@ -23,7 +23,7 @@ Numbers carry on from the [last plan](RELEASE-PLAN-1.12-1.22.md): fixes at
 |---|---|---|---|
 | 1.23 | Letting go | One way to connect, one timer, room in full modules | #65–#67 |
 | 1.24 | Strangers' decks | Stop a build, say what it waits for, one set of limits | #68–#70 |
-| 1.25 | Nothing half done | Save as suggests a name, recent files told apart, one file dialog | #71–#73 |
+| 1.25 | Nothing half done | Save as suggests a name, recent files told apart, one file dialog | #71–#73, #95 |
 | 1.26 | More than one window | Go to the open window, plain settings, one home for them | #74–#76 |
 | 1.27 | Any size | The main menu, the strip by keyboard and touch, one spinner | #77–#79 |
 | 1.28 | On stage | A visible blackout, a calmer header, steps drawn ahead | #80–#82 |
@@ -100,7 +100,9 @@ but it can still make Presence work for ever.
   a new deck its title. `save_as.py:49`
 - **I41. Recent files told apart.** *Clearer.* The menu shows only names, so
   five decks called `talk.md` look the same. Add the folder where names
-  repeat, as the welcome page always does. `open_controller.py:91`
+  repeat, as the welcome page always does. An underscore in
+  a name was also lost: the menu took it for a shortcut key.
+  `open_controller.py:91`
 - **I42. One file dialog.** *Reuse.* Eight places build one, each with its own
   filters, cancel handling and missing endings.
   `export_controller.py:84`, `theme_editor/dialog.py:531`
@@ -110,12 +112,19 @@ but it can still make Presence work for ever.
   "Report v1.2" writes a plain file without an ending instead of a bundle, and
   Export PDF as "Talk 27.12" writes no `.pdf`. `save_as.py:73`,
   `export_controller.py:125`
+  A name completed in a folder outside the four the Flatpak sees is worse: the
+  file seems saved and is only a hidden, temporary one (reproduced with the
+  document portal). The writer is now asked to type the whole name.
 - **#72 Quitting drops an export that is still being written.** *Trust, read.*
-  A bundle is waited for, an export is not, and nothing says so.
-  `export_controller.py:198`
+  A bundle is waited for, an export is not, and nothing says so. Reproduced on
+  28 December. `export_controller.py:198`
 - **#73 Save as leaves out a file called `slides.md` in a subfolder.** *Trust,
   reproduced* with a bundle that holds `assets/slides.md`.
   `pres_folder.py:68`
+- **#95 A theme can keep its own picture busy for ever.** *Security,
+  reproduced; added 28 December.* 1.24 moved the slides to a process that can
+  be ended, and left the pictures of themes on a thread. One endless theme kept
+  every other one waiting. `theme_manager_ui.py`, `theme_editor/preview.py`
 
 ## 1.26 — More than one window
 

@@ -101,8 +101,21 @@ def ask_replace_file(parent: Gtk.Window, name: str, on_replace: Answer) -> None:
          destructive="replace")
 
 
+def ask_close_anyway(parent: Gtk.Window, name: str, on_close: Answer,
+                     on_stay: Answer) -> Adw.AlertDialog:
+    """The window is closing while *name* is still being exported."""
+    return _ask(parent,
+                _("Still exporting “{name}”").format(name=name),
+                _("The window closes by itself when the export is done. If you "
+                  "close it now, the export will not be complete."),
+                [("stay",  _("Keep open")),
+                 ("close", _("Close anyway"))],
+                {"stay": on_stay, "close": on_close},
+                destructive="close")
+
+
 def ask_replace_images(parent: Gtk.Window, count: int, folder: str,
-                       on_replace: Answer) -> None:
+                       on_replace: Answer, on_cancel: Answer) -> None:
     """The folder chosen for a deck's pictures holds files of the same names."""
     _ask(parent,
          ngettext("Replace {count} image?", "Replace {count} images?",
@@ -111,7 +124,7 @@ def ask_replace_images(parent: Gtk.Window, count: int, folder: str,
            "uses. Exporting will replace them.").format(folder=folder),
          [("cancel",  _("Cancel")),
           ("replace", _("Replace"))],
-         {"replace": on_replace},
+         {"replace": on_replace, "cancel": on_cancel},
          destructive="replace")
 
 

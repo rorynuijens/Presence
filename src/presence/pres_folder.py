@@ -63,8 +63,12 @@ def fill(folder: Path, text: str, slides: Path | None,
     """
     if slides and old_folder:
         try:
-            shutil.copytree(old_folder, folder, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns(bundle.SLIDES_NAME))
+            # The deck itself is written from the editor.  A file of that
+            # name in a folder below is one of its own.
+            shutil.copytree(
+                old_folder, folder, dirs_exist_ok=True,
+                ignore=lambda where, _names: (
+                    [bundle.SLIDES_NAME] if Path(where) == old_folder else []))
         except OSError as e:
             log.warning("Could not copy the bundle's files: %s", e)
             return [_("Could not copy the bundle's files: {error}").format(error=e)]

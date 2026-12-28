@@ -8,6 +8,7 @@ state. They exist to eliminate repeated boilerplate across the codebase.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -72,21 +73,17 @@ def picture_filter() -> Gtk.FileFilter:
     return f
 
 
-def make_filter_store(*filters: Gtk.FileFilter) -> Gio.ListStore:
-    """
-    Wrap one or more Gtk.FileFilter objects in a Gio.ListStore as required
-    by Gtk.FileDialog.set_filters().
+# A document-portal handout: one directory per file, holding that file
+# and nothing else.  It is what a file chooser returns when the app
+# cannot reach the real folder, and mkdir() inside it is EPERM however
+# often it is retried.  Worth recognising by sight, because the failure
+# it causes has nothing to do with the picture being added.
+_PORTAL_DIR_RE = re.compile(r'^/run/(?:flatpak/doc|user/\d+/doc)/')
 
-    Example::
 
-        dialog.set_filters(make_filter_store(
-            make_file_filter("Markdown", "*.md"),
-        ))
-    """
-    store = Gio.ListStore.new(Gtk.FileFilter)
-    for f in filters:
-        store.append(f)
-    return store
+def is_portal_path(path: Path) -> bool:
+    """Whether *path* is a handout that lasts only as long as this run."""
+    return bool(_PORTAL_DIR_RE.match(str(path)))
 
 
 def open_on_desktop(window: Gtk.Window, path: Path,

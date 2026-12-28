@@ -22,6 +22,7 @@ the controller's own method.
 from __future__ import annotations
 
 import logging
+from functools import partial
 from pathlib import Path
 
 import gi
@@ -110,10 +111,6 @@ class MainWindow(Adw.ApplicationWindow):
         self.set_default_size(state.get("width", 1400), state.get("height", 860))
         if state.get("maximized"):
             self.maximize()
-
-        # Strong reference to any active Gtk.FileDialog to prevent GC collection
-        # before the user completes the async operation. Cleared in each callback.
-        self._active_file_dialog = None
 
         prefs = load_editor_prefs()
         self.converter = Converter(
@@ -326,18 +323,23 @@ class MainWindow(Adw.ApplicationWindow):
     # ── Closing ───────────────────────────────────────────────────────────────
 
     def _on_close_request(self, win) -> bool:
-        if not self.documents.modified:
+        if not self.documents.modified and not self.exports.unfinished:
             self._shut_down()
             return False
 
         # Torn down only once the window is really going: cancelling the
         # question — or cancelling the Save As chooser behind it — leaves a
         # window the writer keeps typing in, and it must keep autosaving.
-        self.documents.show_unsaved_dialog(
-            on_save=self._close_now,
-            on_discard=self._close_now,
-        )
+        self._when_nothing_is_lost(self._close_now)
         return True
+
+    def _when_nothing_is_lost(self, close) -> None:
+        """Call *close* once unsaved words and running exports are seen to."""
+        go = partial(self.exports.unfinished.before_closing, close)
+        if self.documents.modified:
+            self.documents.show_unsaved_dialog(on_save=go, on_discard=go)
+        else:
+            go()
 
     def close_for_quit(self, on_closed) -> None:
         """
@@ -350,10 +352,7 @@ class MainWindow(Adw.ApplicationWindow):
             self._close_now()
             on_closed()
 
-        if not self.documents.modified:
-            close()
-            return
-        self.documents.show_unsaved_dialog(on_save=close, on_discard=close)
+        self._when_nothing_is_lost(close)
 
     def _close_now(self) -> None:
         """Stop the window's timers and close it for good."""
@@ -551,16 +550,6 @@ class MainWindow(Adw.ApplicationWindow):
                 action.set_enabled(enabled)
 
     # ── Messages ──────────────────────────────────────────────────────────────
-
-    def hold_file_dialog(self, dialog) -> None:
-        """
-        Keep a strong reference to an open Gtk.FileDialog, or let one go.
-
-        A dialog answered through an async callback is collected out from
-        under that callback otherwise.  One door, so every flow that opens
-        one releases it the same way.
-        """
-        self._active_file_dialog = dialog
 
     def show_error(self, message: str) -> None:
         """Show a persistent error in the banner (stays until dismissed)."""

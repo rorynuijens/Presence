@@ -12,7 +12,7 @@ from __future__ import annotations
 from ..model import parse_deck
 from .css import build_css
 from .html import deck_to_html
-from .live import LiveRenderer
+from .live import LiveProcess, LiveRenderer
 from .sources import SourcePolicy
 from .theme_loader import theme_roots
 from .render_context import DEFAULT_RATIO
@@ -71,19 +71,25 @@ def sample_css(theme: Theme, ratio: str, custom_css: str | None = None) -> str:
 
 
 def draw_sample(css: str, ratio: str, index: int, width_px: int,
-                live: LiveRenderer | None = None) -> bytes:
+                live: LiveProcess | LiveRenderer | None = None) -> bytes:
     """
     Slide *index* of the sample as a PNG, *width_px* wide.
 
-    *live* remembers the parsed stylesheet from one drawing to the next.
+    *live* remembers the parsed stylesheet from one drawing to the next.  A
+    theme can come from anyone, so without one the slide is drawn in a process
+    of its own, which is ended if it gets stuck (decision 0033).
     """
     size = _size(ratio)
     sources = SourcePolicy(None, extra_roots=theme_roots(), local_anywhere=False)
     html, _info = deck_to_html(parse_deck(_SAMPLE), "", None,
                                width=size[0], height=size[1],
                                only_index=index, sources=sources)
-    png, _fold = (live or LiveRenderer()).render(
-        html, css, "", sources, size, width_px)
+    drawer = live or LiveProcess()
+    try:
+        png, _fold = drawer.render(html, css, "", sources, size, width_px)
+    finally:
+        if live is None:
+            drawer.forget()
     return png
 
 

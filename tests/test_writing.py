@@ -234,7 +234,7 @@ def test_images_ask_before_they_replace_any(pictures):
     exports.write_images(folder)
     _drain_idle()
     assert [p.name for p in folder.iterdir()] == ["talk_02.png"]
-    (count, name, replace), = asked
+    (count, name, replace, _cancel), = asked
     assert (count, name) == (1, "out")
     assert (folder / "talk_02.png").read_bytes() == b"mine"
 

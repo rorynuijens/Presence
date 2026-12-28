@@ -44,7 +44,7 @@ def test_the_sample_is_drawn_as_a_deck_is(monkeypatch):
     monkeypatch.setattr(live.LiveRenderer, "render",
                         lambda self, html, *rest: (pages.append(html), (b"", 0))[1])
     for index in (TITLE, CONTENT, CALLOUTS):
-        draw_sample("", "16:9", index, 320)
+        draw_sample("", "16:9", index, 320, live.LiveRenderer())
     title, content, callouts = pages
     assert "title-slide" in title and "title-meta" in title
     assert 'data-layout="text"' in content and "progress-bar" in content

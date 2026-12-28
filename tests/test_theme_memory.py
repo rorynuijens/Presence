@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("gi")
 
 
-def test_pictures_are_drawn_one_at_a_time_and_each_is_released(
+def test_pictures_are_drawn_one_at_a_time_and_the_process_ends(
         tmp_path, monkeypatch):
     import dataclasses
     import presence.theme_manager_ui as tmu
@@ -24,18 +24,20 @@ def test_pictures_are_drawn_one_at_a_time_and_each_is_released(
     monkeypatch.setattr(tmu.GLib, "idle_add", lambda fn, *args: fn(*args))
     events, drawing, most = [], [], []
 
-    def draw(self, css, ratio, cache_file, callback):
-        drawing.append(cache_file)
+    def draw(css, ratio, index, width, live):
+        drawing.append(css)
         most.append(len(drawing))
-        time.sleep(0.02)
-        cache_file.write_bytes(b"png")
-        drawing.remove(cache_file)
+        time.sleep(0.05)
+        drawing.remove(css)
         events.append("drawn")
-        callback(b"png")
+        return b"png"
 
-    monkeypatch.setattr(tmu.ThumbCache, "_render", draw)
-    monkeypatch.setattr(tmu, "release_unused",
-                        lambda: events.append("released"))
+    class Process:
+        def forget(self):
+            events.append("ended")
+
+    monkeypatch.setattr(tmu, "draw_sample", draw)
+    monkeypatch.setattr(tmu, "LiveProcess", Process)
 
     base = next(iter(BUILTIN_THEMES.values()))
     themes = [dataclasses.replace(base, slug=f"t{i}") for i in range(5)]
@@ -51,7 +53,7 @@ def test_pictures_are_drawn_one_at_a_time_and_each_is_released(
 
     assert got == [b"png"] * 10
     assert max(most) == 1
-    assert events == ["drawn", "released"] * 5
+    assert events == ["drawn"] * 5 + ["ended"]
 
 
 def test_a_closed_editor_keeps_no_picture_and_draws_no_more(gtk, monkeypatch):

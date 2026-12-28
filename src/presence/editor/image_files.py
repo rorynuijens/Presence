@@ -13,6 +13,7 @@ import re
 import shutil
 from pathlib import Path
 
+from ..app_utils import is_portal_path
 from ..i18n import _, ngettext
 from ..model import parse_deck
 from ..slides.limits import PICTURE_PIXELS
@@ -28,13 +29,6 @@ log = logging.getLogger(__name__)
 # the copy it puts in assets/, so it names that copy something the
 # document can actually refer to.
 UNSAFE_IN_SRC = re.compile(r'[\s()"\']+')
-
-# A document-portal handout: one directory per file, holding that file
-# and nothing else.  It is what a file chooser returns when the app
-# cannot reach the real folder, and mkdir() inside it is EPERM however
-# often it is retried.  Worth recognising by sight, because the failure
-# it causes has nothing to do with the picture being added.
-_PORTAL_DIR_RE = re.compile(r'^/run/(?:flatpak/doc|user/\d+/doc)/')
 
 
 def same_file(a: Path, b: Path) -> bool:
@@ -67,11 +61,6 @@ def asset_name(src: Path) -> str:
     """A file name for assets/ that a slide's image source can hold."""
     stem = UNSAFE_IN_SRC.sub("-", src.stem).strip("-")
     return (stem or "image") + src.suffix
-
-
-def is_portal_path(path: Path) -> bool:
-    """Whether *path* is a handout that lasts only as long as this run."""
-    return bool(_PORTAL_DIR_RE.match(str(path)))
 
 
 def description_from(name: Path) -> str:

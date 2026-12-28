@@ -12,16 +12,16 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
-import gi
-gi.require_version("Gtk", "4.0")
-from gi.repository import Gio, GLib, Gtk
+from gi.repository import Gio, GLib
 
-from .app_utils import make_file_filter, make_filter_store
+from .app_utils import make_file_filter
+from .file_dialogs import ask_for_file
 from .handlers import connect
 from .i18n import _
 from .session import load_recent_files, prune_recovery_files
 from .slides import guide
 from .slides.starters import DEFAULT as DEFAULT_STARTER, STARTERS, starter
+from .welcome import folder_label
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .build_coordinator import BuildCoordinator
@@ -33,6 +33,26 @@ log = logging.getLogger(__name__)
 
 #: How many of the files opened last the menu lists.
 _MAX_RECENT = 8
+
+
+def menu_labels(paths: list[Path]) -> list[str]:
+    """
+    What the menu calls each of *paths*.
+
+    That is its name.  Files with the same one also get their folder: as many
+    of its last parts as it takes to tell them apart.
+    """
+    def label(path: Path) -> str:
+        twins = [folder_label(p).split("/") for p in paths if p.name == path.name]
+        if len(twins) == 1:
+            return path.name
+        own = folder_label(path).split("/")
+        parts = next((n for n in range(1, len(own))
+                      if [t[-n:] for t in twins].count(own[-n:]) == 1), len(own))
+        return f"{path.name} — {'/'.join(own[-parts:]) or '/'}"
+
+    # In a menu an underscore marks a shortcut key, and two are one.
+    return [label(path).replace("_", "__") for path in paths]
 
 
 class OpenHost(Protocol):
@@ -52,7 +72,6 @@ class OpenHost(Protocol):
     def open_file(self, path: Path) -> None: ...
     def new_window(self) -> OpenHost: ...
     def is_showing_welcome(self) -> bool: ...
-    def hold_file_dialog(self, dialog: Gtk.FileDialog | None) -> None: ...
     def set_document_title(self, name: str) -> None: ...
     def show_error(self, message: str) -> None: ...
 
@@ -89,9 +108,9 @@ class OpenController:
         self._recent_menu.remove_all()
         for i in range(_MAX_RECENT):
             win.remove_action(f"open-recent-{i}")
-        for i, name in enumerate(load_recent_files()[:_MAX_RECENT]):
-            path = Path(name)
-            self._recent_menu.append(path.name, f"win.open-recent-{i}")
+        paths = [Path(name) for name in load_recent_files()[:_MAX_RECENT]]
+        for i, (path, label) in enumerate(zip(paths, menu_labels(paths))):
+            self._recent_menu.append(label, f"win.open-recent-{i}")
             action = Gio.SimpleAction.new(f"open-recent-{i}", None)
             connect(action, "activate", self._open_recent, path)
             win.add_action(action)
@@ -162,26 +181,12 @@ class OpenController:
         self._win.documents.check_unsaved(self.show_chooser)
 
     def show_chooser(self) -> None:
-        dialog = Gtk.FileDialog()
-        dialog.set_title(_("Open file"))
-        dialog.set_filters(make_filter_store(
-            make_file_filter(_("Presence files"), "*.pres", "*.md"),
-            make_file_filter(_("Presence bundle"), "*.pres"),
-            make_file_filter(_("Markdown files"), "*.md"),
-        ))
-        self._win.hold_file_dialog(dialog)
-        dialog.open(self._win, None, self._on_open_response)
-
-    def _on_open_response(self, dialog, result) -> None:
-        self._win.hold_file_dialog(None)
-        try:
-            gfile = dialog.open_finish(result)
-        except GLib.Error:
-            return
-        path_str = gfile.get_path()
-        if not path_str:
-            return
-        self._win.open_file(Path(path_str))
+        ask_for_file(
+            self._win, _("Open file"),
+            [make_file_filter(_("Presence files"), "*.pres", "*.md"),
+             make_file_filter(_("Presence bundle"), "*.pres"),
+             make_file_filter(_("Markdown files"), "*.md")],
+            self._win.open_file)
 
     # ── A draft that was never saved ──────────────────────────────────────────
     #
