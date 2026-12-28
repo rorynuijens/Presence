@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.25.0" date="2026-12-28">
+      <description>
+        <p>Closing, saving and exporting no longer leave anything half done.</p>
+        <ul>
+          <li>Closing the window while an export is still being written waits for it, and tells you so.</li>
+          <li>Save as suggests the presentation's own name and folder, or the title of a new one.</li>
+          <li>A name with a dot in it, such as “Report v1.2”, is saved and exported with the right ending.</li>
+          <li>Recent files with the same name show the folder they are in.</li>
+          <li>Save as takes every file of a presentation along, also one called slides.md in a subfolder.</li>
+          <li>A theme that takes for ever to draw no longer keeps the pictures of the other themes waiting.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.24.0" date="2026-12-28">
       <description>
         <p>A presentation from someone else can no longer keep Presence busy for ever.</p>
