@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.24.0" date="2026-12-28">
+      <description>
+        <p>A presentation from someone else can no longer keep Presence busy for ever.</p>
+        <ul>
+          <li>You can stop a build: click its status in the header bar.</li>
+          <li>A build that takes long says what it is busy with, such as the slide it is drawing or the site it is waiting for.</li>
+          <li>A slide that would take for ever to draw ends the build, and you are told which slide it is.</li>
+          <li>Pictures from the web have a limit on how long they may take, and on how much they may load together.</li>
+          <li>Presence uses less memory after building. Each build takes a fraction of a second longer.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.23.0" date="2026-12-27">
       <description>
         <p>What you close is let go.</p>
