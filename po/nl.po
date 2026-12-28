@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:20+0300\n"
+"POT-Creation-Date: 2026-12-28 17:51+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -40,7 +40,7 @@ msgstr "Stoppen met opbouwen"
 msgid "Rebuild now"
 msgstr "Nu opnieuw opbouwen"
 
-#: src/presence/build_coordinator.py:291 src/presence/ui/main-window.blp:164
+#: src/presence/build_coordinator.py:291 src/presence/ui/main-window.blp:163
 msgid "Up to date"
 msgstr "Bijgewerkt"
 
@@ -100,7 +100,7 @@ msgstr "Kon het thema niet installeren: {error}"
 msgid "Theme “{name}” installed"
 msgstr "Thema “{name}” geïnstalleerd"
 
-#: src/presence/document_controller.py:64 src/presence/ui/main-window.blp:43
+#: src/presence/document_controller.py:64 src/presence/ui/main-window.blp:42
 msgid "Untitled"
 msgstr "Naamloos"
 
@@ -160,7 +160,7 @@ msgid "Discard"
 msgstr "Verwerpen"
 
 #: src/presence/document_questions.py:62 src/presence/outside_edits.py:45
-#: src/presence/theme_editor/dialog.py:164 src/presence/ui/main-window.blp:273
+#: src/presence/theme_editor/dialog.py:164 src/presence/ui/main-window.blp:271
 #: src/presence/ui/shortcuts.blp:23
 msgid "Save"
 msgstr "Opslaan"
@@ -433,8 +433,8 @@ msgstr[1] "“{name}” geëxporteerd. De presentatie heeft {count} problemen."
 msgid "Exported “{name}”"
 msgstr "“{name}” geëxporteerd"
 
-#: src/presence/export_controller.py:153 src/presence/ui/main-window.blp:30
-#: src/presence/ui/main-window.blp:278
+#: src/presence/export_controller.py:153 src/presence/ui/main-window.blp:29
+#: src/presence/ui/main-window.blp:276
 msgid "Open"
 msgstr "Openen"
 
@@ -822,7 +822,7 @@ msgstr "zoals gerepeteerd"
 msgid "Go to slide {number}"
 msgstr "Naar dia {number}"
 
-#: src/presence/problem_list.py:79 src/presence/ui/main-window.blp:180
+#: src/presence/problem_list.py:79 src/presence/ui/main-window.blp:179
 msgid "Close"
 msgstr "Sluiten"
 
@@ -851,7 +851,7 @@ msgid "Slide deleted"
 msgstr "Dia verwijderd"
 
 #: src/presence/slide_controller.py:119 src/presence/talk_controller.py:124
-#: src/presence/ui/main-window.blp:285 src/presence/ui/shortcuts.blp:52
+#: src/presence/ui/main-window.blp:283 src/presence/ui/shortcuts.blp:52
 msgid "Undo"
 msgstr "Ongedaan maken"
 
@@ -1535,84 +1535,84 @@ msgstr "Tint verwijderen"
 msgid "Reset to automatic"
 msgstr "Terugzetten op automatisch"
 
-#: src/presence/ui/main-window.blp:18
+#: src/presence/ui/main-window.blp:17
 msgid "Show slide panel"
 msgstr "Diapaneel tonen"
 
-#: src/presence/ui/main-window.blp:27 src/presence/ui/main-window.blp:264
+#: src/presence/ui/main-window.blp:26 src/presence/ui/main-window.blp:263
 #: src/presence/ui/welcome-page.blp:35
 msgid "Open…"
 msgstr "Openen…"
 
-#: src/presence/ui/main-window.blp:51
+#: src/presence/ui/main-window.blp:50
 msgid "Main menu"
 msgstr "Hoofdmenu"
 
-#: src/presence/ui/main-window.blp:58 src/presence/ui/main-window.blp:61
+#: src/presence/ui/main-window.blp:57 src/presence/ui/main-window.blp:60
 msgid "Show inspector"
 msgstr "Inspector tonen"
 
-#: src/presence/ui/main-window.blp:71
+#: src/presence/ui/main-window.blp:70
 msgid "Export… ({key} for PDF)"
 msgstr "Exporteren… ({key} voor PDF)"
 
-#: src/presence/ui/main-window.blp:76
+#: src/presence/ui/main-window.blp:75
 msgid "Export"
 msgstr "Exporteren"
 
-#: src/presence/ui/main-window.blp:104 src/presence/ui/main-window.blp:107
+#: src/presence/ui/main-window.blp:103 src/presence/ui/main-window.blp:106
 msgid "Present"
 msgstr "Presenteren"
 
-#: src/presence/ui/main-window.blp:261 src/presence/ui/shortcuts.blp:13
+#: src/presence/ui/main-window.blp:260 src/presence/ui/shortcuts.blp:13
 msgid "New window"
 msgstr "Nieuw venster"
 
-#: src/presence/ui/main-window.blp:268
+#: src/presence/ui/main-window.blp:266
 msgid "Recent files"
 msgstr "Recente bestanden"
 
-#: src/presence/ui/main-window.blp:274
+#: src/presence/ui/main-window.blp:272
 msgid "Save as…"
 msgstr "Opslaan als…"
 
-#: src/presence/ui/main-window.blp:277
+#: src/presence/ui/main-window.blp:275
 msgid "Built PDF"
 msgstr "Opgebouwde PDF"
 
-#: src/presence/ui/main-window.blp:279
+#: src/presence/ui/main-window.blp:277
 msgid "Show in folder"
 msgstr "In map tonen"
 
-#: src/presence/ui/main-window.blp:280
+#: src/presence/ui/main-window.blp:278
 msgid "Copy path"
 msgstr "Pad kopiëren"
 
-#: src/presence/ui/main-window.blp:286 src/presence/ui/shortcuts.blp:57
+#: src/presence/ui/main-window.blp:284 src/presence/ui/shortcuts.blp:57
 msgid "Redo"
 msgstr "Opnieuw"
 
-#: src/presence/ui/main-window.blp:292
+#: src/presence/ui/main-window.blp:290
 msgid "Focus mode"
 msgstr "Focusmodus"
 
-#: src/presence/ui/main-window.blp:293
+#: src/presence/ui/main-window.blp:291
 msgid "Rehearse"
 msgstr "Oefenen"
 
-#: src/presence/ui/main-window.blp:297
+#: src/presence/ui/main-window.blp:295
 msgid "Settings…"
 msgstr "Voorkeuren…"
 
-#: src/presence/ui/main-window.blp:298 src/presence/ui/shortcuts.blp:208
+#: src/presence/ui/main-window.blp:296 src/presence/ui/shortcuts.blp:208
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
-#: src/presence/ui/main-window.blp:299 src/presence/ui/shortcuts.blp:203
+#: src/presence/ui/main-window.blp:297 src/presence/ui/shortcuts.blp:203
 msgid "Guide"
 msgstr "Handleiding"
 
-#: src/presence/ui/main-window.blp:300
+#: src/presence/ui/main-window.blp:298
 msgid "About Presence"
 msgstr "Info over Presence"
 

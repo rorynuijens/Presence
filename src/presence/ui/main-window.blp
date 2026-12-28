@@ -6,7 +6,6 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
   // A window with breakpoints has to say how small it may become.
   width-request: 420;
   height-request: 294;
-
   // The toolbar view is the window's own content, not inside the toast
   // overlay, so that libadwaita can join the header to the window's chrome.
   content: Adw.ToolbarView {
@@ -262,7 +261,6 @@ menu app_menu {
     }
 
     item (_("Open…"), "win.open")
-
     // The files opened last, added in window.py.
     submenu recent_menu {
       label: _("Recent files");
