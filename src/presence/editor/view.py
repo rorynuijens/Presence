@@ -7,9 +7,11 @@ runs them in the right order on every change to the text.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import contextmanager
+from os.path import commonprefix
 from pathlib import Path
+from typing import Any
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -212,6 +214,20 @@ class Editor(Gtk.Box):
         css = "textview { font-family: Monospace; font-size: " + size + "pt; }"
         self._css_provider.load_from_string(css)
 
+    def apply_settings(self, settings: Mapping[str, Any]) -> None:
+        """Take on *settings*, by their names in ``prefs.EditorPrefs``."""
+        for name, take in (
+            ("font_size",        self.set_font_size),
+            ("line_length",      self.set_line_length),
+            ("syntax_highlight", self.set_syntax_highlight),
+            ("line_numbers",     self.set_line_numbers),
+            ("highlight_line",   self.set_highlight_current_line),
+            ("auto_indent",      self.set_auto_indent),
+            ("spaces_tabs",      self.set_spaces_instead_of_tabs),
+        ):
+            if name in settings:
+                take(settings[name])
+
     def set_font_size(self, pt: int) -> None:
         pt = max(8, min(pt, 32))
         if pt == self._font_size:
@@ -219,16 +235,10 @@ class Editor(Gtk.Box):
         self._font_size = pt
         self._apply_font_css()
 
-    def get_font_size(self) -> int:
-        return self._font_size
-
     def set_line_length(self, cols: int) -> None:
         """Update the column guide position."""
         self._line_length = cols
         self._update_wrap_margin()
-
-    def get_line_length(self) -> int:
-        return self._line_length
 
     def _update_wrap_margin(self) -> None:
         """Update the GtkSourceView column guide to _line_length columns."""
@@ -313,10 +323,22 @@ class Editor(Gtk.Box):
         GLib.idle_add(self._on_blocks_moved)
 
     def set_text_as_user_action(self, text: str) -> None:
-        """Replace buffer contents as one undoable step (e.g. slide reorder)."""
+        """
+        Make the document read *text*, as one undoable step.
+
+        Only the part that differs is replaced, so the cursor stays with the
+        words it is in.  Inside that part, it stays as far along.
+        """
+        old, buf = self.get_text(), self._buffer
+        start = len(commonprefix([old, text]))
+        same = len(commonprefix([old[start:][::-1], text[start:][::-1]]))
+        end, new = len(old) - same, text[start:len(text) - same]
+        cursor = self.get_cursor_offset()
         with self._unannounced(), self._one_undo_step():
-            self._buffer.delete(*self._buffer.get_bounds())
-            self._buffer.insert(self._buffer.get_start_iter(), text)
+            buf.delete(buf.get_iter_at_offset(start), buf.get_iter_at_offset(end))
+            buf.insert(buf.get_iter_at_offset(start), new)
+        if start < cursor < end:
+            self.place_cursor_at_offset(min(cursor, start + len(new)))
 
     def apply_edit(self, start: int, end: int, text: str, cursor: int) -> None:
         """

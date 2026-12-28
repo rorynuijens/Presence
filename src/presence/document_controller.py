@@ -24,6 +24,7 @@ Three things are worth keeping in view while reading this:
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
@@ -36,7 +37,7 @@ from . import pres_folder
 from .bundle_packer import BundlePacker, Packed
 from .carried_theme import offer_carried_theme
 from .disk_watch import DiskWatch, Stamp
-from .document_questions import (ask_open_anyway, ask_overwrite,
+from .document_questions import (ask_already_open, ask_overwrite,
                                  ask_save_changes)
 from .draft_recovery import DraftRecovery
 from .i18n import _
@@ -94,6 +95,18 @@ class DocumentHost(Protocol):
     # when this window is already holding one.  Restoring it in place would
     # overwrite whatever the writer just opened.
     def new_window(self) -> DocumentHost: ...
+
+
+def window_holding(app: Gtk.Application, path: Path,
+                   besides: Gtk.Window | None = None) -> Gtk.Window | None:
+    """The window of *app* that has *path* open, other than *besides*."""
+    path = Path(os.path.realpath(path))
+    for window in app.get_windows():
+        documents = getattr(window, "documents", None)
+        if (window is not besides and documents is not None
+                and path in (documents.file_path, documents.pres_path)):
+            return window
+    return None
 
 
 class DocumentController:
@@ -216,8 +229,9 @@ class DocumentController:
 
         load = (self.open_pres_file if path.suffix.lower() == ".pres"
                 else self.load_into_editor)
-        if self._already_open_elsewhere(path):
-            ask_open_anyway(win, path.name, lambda: load(path))
+        if window_holding(win.get_application(), path, besides=win):
+            ask_already_open(win, path.name, on_open=lambda: load(path),
+                             on_show=lambda: self._show_elsewhere(path, load))
             return
         load(path)
 
@@ -225,17 +239,13 @@ class DocumentController:
         # it was saved.  Asked on idle, once the document is on screen.
         GLib.idle_add(self.recovery.check_after_open, path)
 
-    def _already_open_elsewhere(self, path: Path) -> bool:
-        """True when another window of this app already holds *path*."""
-        win = self._win
-        is_pres = path.suffix.lower() == ".pres"
-        for other in win.get_application().get_windows():
-            if other is win or not isinstance(other, type(win)):
-                continue
-            docs = other.documents
-            if (docs.pres_path if is_pres else docs.file_path) == path:
-                return True
-        return False
+    def _show_elsewhere(self, path: Path, load: Callable[[Path], None]) -> None:
+        """Go to the window that has *path*, or *load* it if that has closed."""
+        other = window_holding(self._win.get_application(), path, besides=self._win)
+        if other is not None:
+            other.present()
+        else:
+            load(path)
 
     def load_into_editor(self, path: Path) -> None:
         """Read *path* into the editor and start the first build."""

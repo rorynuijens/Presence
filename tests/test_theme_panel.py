@@ -19,6 +19,7 @@ gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
+from presence.prefs import EditorPrefs  # noqa: E402
 from presence.slides.themes import Theme  # noqa: E402
 from presence.theme_chooser import SwatchCard, apply_bg, bg_providers  # noqa: E402
 from presence.theme_panel import ThemePanel  # noqa: E402
@@ -32,7 +33,7 @@ THEMES = {
 
 
 class FakeConverter:
-    """The few properties the panel reads and writes."""
+    """The few properties the panel reads."""
 
     def __init__(self, theme="light", ratio="16:9"):
         self.theme      = theme
@@ -41,14 +42,8 @@ class FakeConverter:
         self.logo_scale = 1.0
 
 
-class FakeEditor:
-    def get_font_size(self):
-        return 13
-
-
 class FakeWindow:
     def __init__(self):
-        self.editor = FakeEditor()
         self.toasts = []
 
     def show_toast(self, message, timeout=4):
@@ -97,8 +92,14 @@ def panel(gtk, monkeypatch):
         p = ThemePanel()
         conv = FakeConverter(theme=theme, ratio=ratio)
         win  = FakeWindow()
+        prefs = EditorPrefs(theme=theme, ratio=ratio)
+
+        def tell(prefs, _changed):          # as every window does
+            conv.theme, conv.ratio = prefs.theme, prefs.ratio
+            conv.logo_path, conv.logo_scale = prefs.logo_path, prefs.logo_scale
+        prefs.subscribe(tell)
         if attach:
-            p.attach(win, conv)
+            p.attach(win, conv, prefs)
             p.refresh_themes()              # as when it is first seen
         made.append(p)
         p._test_converter = conv
@@ -360,38 +361,10 @@ def test_a_stored_logo_size_is_restored_on_attach(panel):
     conv = FakeConverter()
     conv.logo_scale = 1.8
     conv.logo_path  = Path("/tmp/mark.png")
-    p.attach(FakeWindow(), conv)
+    p.attach(FakeWindow(), conv, EditorPrefs())
     assert p._logo_scale.get_value() == pytest.approx(1.8)
     assert p._logo_size_val.get_label() == "1.8×"
     assert p._logo_size_row.get_visible() is True
-
-
-# ── What is persisted ─────────────────────────────────────────────────────────
-
-def test_the_panel_saves_the_deck_settings_and_the_font_size(panel, tmp_path):
-    p = panel(theme="noir", ratio="16:10")
-    p._test_converter.logo_path = tmp_path / "mark.png"
-    p._save_editor_prefs()
-
-    assert p._test_saved[-1] == {
-        "theme":     "noir",
-        "ratio":     "16:10",
-        "logo":      str(tmp_path / "mark.png"),
-        "logo_scale": 1.0,
-        "font_size": 13,
-    }
-
-
-def test_no_logo_is_saved_as_an_empty_string_not_the_word_none(panel):
-    p = panel()
-    p._save_editor_prefs()
-    assert p._test_saved[-1]["logo"] == ""
-
-
-def test_an_unattached_panel_saves_nothing(panel):
-    p = panel(attach=False)
-    p._save_editor_prefs()
-    assert p._test_saved == []
 
 
 # ── The chooser dialog ────────────────────────────────────────────────────────

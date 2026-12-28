@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.26.0" date="2026-12-28">
+      <description>
+        <p>Several Presence windows now work together instead of against each other.</p>
+        <ul>
+          <li>A setting changed in one window reaches every other window, and no longer undoes a setting changed there.</li>
+          <li>Choosing a theme, screen ratio or logo leaves the cursor in the slide you were working on.</li>
+          <li>Opening a presentation that is open already offers to go to its window. From the file manager, you go there at once.</li>
+          <li>A presentation saved through a linked folder is recognised when you open it a second time.</li>
+          <li>Settings say in plain words what each one does. “Convert on save” is now called “Rebuild on every save”, on the Presentation page.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.25.0" date="2026-12-28">
       <description>
         <p>Closing, saving and exporting no longer leave anything half done.</p>

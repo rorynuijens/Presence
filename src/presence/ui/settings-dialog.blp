@@ -10,11 +10,10 @@ template $PresenceSettingsDialog: Adw.PreferencesDialog {
 
     Adw.PreferencesGroup {
       title: _("Timing");
-      description: _("Used by the presenter timer and the strip's per-slide estimates");
 
       Adw.SpinRow timer_row {
-        title: _("Target duration");
-        subtitle: _("Minutes — presenter timer counts down from this target (0 = count up)");
+        title: _("Talk length");
+        subtitle: _("In minutes. The presenter's clock counts down from this, or counts up if it is 0.");
         climb-rate: 1;
 
         adjustment: Gtk.Adjustment {
@@ -27,7 +26,7 @@ template $PresenceSettingsDialog: Adw.PreferencesDialog {
 
       Adw.SpinRow rate_row {
         title: _("Speaking rate");
-        subtitle: _("Words per minute used to estimate presentation time");
+        subtitle: _("In words per minute, to estimate how long each slide takes");
         climb-rate: 1;
 
         adjustment: Gtk.Adjustment {
@@ -44,9 +43,16 @@ template $PresenceSettingsDialog: Adw.PreferencesDialog {
 
       Adw.SwitchRow crossfade_row {
         title: _("Crossfade between slides");
-        subtitle: _(
-          "Fade the audience screen from one slide or step to the next. Slides cut instead while the system reduces motion."
-        );
+        subtitle: _("Slides fade into each other on the audience's screen");
+      }
+    }
+
+    Adw.PreferencesGroup {
+      title: _("PDF");
+
+      Adw.SwitchRow auto_convert_row {
+        title: _("Rebuild on every save");
+        subtitle: _("If off, the PDF is rebuilt when you present, export or ask for it");
       }
     }
   }
@@ -57,11 +63,11 @@ template $PresenceSettingsDialog: Adw.PreferencesDialog {
 
     Adw.PreferencesGroup {
       title: _("Appearance");
-      description: _("Visual style of the editor — does not affect generated slides");
+      description: _("Only in the editor, not on your slides");
 
       Adw.SpinRow font_row {
         title: _("Font size");
-        subtitle: _("Point size, 8–32 pt");
+        subtitle: _("In points");
         climb-rate: 1;
 
         adjustment: Gtk.Adjustment {
@@ -74,7 +80,7 @@ template $PresenceSettingsDialog: Adw.PreferencesDialog {
 
       Adw.SpinRow line_length_row {
         title: _("Line length guide");
-        subtitle: _("Column ruler in editor — 0 to hide");
+        subtitle: _("Shows a vertical line after this many characters, or none if it is 0");
         climb-rate: 1;
 
         adjustment: Gtk.Adjustment {
@@ -84,40 +90,31 @@ template $PresenceSettingsDialog: Adw.PreferencesDialog {
           page-increment: 10;
         };
       }
-    }
-
-    Adw.PreferencesGroup {
-      title: _("Behaviour");
-      description: _("How the editor responds while you write");
 
       Adw.SwitchRow syntax_highlight_row {
         title: _("Syntax highlighting");
-        subtitle: _("Colour-code Markdown as you type");
+        subtitle: _("Headings, lists and other Markdown get their own colours");
       }
 
       Adw.SwitchRow line_numbers_row {
         title: _("Line numbers");
-        subtitle: _("Show line numbers in the left margin");
       }
 
       Adw.SwitchRow highlight_line_row {
         title: _("Highlight current line");
-        subtitle: _("Subtle background on the line containing the cursor");
       }
+    }
+
+    Adw.PreferencesGroup {
+      title: _("Typing");
 
       Adw.SwitchRow auto_indent_row {
-        title: _("Auto-indent");
-        subtitle: _("Match indentation of the previous line on Enter");
+        title: _("Automatic indentation");
+        subtitle: _("A new line starts as far in as the one above it");
       }
 
       Adw.SwitchRow spaces_tabs_row {
-        title: _("Spaces instead of tabs");
-        subtitle: _("Insert spaces when Tab is pressed");
-      }
-
-      Adw.SwitchRow auto_convert_row {
-        title: _("Convert on save");
-        subtitle: _("Rebuild the PDF automatically every time the file is saved");
+        title: _("Tab key inserts spaces");
       }
     }
   }

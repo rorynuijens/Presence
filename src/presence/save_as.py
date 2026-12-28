@@ -7,6 +7,7 @@ stays where it was until everything is in the new place.
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -48,6 +49,11 @@ def name_from(text: str) -> str:
     title = " ".join("".join(c if c.isprintable() else " " for c in title).split())
     # A name that starts with a dot is a hidden file.
     return title.lstrip(". ")[:_LONGEST_NAME].rstrip()
+
+
+def _real(path: Path) -> Path:
+    """*path* without links, as open_file() has it: one file has one address."""
+    return Path(os.path.realpath(path))
 
 
 class SaveAs:
@@ -103,7 +109,7 @@ class SaveAs:
         is copied next to the new .md.  From a bundle that is all of assets/:
         the folder it is unpacked in goes away once the bundle is let go.
         """
-        docs = self._documents
+        docs, path = self._documents, _real(path)
         problems: list[str] = []
         if docs.file_path is None:
             problems = pres_folder.copy_guide_pictures(
@@ -122,7 +128,7 @@ class SaveAs:
         everything from the old bundle, or, from a loose .md, assets/ and
         each file the deck points at.
         """
-        docs = self._documents
+        docs, pres_path = self._documents, _real(pres_path)
         folder = docs.make_pres_folder()
         if folder is None:
             return

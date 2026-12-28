@@ -4,7 +4,7 @@ theme_panel.py — The deck's own settings, in the right-hand inspector.
 Everything here is a property of the document rather than of the app: the
 theme, the aspect ratio and the logo, which the window writes back into the
 frontmatter of any deck that pins them.  The app's own preferences —
-target duration, speaking rate, convert on save — are in Preferences, and
+talk length, speaking rate, when to build — are in Preferences, and
 are not repeated here; two homes for one setting is how a control ends up
 lying about what it does.
 
@@ -37,6 +37,7 @@ from .editor.image_files import picture_problem, refusal
 from .file_dialogs import ask_for_file
 from .handlers import connect, loosely
 from .i18n import _
+from .prefs import EditorPrefs
 from .resources import ui_path
 from .slides.themes import ASPECT_RATIOS
 from .theme_chooser import ThemeChooser
@@ -46,7 +47,7 @@ from .theme_chooser import ThemeChooser
 class ThemePanel(Gtk.Box):
     """
     Right-sidebar theme inspector panel.
-    Call attach(window, converter) once after construction.
+    Call attach(window, converter, prefs) once after construction.
     """
 
     __gtype_name__ = "PresenceThemePanel"
@@ -79,6 +80,7 @@ class ThemePanel(Gtk.Box):
         # names one.  They differ while that one is not installed.
         self._slug = self._asked = ""
         self._converter  = None
+        self._prefs: EditorPrefs | None = None
         self._window_ref: Callable[[], Any] = lambda: None
         self._all_themes: dict = {}
         self._chooser = ThemeChooser(self._on_theme_chosen, self._on_manage_themes)
@@ -101,9 +103,12 @@ class ThemePanel(Gtk.Box):
 
     # ── Public API ────────────────────────────────────────────────────────────
 
-    def attach(self, window, converter) -> None:
+    def attach(self, window, converter, prefs: EditorPrefs) -> None:
         """
-        Bind to window and converter. Call once after construction.
+        Bind to the window, its converter and the app's settings, once.
+
+        A choice the document does not take changes *prefs*, which tell every
+        window; each hands it to its own converter.
 
         The installed themes are read when the panel is first seen: behind
         the welcome page, or closed, it has nobody to show them to.
@@ -111,6 +116,7 @@ class ThemePanel(Gtk.Box):
         # Not held: the window holds this panel, so neither would be let go.
         self._window_ref = loosely(window)
         self._converter = converter
+        self._prefs = prefs
         self._slug = self._asked = converter.theme
         self._sync_controls()
         connect(self, "map", self._on_map)
@@ -218,31 +224,26 @@ class ThemePanel(Gtk.Box):
         self.select_ratio(c.ratio)
         self._chooser.set_ratio(self._shown_ratio())
         self._update_logo_ui(c.logo_path)
-        self._logo_scale.handler_block_by_func(self._on_logo_size_changed)
-        self._logo_scale.set_value(c.logo_scale)
-        self._logo_size_val.set_label(f"{c.logo_scale:.1f}×")
-        self._logo_scale.handler_unblock_by_func(self._on_logo_size_changed)
+        self.show_logo_scale(c.logo_scale)
 
     # ── Signal handlers ───────────────────────────────────────────────────────
 
     def _on_theme_chosen(self, slug: str) -> None:
-        if self._converter is None:
+        if self._prefs is None:
             return
         self._slug = self._asked = slug
         self._refresh_preview()
         if not self._deck_takes("theme", slug):
-            self._converter.theme = slug
-            self._save_editor_prefs()
+            self._prefs.update(theme=slug)
         self.emit("rebuild-needed")
 
     def _on_ratio_changed(self, row: Adw.ComboRow, _param) -> None:
-        if self._converter is None:
+        if self._prefs is None:
             return
         ratio = self._shown_ratio()
         self._show_ratio()
         if not self._deck_takes("ratio", ratio):
-            self._converter.ratio = ratio
-            self._save_editor_prefs()
+            self._prefs.update(ratio=ratio)
         self.emit("rebuild-needed")
 
     _LOGO_HINT = _("Choose a picture, or drop one on this row")
@@ -268,7 +269,7 @@ class ThemePanel(Gtk.Box):
 
     def _take_logo(self, path: Path) -> bool:
         """Use *path* as the logo, or say why it cannot be one."""
-        if self._converter is None:
+        if self._prefs is None:
             return False
         problem = picture_problem(path)
         if problem:
@@ -289,10 +290,8 @@ class ThemePanel(Gtk.Box):
         val = round(scale.get_value(), 1)
         self._logo_size_val.set_label(f"{val:.1f}×")
         # The slider reports steps finer than the size it is rounded to.
-        if self._converter is not None and self._converter.logo_scale != val:
-            # Store on converter so build_css() can read it
-            self._converter.logo_scale = val
-            self._save_editor_prefs()
+        if self._prefs is not None and self._prefs.logo_scale != val:
+            self._prefs.update(logo_scale=val)
             self.emit("logo-size-changed")
 
     def _on_choose_logo(self, *_args) -> None:
@@ -302,7 +301,7 @@ class ThemePanel(Gtk.Box):
                      self._take_logo)
 
     def _on_clear_logo(self, *_args) -> None:
-        if self._converter is None:
+        if self._prefs is None:
             return
         self._set_logo(None)
 
@@ -324,6 +323,15 @@ class ThemePanel(Gtk.Box):
         """Show *path* as the logo, without changing anything (display only)."""
         self._update_logo_ui(path)
 
+    def show_logo_scale(self, scale: float) -> None:
+        """Show *scale* as the logo's size, without changing anything."""
+        # Not while it says so already: the writer may be dragging it.
+        if round(self._logo_scale.get_value(), 1) != scale:
+            self._logo_scale.handler_block_by_func(self._on_logo_size_changed)
+            self._logo_scale.set_value(scale)
+            self._logo_scale.handler_unblock_by_func(self._on_logo_size_changed)
+        self._logo_size_val.set_label(f"{scale:.1f}×")
+
     def _set_logo(self, path: Path | None) -> None:
         """The writer chose *path* as the logo, or removed it (None)."""
         if self._deck_takes("logo", path):
@@ -335,21 +343,6 @@ class ThemePanel(Gtk.Box):
                 path = persist_logo(path)
             except OSError:
                 pass
-        self._converter.logo_path = path
+        self._prefs.update(logo=str(path or ""))
         self._update_logo_ui(path)
-        self._save_editor_prefs()
         self.emit("rebuild-needed")
-
-    # ── Persistence ───────────────────────────────────────────────────────────
-
-    def _save_editor_prefs(self) -> None:
-        if self._converter is None or self._window is None:
-            return
-        from .session import save_editor_prefs
-        save_editor_prefs({
-            "theme":     self._converter.theme,
-            "ratio":     self._converter.ratio,
-            "logo":      str(self._converter.logo_path or ""),
-            "logo_scale": self._converter.logo_scale,
-            "font_size": self._window.editor.get_font_size(),
-        })

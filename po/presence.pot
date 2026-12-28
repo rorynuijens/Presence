@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 16:23+0300\n"
+"POT-Creation-Date: 2026-12-28 16:56+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -27,7 +27,7 @@ msgstr ""
 msgid "Could not open “{name}”: {error}. It is at {path}"
 msgstr ""
 
-#: src/presence/application.py:141
+#: src/presence/application.py:148
 msgid "Convert Markdown files to PDF slideshows."
 msgstr ""
 
@@ -103,41 +103,41 @@ msgstr ""
 msgid "Theme “{name}” installed"
 msgstr ""
 
-#: src/presence/document_controller.py:63 src/presence/ui/main-window.blp:46
+#: src/presence/document_controller.py:64 src/presence/ui/main-window.blp:46
 msgid "Untitled"
 msgstr ""
 
-#: src/presence/document_controller.py:214
+#: src/presence/document_controller.py:227
 #, python-brace-format
 msgid "Cannot open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:258
+#: src/presence/document_controller.py:268
 #, python-brace-format
 msgid "Could not open file: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:370
-#: src/presence/document_controller.py:389
+#: src/presence/document_controller.py:380
+#: src/presence/document_controller.py:399
 #, python-brace-format
 msgid "Could not save: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:450
+#: src/presence/document_controller.py:460
 #, python-brace-format
 msgid "Could not open '{name}': {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:456
+#: src/presence/document_controller.py:466
 msgid "Invalid .pres file: 'slides.md' not found inside."
 msgstr ""
 
-#: src/presence/document_controller.py:474
+#: src/presence/document_controller.py:484
 #, python-brace-format
 msgid "Could not create temp directory: {error}"
 msgstr ""
 
-#: src/presence/document_controller.py:501
+#: src/presence/document_controller.py:511
 msgid "the bundle's working folder is gone"
 msgstr ""
 
@@ -151,8 +151,8 @@ msgid "Your changes will be lost if you don't save them."
 msgstr ""
 
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
-#: src/presence/document_questions.py:86 src/presence/document_questions.py:98
-#: src/presence/document_questions.py:125 src/presence/export_controller.py:219
+#: src/presence/document_questions.py:88 src/presence/document_questions.py:100
+#: src/presence/document_questions.py:127 src/presence/export_controller.py:219
 #: src/presence/export_controller.py:442 src/presence/theme_manager_ui.py:378
 #: src/presence/theme_manager_ui.py:437 src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
@@ -168,124 +168,129 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: src/presence/document_questions.py:70
-msgid "File already open"
-msgstr ""
-
 #: src/presence/document_questions.py:71
 #, python-brace-format
-msgid "'{name}' is already open in another window. Opening it again may cause conflicts if both windows save."
+msgid "“{name}” is already open"
+msgstr ""
+
+#: src/presence/document_questions.py:72
+msgid "It is open in another window. If you open it here too, saving in one window can undo what you saved in the other."
 msgstr ""
 
 #: src/presence/document_questions.py:75
 msgid "Open anyway"
 msgstr ""
 
-#: src/presence/document_questions.py:83
+#: src/presence/document_questions.py:76
+msgid "Go to window"
+msgstr ""
+
+#: src/presence/document_questions.py:85
 #, python-brace-format
 msgid "Replace the changes to “{display_name}”?"
 msgstr ""
 
-#: src/presence/document_questions.py:84
+#: src/presence/document_questions.py:86
 msgid "Another program changed this file after you opened it. Saving will replace its changes with yours."
 msgstr ""
 
-#: src/presence/document_questions.py:87 src/presence/outside_edits.py:49
+#: src/presence/document_questions.py:89 src/presence/outside_edits.py:49
 msgid "Reload"
 msgstr ""
 
-#: src/presence/document_questions.py:88
+#: src/presence/document_questions.py:90
 msgid "Save anyway"
 msgstr ""
 
-#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:374
+#: src/presence/document_questions.py:98 src/presence/theme_manager_ui.py:374
 #, python-brace-format
 msgid "Replace “{name}”?"
 msgstr ""
 
-#: src/presence/document_questions.py:97
+#: src/presence/document_questions.py:99
 msgid "A file with this name already exists. Saving will replace it."
 msgstr ""
 
-#: src/presence/document_questions.py:99 src/presence/document_questions.py:126
-#: src/presence/theme_manager_ui.py:379 src/presence/ui/find-bar.blp:124
+#: src/presence/document_questions.py:101
+#: src/presence/document_questions.py:128 src/presence/theme_manager_ui.py:379
+#: src/presence/ui/find-bar.blp:124
 msgid "Replace"
 msgstr ""
 
-#: src/presence/document_questions.py:108
+#: src/presence/document_questions.py:110
 #, python-brace-format
 msgid "Still exporting “{name}”"
 msgstr ""
 
-#: src/presence/document_questions.py:109
+#: src/presence/document_questions.py:111
 msgid "The window closes by itself when the export is done. If you close it now, the export will not be complete."
 msgstr ""
 
-#: src/presence/document_questions.py:111
+#: src/presence/document_questions.py:113
 msgid "Keep open"
 msgstr ""
 
-#: src/presence/document_questions.py:112
+#: src/presence/document_questions.py:114
 msgid "Close anyway"
 msgstr ""
 
-#: src/presence/document_questions.py:121
+#: src/presence/document_questions.py:123
 #, python-brace-format
 msgid "Replace {count} image?"
 msgid_plural "Replace {count} images?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/document_questions.py:123
+#: src/presence/document_questions.py:125
 #, python-brace-format
 msgid "“{folder}” already has images with the names this presentation uses. Exporting will replace them."
 msgstr ""
 
-#: src/presence/document_questions.py:139
+#: src/presence/document_questions.py:141
 msgid "Restore autosaved version?"
 msgstr ""
 
-#: src/presence/document_questions.py:140
+#: src/presence/document_questions.py:142
 #, python-brace-format
 msgid "An autosave of '{name}' is newer than the saved file. Keeping the saved version deletes the autosave."
 msgstr ""
 
-#: src/presence/document_questions.py:142
+#: src/presence/document_questions.py:144
 msgid "Keep saved version"
 msgstr ""
 
-#: src/presence/document_questions.py:143
+#: src/presence/document_questions.py:145
 msgid "Restore autosave"
 msgstr ""
 
-#: src/presence/document_questions.py:159
+#: src/presence/document_questions.py:161
 msgid "Restore unsaved draft?"
 msgstr ""
 
 #. Translators: {day} {month} is a date, "22 December"; {time}
 #. is the time of day, "14:05".
-#: src/presence/document_questions.py:162
+#: src/presence/document_questions.py:164
 #, python-brace-format
 msgid "A draft that was never saved was left behind on {day} {month} at {time}. Restore it, or discard it for good?"
 msgstr ""
 
-#: src/presence/document_questions.py:165
+#: src/presence/document_questions.py:167
 msgid "Not now"
 msgstr ""
 
-#: src/presence/document_questions.py:166
+#: src/presence/document_questions.py:168
 msgid "Discard draft"
 msgstr ""
 
-#: src/presence/document_questions.py:167
+#: src/presence/document_questions.py:169
 msgid "Restore"
 msgstr ""
 
-#: src/presence/document_questions.py:181
+#: src/presence/document_questions.py:183
 msgid "Load pictures from the web?"
 msgstr ""
 
-#: src/presence/document_questions.py:182
+#: src/presence/document_questions.py:184
 #, python-brace-format
 msgid ""
 "“{name}” wants to load pictures from:\n"
@@ -295,11 +300,11 @@ msgid ""
 "Those sites will be able to see that you opened it. If you did not write it yourself, load the pictures only if you trust whoever did."
 msgstr ""
 
-#: src/presence/document_questions.py:186
+#: src/presence/document_questions.py:188
 msgid "Don't load"
 msgstr ""
 
-#: src/presence/document_questions.py:187
+#: src/presence/document_questions.py:189
 msgid "Load pictures"
 msgstr ""
 
@@ -527,7 +532,7 @@ msgid "Export script"
 msgstr ""
 
 #: src/presence/export_controller.py:461 src/presence/open_controller.py:188
-#: src/presence/save_as.py:65
+#: src/presence/save_as.py:71
 msgid "Markdown files"
 msgstr ""
 
@@ -613,7 +618,7 @@ msgid "Top"
 msgstr ""
 
 #: src/presence/image_panel.py:69 src/presence/image_panel.py:185
-#: src/presence/theme_panel.py:253 src/presence/ui/image-panel.blp:104
+#: src/presence/theme_panel.py:254 src/presence/ui/image-panel.blp:104
 #: src/presence/ui/theme-panel.blp:79
 msgid "None"
 msgstr ""
@@ -667,7 +672,7 @@ msgstr ""
 msgid "Presence files"
 msgstr ""
 
-#: src/presence/open_controller.py:187 src/presence/save_as.py:64
+#: src/presence/open_controller.py:187 src/presence/save_as.py:70
 msgid "Presence bundle"
 msgstr ""
 
@@ -681,7 +686,7 @@ msgstr ""
 msgid "“{name}” was changed by another program"
 msgstr ""
 
-#: src/presence/panel_controller.py:177
+#: src/presence/panel_controller.py:199
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr ""
 
@@ -825,16 +830,16 @@ msgid_plural "{count} problems in this presentation"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/save_as.py:69 src/presence/ui/shortcuts.blp:28
+#: src/presence/save_as.py:75 src/presence/ui/shortcuts.blp:28
 msgid "Save as"
 msgstr ""
 
-#: src/presence/save_as.py:186
+#: src/presence/save_as.py:192
 #, python-brace-format
 msgid "Saved, but not every file came along: {problems}"
 msgstr ""
 
-#: src/presence/settings_dialog.py:110
+#: src/presence/settings_dialog.py:89
 msgid "Your system is set to reduce motion, so slides cut instead."
 msgstr ""
 
@@ -1312,11 +1317,11 @@ msgstr ""
 msgid "Could not uninstall the theme"
 msgstr ""
 
-#: src/presence/theme_panel.py:248
+#: src/presence/theme_panel.py:249
 msgid "Choose a picture, or drop one on this row"
 msgstr ""
 
-#: src/presence/theme_panel.py:301
+#: src/presence/theme_panel.py:300
 msgid "Choose logo image"
 msgstr ""
 
@@ -1502,7 +1507,7 @@ msgstr ""
 msgid "Alignment"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:57 src/presence/ui/settings-dialog.blp:59
+#: src/presence/ui/image-panel.blp:57 src/presence/ui/settings-dialog.blp:65
 #: src/presence/ui/theme-panel.blp:50
 msgid "Appearance"
 msgstr ""
@@ -1708,117 +1713,101 @@ msgstr ""
 msgid "Timing"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:13
-msgid "Used by the presenter timer and the strip's per-slide estimates"
+#: src/presence/ui/settings-dialog.blp:15
+msgid "Talk length"
 msgstr ""
 
 #: src/presence/ui/settings-dialog.blp:16
-msgid "Target duration"
+msgid "In minutes. The presenter's clock counts down from this, or counts up if it is 0."
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:17
-msgid "Minutes — presenter timer counts down from this target (0 = count up)"
-msgstr ""
-
-#: src/presence/ui/settings-dialog.blp:29
+#: src/presence/ui/settings-dialog.blp:28
 msgid "Speaking rate"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:30
-msgid "Words per minute used to estimate presentation time"
+#: src/presence/ui/settings-dialog.blp:29
+msgid "In words per minute, to estimate how long each slide takes"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:43
+#: src/presence/ui/settings-dialog.blp:42
 #: src/presence/ui/slideshow-window.blp:7
 msgid "Slideshow"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:46
+#: src/presence/ui/settings-dialog.blp:45
 msgid "Crossfade between slides"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:48
-msgid "Fade the audience screen from one slide or step to the next. Slides cut instead while the system reduces motion."
+#: src/presence/ui/settings-dialog.blp:46
+msgid "Slides fade into each other on the audience's screen"
+msgstr ""
+
+#: src/presence/ui/settings-dialog.blp:51
+msgid "PDF"
+msgstr ""
+
+#: src/presence/ui/settings-dialog.blp:54
+msgid "Rebuild on every save"
 msgstr ""
 
 #: src/presence/ui/settings-dialog.blp:55
+msgid "If off, the PDF is rebuilt when you present, export or ask for it"
+msgstr ""
+
+#: src/presence/ui/settings-dialog.blp:61
 msgid "Editor"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:60
-msgid "Visual style of the editor — does not affect generated slides"
+#: src/presence/ui/settings-dialog.blp:66
+msgid "Only in the editor, not on your slides"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:63
+#: src/presence/ui/settings-dialog.blp:69
 msgid "Font size"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:64
-msgid "Point size, 8–32 pt"
+#: src/presence/ui/settings-dialog.blp:70
+msgid "In points"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:76
+#: src/presence/ui/settings-dialog.blp:82
 msgid "Line length guide"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:77
-msgid "Column ruler in editor — 0 to hide"
-msgstr ""
-
-#: src/presence/ui/settings-dialog.blp:90
-msgid "Behaviour"
-msgstr ""
-
-#: src/presence/ui/settings-dialog.blp:91
-msgid "How the editor responds while you write"
-msgstr ""
-
-#: src/presence/ui/settings-dialog.blp:94
-msgid "Syntax highlighting"
+#: src/presence/ui/settings-dialog.blp:83
+msgid "Shows a vertical line after this many characters, or none if it is 0"
 msgstr ""
 
 #: src/presence/ui/settings-dialog.blp:95
-msgid "Colour-code Markdown as you type"
+msgid "Syntax highlighting"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:99
-msgid "Line numbers"
+#: src/presence/ui/settings-dialog.blp:96
+msgid "Headings, lists and other Markdown get their own colours"
 msgstr ""
 
 #: src/presence/ui/settings-dialog.blp:100
-msgid "Show line numbers in the left margin"
+msgid "Line numbers"
 msgstr ""
 
 #: src/presence/ui/settings-dialog.blp:104
 msgid "Highlight current line"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:105
-msgid "Subtle background on the line containing the cursor"
-msgstr ""
-
 #: src/presence/ui/settings-dialog.blp:109
-msgid "Auto-indent"
+msgid "Typing"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:110
-msgid "Match indentation of the previous line on Enter"
+#: src/presence/ui/settings-dialog.blp:112
+msgid "Automatic indentation"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:114
-msgid "Spaces instead of tabs"
+#: src/presence/ui/settings-dialog.blp:113
+msgid "A new line starts as far in as the one above it"
 msgstr ""
 
-#: src/presence/ui/settings-dialog.blp:115
-msgid "Insert spaces when Tab is pressed"
-msgstr ""
-
-#: src/presence/ui/settings-dialog.blp:119
-msgid "Convert on save"
-msgstr ""
-
-#: src/presence/ui/settings-dialog.blp:120
-msgid "Rebuild the PDF automatically every time the file is saved"
+#: src/presence/ui/settings-dialog.blp:117
+msgid "Tab key inserts spaces"
 msgstr ""
 
 #: src/presence/ui/shortcuts.blp:9
@@ -2347,7 +2336,7 @@ msgstr ""
 msgid "Built-in themes cannot be removed"
 msgstr ""
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:533
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:531
 msgid "Presence"
 msgstr ""
 
@@ -2372,18 +2361,18 @@ msgid "Recent decks"
 msgstr ""
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:504
+#: src/presence/window.py:502
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr ""
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:507
+#: src/presence/window.py:505
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr ""
 
-#: src/presence/window.py:510
+#: src/presence/window.py:508
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"

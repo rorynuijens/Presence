@@ -64,16 +64,18 @@ def ask_save_changes(parent: Gtk.Widget, name: str, on_save: Answer,
          suggested="save", destructive="discard")
 
 
-def ask_open_anyway(parent: Gtk.Window, name: str, on_open: Answer) -> None:
+def ask_already_open(parent: Gtk.Window, name: str, on_open: Answer,
+                     on_show: Answer) -> Adw.AlertDialog:
     """Another window already holds this file."""
-    _ask(parent,
-         _("File already open"),
-         _("'{name}' is already open in another window. Opening it "
-           "again may cause conflicts if both windows save."
-           ).format(name=name),
-         [("cancel", _("Cancel")),
-          ("open",   _("Open anyway"))],
-         {"open": on_open})
+    return _ask(parent,
+                _("“{name}” is already open").format(name=name),
+                _("It is open in another window. If you open it here too, "
+                  "saving in one window can undo what you saved in the other."),
+                [("cancel", _("Cancel")),
+                 ("open",   _("Open anyway")),
+                 ("show",   _("Go to window"))],
+                {"open": on_open, "show": on_show},
+                suggested="show", default="show")
 
 
 def ask_overwrite(parent: Gtk.Window, name: str, on_save: Answer,

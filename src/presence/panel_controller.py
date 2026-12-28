@@ -30,6 +30,7 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .editor import Editor
     from .editor.picture_cursor import Place
     from .inspector import Inspector
+    from .prefs import EditorPrefs
     from .settle_clock import SettleClock
 
 
@@ -115,6 +116,27 @@ class PanelController:
         if logo != self._shown_logo:
             self._shown_logo = logo
             self._inspector.theme_panel.show_logo(logo)
+
+    def on_app_look(self, prefs: EditorPrefs, changed: set[str]) -> None:
+        """
+        The app's theme, ratio or logo has *changed*, perhaps in another window.
+
+        A deck that names its own is not affected.  Any other is shown the new
+        way, and its PDF is out of date.  Building that is for the window the
+        choice was made in, or for whoever wants this one.
+        """
+        if not changed & {"theme", "ratio", "logo", "logo_scale"}:
+            return
+        converter = self._win.converter
+        converter.theme, converter.ratio = prefs.theme, prefs.ratio
+        converter.logo_path  = prefs.logo_path
+        converter.logo_scale = prefs.logo_scale
+        self._inspector.theme_panel.show_logo_scale(prefs.logo_scale)
+        deck = self._win.clock.deck
+        self.sync_to_document(deck)
+        if deck.text:                   # not behind the welcome page
+            self._win.builds.update_chip()
+            self._win.clock.request_render_soon()
 
     def _document_logo(self, meta: dict) -> Path | None:
         """The picture a deck's `logo:` names, if it is in the deck's folder."""

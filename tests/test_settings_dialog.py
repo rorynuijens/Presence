@@ -15,97 +15,28 @@ gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gio, Gtk  # noqa: E402
+from gi.repository import Adw, Gio  # noqa: E402
 
-import presence.settings_dialog as sd_mod  # noqa: E402
-import presence.theme_manager_ui as tmu  # noqa: E402
 import presence.session as session_mod  # noqa: E402
-from presence.prefs import PresentationPrefs  # noqa: E402
+from presence.prefs import EditorPrefs, PresentationPrefs  # noqa: E402
 from presence.resources import ui_path  # noqa: E402
 from presence.settings_dialog import SettingsDialog  # noqa: E402
-from presence.slides.themes import Theme  # noqa: E402
-
-
-class FakeEditor:
-    def __init__(self):
-        self.font_size   = 13
-        self.line_length = 64
-        self.calls       = []
-
-    def get_font_size(self):          return self.font_size
-    def get_line_length(self):        return self.line_length
-    def set_font_size(self, pt):      self.font_size = pt;   self.calls.append(("font", pt))
-    def set_line_length(self, n):     self.line_length = n;  self.calls.append(("length", n))
-
-    def set_syntax_highlight(self, v):        self.calls.append(("syntax_highlight", v))
-    def set_line_numbers(self, v):            self.calls.append(("line_numbers", v))
-    def set_highlight_current_line(self, v):  self.calls.append(("highlight_line", v))
-    def set_auto_indent(self, v):             self.calls.append(("auto_indent", v))
-    def set_spaces_instead_of_tabs(self, v):  self.calls.append(("spaces_tabs", v))
-
-
-class FakeConverter:
-    theme     = "berlin"
-    ratio     = "4:3"
-    logo_path = None
-
-
-class FakeSidebar:
-    def __init__(self):
-        self.rates = []
-
-    def set_speaking_rate(self, rate):
-        self.rates.append(rate)
-
-
-class FakeSlidePanel:
-    def __init__(self):
-        self.refreshed = 0
-
-    def refresh(self):
-        self.refreshed += 1
-
-
-class FakeWindow(Gtk.Window):
-    """A stand-in MainWindow holding only what Preferences reads and writes."""
-
-    def __init__(self):
-        super().__init__()
-        self.editor              = FakeEditor()
-        self.converter           = FakeConverter()
-        self.sidebar             = FakeSidebar()
-        self._theme_panel         = FakeSlidePanel()
 
 
 @pytest.fixture
 def settings(gtk, monkeypatch):
-    """A real SettingsDialog over a stand-in window, writing nothing to disk."""
+    """A real SettingsDialog over real settings, writing nothing to disk."""
     editor_saves = []
     pres_saves   = []
-    editor_prefs = {}
-    pres_prefs   = {}
-
-    monkeypatch.setattr(sd_mod, "save_editor_prefs", editor_saves.append)
+    monkeypatch.setattr(session_mod, "save_editor_prefs", editor_saves.append)
     monkeypatch.setattr(session_mod, "save_presentation_prefs", pres_saves.append)
-    monkeypatch.setattr(sd_mod, "load_editor_prefs", lambda: dict(editor_prefs))
 
-    # The themes page is built for real; only the disk and the renderer go.
-    monkeypatch.setattr(tmu, "load_all_themes",
-                        lambda *a, **k: {"light": Theme(name="Light", slug="light")})
-    monkeypatch.setattr(tmu, "_thumb_cache",
-                        type("C", (), {"get_async": lambda self, t, r, cb: None,
-                                       "invalidate": lambda self, s: None})())
-
-    made = []
-
-    def build(**prefs):
-        editor_prefs.update(prefs.pop("editor", {}))
-        pres_prefs.update(prefs.pop("presentation", {}))
-        parent = FakeWindow()
-        prefs = PresentationPrefs(**pres_prefs)
-        dialog = SettingsDialog(parent, prefs)
-        dialog._test_parent       = parent
+    def build(presentation=None, editor=None):
+        prefs = PresentationPrefs(**presentation or {})
+        editor_prefs = EditorPrefs(**editor or {})
+        dialog = SettingsDialog(prefs, editor_prefs)
         dialog._test_prefs        = prefs
+        dialog._test_editor_prefs = editor_prefs
         dialog._test_editor_saves = editor_saves
         dialog._test_pres_saves   = pres_saves
         # An Adw.PreferencesDialog exposes no page list and builds no widget
@@ -113,12 +44,8 @@ def settings(gtk, monkeypatch):
         # themselves walk fine.
         dialog._test_pages        = [dialog._presentation_page,
                                      dialog._editor_page]
-        made.append((dialog, parent))
         return dialog
-
-    yield build
-    for dialog, parent in made:
-        parent.destroy()
+    return build
 
 
 def _walk_titles(widget) -> list[str]:
@@ -157,7 +84,7 @@ def test_preferences_holds_no_control_that_belongs_to_the_document(settings):
 
 def test_preferences_holds_the_settings_that_are_the_apps(settings):
     titles = _row_titles(settings())
-    for app_setting in ("Target duration", "Speaking rate", "Convert on save",
+    for app_setting in ("Talk length", "Speaking rate", "Rebuild on every save",
                         "Font size", "Line length guide"):
         assert app_setting in titles
 
@@ -208,14 +135,6 @@ def test_opening_the_dialog_saves_nothing(settings):
     )
     assert dialog._test_editor_saves == []
     assert dialog._test_pres_saves == []
-    assert dialog._test_parent.editor.calls == []
-
-
-def test_the_font_size_shown_is_the_editor_s_own(settings):
-    dialog = settings()
-    dialog._test_parent.editor.font_size = 17
-    again = SettingsDialog(dialog._test_parent, dialog._test_prefs)
-    assert int(again._font_spin_row.get_value()) == 17
 
 
 # ── Timing ────────────────────────────────────────────────────────────────────
@@ -245,7 +164,6 @@ def test_a_speaking_rate_tells_everyone_who_listens(settings):
 
     assert heard == [(150, {"speaking_rate"})]
     assert dialog._test_pres_saves[-1]["speaking_rate"] == 150
-    assert dialog._test_parent.sidebar.rates == [], "the dialog reaches no window"
 
 
 def test_convert_on_save_is_remembered(settings):
@@ -264,44 +182,28 @@ def test_the_timing_prefs_carry_the_presenter_font_they_did_not_change(settings)
     assert dialog._test_pres_saves[-1]["presenter_notes_font"] == 30
 
 
-# ── Editor appearance ─────────────────────────────────────────────────────────
+# ── The editor ────────────────────────────────────────────────────────────────
 
-def test_the_font_size_reaches_the_editor(settings):
+def test_the_font_size_and_the_guide_are_saved(settings):
     dialog = settings()
     dialog._font_spin_row.set_value(18)
-    assert ("font", 18) in dialog._test_parent.editor.calls
-    assert dialog._test_editor_saves[-1]["font_size"] == 18
-
-
-def test_the_line_length_guide_reaches_the_editor(settings):
-    dialog = settings()
     dialog._ll_spin_row.set_value(72)
-    assert ("length", 72) in dialog._test_parent.editor.calls
-    assert dialog._test_editor_saves[-1]["line_length"] == 72
+    assert dialog._test_editor_prefs == EditorPrefs(font_size=18, line_length=72)
+    assert dialog._test_editor_saves[-1] == dialog._test_editor_prefs.as_dict()
 
 
-def test_every_editor_switch_drives_its_own_setter(settings):
+def test_every_editor_switch_changes_its_own_setting(settings):
     dialog = settings()
-    editor = dialog._test_parent.editor
-    for key in ("syntax_highlight", "line_numbers", "highlight_line",
-                "auto_indent", "spaces_tabs"):
-        editor.calls.clear()
-        row = dialog._switch_rows[key]
+    heard = []
+    dialog._test_editor_prefs.subscribe(lambda _prefs, changed: heard.append(changed))
+    for name, row in dialog._switch_rows.items():
         row.set_active(not row.get_active())
-        assert editor.calls == [(key, row.get_active())]
+        assert heard.pop() == {name}
+        assert getattr(dialog._test_editor_prefs, name) is row.get_active()
 
 
-def test_saving_editor_prefs_records_the_whole_form(settings):
+def test_building_on_save_is_not_an_editor_setting(settings):
+    """It is about the PDF, so it is on the page about presenting (I44)."""
     dialog = settings()
-    dialog._switch_rows["auto_indent"].set_active(False)
-
-    saved = dialog._test_editor_saves[-1]
-    assert saved["theme"]       == "berlin"
-    assert saved["ratio"]       == "4:3"
-    assert saved["logo"]        == ""
-    assert saved["font_size"]   == 13
-    assert saved["line_length"] == 64
-    assert saved["auto_indent"] is False
-    assert saved["syntax_highlight"] is True
-
-
+    assert "Rebuild on every save" in _walk_titles(dialog._presentation_page)
+    assert "Rebuild on every save" not in _walk_titles(dialog._editor_page)

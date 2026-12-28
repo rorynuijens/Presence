@@ -100,9 +100,7 @@ def load_window_state() -> dict:
 
 # ── Editor preferences ────────────────────────────────────────────────────────
 
-# Callers may pass any subset of these keys; only provided keys are written.
-# This lets ThemePanel and SettingsDialog each own their fields without
-# needing to pre-read the fields they don't control.
+# Written by EditorPrefs alone (prefs.py), whose names these are.
 _EDITOR_KEY_MAP: dict[str, str] = {
     "theme":            "editor_theme",
     "ratio":            "editor_ratio",

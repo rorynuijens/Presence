@@ -117,8 +117,7 @@ belongs to the class that changes it:
 - **A picture comes in one way**, `Pictures.bring_in()`, and `utils.PICTURE_TYPES`
   is the only list of types.
 - **One setting, one home.** Theme, ratio and logo are the document's and
-  outrank the app's; talk length and speaking rate are only in Settings
-  (0027).
+  outrank the app's, which are one object in `prefs.py` for all windows (0027).
 - **Controllers reach the window through a `Host` Protocol**, declared at the
   top of their module, and never through a private name (0008).
 - **The Flatpak runs nothing on the host** and sees four folders (0009).

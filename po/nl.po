@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 16:23+0300\n"
+"POT-Creation-Date: 2026-12-28 16:56+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -24,7 +24,7 @@ msgstr "Afbeeldingen"
 msgid "Could not open “{name}”: {error}. It is at {path}"
 msgstr "Kon “{name}” niet openen: {error}. Het staat op {path}"
 
-#: src/presence/application.py:141
+#: src/presence/application.py:148
 msgid "Convert Markdown files to PDF slideshows."
 msgstr "Maak van Markdown-bestanden presentaties in PDF."
 
@@ -100,41 +100,41 @@ msgstr "Kon het thema niet installeren: {error}"
 msgid "Theme “{name}” installed"
 msgstr "Thema “{name}” geïnstalleerd"
 
-#: src/presence/document_controller.py:63 src/presence/ui/main-window.blp:46
+#: src/presence/document_controller.py:64 src/presence/ui/main-window.blp:46
 msgid "Untitled"
 msgstr "Naamloos"
 
-#: src/presence/document_controller.py:214
+#: src/presence/document_controller.py:227
 #, python-brace-format
 msgid "Cannot open file: {error}"
 msgstr "Kan bestand niet openen: {error}"
 
-#: src/presence/document_controller.py:258
+#: src/presence/document_controller.py:268
 #, python-brace-format
 msgid "Could not open file: {error}"
 msgstr "Kon bestand niet openen: {error}"
 
-#: src/presence/document_controller.py:370
-#: src/presence/document_controller.py:389
+#: src/presence/document_controller.py:380
+#: src/presence/document_controller.py:399
 #, python-brace-format
 msgid "Could not save: {error}"
 msgstr "Kon niet opslaan: {error}"
 
-#: src/presence/document_controller.py:450
+#: src/presence/document_controller.py:460
 #, python-brace-format
 msgid "Could not open '{name}': {error}"
 msgstr "Kon ‘{name}’ niet openen: {error}"
 
-#: src/presence/document_controller.py:456
+#: src/presence/document_controller.py:466
 msgid "Invalid .pres file: 'slides.md' not found inside."
 msgstr "Ongeldig .pres-bestand: ‘slides.md’ ontbreekt erin."
 
-#: src/presence/document_controller.py:474
+#: src/presence/document_controller.py:484
 #, python-brace-format
 msgid "Could not create temp directory: {error}"
 msgstr "Kon geen tijdelijke map aanmaken: {error}"
 
-#: src/presence/document_controller.py:501
+#: src/presence/document_controller.py:511
 msgid "the bundle's working folder is gone"
 msgstr "de werkmap van de bundel is verdwenen"
 
@@ -148,8 +148,8 @@ msgid "Your changes will be lost if you don't save them."
 msgstr "Je wijzigingen gaan verloren als je ze niet opslaat."
 
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
-#: src/presence/document_questions.py:86 src/presence/document_questions.py:98
-#: src/presence/document_questions.py:125 src/presence/export_controller.py:219
+#: src/presence/document_questions.py:88 src/presence/document_questions.py:100
+#: src/presence/document_questions.py:127 src/presence/export_controller.py:219
 #: src/presence/export_controller.py:442 src/presence/theme_manager_ui.py:378
 #: src/presence/theme_manager_ui.py:437 src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
@@ -165,124 +165,129 @@ msgstr "Verwerpen"
 msgid "Save"
 msgstr "Opslaan"
 
-#: src/presence/document_questions.py:70
-msgid "File already open"
-msgstr "Bestand is al geopend"
-
 #: src/presence/document_questions.py:71
 #, python-brace-format
-msgid "'{name}' is already open in another window. Opening it again may cause conflicts if both windows save."
-msgstr "‘{name}’ is al geopend in een ander venster. Het bestand nogmaals openen kan conflicten geven als beide vensters opslaan."
+msgid "“{name}” is already open"
+msgstr "“{name}” is al geopend"
+
+#: src/presence/document_questions.py:72
+msgid "It is open in another window. If you open it here too, saving in one window can undo what you saved in the other."
+msgstr "Het bestand is in een ander venster geopend. Als je het hier ook opent, kan opslaan in het ene venster ongedaan maken wat je in het andere hebt opgeslagen."
 
 #: src/presence/document_questions.py:75
 msgid "Open anyway"
 msgstr "Toch openen"
 
-#: src/presence/document_questions.py:83
+#: src/presence/document_questions.py:76
+msgid "Go to window"
+msgstr "Naar venster gaan"
+
+#: src/presence/document_questions.py:85
 #, python-brace-format
 msgid "Replace the changes to “{display_name}”?"
 msgstr "De wijzigingen in “{display_name}” vervangen?"
 
-#: src/presence/document_questions.py:84
+#: src/presence/document_questions.py:86
 msgid "Another program changed this file after you opened it. Saving will replace its changes with yours."
 msgstr "Een ander programma heeft dit bestand gewijzigd nadat je het opende. Opslaan vervangt die wijzigingen door die van jou."
 
-#: src/presence/document_questions.py:87 src/presence/outside_edits.py:49
+#: src/presence/document_questions.py:89 src/presence/outside_edits.py:49
 msgid "Reload"
 msgstr "Opnieuw laden"
 
-#: src/presence/document_questions.py:88
+#: src/presence/document_questions.py:90
 msgid "Save anyway"
 msgstr "Toch opslaan"
 
-#: src/presence/document_questions.py:96 src/presence/theme_manager_ui.py:374
+#: src/presence/document_questions.py:98 src/presence/theme_manager_ui.py:374
 #, python-brace-format
 msgid "Replace “{name}”?"
 msgstr "“{name}” vervangen?"
 
-#: src/presence/document_questions.py:97
+#: src/presence/document_questions.py:99
 msgid "A file with this name already exists. Saving will replace it."
 msgstr "Er bestaat al een bestand met deze naam. Als je opslaat, wordt het vervangen."
 
-#: src/presence/document_questions.py:99 src/presence/document_questions.py:126
-#: src/presence/theme_manager_ui.py:379 src/presence/ui/find-bar.blp:124
+#: src/presence/document_questions.py:101
+#: src/presence/document_questions.py:128 src/presence/theme_manager_ui.py:379
+#: src/presence/ui/find-bar.blp:124
 msgid "Replace"
 msgstr "Vervangen"
 
-#: src/presence/document_questions.py:108
+#: src/presence/document_questions.py:110
 #, python-brace-format
 msgid "Still exporting “{name}”"
 msgstr "“{name}” wordt nog geëxporteerd"
 
-#: src/presence/document_questions.py:109
+#: src/presence/document_questions.py:111
 msgid "The window closes by itself when the export is done. If you close it now, the export will not be complete."
 msgstr "Het venster sluit vanzelf als het exporteren klaar is. Als je het nu sluit, is de export niet volledig."
 
-#: src/presence/document_questions.py:111
+#: src/presence/document_questions.py:113
 msgid "Keep open"
 msgstr "Open houden"
 
-#: src/presence/document_questions.py:112
+#: src/presence/document_questions.py:114
 msgid "Close anyway"
 msgstr "Toch sluiten"
 
-#: src/presence/document_questions.py:121
+#: src/presence/document_questions.py:123
 #, python-brace-format
 msgid "Replace {count} image?"
 msgid_plural "Replace {count} images?"
 msgstr[0] "{count} afbeelding vervangen?"
 msgstr[1] "{count} afbeeldingen vervangen?"
 
-#: src/presence/document_questions.py:123
+#: src/presence/document_questions.py:125
 #, python-brace-format
 msgid "“{folder}” already has images with the names this presentation uses. Exporting will replace them."
 msgstr "In “{folder}” staan al afbeeldingen met de namen die deze presentatie gebruikt. Bij het exporteren worden ze vervangen."
 
-#: src/presence/document_questions.py:139
+#: src/presence/document_questions.py:141
 msgid "Restore autosaved version?"
 msgstr "Automatisch opgeslagen versie herstellen?"
 
-#: src/presence/document_questions.py:140
+#: src/presence/document_questions.py:142
 #, python-brace-format
 msgid "An autosave of '{name}' is newer than the saved file. Keeping the saved version deletes the autosave."
 msgstr "Een automatisch opgeslagen versie van ‘{name}’ is nieuwer dan het opgeslagen bestand. Als je de opgeslagen versie houdt, wordt de automatische versie verwijderd."
 
-#: src/presence/document_questions.py:142
+#: src/presence/document_questions.py:144
 msgid "Keep saved version"
 msgstr "Opgeslagen versie behouden"
 
-#: src/presence/document_questions.py:143
+#: src/presence/document_questions.py:145
 msgid "Restore autosave"
 msgstr "Automatische opslag herstellen"
 
-#: src/presence/document_questions.py:159
+#: src/presence/document_questions.py:161
 msgid "Restore unsaved draft?"
 msgstr "Niet-opgeslagen concept herstellen?"
 
 #. Translators: {day} {month} is a date, "22 December"; {time}
 #. is the time of day, "14:05".
-#: src/presence/document_questions.py:162
+#: src/presence/document_questions.py:164
 #, python-brace-format
 msgid "A draft that was never saved was left behind on {day} {month} at {time}. Restore it, or discard it for good?"
 msgstr "Er is op {day} {month} om {time} een concept achtergebleven dat nooit is opgeslagen. Herstellen, of definitief verwerpen?"
 
-#: src/presence/document_questions.py:165
+#: src/presence/document_questions.py:167
 msgid "Not now"
 msgstr "Niet nu"
 
-#: src/presence/document_questions.py:166
+#: src/presence/document_questions.py:168
 msgid "Discard draft"
 msgstr "Concept verwerpen"
 
-#: src/presence/document_questions.py:167
+#: src/presence/document_questions.py:169
 msgid "Restore"
 msgstr "Herstellen"
 
-#: src/presence/document_questions.py:181
+#: src/presence/document_questions.py:183
 msgid "Load pictures from the web?"
 msgstr "Afbeeldingen van internet laden?"
 
-#: src/presence/document_questions.py:182
+#: src/presence/document_questions.py:184
 #, python-brace-format
 msgid ""
 "“{name}” wants to load pictures from:\n"
@@ -297,11 +302,11 @@ msgstr ""
 "\n"
 "Die sites kunnen zien dat je de presentatie hebt geopend. Heb je haar niet zelf gemaakt, laad de afbeeldingen dan alleen als je de maker vertrouwt."
 
-#: src/presence/document_questions.py:186
+#: src/presence/document_questions.py:188
 msgid "Don't load"
 msgstr "Niet laden"
 
-#: src/presence/document_questions.py:187
+#: src/presence/document_questions.py:189
 msgid "Load pictures"
 msgstr "Afbeeldingen laden"
 
@@ -529,7 +534,7 @@ msgid "Export script"
 msgstr "Spreektekst exporteren"
 
 #: src/presence/export_controller.py:461 src/presence/open_controller.py:188
-#: src/presence/save_as.py:65
+#: src/presence/save_as.py:71
 msgid "Markdown files"
 msgstr "Markdown-bestanden"
 
@@ -615,7 +620,7 @@ msgid "Top"
 msgstr "Boven"
 
 #: src/presence/image_panel.py:69 src/presence/image_panel.py:185
-#: src/presence/theme_panel.py:253 src/presence/ui/image-panel.blp:104
+#: src/presence/theme_panel.py:254 src/presence/ui/image-panel.blp:104
 #: src/presence/ui/theme-panel.blp:79
 msgid "None"
 msgstr "Geen"
@@ -669,7 +674,7 @@ msgstr "Bestand openen"
 msgid "Presence files"
 msgstr "Presence-bestanden"
 
-#: src/presence/open_controller.py:187 src/presence/save_as.py:64
+#: src/presence/open_controller.py:187 src/presence/save_as.py:70
 msgid "Presence bundle"
 msgstr "Presence-bundel"
 
@@ -683,7 +688,7 @@ msgstr "“{name}” is verwijderd of verplaatst door een ander programma"
 msgid "“{name}” was changed by another program"
 msgstr "“{name}” is door een ander programma gewijzigd"
 
-#: src/presence/panel_controller.py:177
+#: src/presence/panel_controller.py:199
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr "Sla de presentatie eerst op, zodat het logo een map heeft om in te gaan"
 
@@ -827,16 +832,16 @@ msgid_plural "{count} problems in this presentation"
 msgstr[0] "{count} probleem in deze presentatie"
 msgstr[1] "{count} problemen in deze presentatie"
 
-#: src/presence/save_as.py:69 src/presence/ui/shortcuts.blp:28
+#: src/presence/save_as.py:75 src/presence/ui/shortcuts.blp:28
 msgid "Save as"
 msgstr "Opslaan als"
 
-#: src/presence/save_as.py:186
+#: src/presence/save_as.py:192
 #, python-brace-format
 msgid "Saved, but not every file came along: {problems}"
 msgstr "Opgeslagen, maar niet elk bestand is meegekomen: {problems}"
 
-#: src/presence/settings_dialog.py:110
+#: src/presence/settings_dialog.py:89
 msgid "Your system is set to reduce motion, so slides cut instead."
 msgstr "Je systeem is ingesteld op minder beweging, dus dia’s wisselen zonder overgang."
 
@@ -1314,11 +1319,11 @@ msgstr "Verwijderen"
 msgid "Could not uninstall the theme"
 msgstr "Kon het thema niet verwijderen"
 
-#: src/presence/theme_panel.py:248
+#: src/presence/theme_panel.py:249
 msgid "Choose a picture, or drop one on this row"
 msgstr "Kies een afbeelding, of sleep er een naar deze rij"
 
-#: src/presence/theme_panel.py:301
+#: src/presence/theme_panel.py:300
 msgid "Choose logo image"
 msgstr "Logo-afbeelding kiezen"
 
@@ -1504,7 +1509,7 @@ msgstr "Schaling"
 msgid "Alignment"
 msgstr "Uitlijning"
 
-#: src/presence/ui/image-panel.blp:57 src/presence/ui/settings-dialog.blp:59
+#: src/presence/ui/image-panel.blp:57 src/presence/ui/settings-dialog.blp:65
 #: src/presence/ui/theme-panel.blp:50
 msgid "Appearance"
 msgstr "Uiterlijk"
@@ -1710,118 +1715,102 @@ msgstr "Presentatie"
 msgid "Timing"
 msgstr "Timing"
 
-#: src/presence/ui/settings-dialog.blp:13
-msgid "Used by the presenter timer and the strip's per-slide estimates"
-msgstr "Gebruikt door de presentatortimer en de schatting per dia in de strook"
+#: src/presence/ui/settings-dialog.blp:15
+msgid "Talk length"
+msgstr "Duur van de presentatie"
 
 #: src/presence/ui/settings-dialog.blp:16
-msgid "Target duration"
-msgstr "Beoogde duur"
+msgid "In minutes. The presenter's clock counts down from this, or counts up if it is 0."
+msgstr "In minuten. De klok van de presentator telt vanaf hier af, of telt op als het 0 is."
 
-#: src/presence/ui/settings-dialog.blp:17
-msgid "Minutes — presenter timer counts down from this target (0 = count up)"
-msgstr "Minuten — de presentatortimer telt hiervandaan af (0 = optellen)"
-
-#: src/presence/ui/settings-dialog.blp:29
+#: src/presence/ui/settings-dialog.blp:28
 msgid "Speaking rate"
 msgstr "Spreektempo"
 
-#: src/presence/ui/settings-dialog.blp:30
-msgid "Words per minute used to estimate presentation time"
-msgstr "Woorden per minuut, om de duur van de presentatie te schatten"
+#: src/presence/ui/settings-dialog.blp:29
+msgid "In words per minute, to estimate how long each slide takes"
+msgstr "In woorden per minuut, om te schatten hoelang elke dia duurt"
 
-#: src/presence/ui/settings-dialog.blp:43
+#: src/presence/ui/settings-dialog.blp:42
 #: src/presence/ui/slideshow-window.blp:7
 msgid "Slideshow"
 msgstr "Diavoorstelling"
 
-#: src/presence/ui/settings-dialog.blp:46
+#: src/presence/ui/settings-dialog.blp:45
 msgid "Crossfade between slides"
 msgstr "Overvloeien tussen dia’s"
 
-#: src/presence/ui/settings-dialog.blp:48
-msgid "Fade the audience screen from one slide or step to the next. Slides cut instead while the system reduces motion."
-msgstr "Laat het publieksscherm overvloeien van de ene dia of stap naar de volgende. Zolang het systeem beweging beperkt, wisselen dia’s zonder overgang."
+#: src/presence/ui/settings-dialog.blp:46
+msgid "Slides fade into each other on the audience's screen"
+msgstr "Dia’s vloeien in elkaar over op het scherm van het publiek"
+
+#: src/presence/ui/settings-dialog.blp:51
+msgid "PDF"
+msgstr "PDF"
+
+#: src/presence/ui/settings-dialog.blp:54
+msgid "Rebuild on every save"
+msgstr "Opnieuw opbouwen bij opslaan"
 
 #: src/presence/ui/settings-dialog.blp:55
+msgid "If off, the PDF is rebuilt when you present, export or ask for it"
+msgstr "Als dit uit staat, wordt de PDF opnieuw opgebouwd als je presenteert, exporteert of erom vraagt"
+
+#: src/presence/ui/settings-dialog.blp:61
 msgid "Editor"
 msgstr "Editor"
 
-#: src/presence/ui/settings-dialog.blp:60
-msgid "Visual style of the editor — does not affect generated slides"
-msgstr "Uiterlijk van de editor — heeft geen invloed op de gemaakte dia’s"
+#: src/presence/ui/settings-dialog.blp:66
+msgid "Only in the editor, not on your slides"
+msgstr "Alleen in de editor, niet op je dia’s"
 
-#: src/presence/ui/settings-dialog.blp:63
+#: src/presence/ui/settings-dialog.blp:69
 msgid "Font size"
 msgstr "Lettergrootte"
 
-#: src/presence/ui/settings-dialog.blp:64
-msgid "Point size, 8–32 pt"
-msgstr "Puntgrootte, 8–32 pt"
+#: src/presence/ui/settings-dialog.blp:70
+msgid "In points"
+msgstr "In punten"
 
-#: src/presence/ui/settings-dialog.blp:76
+#: src/presence/ui/settings-dialog.blp:82
 msgid "Line length guide"
 msgstr "Hulplijn voor regellengte"
 
-#: src/presence/ui/settings-dialog.blp:77
-msgid "Column ruler in editor — 0 to hide"
-msgstr "Kolomliniaal in de editor — 0 om te verbergen"
+#: src/presence/ui/settings-dialog.blp:83
+msgid "Shows a vertical line after this many characters, or none if it is 0"
+msgstr "Toont een lijn na dit aantal tekens, of geen lijn bij 0"
 
-#: src/presence/ui/settings-dialog.blp:90
-msgid "Behaviour"
-msgstr "Gedrag"
-
-#: src/presence/ui/settings-dialog.blp:91
-msgid "How the editor responds while you write"
-msgstr "Hoe de editor reageert terwijl je schrijft"
-
-#: src/presence/ui/settings-dialog.blp:94
+#: src/presence/ui/settings-dialog.blp:95
 msgid "Syntax highlighting"
 msgstr "Syntaxiskleuring"
 
-#: src/presence/ui/settings-dialog.blp:95
-msgid "Colour-code Markdown as you type"
-msgstr "Markdown kleuren terwijl je typt"
-
-#: src/presence/ui/settings-dialog.blp:99
-msgid "Line numbers"
-msgstr "Regelnummers"
+#: src/presence/ui/settings-dialog.blp:96
+msgid "Headings, lists and other Markdown get their own colours"
+msgstr "Koppen, lijsten en andere Markdown krijgen een eigen kleur"
 
 #: src/presence/ui/settings-dialog.blp:100
-msgid "Show line numbers in the left margin"
-msgstr "Regelnummers tonen in de linkermarge"
+msgid "Line numbers"
+msgstr "Regelnummers"
 
 #: src/presence/ui/settings-dialog.blp:104
 msgid "Highlight current line"
 msgstr "Huidige regel markeren"
 
-#: src/presence/ui/settings-dialog.blp:105
-msgid "Subtle background on the line containing the cursor"
-msgstr "Lichte achtergrond op de regel met de cursor"
-
 #: src/presence/ui/settings-dialog.blp:109
-msgid "Auto-indent"
+msgid "Typing"
+msgstr "Typen"
+
+#: src/presence/ui/settings-dialog.blp:112
+msgid "Automatic indentation"
 msgstr "Automatisch inspringen"
 
-#: src/presence/ui/settings-dialog.blp:110
-msgid "Match indentation of the previous line on Enter"
-msgstr "Inspringing van de vorige regel overnemen bij Enter"
+#: src/presence/ui/settings-dialog.blp:113
+msgid "A new line starts as far in as the one above it"
+msgstr "Een nieuwe regel springt even ver in als de regel erboven"
 
-#: src/presence/ui/settings-dialog.blp:114
-msgid "Spaces instead of tabs"
-msgstr "Spaties in plaats van tabs"
-
-#: src/presence/ui/settings-dialog.blp:115
-msgid "Insert spaces when Tab is pressed"
-msgstr "Spaties invoegen bij een druk op Tab"
-
-#: src/presence/ui/settings-dialog.blp:119
-msgid "Convert on save"
-msgstr "Omzetten bij opslaan"
-
-#: src/presence/ui/settings-dialog.blp:120
-msgid "Rebuild the PDF automatically every time the file is saved"
-msgstr "De PDF automatisch opnieuw opbouwen telkens als het bestand wordt opgeslagen"
+#: src/presence/ui/settings-dialog.blp:117
+msgid "Tab key inserts spaces"
+msgstr "Tabtoets voegt spaties in"
 
 #: src/presence/ui/shortcuts.blp:9
 msgid "File"
@@ -2349,7 +2338,7 @@ msgstr "Geïnstalleerde thema’s"
 msgid "Built-in themes cannot be removed"
 msgstr "Ingebouwde thema’s kunnen niet worden verwijderd"
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:533
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:531
 msgid "Presence"
 msgstr "Presence"
 
@@ -2374,23 +2363,78 @@ msgid "Recent decks"
 msgstr "Recente presentaties"
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:504
+#: src/presence/window.py:502
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr "{minutes} min presenteren"
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:507
+#: src/presence/window.py:505
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr "{hours} u {minutes} m"
 
-#: src/presence/window.py:510
+#: src/presence/window.py:508
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"
 msgstr[0] "{words} woord · ~{time}"
 msgstr[1] "{words} woorden · ~{time}"
+
+#~ msgid "File already open"
+#~ msgstr "Bestand is al geopend"
+
+#, python-brace-format
+#~ msgid "'{name}' is already open in another window. Opening it again may cause conflicts if both windows save."
+#~ msgstr "‘{name}’ is al geopend in een ander venster. Het bestand nogmaals openen kan conflicten geven als beide vensters opslaan."
+
+#~ msgid "Used by the presenter timer and the strip's per-slide estimates"
+#~ msgstr "Gebruikt door de presentatortimer en de schatting per dia in de strook"
+
+#~ msgid "Target duration"
+#~ msgstr "Beoogde duur"
+
+#~ msgid "Fade the audience screen from one slide or step to the next. Slides cut instead while the system reduces motion."
+#~ msgstr "Laat het publieksscherm overvloeien van de ene dia of stap naar de volgende. Zolang het systeem beweging beperkt, wisselen dia’s zonder overgang."
+
+#~ msgid "Visual style of the editor — does not affect generated slides"
+#~ msgstr "Uiterlijk van de editor — heeft geen invloed op de gemaakte dia’s"
+
+#~ msgid "Point size, 8–32 pt"
+#~ msgstr "Puntgrootte, 8–32 pt"
+
+#~ msgid "Column ruler in editor — 0 to hide"
+#~ msgstr "Kolomliniaal in de editor — 0 om te verbergen"
+
+#~ msgid "Behaviour"
+#~ msgstr "Gedrag"
+
+#~ msgid "How the editor responds while you write"
+#~ msgstr "Hoe de editor reageert terwijl je schrijft"
+
+#~ msgid "Colour-code Markdown as you type"
+#~ msgstr "Markdown kleuren terwijl je typt"
+
+#~ msgid "Show line numbers in the left margin"
+#~ msgstr "Regelnummers tonen in de linkermarge"
+
+#~ msgid "Subtle background on the line containing the cursor"
+#~ msgstr "Lichte achtergrond op de regel met de cursor"
+
+#~ msgid "Match indentation of the previous line on Enter"
+#~ msgstr "Inspringing van de vorige regel overnemen bij Enter"
+
+#~ msgid "Spaces instead of tabs"
+#~ msgstr "Spaties in plaats van tabs"
+
+#~ msgid "Insert spaces when Tab is pressed"
+#~ msgstr "Spaties invoegen bij een druk op Tab"
+
+#~ msgid "Convert on save"
+#~ msgstr "Omzetten bij opslaan"
+
+#~ msgid "Rebuild the PDF automatically every time the file is saved"
+#~ msgstr "De PDF automatisch opnieuw opbouwen telkens als het bestand wordt opgeslagen"
 
 #~ msgid "Building the PDF…"
 #~ msgstr "PDF wordt opgebouwd…"
