@@ -136,6 +136,12 @@ class AudiencePlacement:
         display = Gdk.Display.get_default()
         return display.get_monitors() if display is not None else None
 
+    @property
+    def n_monitors(self) -> int:
+        """How many screens there are now."""
+        monitors = self._monitors()
+        return monitors.get_n_items() if monitors is not None else 0
+
     def _monitor_of_main_window(self) -> int | None:
         """
         Index of the monitor holding the main window, or None if it cannot
@@ -189,8 +195,7 @@ class AudiencePlacement:
         if self._closing:
             return GLib.SOURCE_REMOVE
 
-        monitors = self._monitors()
-        n = monitors.get_n_items() if monitors is not None else 0
+        n = self.n_monitors
 
         if n < 2:
             # One screen — there is no "other" to move to, and covering the
@@ -220,8 +225,7 @@ class AudiencePlacement:
         if self._closing:
             return
 
-        monitors = self._monitors()
-        n = monitors.get_n_items() if monitors is not None else 0
+        n = self.n_monitors
         if n < 2:
             # Nowhere else to go: the button fills the one screen, or gives
             # it back.

@@ -91,9 +91,17 @@ class SlideController:
         self._win.clock.document_replaced(self._win.editor.get_text(), edit.slide)
         return True
 
-    def _on_move(self, _sidebar, index: int, delta: int) -> None:
+    def _apply_in_strip(self, sidebar: Sidebar,
+                        edit: slide_ops.SlideEdit | None) -> bool:
+        """Make *edit*, and leave the keyboard in the strip, on its slide."""
+        if edit is None or not self._apply(edit):
+            return False
+        sidebar.focus_slide(edit.slide)
+        return True
+
+    def _on_move(self, sidebar, index: int, delta: int) -> None:
         text = self._win.editor.get_text()
-        self._apply(slide_ops.move_slide(text, index, delta))
+        self._apply_in_strip(sidebar, slide_ops.move_slide(text, index, delta))
 
     def _on_editor_move(self, _editor, delta: int) -> None:
         text = self._win.editor.get_text()
@@ -101,12 +109,12 @@ class SlideController:
         index = slide_ops.slide_at(text, cursor)
         self._apply(slide_ops.move_slide(text, index, delta, cursor))
 
-    def _on_duplicate(self, _sidebar, index: int) -> None:
-        self._apply(
-            slide_ops.duplicate_slide(self._win.editor.get_text(), index))
+    def _on_duplicate(self, sidebar, index: int) -> None:
+        self._apply_in_strip(
+            sidebar, slide_ops.duplicate_slide(self._win.editor.get_text(), index))
 
-    def _on_delete(self, _sidebar, index: int) -> None:
-        if self._apply(
-                slide_ops.delete_slide(self._win.editor.get_text(), index)):
+    def _on_delete(self, sidebar, index: int) -> None:
+        if self._apply_in_strip(
+                sidebar, slide_ops.delete_slide(self._win.editor.get_text(), index)):
             self._win.show_toast(_("Slide deleted"), button=_("Undo"),
                                  on_button=self._win.editor.undo)

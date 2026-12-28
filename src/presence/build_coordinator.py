@@ -132,7 +132,7 @@ class BuildCoordinator:
         # released together when it lands or fails.
         self._waiting: list = []
         # The header chip's parts, handed over by the window once built.
-        self._chip = self._visual = self._icon = self._spinner = self._label = None
+        self._chip = self._visual = self._icon = self._label = None
         # Runs while a build is taking long, and before that until it does.
         self._long  = Delayed(_LONG_MS, Weakly(self._say_what_is_slow))
         self._again = Delayed(_AGAIN_MS, Weakly(self._say_what_is_slow))
@@ -250,12 +250,11 @@ class BuildCoordinator:
 
     # ── What the chip says ────────────────────────────────────────────────────
 
-    def attach_chip(self, chip, visual, icon, spinner, label) -> None:
+    def attach_chip(self, chip, visual, icon, label) -> None:
         """Take the header chip's parts from the window that built them."""
         self._chip    = chip
         self._visual  = visual
         self._icon    = icon
-        self._spinner = spinner
         self._label   = label
 
     def state(self) -> str:
@@ -281,12 +280,10 @@ class BuildCoordinator:
             if self._again.waiting:
                 return                  # it says more than this already
             self._visual.set_visible_child_name("spinner")
-            self._spinner.start()
             self._label.set_label(_("Building…"))
             self._label.add_css_class("dim-label")
             self._chip.set_tooltip_text(_("Stop building"))
         else:
-            self._spinner.stop()
             self._visual.set_visible_child_name("icon")
             self._chip.set_tooltip_text(with_key(_("Rebuild now"), "win.convert"))
             if state == "current":
@@ -320,8 +317,8 @@ class BuildCoordinator:
             said = _("Drawing slide {number}…").format(number=which + 1)
         else:
             said = _("Building…")
-        if said != self._label.get_label() or self._spinner.get_spinning():
-            self._spinner.stop()
+        if (said != self._label.get_label()
+                or self._visual.get_visible_child_name() == "spinner"):
             self._icon.set_from_icon_name("media-playback-stop-symbolic")
             self._visual.set_visible_child_name("icon")
             self._label.set_label(said)

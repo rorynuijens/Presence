@@ -18,7 +18,10 @@ which picks the screen the window is already on. The target is worked out from
 the main window, because the presenter is too new to know its own.
 
 **With one screen**, the audience view is an ordinary window beside the
-presenter. Wayland lets an app size a window, not place it.
+presenter. Wayland lets an app size a window, not place it. Both ask for half
+the screen before they are shown (1.27): at their usual size they nearly fill
+a small one, and the desktop then maximises them. The presenter fits in 640
+pixels, by leaving out what is said elsewhere.
 
 **Closing the audience view does not end the talk.** The window is only hidden,
 the presenter says so, and the screen button brings it back (1.18).

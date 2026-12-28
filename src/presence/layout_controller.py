@@ -24,6 +24,12 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .settle_clock import SettleClock
     from .sidebar import Sidebar
 
+# How wide the text should stay beside the strip, and what it cannot do
+# without; and the inspector's width (ui/main-window.blp).
+_EDITOR_ROOM     = 540
+_EDITOR_MIN      = 380
+_INSPECTOR_WIDTH = 300
+
 
 class LayoutHost(Protocol):
     """What this class needs from the window it belongs to."""
@@ -50,13 +56,13 @@ class LayoutController:
         self._save_later = Delayed(500, self._save_window_state)
 
     def attach(self, split: Adw.OverlaySplitView, narrow: Adw.Breakpoint,
-               strip_btn: Gtk.ToggleButton, revealer: Gtk.Revealer,
+               strip_btn: Gtk.ToggleButton, inspector: Adw.OverlaySplitView,
                inspector_btn: Gtk.ToggleButton) -> None:
         """Take the parts of the window this class moves."""
         self._split         = split
         self._narrow_bp     = narrow
         self._strip_btn     = strip_btn
-        self._revealer      = revealer
+        self._inspector     = inspector
         self._inspector_btn = inspector_btn
 
     def restore(self, state: dict) -> None:
@@ -70,7 +76,9 @@ class LayoutController:
         connect(self._strip_btn, "toggled", self._on_strip_toggled)
         connect(self._split, "notify::show-sidebar", self._on_split_changed)
         connect(self._inspector_btn, "toggled", self._on_inspector_toggled)
-        connect(self._revealer, "notify::child-revealed", self._on_inspector_revealed)
+        # Pressing Escape or beside the inspector closes it when it lies over
+        # the text.
+        connect(self._inspector, "notify::show-sidebar", self._on_inspector_changed)
         # Through the button, so that everything it does on a click happens.
         if state.get("theme_panel_visible", False):
             self._inspector_btn.set_active(True)
@@ -97,10 +105,21 @@ class LayoutController:
         width = sidebar_width(self._win.sidebar.thumbnail_width)
         self._split.set_min_sidebar_width(width)
         self._split.set_max_sidebar_width(width)
-        # Collapse to a drawer once the editor would be left under ~540px.
+        self._move_breakpoint()
+
+    def _move_breakpoint(self) -> None:
+        """
+        Make the strip a drawer once the text would be left too little room.
+
+        That is about 540 pixels, or the editor's own minimum beside an open
+        inspector: the strip gives way first, because the inspector is used
+        together with the text.
+        """
+        beside = (_EDITOR_MIN + _INSPECTOR_WIDTH
+                  if self._inspector_btn.get_active() else _EDITOR_ROOM)
+        width = sidebar_width(self._win.sidebar.thumbnail_width) + beside
         self._narrow_bp.set_condition(
-            Adw.BreakpointCondition.parse(f"max-width: {width + 540}px")
-        )
+            Adw.BreakpointCondition.parse(f"max-width: {width}px"))
 
     def live_render_width(self) -> int | None:
         """
@@ -144,22 +163,12 @@ class LayoutController:
 
     def _on_inspector_toggled(self, btn: Gtk.ToggleButton) -> None:
         """Show or hide the inspector (F10)."""
-        visible = btn.get_active()
-        if visible:
-            # Make the revealer part of the layout BEFORE starting the animation
-            # so the slide-in plays from the correct fully-allocated width.
-            self._revealer.set_visible(True)
-            self._revealer.set_reveal_child(True)
-        else:
-            # Start hide animation; _on_inspector_revealed will call
-            # set_visible(False) once child-revealed reaches False (animation done).
-            self._revealer.set_reveal_child(False)
+        self._move_breakpoint()
+        self._inspector.set_show_sidebar(btn.get_active())
         self._save_window_state()
 
-    def _on_inspector_revealed(self, revealer, _param) -> None:
-        """After the hide animation completes, remove the panel from layout."""
-        if not revealer.get_child_revealed():
-            revealer.set_visible(False)
+    def _on_inspector_changed(self, split, _param) -> None:
+        self._inspector_btn.set_active(split.get_show_sidebar())
 
     def toggle_inspector(self, *_args) -> None:
         self._inspector_btn.set_active(not self._inspector_btn.get_active())

@@ -6,6 +6,19 @@
 it here. F5 presents, Shift+F5 rehearses, F1 opens the guide, Ctrl+? shows the shortcuts and
 Ctrl+comma opens Settings. The shortcuts dialog lists every bound key.
 
+**The main menu is the last button of the header bar** (1.27), as in every
+GNOME app. It does not repeat the Export button. What acts on the built PDF is
+one submenu.
+
+**The strip's keys are the text's.** Alt+Up and Alt+Down move a slide in both
+(1.27), and the focus goes with the slide. The Menu key, Shift+F10 and a long
+press open what a right click opens.
+
+**In a narrow window the text keeps its room** (1.27). The strip becomes a
+drawer first, and sooner while the inspector is open, because the inspector is
+used together with the text. Only when those two do not fit either does the
+inspector lie over the text. A change of width never opens or closes it.
+
 **A window is named after its document** and nothing else, because the desktop
 already shows which app it belongs to. Titles and labels are in sentence case.
 

@@ -79,14 +79,11 @@ class MainWindow(Adw.ApplicationWindow):
     _theme_panel_btn: Gtk.ToggleButton = Gtk.Template.Child("theme_panel_btn")
     _share_btn:       Gtk.MenuButton   = Gtk.Template.Child("share_btn")
     _share_stack:     Gtk.Stack        = Gtk.Template.Child("share_stack")
-    _share_spinner:   Gtk.Spinner      = Gtk.Template.Child("share_spinner")
     _export_popover:  ExportPopover    = Gtk.Template.Child("export_popover")
     _present_stack:   Gtk.Stack        = Gtk.Template.Child("present_stack")
-    _present_spinner: Gtk.Spinner      = Gtk.Template.Child("present_spinner")
     _build_chip:      Gtk.Button       = Gtk.Template.Child("build_chip")
     _chip_stack:      Gtk.Stack        = Gtk.Template.Child("chip_stack")
     _chip_icon:       Gtk.Image        = Gtk.Template.Child("chip_icon")
-    _chip_spinner:    Gtk.Spinner      = Gtk.Template.Child("chip_spinner")
     _chip_label:      Gtk.Label        = Gtk.Template.Child("chip_label")
     _starters_menu:   Gio.Menu         = Gtk.Template.Child("starters_menu")
     _recent_menu:     Gio.Menu         = Gtk.Template.Child("recent_menu")
@@ -98,7 +95,7 @@ class MainWindow(Adw.ApplicationWindow):
     _welcome:       WelcomePage          = Gtk.Template.Child("welcome")
     _left_split:    Adw.OverlaySplitView = Gtk.Template.Child("left_split")
     _inspector:     Inspector            = Gtk.Template.Child("inspector")
-    _inspector_revealer: Gtk.Revealer    = Gtk.Template.Child("inspector_revealer")
+    _right_split:   Adw.OverlaySplitView = Gtk.Template.Child("right_split")
     _narrow_bp:     Adw.Breakpoint       = Gtk.Template.Child("narrow_breakpoint")
 
     def __init__(self, **kwargs) -> None:
@@ -135,10 +132,9 @@ class MainWindow(Adw.ApplicationWindow):
         self.talks     = TalkController(self)
         self.pdf       = BuiltPdf(self)
         self.layout    = LayoutController(self)
-        self.export_busy  = BusyIndicator(
-            self._share_btn, self._share_stack, self._share_spinner)
-        self.present_busy = BusyIndicator(
-            self.present_button, self._present_stack, self._present_spinner)
+        self.export_busy  = BusyIndicator(self._share_btn, self._share_stack)
+        self.present_busy = BusyIndicator(self.present_button,
+                                          self._present_stack)
 
         # Saved values first, signals second.
         self.editor.apply_settings(self.editor_prefs.as_dict())
@@ -171,13 +167,12 @@ class MainWindow(Adw.ApplicationWindow):
         connect(self.converter, "conversion-failed",   self.builds.on_failed)
         connect(self.converter, "conversion-stopped",  self.builds.on_stopped)
         self.builds.attach_chip(self._build_chip, self._chip_stack,
-                                self._chip_icon, self._chip_spinner,
-                                self._chip_label)
+                                self._chip_icon, self._chip_label)
         self.documents.outside.attach_banner(self._disk_banner)
         self.opening.attach_menus(self._starters_menu, self._recent_menu)
         self.slides.attach(self.sidebar, self.editor)
         self.layout.attach(self._left_split, self._narrow_bp, self._sidebar_btn,
-                           self._inspector_revealer, self._theme_panel_btn)
+                           self._right_split, self._theme_panel_btn)
         self.panels.attach(self._inspector, self._theme_panel_btn)
         self._export_popover.start(self.exports)
         self._unsubscribe = [

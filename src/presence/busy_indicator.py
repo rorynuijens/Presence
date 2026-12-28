@@ -23,15 +23,13 @@ class BusyIndicator:
     stay busy until the last of them lets go.
 
     *stack* is the button's child, with an "idle" page and a "busy" page
-    that holds *spinner*.
+    that holds a spinner.
     """
 
-    def __init__(self, button: Gtk.Widget, stack: Gtk.Stack,
-                 spinner: Gtk.Spinner) -> None:
-        self._button  = button
-        self._stack   = stack
-        self._spinner = spinner
-        self._waits   = 0
+    def __init__(self, button: Gtk.Widget, stack: Gtk.Stack) -> None:
+        self._button = button
+        self._stack  = stack
+        self._waits  = 0
 
     @property
     def busy(self) -> bool:
@@ -40,10 +38,5 @@ class BusyIndicator:
     def __call__(self, busy: bool) -> None:
         """Take or release one wait — usable directly as an on_wait callback."""
         self._waits = max(0, self._waits + (1 if busy else -1))
-        if self._waits:
-            self._spinner.start()
-            self._stack.set_visible_child_name("busy")
-        else:
-            self._stack.set_visible_child_name("idle")
-            self._spinner.stop()
+        self._stack.set_visible_child_name("busy" if self._waits else "idle")
         self._button.set_sensitive(not self._waits)

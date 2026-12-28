@@ -3,18 +3,14 @@ using Adw 1;
 translation-domain "presence";
 // The main window: header, banners, the strip, the editor and the inspector.
 template $PresenceMainWindow: Adw.ApplicationWindow {
+  // A window with breakpoints has to say how small it may become.
+  width-request: 420;
+  height-request: 294;
   // The toolbar view is the window's own content, not inside the toast
   // overlay, so that libadwaita can join the header to the window's chrome.
   content: Adw.ToolbarView {
     [top]
     Adw.HeaderBar {
-      [start]
-      Gtk.MenuButton menu_btn {
-        icon-name: "open-menu-symbolic";
-        tooltip-text: _("Main menu");
-        menu-model: app_menu;
-      }
-
       [start]
       Gtk.ToggleButton sidebar_btn {
         icon-name: "sidebar-show-symbolic";
@@ -45,6 +41,15 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
       title-widget: Adw.WindowTitle title_label {
         title: _("Untitled");
       };
+
+      // From the right edge inwards: the menu is last, as in every GNOME app.
+
+      [end]
+      Gtk.MenuButton menu_btn {
+        icon-name: "open-menu-symbolic";
+        tooltip-text: _("Main menu");
+        menu-model: app_menu;
+      }
 
       [end]
       Gtk.ToggleButton theme_panel_btn {
@@ -88,7 +93,7 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
           Gtk.StackPage {
             name: "busy";
 
-            child: Gtk.Spinner share_spinner {};
+            child: Adw.Spinner {};
           }
         };
       }
@@ -119,7 +124,7 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
           Gtk.StackPage {
             name: "busy";
 
-            child: Gtk.Spinner present_spinner {};
+            child: Adw.Spinner {};
           }
         };
       }
@@ -149,7 +154,7 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
             Gtk.StackPage {
               name: "spinner";
 
-              child: Gtk.Spinner chip_spinner {};
+              child: Adw.Spinner {};
             }
           }
 
@@ -192,29 +197,22 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
           child: Adw.OverlaySplitView left_split {
             sidebar: $PresenceSidebar sidebar {};
 
-            content: Gtk.Box {
-              $PresenceEditor editor {
+            // Pinned: getting narrower or wider lays the inspector over the
+            // text or beside it, and never opens or closes it.
+            content: Adw.OverlaySplitView right_split {
+              sidebar-position: end;
+              show-sidebar: false;
+              pin-sidebar: true;
+              min-sidebar-width: 300;
+              max-sidebar-width: 300;
+
+              sidebar: $PresenceInspector inspector {};
+
+              content: $PresenceEditor editor {
                 width-request: 360;
                 hexpand: true;
                 vexpand: true;
-              }
-
-              // Not visible until it is opened: revealing alone only clips
-              // the drawing, and the panel's width would still count towards
-              // the window's minimum.
-              Gtk.Revealer inspector_revealer {
-                transition-type: slide_left;
-                visible: false;
-                hexpand: false;
-
-                Gtk.Box {
-                  Gtk.Separator {
-                    orientation: vertical;
-                  }
-
-                  $PresenceInspector inspector {}
-                }
-              }
+              };
             };
           };
         }
@@ -229,8 +227,9 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
   };
 
   // Too narrow for the strip beside the text: the strip becomes a drawer and
-  // the chip keeps only its icon.  window.py moves the width with the
-  // thumbnail size, because what matters is the room left for the text.
+  // the chip keeps only its icon.  layout_controller.py moves the width with
+  // the thumbnail size and the inspector, because what matters is the room
+  // left for the text.
   Adw.Breakpoint narrow_breakpoint {
     condition ("max-width: 1px")
 
@@ -239,8 +238,21 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
       chip_label.visible: false;
     }
   }
+
+  // Too narrow for the inspector beside the text as well: it lies over it.
+  // One breakpoint applies at a time, so this one repeats the other.
+  Adw.Breakpoint tight_breakpoint {
+    condition ("max-width: 680px")
+
+    setters {
+      left_split.collapsed: true;
+      right_split.collapsed: true;
+      chip_label.visible: false;
+    }
+  }
 }
 
+// Exporting is not here: the Export button beside the menu offers it.
 menu app_menu {
   section {
     // One entry per starter deck, added in window.py.
@@ -249,8 +261,22 @@ menu app_menu {
     }
 
     item (_("Open…"), "win.open")
+    // The files opened last, added in window.py.
+    submenu recent_menu {
+      label: _("Recent files");
+    }
+  }
+
+  section {
     item (_("Save"), "win.save")
     item (_("Save as…"), "win.save-as")
+
+    submenu {
+      label: _("Built PDF");
+      item (_("Open"), "win.open-pdf")
+      item (_("Show in folder"), "win.show-output")
+      item (_("Copy path"), "win.copy-pdf-path")
+    }
   }
 
   section {
@@ -258,39 +284,17 @@ menu app_menu {
     item (_("Redo"), "win.redo")
   }
 
-  // A mode to turn on while writing, so it is here and not in Settings.
+  // Focus mode is one to turn on while writing, so it is here and not in
+  // Settings.
   section {
     item (_("Focus mode"), "win.focus-mode")
-  }
-
-  submenu {
-    label: _("Export");
-    item (_("PDF…"), "win.export")
-    item (_("HTML…"), "win.export-html")
-    item (_("Images…"), "win.export-images")
-    item (_("Handout…"), "win.export-handout")
-    item (_("Script…"), "win.export-script")
-  }
-
-  section {
     item (_("Rehearse"), "win.rehearse")
   }
 
   section {
-    item (_("Open the built PDF"), "win.open-pdf")
-    item (_("Show output folder"), "win.show-output")
-    item (_("Copy PDF path"), "win.copy-pdf-path")
-  }
-
-  // The files opened last, added in window.py.
-  submenu recent_menu {
-    label: _("Recent files");
-  }
-
-  section {
-    item (_("Guide"), "win.guide")
-    item (_("Keyboard shortcuts"), "win.shortcuts")
     item (_("Settings…"), "app.preferences")
+    item (_("Keyboard shortcuts"), "win.shortcuts")
+    item (_("Guide"), "win.guide")
     item (_("About Presence"), "app.about")
   }
 }

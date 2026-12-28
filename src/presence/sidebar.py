@@ -355,6 +355,7 @@ class Sidebar(Gtk.Box):
             is_stale = bool(stale[i]) if i < len(stale) else False
             row.set_stale(is_stale)
             row.set_converting(self._converting and is_stale)
+            row.update_menu(len(facts))
 
         # A build of an older text can take the selected row away for a moment.
         if self._list.get_selected_row() is None and 0 <= self._followed < len(facts):
@@ -365,11 +366,6 @@ class Sidebar(Gtk.Box):
         return sum(1 for o in overflows[:len(facts)] if o)
 
     # ── Selection ─────────────────────────────────────────────────────────────
-
-    @property
-    def row_count(self) -> int:
-        """How many slides the strip shows."""
-        return len(self._rows)
 
     def scroll_to_index(self, index: int) -> None:
         """
@@ -411,6 +407,17 @@ class Sidebar(Gtk.Box):
         """Mark *row* selected without telling the window to scroll to it."""
         self._list.select_row(row)
 
+    def focus_slide(self, index: int) -> None:
+        """
+        Give the keyboard to the slide at *index*.
+
+        A row stays where it is and shows another slide, so the focus has to
+        follow a slide that moved for the next key to act on the same one.
+        """
+        if 0 <= index < len(self._rows):
+            self.scroll_to_index(index)
+            self._rows[index].grab_focus()
+
     def selected_index(self) -> int:
         """Return the 0-based index of the selected slide, or -1."""
         row = self._list.get_selected_row()
@@ -428,9 +435,9 @@ class Sidebar(Gtk.Box):
 
     # ── Dragging ──────────────────────────────────────────────────────────────
 
-    def drop_on(self, from_index: int, target: SlideRow) -> None:
+    def drop_on(self, from_index: int, target: SlideRow, below: bool) -> None:
         """
-        The row at *from_index* was dropped on *target*.
+        The row at *from_index* was dropped on *target*'s upper or lower half.
 
         The target's place is looked up in the live list, because its own
         index can be behind if a reorder had not finished renumbering when
@@ -438,6 +445,12 @@ class Sidebar(Gtk.Box):
         """
         to_index = (self._rows.index(target) if target in self._rows
                     else target.index)
+        if below:
+            to_index += 1
+        # That is a place between the rows as they are now.  Taking the row
+        # out first moves everything after it up by one.
+        if to_index > from_index:
+            to_index -= 1
         self._reorder(from_index, to_index)
 
     def _reorder(self, from_index: int, to_index: int) -> None:
@@ -470,6 +483,7 @@ class Sidebar(Gtk.Box):
         # Renumber
         for i, r in enumerate(self._rows):
             r.set_number(i + 1)
+            r.update_menu(len(self._rows))
 
         self._decode_near_view_soon()
         self.emit("slides-reordered", from_index, to_index)

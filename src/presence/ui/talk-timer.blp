@@ -26,11 +26,13 @@ template $PresenceTalkTimer: Gtk.Box {
     }
   }
 
-  Gtk.Box {
+  // On two lines when the window is narrow (compact, set by its breakpoint).
+  Gtk.Box counts {
     spacing: 10;
     halign: center;
 
     Gtk.Label pace_label {
+      ellipsize: end;
       tooltip-text: _("How your elapsed time compares with the script up to this slide");
 
       styles [
@@ -43,6 +45,7 @@ template $PresenceTalkTimer: Gtk.Box {
     // The pace says whether the talk is on time; this says whether it is
     // this slide's doing.
     Gtk.Label on_slide_label {
+      ellipsize: end;
       tooltip-text: _("Time on this slide");
 
       styles [

@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, Gio, GObject, Gtk
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GObject, Gtk
 
 from .app_utils import png_bytes_to_texture
 from .handlers import connect, connect_call, loosely
@@ -39,10 +40,10 @@ def _ensure_css_provider(display) -> None:
         return
     css = Gtk.CssProvider()
     css.load_from_string(
-        ".drop-target-highlight {"
-        "  background: alpha(@accent_bg_color, 0.2);"
-        "  border-top: 2px solid @accent_color;"
-        "}"
+        # A shadow takes no room, so nothing moves under the pointer.
+        ".drop-above, .drop-below { border-radius: 0; }"
+        ".drop-above { box-shadow: inset 0 3px @accent_color; }"
+        ".drop-below { box-shadow: inset 0 -3px @accent_color; }"
     )
     Gtk.StyleContext.add_provider_for_display(
         display,
@@ -67,7 +68,7 @@ class SlideRow(Gtk.ListBoxRow):
     _outer:          Gtk.Box         = Gtk.Template.Child("outer")
     _overlay:        Gtk.Overlay     = Gtk.Template.Child("overlay")
     _picture:        Gtk.Picture     = Gtk.Template.Child("picture")
-    _spinner:        Gtk.Spinner     = Gtk.Template.Child("spinner")
+    _spinner:        Adw.Spinner     = Gtk.Template.Child("spinner")
     _no_notes_icon:  Gtk.Image       = Gtk.Template.Child("no_notes_icon")
     _overflow_badge: Gtk.Label       = Gtk.Template.Child("overflow_badge")
     _stale_icon:     Gtk.Image       = Gtk.Template.Child("stale_icon")
@@ -103,7 +104,8 @@ class SlideRow(Gtk.ListBoxRow):
         connect(drop_target, "drop",   self._on_drop)
         connect(drop_target, "motion", self._on_drop_motion)
         connect(drop_target, "leave",  self._on_drop_leave)
-        self._outer.add_controller(drop_target)
+        # The whole row, so that there is no gap between two of them.
+        self.add_controller(drop_target)
 
         self._connect_menu()
 
@@ -114,7 +116,11 @@ class SlideRow(Gtk.ListBoxRow):
     # ── Context menu ──────────────────────────────────────────────────────────
 
     def _connect_menu(self) -> None:
-        """Right-click (or the Menu key) on a row: move, copy or remove it."""
+        """
+        Move, copy or remove the slide: a right click, a long press or a key.
+
+        The keys are in the template, and reach these same actions.
+        """
         actions = Gio.SimpleActionGroup()
         self._menu_actions = {}
         for name, signal, *by in (
@@ -127,6 +133,9 @@ class SlideRow(Gtk.ListBoxRow):
             connect_call(action, "activate", self._ask, signal, *by)
             actions.add_action(action)
             self._menu_actions[name] = action
+        menu = Gio.SimpleAction.new("menu", None)
+        connect(menu, "activate", self._on_menu_key)
+        actions.add_action(menu)
         self.insert_action_group("slide", actions)
         self._context_menu.set_parent(self._outer)
 
@@ -134,6 +143,10 @@ class SlideRow(Gtk.ListBoxRow):
         click.set_button(Gdk.BUTTON_SECONDARY)
         connect(click, "pressed", self._on_context_click)
         self._outer.add_controller(click)
+
+        press = Gtk.GestureLongPress(touch_only=True)
+        connect(press, "pressed", self._on_long_press)
+        self._outer.add_controller(press)
 
     def _ask(self, signal: str, *by: int) -> None:
         """Have the strip ask for this row's slide to be changed."""
@@ -145,9 +158,21 @@ class SlideRow(Gtk.ListBoxRow):
         self._menu_actions["move-down"].set_enabled(self.index < count - 1)
         self._menu_actions["delete"].set_enabled(count > 1)
 
-    def _on_context_click(self, gesture, _n, x, y) -> None:
+    def _on_context_click(self, _gesture, _n, x, y) -> None:
+        self._open_menu(x, y)
+
+    def _on_long_press(self, gesture, x, y) -> None:
+        # Claimed, so that letting go does not also choose the slide.
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        self._open_menu(x, y)
+
+    def _on_menu_key(self, _action, _param) -> None:
+        self._open_menu(self._outer.get_width() / 2,
+                        self._outer.get_height() / 2)
+
+    def _open_menu(self, x: float, y: float) -> None:
+        """Select this row and open its menu at *x*, *y*."""
         self._sidebar.select_row_quietly(self)
-        self.update_menu(self._sidebar.row_count)
         rect = Gdk.Rectangle()
         rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
         self._context_menu.set_pointing_to(rect)
@@ -274,12 +299,7 @@ class SlideRow(Gtk.ListBoxRow):
 
     def set_converting(self, converting: bool) -> None:
         """Show/hide spinner overlay to indicate thumbnail is being rebuilt."""
-        if converting:
-            self._spinner.set_visible(True)
-            self._spinner.start()
-        else:
-            self._spinner.stop()
-            self._spinner.set_visible(False)
+        self._spinner.set_visible(converting)
 
     # ── Drag callbacks ────────────────────────────────────────────────────────
 
@@ -305,24 +325,31 @@ class SlideRow(Gtk.ListBoxRow):
     def _on_drag_end(self, _source, drag, delete_data) -> None:
         self._sidebar.dragging_from = None
 
-    def _on_drop(self, _target, value, _x, _y) -> bool:
+    def _on_drop(self, _target, value, _x, y) -> bool:
         from_index = int(value)
+        self._remove_line()
         # A row offers its index as a plain integer, and any integer is
         # accepted by this target: one dragged from another window's strip
         # would otherwise move a slide here by that window's numbering.
         if self._sidebar.dragging_from != from_index:
-            self._remove_highlight()
             return False
-        self._remove_highlight()
-        self._sidebar.drop_on(from_index, self)
+        self._sidebar.drop_on(from_index, self, below=self._is_below(y))
         return True
 
-    def _on_drop_motion(self, _target, _x, _y) -> Gdk.DragAction:
-        self.add_css_class("drop-target-highlight")
+    def _is_below(self, y: float) -> bool:
+        """Whether *y* is in the lower half, so the slide goes after this one."""
+        return y > self.get_height() / 2
+
+    def _on_drop_motion(self, _target, _x, y) -> Gdk.DragAction:
+        """Draw the line where the slide will land, on the side pointed at."""
+        below = self._is_below(y)
+        self._remove_line()
+        self.add_css_class("drop-below" if below else "drop-above")
         return Gdk.DragAction.MOVE
 
     def _on_drop_leave(self, _target) -> None:
-        self._remove_highlight()
+        self._remove_line()
 
-    def _remove_highlight(self) -> None:
-        self.remove_css_class("drop-target-highlight")
+    def _remove_line(self) -> None:
+        self.remove_css_class("drop-above")
+        self.remove_css_class("drop-below")

@@ -38,14 +38,8 @@ class FakeButton:
 def indicator():
     from presence.busy_indicator import BusyIndicator
     button = FakeButton()
-    ind = BusyIndicator(button, _FakeStack(), _FakeSpinner())
+    ind = BusyIndicator(button, _FakeStack())
     return ind, button
-
-
-class _FakeSpinner:
-    def __init__(self): self.spinning = False
-    def start(self):    self.spinning = True
-    def stop(self):     self.spinning = False
 
 
 class _FakeStack:

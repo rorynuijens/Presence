@@ -7,6 +7,8 @@ template $PresencePresenterWindow: Adw.Window {
   name: "presenter-window";
   title: _("Presenter");
   default-width: 1280;
+  width-request: 640;
+  height-request: 480;
   default-height: 800;
 
   content: Adw.ToolbarView {
@@ -179,40 +181,6 @@ template $PresencePresenterWindow: Adw.Window {
         ]
       }
 
-      [end]
-      Gtk.Button font_up_btn {
-        tooltip-text: _("Increase notes font size");
-
-        accessibility {
-          label: _("Increase notes font size");
-        }
-
-        styles [
-          "flat",
-        ]
-
-        child: Gtk.Image {
-          icon-name: "zoom-in-symbolic";
-        };
-      }
-
-      [end]
-      Gtk.Button font_down_btn {
-        tooltip-text: _("Decrease notes font size");
-
-        accessibility {
-          label: _("Decrease notes font size");
-        }
-
-        styles [
-          "flat",
-        ]
-
-        child: Gtk.Image {
-          icon-name: "zoom-out-symbolic";
-        };
-      }
-
       // Not destructive-action: that warns of something being lost, and
       // ending a talk loses nothing.
 
@@ -358,19 +326,52 @@ template $PresencePresenterWindow: Adw.Window {
             hexpand: true;
             vexpand: true;
 
-            Gtk.Label slide_title_label {
-              xalign: 0;
-              wrap: true;
-              wrap-mode: word_char;
+            Gtk.Box {
               margin-top: 20;
               margin-start: 28;
-              margin-end: 28;
+              margin-end: 12;
               margin-bottom: 12;
 
-              styles [
-                "notes-title",
-                "title-3",
-              ]
+              Gtk.Label slide_title_label {
+                xalign: 0;
+                hexpand: true;
+                wrap: true;
+                wrap-mode: word_char;
+
+                styles [
+                  "notes-title",
+                  "title-3",
+                ]
+              }
+
+              // Beside the script, because that is what they make larger.
+              Gtk.Button font_down_btn {
+                icon-name: "zoom-out-symbolic";
+                tooltip-text: _("Decrease notes font size");
+                valign: start;
+
+                accessibility {
+                  label: _("Decrease notes font size");
+                }
+
+                styles [
+                  "flat",
+                ]
+              }
+
+              Gtk.Button font_up_btn {
+                icon-name: "zoom-in-symbolic";
+                tooltip-text: _("Increase notes font size");
+                valign: start;
+
+                accessibility {
+                  label: _("Increase notes font size");
+                }
+
+                styles [
+                  "flat",
+                ]
+              }
             }
 
             Gtk.Separator {}
@@ -399,4 +400,16 @@ template $PresencePresenterWindow: Adw.Window {
       }
     };
   };
+
+  // Half of a laptop's screen, beside the slides.  What goes is said twice:
+  // the desktop shows the time, and closing the window ends the talk.
+  Adw.Breakpoint {
+    condition ("max-width: 900px")
+
+    setters {
+      time_of_day_label.visible: false;
+      end_btn.visible: false;
+      timer.compact: true;
+    }
+  }
 }

@@ -1,7 +1,7 @@
 # Release plan, 1.23 to 1.32
 
 **Drawn up:** 27 December 2026, against `ab9fb37`. **Status:** agreed;
-1.23 to 1.26 are out. The four decisions at the end were agreed the same day.
+1.23 to 1.27 are out. The four decisions at the end were agreed the same day.
 
 Ten releases. **No new features.** Each release holds:
 
@@ -179,6 +179,8 @@ but it can still make Presence work for ever.
 - **#78 The presenter does not fit beside the slides.** *Fidelity,
   reproduced.* With one screen each gets half. The presenter needs at least
   852 pixels, and half of a 1366 laptop is 683. `presenter/presenter_window.py:249`
+  On such a screen both windows were also maximised by the desktop, because
+  they were made smaller only after they were shown.
 - **#79 A dragged slide lands below the line that is shown.** *Trust,
   reproduced* when dragging down: the line is above the slide you point at,
   and the slide ends up under it. `sidebar.py:430`, `slide_row.py:39`
