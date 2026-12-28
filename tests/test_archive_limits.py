@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from presence.slides import archive
+from presence.slides import archive, limits
 from presence.slides import theme_loader
 from presence.slides.theme_install import ThemeExistsError, install_theme
 
@@ -53,7 +53,7 @@ def install_folder(themes_dir: Path, folder: str, name: str, slug: str) -> Path:
 def test_a_theme_zip_that_unpacks_past_the_limit_is_refused(tmp_path, themes_dir):
     # Zeros compress to almost nothing: this file is well under a megabyte
     # on disk and would unpack to more than the theme limit.
-    big = b"\0" * (archive.THEME_MAX_BYTES + 1)
+    big = b"\0" * (limits.THEME.bytes + 1)
     bomb = make_zip(tmp_path / "bomb.zip", {
         "bomb/theme.json": theme_json("Bomb", "bomb"),
         "bomb/fonts/huge.ttf": big,
@@ -71,23 +71,23 @@ def test_a_zip_with_too_many_entries_is_refused(tmp_path):
                     {f"t/{i}.txt": "" for i in range(11)})
     with zipfile.ZipFile(path) as zf:
         with pytest.raises(archive.ArchiveRefused, match="11 files"):
-            archive.check_archive(zf, max_bytes=10 ** 9, max_entries=10)
+            archive.check_archive(zf, limits.Unpacked(10 ** 9, 10))
 
 
 def test_an_entry_that_climbs_out_is_refused(tmp_path):
     path = make_zip(tmp_path / "slip.zip", {"../../evil.txt": "x"})
     with zipfile.ZipFile(path) as zf:
         with pytest.raises(archive.ArchiveRefused, match="outside"):
-            archive.safe_extract(zf, tmp_path / "out", max_bytes=10 ** 9,
-                                 max_entries=10)
+            archive.safe_extract(zf, tmp_path / "out",
+                                 limits.Unpacked(10 ** 9, 10))
     assert not (tmp_path.parent / "evil.txt").exists()
 
 
 def test_a_bundle_over_the_limit_is_refused_on_open(tmp_path, monkeypatch):
     from tests.test_document_controller import controller
-    from presence import pres_folder, scratch
+    from presence import scratch
 
-    monkeypatch.setattr(pres_folder, "PRES_MAX_BYTES", 1000)
+    monkeypatch.setattr(limits, "BUNDLE", limits.Unpacked(1000, 10))
     work = tmp_path / "work"
 
     def mkdtemp(**_):

@@ -5,21 +5,46 @@ The one place that does this, for the window, its one-page-per-slide export
 and the command line, so that they make the same PDF and find the same things
 wrong with it.  Who may load what, where the result goes and who is told are
 the caller's.
+
+The page is written here; WeasyPrint and Poppler work on it in a process of
+their own (``worker.py``, decision 0033), because a small deck can keep them
+busy for ever.  When they get no further, each slide is laid out by itself to
+find out which one it is.
 """
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
+from . import limits
 from .html import deck_to_html
-from .pagination import page_the_deck
+from .pagination import Paged, page_the_deck
 from .render_context import RenderContext
 from .sources import SourcePolicy, noting_fetcher
+from .thumbnails_render import render_thumbnails
+from .worker import Told, TookTooLong, Worker, report
 
 if TYPE_CHECKING:                # a build reads a deck; it never makes one
     from ..model import Deck
+
+
+class TooSlowToDraw(ValueError):
+    """The deck, or the slide it names, cannot be drawn in a sensible time."""
+
+    def __init__(self, slide: int | None) -> None:
+        self.slide = slide
+        super().__init__(
+            "The presentation takes too long to draw, so the build was "
+            "stopped. Try splitting it into more than one file."
+            if slide is None else
+            f"Slide {slide + 1} takes too long to draw, so the build was "
+            f"stopped. Look for a very detailed SVG picture, or a very long "
+            f"piece of text without spaces.")
 
 
 @dataclass(frozen=True)
@@ -34,10 +59,25 @@ class Built:
     pages:      list[int]
     #: Every file the build read or looked for, and its state just before.
     files:      dict[Path, tuple] = field(default_factory=dict)
+    #: A PNG of each slide, if they were asked for.
+    thumbnails: list[bytes | None] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class _LaidOut:
+    """What comes back from laying out a page."""
+
+    paged:      Paged
+    files:      dict[Path, tuple]
+    #: The addresses of pictures that could not be used, and what was noted.
+    failed:     list[str]
+    noted:      dict[str, str]
+    thumbnails: list[bytes | None]
 
 
 def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
-               base_url: str, reveal: bool = True) -> Built:
+               base_url: str, reveal: bool = True, *, worker: Worker,
+               thumbnails: bool = False, told: Told | None = None) -> Built:
     """
     Lay *deck* out as *look* says, loading what *sources* allows.
 
@@ -46,36 +86,121 @@ def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
     the handout and the exported images are, takes each slide complete: both
     read ``page_index``, which is the slide's last step.
 
-    The laid-out document is let go before this returns; it is by far the
-    most of what a build holds.
+    *worker* does the drawing, and stopping it stops the build.  *told* hears
+    how far it is: ``"slide"`` and an index, or ``"web"`` and a site.
+
+    Raises :class:`TooSlowToDraw` for a deck that would take for ever.
     """
     if not deck.slides:
         raise ValueError(
             "No slides found. Separate slides with `---` in your Markdown.")
-    html, slide_info = deck_to_html(
-        deck, look.css, look.logo_b64,
-        width=look.width, height=look.height,
-        base_url=base_url, reveal=reveal, sources=sources)
+    write = partial(deck_to_html, deck, look.css, look.logo_b64,
+                    width=look.width, height=look.height, base_url=base_url)
+    html, slide_info = write(reveal=reveal, sources=sources)
 
-    files: dict[Path, tuple] = {}
-    pictures: dict = {}
-    document = _lay_out(html, base_url, sources, files, pictures)
-    sources.report(slide_info, [url for url, picture in pictures.items()
-                                if picture is None])
+    # The slide each page is of, as long as none of them spills over.
+    owners = [index for index, info in enumerate(slide_info)
+              for _step in range(info.get("steps", 1))]
+    reached, drawing = 0, False
+
+    def heard(kind: str, which: Any) -> None:
+        nonlocal reached, drawing
+        if kind == "page":
+            reached = owners[min(which, len(owners) - 1)]
+        elif kind == "drawn":
+            reached, drawing = which, True
+        if told is not None:
+            told(*(("web", which) if kind == "web" else ("slide", reached)))
+
+    try:
+        laid_out: _LaidOut = worker.call(
+            lay_out_deck, html, base_url, sources, len(deck), thumbnails,
+            stall=limits.STALL_SECONDS, in_all=limits.BUILD_SECONDS, told=heard)
+    except TookTooLong:
+        raise TooSlowToDraw(
+            reached if drawing else
+            _slow_slide(write, len(deck), reached, base_url, sources, worker)
+        ) from None
+
+    paged = laid_out.paged
+    sources.report(slide_info, laid_out.failed, laid_out.noted)
+    files = laid_out.files
     for path, state in sources.looked_at().items():
         files.setdefault(path, state)
 
-    # Everything the document has to be asked, in the one order that gives
-    # right answers (see pagination.page_the_deck).  The extra pages a too-full
-    # slide spills onto are not slides, so they are left out of the PDF.
-    paged = page_the_deck(document, len(deck))
     for index, (info, fold, steps) in enumerate(
             zip(slide_info, paged.folds, paged.steps)):
         info["fold_line"]  = fold
         info["page_index"] = steps[-1]
         info["step_pages"] = steps
         info["clipped"]    = index in paged.fragmented
-    return Built(paged.pdf, html, slide_info, paged.pages, files)
+    return Built(paged.pdf, html, slide_info, paged.pages, files,
+                 laid_out.thumbnails)
+
+
+def _slow_slide(write: Callable, n_slides: int, reached: int, base_url: str,
+                sources: SourcePolicy, worker: Worker) -> int | None:
+    """
+    The slide that takes too long by itself, or None if no single one does.
+
+    A slide that spills over makes the count of pages run ahead of the
+    slides, so it is the one the count had *reached* or one before it.
+    """
+    offline = sources.offline()
+    for index in [*range(reached, -1, -1), *range(reached + 1, n_slides)]:
+        html, _info = write(only_index=index, sources=offline)
+        try:
+            worker.call(lay_out_deck, html, base_url, offline, 1, False,
+                        stall=limits.ONE_SLIDE_SECONDS,
+                        in_all=limits.ONE_SLIDE_SECONDS)
+        except TookTooLong:
+            return index
+    return None
+
+
+# ── In the worker ─────────────────────────────────────────────────────────────
+
+class _PageCounter(logging.Handler):
+    """Reports each page WeasyPrint says it starts on."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if "Creating layout" in str(record.msg) and record.args:
+            page = record.args[0]       # type: ignore[index]
+            if isinstance(page, int):
+                report("page", page - 1)
+
+
+def count_pages() -> None:
+    """Have WeasyPrint's pages reported, in this process, from now on."""
+    progress = logging.getLogger("weasyprint.progress")
+    if not any(isinstance(h, _PageCounter) for h in progress.handlers):
+        progress.addHandler(_PageCounter())
+        progress.setLevel(logging.INFO)
+        progress.propagate = False
+
+
+def lay_out_deck(html: str, base_url: str, sources: SourcePolicy,
+                 n_slides: int, thumbnails: bool) -> _LaidOut:
+    """
+    The page *html* of *n_slides* as a PDF, and what there is to know of it.
+
+    Called in a worker, so everything it is given and returns can be sent.
+    """
+    count_pages()
+    files: dict[Path, tuple] = {}
+    pictures: dict = {}
+    document = _lay_out(html, base_url, sources, files, pictures)
+    # Everything the document has to be asked, in the one order that gives
+    # right answers (see pagination.page_the_deck).  The extra pages a too-full
+    # slide spills onto are not slides, so they are left out of the PDF.
+    paged = page_the_deck(document, n_slides)
+    del document                        # by far the most of what this holds
+    return _LaidOut(
+        paged, files,
+        [url for url, picture in pictures.items() if picture is None],
+        sources.noted,
+        render_thumbnails(paged.pdf, n_slides, pages=paged.pages)
+        if thumbnails else [])
 
 
 def _lay_out(html: str, base_url: str, sources: SourcePolicy,

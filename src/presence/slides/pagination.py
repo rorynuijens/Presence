@@ -17,6 +17,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from functools import partial
+
+from .worker import report
 
 log = logging.getLogger(__name__)
 
@@ -178,6 +181,7 @@ def page_the_deck(document, n_slides: int) -> Paged:
     fragmented = sorted({owner[i] for i in fragmented_slides(document, flat)
                          if i < len(owner)})
 
+    _report_drawing(document, flat, owner)
     pdf_bytes, pages = slide_pages_pdf(document, flat)
 
     renumbered: list[list[int]] = [[] for _ in range(n_slides)]
@@ -190,6 +194,19 @@ def page_the_deck(document, n_slides: int) -> Paged:
 
     return Paged(pdf=pdf_bytes, steps=renumbered,
                  folds=folds, fragmented=fragmented)
+
+
+def _report_drawing(document, pages: list[int], owner: list[int]) -> None:
+    """Have each page say which slide it is of when it is painted."""
+    for number, slide in zip(pages, owner):
+        if number < len(document.pages):
+            page = document.pages[number]
+            page.paint = partial(_paint, page.paint, slide)
+
+
+def _paint(paint, slide: int, *args, **kwargs):
+    report("drawn", slide)
+    return paint(*args, **kwargs)
 
 
 # ── The fold: where a slide runs out of room ─────────────────────────────────

@@ -19,6 +19,9 @@ Three things are kept between renders (decision 0001):
    have not changed either, is not drawn again.
 
 None of this touches the build: the PDF keeps full-size pictures.  No GTK.
+
+The window keeps its :class:`LiveRenderer` in a worker, through
+:class:`LiveProcess`, because one slide is enough to be busy for ever.
 """
 from __future__ import annotations
 
@@ -33,11 +36,13 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 from urllib.request import url2pathname
 
+from . import limits
 from .pagination import measure_folds
 from .sources import noting_fetcher
 from .theme_loader import file_state
 from .thumbnails_render import render_page_png
 from .utils import open_picture, upright, upright_size
+from .worker import Worker
 
 log = logging.getLogger(__name__)
 
@@ -249,3 +254,42 @@ class LiveRenderer:
                     "data:,", body, {"Content-Type": mime})
 
         return _ScreenFetcher()
+
+
+# ── In a process of its own ───────────────────────────────────────────────────
+
+#: The worker's own renderer, which it keeps from one call to the next.
+_renderer: LiveRenderer | None = None
+
+
+def _render(*args) -> tuple[bytes, int | None]:
+    global _renderer
+    if _renderer is None:
+        _renderer = LiveRenderer()
+    return _renderer.render(*args)
+
+
+class LiveProcess:
+    """
+    A :class:`LiveRenderer` in a worker, which is ended if it gets stuck.
+
+    The next picture then starts a new one, and so does the first after
+    :meth:`forget`.
+    """
+
+    def __init__(self) -> None:
+        self._worker = Worker()
+
+    def render(self, html: str, css: str, base_url: str, sources,
+               size: tuple[int, int], width_px: int
+               ) -> tuple[bytes, int | None]:
+        return self._worker.call(_render, html, css, base_url, sources, size,
+                                 width_px, stall=limits.LIVE_SECONDS,
+                                 in_all=limits.LIVE_SECONDS)
+
+    def forget(self) -> None:
+        old, self._worker = self._worker, Worker()
+        old.stop()
+
+    def close(self) -> None:
+        self._worker.stop()

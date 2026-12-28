@@ -33,6 +33,10 @@ class _Converter(SettledConverter):
         self.building_text, self.building_for = text, asked_for
         self.coord.on_started(self)
 
+    def stop(self):
+        """Asked to; as here, it may have finished just before."""
+        self.queued = None
+
     def finish(self, ok=True):
         """End the running build, then start the queued one like _on_success."""
         self.running = False

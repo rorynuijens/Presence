@@ -18,6 +18,9 @@ in ``slides/render_context.py``, which is cached so no pass rebuilds a styleshee
 already has.  Taking text means no build has to put the buffer on disk
 first, so Present and the exports never save the writer's document without
 being asked.
+
+Both are laid out in processes of their own (``slides/worker.py``), so that a
+build can be stopped and a slide that takes for ever holds up nothing.
 """
 from __future__ import annotations
 
@@ -26,6 +29,7 @@ import logging
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import gi
 gi.require_version("Gtk", "4.0")
@@ -38,7 +42,7 @@ from .model import parse_deck
 from .slides import guide
 from .slides.build import build_deck
 from .slides.html import deck_to_html
-from .slides.live import LiveRenderer
+from .slides.live import LiveProcess
 from .slides.theme_loader import file_state, theme_roots
 from .slides.sources import SourcePolicy, wants_remote_images
 from .slides.web import named_sites
@@ -47,7 +51,7 @@ from .slides.frontmatter import parse_frontmatter
 from .slides.render_context import (AppDefaults, RenderContext,
                                     RenderContexts)
 from .slides.diagnostics import Problem, build_problems, describe_failure
-from .slides.thumbnails_render import render_thumbnails
+from .slides.worker import Stopped, Worker
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +87,7 @@ class Converter(GObject.Object):
             (int, float, str, str),
         ),
         "conversion-failed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
+        "conversion-stopped": (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
     def __init__(
@@ -107,6 +112,10 @@ class Converter(GObject.Object):
         self._converting:   bool             = False
         # The newest build asked for while another one runs.
         self._pending:      _Request | None  = None
+        # The process the running build is laid out in, and what it is busy
+        # with: ("slide", index) or ("web", site), or None if it has not said.
+        self._worker:       Worker | None    = None
+        self.busy_with:     tuple[str, Any] | None = None
         # The text the build running now was started from.  A build asked
         # for while another runs waits its turn, so this is not always the
         # text that was last handed to convert().
@@ -132,7 +141,7 @@ class Converter(GObject.Object):
         self._frame_pending: tuple | None   = None
         self._frame_busy:    bool           = False
         # What the live path keeps from one keystroke to the next.
-        self._live = LiveRenderer()
+        self._live = LiveProcess()
         # Where the builds write what does not go beside the deck: the HTML on
         # its way to the PDF, because a file called talk.html beside talk.md
         # belongs to the writer, and the PDF when it cannot go there.  One
@@ -174,11 +183,31 @@ class Converter(GObject.Object):
     def _start(self, request: _Request) -> None:
         with self._lock:
             self._converting = True
+            self._worker = Worker()
+        self.busy_with = None
         self.building_text = request.text
         self.building_for  = request.asked_for
         self.emit("conversion-started")
         threading.Thread(
             target=self._build, args=(request,), daemon=True).start()
+
+    def stop(self) -> None:
+        """
+        End the running build, and forget the one waiting behind it.
+
+        ``conversion-stopped`` follows, unless it had finished already.
+        """
+        with self._lock:
+            self._pending = None
+            worker = self._worker
+        if worker is not None:
+            worker.stop()
+
+    def shut_down(self) -> None:
+        """End everything this started.  For a closing window."""
+        self.stop()
+        self._live.close()
+        self.discard_cache_files()
 
     @property
     def slide_info(self) -> list:
@@ -347,22 +376,31 @@ class Converter(GObject.Object):
     # ── Background thread ─────────────────────────────────────────────────────
 
     def _built(self, text: str, base_dir: Path | None, app: AppDefaults,
-               sites: frozenset[str], reveal: bool = True):
+               sites: frozenset[str], worker: Worker, **how):
         """*text* as (its deck, what it renders with, the build of it)."""
         deck = parse_deck(text)
         look = self._contexts.resolve(deck.meta, base_dir, app)
         return deck, look, build_deck(
             deck, look, self._sources(deck.meta, base_dir, sites),
-            _base_url(base_dir), reveal=reveal)
+            _base_url(base_dir), worker=worker, **how)
 
     def _build(self, request: _Request) -> None:
         """Run one build on its thread, then give its memory back."""
         self._run(request)
-        # Not inside _run(): its locals hold the laid-out document until it
-        # returns, and that is most of what there is to release.
+        # Not inside _run(): its locals hold the page and the PDF.
         release_unused()
 
+    def _hear(self, kind: str, which) -> None:
+        self.busy_with = kind, which
+
     def _run(self, request: _Request) -> None:
+        worker = self._worker or Worker()
+        try:
+            self._run_in(worker, request)
+        finally:
+            worker.stop()               # it is one build's
+
+    def _run_in(self, worker: Worker, request: _Request) -> None:
         t0 = time.monotonic()
         base_dir = request.base_dir
         try:
@@ -370,7 +408,8 @@ class Converter(GObject.Object):
             meta = parse_deck(request.text).meta
             state = self._contexts.state(meta, base_dir, request.app)
             deck, look, built = self._built(
-                request.text, base_dir, request.app, request.sites)
+                request.text, base_dir, request.app, request.sites, worker,
+                thumbnails=True, told=self._hear)
             n_slides = len(deck)
 
             html_path = self._cache_file(".html")
@@ -385,17 +424,17 @@ class Converter(GObject.Object):
             made_from  = (meta, base_dir, state, request.sites, built.files)
             duration   = time.monotonic() - t0
             html_uri   = html_path.as_uri()
-            thumbnails = render_thumbnails(built.pdf, n_slides,
-                                           pages=built.pages)
 
             # Pass results as idle_add arguments — avoids writing to shared
             # state from the background thread (safe under free-threaded Python).
             GLib.idle_add(
                 self._on_success,
                 n_slides, duration, str(written), html_uri,
-                slide_info, thumbnails, problems, made_from,
+                slide_info, built.thumbnails, problems, made_from,
             )
 
+        except Stopped:
+            GLib.idle_add(self._on_stopped)
         except Exception as exc:
             log.exception("Conversion failed")
             # Worded here, off the exception itself: by the time it is a
@@ -415,8 +454,10 @@ class Converter(GObject.Object):
         without steps.  It takes as long as a build, so call it on a thread;
         it never touches the build's state.
         """
-        deck, look, built = self._built(
-            text, base_dir, self._app_defaults(), sites, reveal=False)
+        with Worker() as worker:
+            deck, look, built = self._built(
+                text, base_dir, self._app_defaults(), sites, worker,
+                reveal=False)
         return built.pdf, build_problems(built.slide_info, look.warnings,
                                          deck.settings_problem)
 
@@ -486,7 +527,7 @@ class Converter(GObject.Object):
             return self._cache_folder / f"build{suffix}"
 
     def discard_cache_files(self) -> None:
-        """Delete what the builds left in the cache.  For a closing window."""
+        """Delete what the builds left in the cache."""
         with self._lock:
             folder, self._cache_folder = self._cache_folder, None
         if folder is not None:
@@ -510,6 +551,11 @@ class Converter(GObject.Object):
     def _on_failure(self, message: str) -> bool:
         self._problems = []
         self.emit("conversion-failed", message)
+        self._start_pending()
+        return GLib.SOURCE_REMOVE
+
+    def _on_stopped(self) -> bool:
+        self.emit("conversion-stopped")
         self._start_pending()
         return GLib.SOURCE_REMOVE
 

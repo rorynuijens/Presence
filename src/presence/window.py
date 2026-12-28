@@ -182,6 +182,7 @@ class MainWindow(Adw.ApplicationWindow):
         connect(self.converter, "conversion-started",  self.builds.on_started)
         connect(self.converter, "conversion-complete", self.builds.on_complete)
         connect(self.converter, "conversion-failed",   self.builds.on_failed)
+        connect(self.converter, "conversion-stopped",  self.builds.on_stopped)
         self.builds.attach_chip(self._build_chip, self._chip_stack,
                                 self._chip_icon, self._chip_spinner,
                                 self._chip_label)
@@ -197,7 +198,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _connect_widgets(self) -> None:
         connect(self._open_btn, "clicked", self.opening.ask)
         connect(self.present_button, "clicked", self.talks.present)
-        connect(self._build_chip, "clicked", self.builds.trigger)
+        connect(self._build_chip, "clicked", self.builds.chip_clicked)
 
         connect(self.sidebar, "slide-selected", self._on_slide_selected)
         self.editor.connect_undo_notify(Weakly(self._on_undo_state_changed))
@@ -375,8 +376,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.documents.shut_down()
         # The unpacked copy of a .pres.
         self.documents.discard_pres_temp()
-        # Delete the files the builds wrote to the cache folder.
-        self.converter.discard_cache_files()
+        # End the builds, and delete the files they wrote to the cache.
+        self.converter.shut_down()
         # Once it is gone, give its memory back.
         GLib.idle_add(release_unused, priority=GLib.PRIORITY_LOW)
 

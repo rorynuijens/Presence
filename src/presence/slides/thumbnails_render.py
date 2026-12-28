@@ -22,6 +22,8 @@ import tempfile
 import threading
 from pathlib import Path
 
+from .worker import report
+
 log = logging.getLogger(__name__)
 
 # Twice the widest the strip's size slider goes (sidebar.THUMBNAIL_MAX).
@@ -126,7 +128,8 @@ def render_thumbnails(
     wanted = pages if pages is not None else list(range(doc.get_n_pages()))
 
     results: list[bytes | None] = []
-    for page_index in wanted:
+    for slide, page_index in enumerate(wanted):
+        report("drawn", slide)
         if not 0 <= page_index < doc.get_n_pages():
             results.append(_placeholder_png(cairo))
             continue

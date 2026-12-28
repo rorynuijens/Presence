@@ -48,3 +48,4 @@ is, so a later change can argue with the reason instead of rediscovering it.
 | 0030 | [Keys, names and the editor's look](0030-keys-and-words.md) | 2026-12-23 |
 | 0031 | [The guide](0031-the-guide.md) | 2026-12-25 |
 | 0032 | [A handler holds nobody](0032-handlers-hold-nobody.md) | 2026-12-27 |
+| 0033 | [Slides are drawn in a process that can be ended](0033-drawing-in-a-process.md) | 2026-12-28 |

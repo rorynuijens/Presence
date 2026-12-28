@@ -153,8 +153,11 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
             }
           }
 
+          // It can hold the name of a web site, which can be any length.
           Gtk.Label chip_label {
             label: _("Up to date");
+            ellipsize: middle;
+            max-width-chars: 32;
 
             styles [
               "caption",

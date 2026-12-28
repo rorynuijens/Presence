@@ -202,7 +202,7 @@ def _screen_images(images: list[dict],
     """
     said: dict[str, list[str]] = {
         "missing_images": [], "large_images": [], "unloaded_images": [],
-        "damaged_images": [], "local_images": [],
+        "slow_images": [], "excess_images": [], "damaged_images": [], "local_images": [],
         "fetched_images": [], **{key: [] for key in _HELD_BACK.values()}}
     for img in images:
         # From here on it is the file's own name, for all that read it.

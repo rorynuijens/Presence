@@ -17,6 +17,7 @@ from .files          import read_text, write_file
 from .build          import build_deck
 from .thumbnails     import build_thumbnail_index
 from .diagnostics    import build_warnings, encoding_warning
+from .worker         import Worker
 from .render_context import (DEFAULT_RATIO, DEFAULT_THEME, AppDefaults,
                              RenderContexts)
 
@@ -78,7 +79,9 @@ def convert(
                            deck_asks=wants_remote_images(meta),
                            sites=EVERY_SITE if remote_images else frozenset())
 
-    built = build_deck(deck, look, sources, str(input_path.parent))
+    with Worker() as worker:
+        built = build_deck(deck, look, sources, str(input_path.parent),
+                           worker=worker)
     slide_info = built.slide_info
 
     # ── 4. Write PDF ───────────────────────────────────────────────────────

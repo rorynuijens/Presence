@@ -46,6 +46,7 @@ from gi.repository import Gtk
 
 from .accelerators import with_key
 from .build_file import is_build
+from .handlers import Delayed, Weakly
 from .i18n import _
 from .model import parse_deck
 
@@ -59,6 +60,11 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .slides.diagnostics import Problem
 
 log = logging.getLogger(__name__)
+
+#: How long a build is just "Building…".  After that the chip says what it is
+#: busy with, and looks again this often.
+_LONG_MS = 3000
+_AGAIN_MS = 500
 
 
 class BuildHost(Protocol):
@@ -127,6 +133,9 @@ class BuildCoordinator:
         self._waiting: list = []
         # The header chip's parts, handed over by the window once built.
         self._chip = self._visual = self._icon = self._spinner = self._label = None
+        # Runs while a build is taking long, and before that until it does.
+        self._long  = Delayed(_LONG_MS, Weakly(self._say_what_is_slow))
+        self._again = Delayed(_AGAIN_MS, Weakly(self._say_what_is_slow))
 
     # ── Starting a build ──────────────────────────────────────────────────────
 
@@ -152,6 +161,13 @@ class BuildCoordinator:
         win.converter.convert(
             text, docs.base_dir, self._pdf_beside_deck(),
             asked_for=self._asked, replace=docs.pres_path is not None)
+
+    def chip_clicked(self, *_) -> None:
+        """The chip builds, and while a build runs it stops that."""
+        if self.converting:
+            self._win.converter.stop()
+        else:
+            self.trigger()
 
     def build_if_needed(self) -> None:
         """
@@ -185,9 +201,11 @@ class BuildCoordinator:
         Another document is in the window: nothing built so far is of it.
 
         What was waiting for a build wanted the document before, so it is let
-        go.  A build of that one may still be running; :meth:`on_complete`
-        knows it by its ``_Asked``.
+        go.  A build of that one is stopped.  It may have finished just now;
+        :meth:`on_complete` knows it by its ``_Asked``.
         """
+        if self.converting:
+            self._win.converter.stop()
         self._document = object()
         self._told_left_alone = False
         self._asked = None
@@ -260,16 +278,16 @@ class BuildCoordinator:
         state = self.state()
 
         if state == "building":
+            if self._again.waiting:
+                return                  # it says more than this already
             self._visual.set_visible_child_name("spinner")
             self._spinner.start()
             self._label.set_label(_("Building…"))
             self._label.add_css_class("dim-label")
-            self._chip.set_sensitive(False)
-            self._chip.set_tooltip_text(_("Building the PDF…"))
+            self._chip.set_tooltip_text(_("Stop building"))
         else:
             self._spinner.stop()
             self._visual.set_visible_child_name("icon")
-            self._chip.set_sensitive(True)
             self._chip.set_tooltip_text(with_key(_("Rebuild now"), "win.convert"))
             if state == "current":
                 self._icon.set_from_icon_name("object-select-symbolic")
@@ -280,17 +298,46 @@ class BuildCoordinator:
                 self._label.set_label(_("Rebuild needed"))
                 self._label.remove_css_class("dim-label")
 
+        # Translators: the chip's state ("Up to date"), then what clicking does.
+        state_said = self._label.get_label()
         self._chip.update_property(
             [Gtk.AccessibleProperty.LABEL],
-            # Translators: the chip's state ("Up to date"), then what clicking does.
-            [_("{state} — rebuild").format(state=self._label.get_label())],
-        )
+            [_("{state} — stop").format(state=state_said) if state == "building"
+             else _("{state} — rebuild").format(state=state_said)])
+
+    def _say_what_is_slow(self) -> None:
+        """
+        Name what a long build is busy with, and show that it can be stopped.
+
+        Only for a long one: the usual build is over before it could be read.
+        """
+        if self._chip is None or not self.converting:
+            return
+        kind, which = self._win.converter.busy_with or ("", 0)
+        if kind == "web":
+            said = _("Waiting for {site}…").format(site=which)
+        elif kind == "slide":
+            said = _("Drawing slide {number}…").format(number=which + 1)
+        else:
+            said = _("Building…")
+        if said != self._label.get_label() or self._spinner.get_spinning():
+            self._spinner.stop()
+            self._icon.set_from_icon_name("media-playback-stop-symbolic")
+            self._visual.set_visible_child_name("icon")
+            self._label.set_label(said)
+            # In a narrow window the chip is only its icon.
+            self._chip.set_tooltip_text(said + "\n" + _("Stop building"))
+            self._chip.update_property(
+                [Gtk.AccessibleProperty.LABEL],
+                [_("{state} — stop").format(state=said)])
+        self._again.start()
 
     # ── Converter signals ─────────────────────────────────────────────────────
 
     def on_started(self, converter) -> None:
         win = self._win
         self.converting = True
+        self._long.start()
         # What this build contains; on success it becomes the baseline the
         # chip compares against.  Asked of the converter, not the editor: a
         # build that waited behind another starts from the text it was
@@ -311,11 +358,17 @@ class BuildCoordinator:
         converter queues the new request and starts it as soon as the first
         ends.  Whatever is waiting for the deck has to wait for that one.
         """
+        self._quick()
         newer = self._asked is not None and self._asked is not self._running
         if not newer:
             self._asked = None
         self._running = None
         return newer
+
+    def _quick(self) -> None:
+        """No build runs, so there is none to say anything about."""
+        self._long.cancel()
+        self._again.cancel()
 
     def _was_for_another_document(self) -> bool:
         """
@@ -329,6 +382,7 @@ class BuildCoordinator:
             return False
         self._running = None
         self.converting = False
+        self._quick()
         self.update_chip()
         self._win.present_button.set_sensitive(True)
         self._win.sidebar.set_converting(False)
@@ -409,12 +463,26 @@ class BuildCoordinator:
             _("“{name}” was left as it is, because it may be a PDF you want "
               "to keep").format(name=beside.name), timeout=8)
 
+    def on_stopped(self, _converter) -> None:
+        """The writer stopped the build, so there is nothing to tell them."""
+        self._ended_without_one()
+
     def on_failed(self, _converter, message: str) -> None:
+        # The converter has already said why, in words (diagnostics.py).
+        if self._ended_without_one():
+            self._win.messages.say(message)
+
+    def _ended_without_one(self) -> bool:
+        """
+        Tidy up after a build that made nothing.
+
+        False if it was of a document that is no longer open.
+        """
         if self._was_for_another_document():
-            return
+            return False
         win = self._win
         self.converting = False
-        # Leave built_text alone: a failed build did not change what is on
+        # Leave built_text alone: this build did not change what is on
         # disk, so the chip correctly keeps saying a rebuild is needed.
         self.update_chip()
         win.present_button.set_sensitive(True)
@@ -425,10 +493,9 @@ class BuildCoordinator:
             self._after_build = []
         # Stop thumbnail spinners on failure too
         win.sidebar.set_converting(False)
-        # The converter has already said why, in words (diagnostics.py).
-        win.messages.say(message)
         if not holding:
             self._settle_waits()
+        return True
 
     # ── Fold lines ────────────────────────────────────────────────────────────
 

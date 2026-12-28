@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from presence.slides import bundle, theme_install
+from presence.slides import limits
 from presence.slides.archive import ArchiveRefused, open_zip, safe_extract, write_zip
 
 pytest.importorskip("gi")
@@ -346,7 +347,7 @@ def test_an_unusual_zip_is_refused_with_a_reason(tmp_path, kind):
     odd = _odd_zip(tmp_path / "odd.zip", kind)
     with pytest.raises(ArchiveRefused) as refused:
         with open_zip(odd) as zf:
-            safe_extract(zf, tmp_path / "out", max_bytes=10 ** 6, max_entries=10)
+            safe_extract(zf, tmp_path / "out", limits.Unpacked(10 ** 6, 10))
     assert ("password" in str(refused.value)) == (kind == "locked")
     with pytest.raises(ValueError):
         theme_install.install_theme(odd, tmp_path / "themes")

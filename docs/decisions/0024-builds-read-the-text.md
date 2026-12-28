@@ -58,8 +58,10 @@ so those are left to the system, and the cache's to the old rule of a month.
   that lands later is ignored (`document_opened()`).
 - An export may be written over the built PDF, so whoever wants the build checks
   that it still is one, and builds again if not.
-- A finished build gives its memory back (`memory.release_unused()`), after
-  the laid-out document is out of scope. Without that, forty rebuilds of one
-  small deck reached about 530 MB; with it, about 295.
+- A build is laid out in a process of its own (1.24, 0033), which gives all its
+  memory back by ending. What the window held of it, the page and the PDF, goes
+  back with `memory.release_unused()`.
+- A build can be stopped (1.24). Whatever waited for it is let go, as after one
+  that failed, and nothing is said about it.
 - The live preview keeps its parsed stylesheet, screen-sized pictures and
   finished frames (`slides/live.py`, 0001). The build keeps none of them.

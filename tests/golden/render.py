@@ -68,6 +68,12 @@ build_mod = importlib.import_module("presence.slides.build")
 convert_mod = importlib.import_module("presence.slides.convert")
 from presence.slides.thumbnails_render import render_page_png  # noqa: E402
 
+sys.path.insert(0, str(REPO))
+from tests.in_process import InProcess  # noqa: E402
+
+# What is recorded below is recorded in this process.
+convert_mod.Worker = InProcess
+
 DECKS = HERE / "decks"
 # Small enough that 40-odd pages stay light in the repo, large enough that a
 # misplaced picture or a reflowed paragraph shows up.

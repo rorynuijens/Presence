@@ -7,7 +7,7 @@ off, and nobody can tell why:
 * the text runs past the bottom of the slide,
 * a picture's file isn't there,
 * a picture is somewhere the deck isn't allowed to read, or on the web,
-* a picture is too large or damaged, or a web site didn't send it,
+* a picture is too large or damaged, or a web site didn't send it (in time),
 * the theme, ratio, logo or stylesheet the deck names can't be used,
 * the settings at the top can't be read.
 
@@ -21,7 +21,8 @@ from dataclasses import dataclass
 from pathlib import PurePath
 from typing import TYPE_CHECKING
 
-from .utils import MAX_PIXELS, PICTURE_NAMES
+from . import limits
+from .utils import PICTURE_NAMES
 
 if TYPE_CHECKING:
     from .frontmatter import SettingsProblem
@@ -136,7 +137,8 @@ def large_image_warning(slide_info: list[dict]) -> str | None:
     if not large:
         return None
     return (f"{_one(large)} too large to use: {_join(large)}. The most is "
-            f"{MAX_PIXELS // 1_000_000} million pixels.")
+            f"{limits.PICTURE_PIXELS // 1_000_000} million pixels, and "
+            f"{limits.megabytes(limits.WEB_PICTURE_BYTES)} from the web.")
 
 
 def unloaded_image_warning(slide_info: list[dict]) -> str | None:
@@ -145,6 +147,24 @@ def unloaded_image_warning(slide_info: list[dict]) -> str | None:
     if not unloaded:
         return None
     return f"{_one(unloaded)} could not be loaded: {_join(unloaded)}."
+
+
+def web_limit_warning(slide_info: list[dict]) -> str | None:
+    """What to say about web pictures that took too long, or were too many."""
+    slow = _where(slide_info, "slow_images")
+    excess = _where(slide_info, "excess_images")
+    parts = []
+    if slow:
+        parts.append(
+            f"Web picture not loaded, because its site is too slow: "
+            f"{_join(slow)}. Try again later, or save the picture beside the "
+            f"presentation.")
+    if excess:
+        parts.append(
+            f"Web picture not loaded: {_join(excess)}. A presentation may "
+            f"load {limits.megabytes(limits.WEB_ALL_BYTES)} from the web, in "
+            f"{limits.WEB_ALL_SECONDS / 60:.0f} minutes at most.")
+    return " ".join(parts) or None
 
 
 def damaged_image_warning(slide_info: list[dict]) -> str | None:
@@ -220,7 +240,7 @@ def logo_warning(name: str, in_folder: bool) -> str:
     """*in_folder*: the deck names it, so it has to be in the deck's folder."""
     where = " in the presentation's folder" if in_folder else ""
     return (f"Logo not shown: {name}. It has to be a {PICTURE_NAMES} "
-            f"file{where}, of 5 MB at most.")
+            f"file{where}, of {limits.megabytes(limits.LOGO_BYTES)} at most.")
 
 
 def stylesheet_warning(name: str) -> str:
@@ -237,7 +257,8 @@ def encoding_warning(name: str) -> str:
 #: Each looks through the slides for one kind of problem.
 _ABOUT_SLIDES = (overflow_warning, missing_image_warning, blocked_image_warning,
                  large_image_warning, unloaded_image_warning,
-                 damaged_image_warning, background_warning, agenda_warning)
+                 web_limit_warning, damaged_image_warning, background_warning,
+                 agenda_warning)
 
 
 def build_warnings(slide_info: list[dict],

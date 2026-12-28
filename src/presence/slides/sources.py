@@ -34,12 +34,13 @@ import logging
 import os
 import stat
 from collections.abc import Container, Iterable
+from functools import partial
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import unquote, urlparse
 from urllib.request import Request, url2pathname
 
-from . import web
+from . import limits, web, worker
 from .theme_loader import file_state
 from .utils import (as_a_file_name, bytes_too_large, limit_pictures, picture_damaged,
                     picture_too_large)
@@ -64,6 +65,9 @@ _WEB = ("http", "https")
 
 # Under which key of slide_info each thing found out while fetching is said.
 _NETWORK, _LARGE, _UNLOADED = "network_images", "large_images", "unloaded_images"
+_SLOW, _EXCESS = "slow_images", "excess_images"
+_BECAUSE = ((web.LocalNetworkError, _NETWORK), (web.TooSlowError, _SLOW),
+            (web.UsedUpError, _EXCESS), (limits.TooLarge, _LARGE))
 
 
 def wants_remote_images(meta: dict | None) -> bool:
@@ -108,11 +112,18 @@ class SourcePolicy:
         self._seen: dict[Path, os.stat_result | None] = {}
         # What went wrong while fetching: the address, and where to say so.
         self._problems: dict[str, str] = {}
+        # What may still come from the web, for all the pictures together.
+        self._web = web.Allowance()
 
     @classmethod
     def data_only(cls) -> SourcePolicy:
         """A policy that allows nothing but ``data:`` addresses."""
         return cls(None, local_anywhere=False)
+
+    def offline(self) -> SourcePolicy:
+        """The same policy, but for the web: nothing comes from there."""
+        return SourcePolicy(self.folder, self.roots,
+                            local_anywhere=self.local_anywhere)
 
     # ── One address at a time ────────────────────────────────────────────
 
@@ -247,13 +258,21 @@ class SourcePolicy:
     def note(self, url: str, problem: str) -> None:
         self._problems[unquote(url)] = problem
 
-    def report(self, slide_info: list[dict], failed: Iterable[str]) -> None:
+    @property
+    def noted(self) -> dict[str, str]:
+        """All that was noted, for the policy this one is a copy of."""
+        return dict(self._problems)
+
+    def report(self, slide_info: list[dict], failed: Iterable[str],
+               noted: dict[str, str]) -> None:
         """
         Add to *slide_info* what went wrong with the pictures of each slide.
 
         Called once the page is laid out, because that is when they are
-        fetched.  *failed* are the addresses WeasyPrint could make nothing of.
+        fetched.  *failed* are the addresses WeasyPrint could make nothing of,
+        and *noted* is what the policy that fetched them had to say.
         """
+        self._problems.update(noted)
         failed = {unquote(url) for url in failed}
         failed_files = {self.check(url)[1] for url in failed
                         if url.startswith("file:")}
@@ -312,7 +331,8 @@ class SourcePolicy:
                     log.warning("Not loading %s — it is outside what this "
                                 "presentation may read", url[:200])
                     raise ValueError(f"Refused by Presence: {url[:200]}")
-                if not (web.is_web(url) or url.startswith("data:")):
+                # Where a redirect leads is read by whoever was redirected.
+                if redirected or not (web.is_web(url) or url.startswith("data:")):
                     return super().fetch(url, headers)
                 return self._fetch_whole(url, headers)
 
@@ -322,20 +342,23 @@ class SourcePolicy:
 
                 Its size cannot be known before, as a file's can.
                 """
+                ask = partial(super().fetch, url, headers)
                 try:
-                    response = super().fetch(url, headers)
-                    try:
-                        body = response.read(web.MAX_BYTES + 1)
-                    finally:
-                        response.close()
+                    if web.is_web(url):
+                        worker.report("web", web.site_of(url))
+                        response, body = policy._web.load(ask)
+                    else:
+                        response = ask()
+                        body = limits.read_at_most(response,
+                                                   limits.WEB_PICTURE_BYTES)
+                    if bytes_too_large(body):
+                        raise limits.TooLarge(f"Too large: {url[:200]}")
                 except Exception as exc:
                     reason = exc.reason if isinstance(exc, URLError) else exc
-                    policy.note(url, _NETWORK if isinstance(
-                        reason, web.LocalNetworkError) else _UNLOADED)
+                    policy.note(url, next(
+                        (key for kind, key in _BECAUSE
+                         if isinstance(reason, kind)), _UNLOADED))
                     raise
-                if len(body) > web.MAX_BYTES or bytes_too_large(body):
-                    policy.note(url, _LARGE)
-                    raise ValueError(f"Too large: {url[:200]}")
                 return URLFetcherResponse(response.url, body, response.headers,
                                           response.status)
 
