@@ -1750,7 +1750,7 @@ msgstr "PDF"
 
 #: src/presence/ui/settings-dialog.blp:54
 msgid "Rebuild on every save"
-msgstr "Opnieuw opbouwen bij elke keer opslaan"
+msgstr "Opnieuw opbouwen bij opslaan"
 
 #: src/presence/ui/settings-dialog.blp:55
 msgid "If off, the PDF is rebuilt when you present, export or ask for it"
