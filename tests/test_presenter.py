@@ -593,6 +593,8 @@ def _screens(win, *connectors: str, main_window_on=None):
     monitors = FakeMonitorList(*connectors)
     calls: list = []
 
+    # The screen the tests run on is one, so it began as a window beside.
+    win._windowed = False
     win.placement._monitors = lambda: monitors
     win.placement._monitor_of_main_window = lambda: main_window_on
     win.fullscreen_on_monitor = lambda m: calls.append(m.get_connector())
@@ -913,6 +915,7 @@ def test_one_screen_opens_the_audience_view_beside_the_presenter(slideshow, monk
 
 def test_two_screens_still_fullscreen_on_the_other(slideshow, monkeypatch):
     win = slideshow(n_slides=2)
+    win._windowed = False       # the screen the tests run on is only one
     monkeypatch.setattr(win.placement, "_monitors", lambda: _Monitors(2))
     monkeypatch.setattr(win.placement, "_monitor_of_main_window", lambda: 0)
     placed = []

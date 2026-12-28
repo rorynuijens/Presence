@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 16:56+0300\n"
+"POT-Creation-Date: 2026-12-28 17:20+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -28,47 +28,47 @@ msgstr "Kon “{name}” niet openen: {error}. Het staat op {path}"
 msgid "Convert Markdown files to PDF slideshows."
 msgstr "Maak van Markdown-bestanden presentaties in PDF."
 
-#: src/presence/build_coordinator.py:285 src/presence/build_coordinator.py:322
+#: src/presence/build_coordinator.py:283 src/presence/build_coordinator.py:319
 msgid "Building…"
 msgstr "Bezig met opbouwen…"
 
-#: src/presence/build_coordinator.py:287 src/presence/build_coordinator.py:329
+#: src/presence/build_coordinator.py:285 src/presence/build_coordinator.py:326
 msgid "Stop building"
 msgstr "Stoppen met opbouwen"
 
-#: src/presence/build_coordinator.py:291
+#: src/presence/build_coordinator.py:288
 msgid "Rebuild now"
 msgstr "Nu opnieuw opbouwen"
 
-#: src/presence/build_coordinator.py:294 src/presence/ui/main-window.blp:158
+#: src/presence/build_coordinator.py:291 src/presence/ui/main-window.blp:164
 msgid "Up to date"
 msgstr "Bijgewerkt"
 
-#: src/presence/build_coordinator.py:298
+#: src/presence/build_coordinator.py:295
 msgid "Rebuild needed"
 msgstr "Opnieuw opbouwen nodig"
 
-#: src/presence/build_coordinator.py:305 src/presence/build_coordinator.py:332
+#: src/presence/build_coordinator.py:302 src/presence/build_coordinator.py:329
 #, python-brace-format
 msgid "{state} — stop"
 msgstr "{state} — stoppen"
 
-#: src/presence/build_coordinator.py:306
+#: src/presence/build_coordinator.py:303
 #, python-brace-format
 msgid "{state} — rebuild"
 msgstr "{state} — opnieuw opbouwen"
 
-#: src/presence/build_coordinator.py:318
+#: src/presence/build_coordinator.py:315
 #, python-brace-format
 msgid "Waiting for {site}…"
 msgstr "Wachten op {site}…"
 
-#: src/presence/build_coordinator.py:320
+#: src/presence/build_coordinator.py:317
 #, python-brace-format
 msgid "Drawing slide {number}…"
 msgstr "Dia {number} tekenen…"
 
-#: src/presence/build_coordinator.py:463
+#: src/presence/build_coordinator.py:460
 #, python-brace-format
 msgid "“{name}” was left as it is, because it may be a PDF you want to keep"
 msgstr "“{name}” is niet vervangen, omdat het misschien een PDF is die je wilt bewaren"
@@ -100,7 +100,7 @@ msgstr "Kon het thema niet installeren: {error}"
 msgid "Theme “{name}” installed"
 msgstr "Thema “{name}” geïnstalleerd"
 
-#: src/presence/document_controller.py:64 src/presence/ui/main-window.blp:46
+#: src/presence/document_controller.py:64 src/presence/ui/main-window.blp:43
 msgid "Untitled"
 msgstr "Naamloos"
 
@@ -150,8 +150,8 @@ msgstr "Je wijzigingen gaan verloren als je ze niet opslaat."
 #: src/presence/document_questions.py:60 src/presence/document_questions.py:74
 #: src/presence/document_questions.py:88 src/presence/document_questions.py:100
 #: src/presence/document_questions.py:127 src/presence/export_controller.py:219
-#: src/presence/export_controller.py:442 src/presence/theme_manager_ui.py:378
-#: src/presence/theme_manager_ui.py:437 src/presence/ui/theme-editor.blp:20
+#: src/presence/export_controller.py:442 src/presence/theme_manager_ui.py:376
+#: src/presence/theme_manager_ui.py:435 src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr "Annuleren"
 
@@ -160,7 +160,7 @@ msgid "Discard"
 msgstr "Verwerpen"
 
 #: src/presence/document_questions.py:62 src/presence/outside_edits.py:45
-#: src/presence/theme_editor/dialog.py:164 src/presence/ui/main-window.blp:252
+#: src/presence/theme_editor/dialog.py:164 src/presence/ui/main-window.blp:273
 #: src/presence/ui/shortcuts.blp:23
 msgid "Save"
 msgstr "Opslaan"
@@ -199,7 +199,7 @@ msgstr "Opnieuw laden"
 msgid "Save anyway"
 msgstr "Toch opslaan"
 
-#: src/presence/document_questions.py:98 src/presence/theme_manager_ui.py:374
+#: src/presence/document_questions.py:98 src/presence/theme_manager_ui.py:372
 #, python-brace-format
 msgid "Replace “{name}”?"
 msgstr "“{name}” vervangen?"
@@ -209,7 +209,7 @@ msgid "A file with this name already exists. Saving will replace it."
 msgstr "Er bestaat al een bestand met deze naam. Als je opslaat, wordt het vervangen."
 
 #: src/presence/document_questions.py:101
-#: src/presence/document_questions.py:128 src/presence/theme_manager_ui.py:379
+#: src/presence/document_questions.py:128 src/presence/theme_manager_ui.py:377
 #: src/presence/ui/find-bar.blp:124
 msgid "Replace"
 msgstr "Vervangen"
@@ -330,7 +330,7 @@ msgid "No results"
 msgstr "Geen resultaten"
 
 #: src/presence/editor/find_bar.py:183
-#: src/presence/presenter/presenter_window.py:336
+#: src/presence/presenter/presenter_window.py:347
 #, python-brace-format
 msgid "{position} of {count}"
 msgstr "{position} van {count}"
@@ -433,7 +433,8 @@ msgstr[1] "“{name}” geëxporteerd. De presentatie heeft {count} problemen."
 msgid "Exported “{name}”"
 msgstr "“{name}” geëxporteerd"
 
-#: src/presence/export_controller.py:153 src/presence/ui/main-window.blp:33
+#: src/presence/export_controller.py:153 src/presence/ui/main-window.blp:30
+#: src/presence/ui/main-window.blp:278
 msgid "Open"
 msgstr "Openen"
 
@@ -707,54 +708,54 @@ msgid "Slide {number}: {title}"
 msgstr "Dia {number}: {title}"
 
 #: src/presence/presenter/presenter_window.py:144
-#: src/presence/ui/presenter-window.blp:107
+#: src/presence/ui/presenter-window.blp:109
 msgid "Rehearsal"
 msgstr "Oefensessie"
 
-#: src/presence/presenter/presenter_window.py:278
+#: src/presence/presenter/presenter_window.py:289
 msgid "The slideshow is closed"
 msgstr "De diavoorstelling is gesloten"
 
-#: src/presence/presenter/presenter_window.py:282
+#: src/presence/presenter/presenter_window.py:293
 #, python-brace-format
 msgid "Slideshow on second monitor ({count} screen detected)"
 msgid_plural "Slideshow on second monitor ({count} screens detected)"
 msgstr[0] "Diavoorstelling op tweede beeldscherm ({count} scherm gevonden)"
 msgstr[1] "Diavoorstelling op tweede beeldscherm ({count} schermen gevonden)"
 
-#: src/presence/presenter/presenter_window.py:289
+#: src/presence/presenter/presenter_window.py:300
 msgid "No second monitor detected — slideshow window is on the same screen"
 msgstr "Geen tweede beeldscherm gevonden — het venster van de diavoorstelling staat op hetzelfde scherm"
 
-#: src/presence/presenter/presenter_window.py:319
+#: src/presence/presenter/presenter_window.py:330
 msgid "Next step"
 msgstr "Volgende stap"
 
-#: src/presence/presenter/presenter_window.py:320
-#: src/presence/ui/presenter-window.blp:51
-#: src/presence/ui/presenter-window.blp:321
+#: src/presence/presenter/presenter_window.py:331
+#: src/presence/ui/presenter-window.blp:53
+#: src/presence/ui/presenter-window.blp:289
 msgid "Next slide"
 msgstr "Volgende dia"
 
-#: src/presence/presenter/presenter_window.py:425
+#: src/presence/presenter/presenter_window.py:436
 msgid "Show slideshow again"
 msgstr "Diavoorstelling weer tonen"
 
-#: src/presence/presenter/presenter_window.py:426
-#: src/presence/ui/presenter-window.blp:141
-#: src/presence/ui/presenter-window.blp:144
+#: src/presence/presenter/presenter_window.py:437
+#: src/presence/ui/presenter-window.blp:143
+#: src/presence/ui/presenter-window.blp:146
 msgid "Move slideshow to other screen"
 msgstr "Diavoorstelling naar ander scherm verplaatsen"
 
-#: src/presence/presenter/presenter_window.py:439
+#: src/presence/presenter/presenter_window.py:450
 msgid "Resume timer"
 msgstr "Timer hervatten"
 
-#: src/presence/presenter/presenter_window.py:441
+#: src/presence/presenter/presenter_window.py:452
 msgid "Pause timer"
 msgstr "Timer pauzeren"
 
-#: src/presence/presenter/presenter_window.py:443
+#: src/presence/presenter/presenter_window.py:454
 #, python-brace-format
 msgid "{label} (P)"
 msgstr "{label} (P)"
@@ -768,51 +769,51 @@ msgstr "Dia {number}"
 msgid "— nothing scripted —"
 msgstr "— geen spreektekst —"
 
-#: src/presence/presenter/timer.py:198
+#: src/presence/presenter/timer.py:209
 #, python-brace-format
 msgid "{time} on this slide"
 msgstr "{time} op deze dia"
 
-#: src/presence/presenter/timer.py:247
+#: src/presence/presenter/timer.py:258
 #, python-brace-format
 msgid "{time} of script"
 msgstr "{time} spreektekst"
 
-#: src/presence/presenter/timer.py:248
+#: src/presence/presenter/timer.py:259
 #, python-brace-format
 msgid "{time} estimated"
 msgstr "{time} geschat"
 
-#: src/presence/presenter/timer.py:253 src/presence/slide_row.py:263
+#: src/presence/presenter/timer.py:264 src/presence/slide_row.py:288
 #, python-brace-format
 msgid "{time} rehearsed"
 msgstr "{time} geoefend"
 
-#: src/presence/presenter/timer.py:279
+#: src/presence/presenter/timer.py:290
 #, python-brace-format
 msgid "{time} ahead"
 msgstr "{time} voor"
 
-#: src/presence/presenter/timer.py:282
+#: src/presence/presenter/timer.py:293
 #, python-brace-format
 msgid "{time} behind"
 msgstr "{time} achter"
 
-#: src/presence/presenter/timer.py:285
+#: src/presence/presenter/timer.py:296
 msgid "on pace"
 msgstr "op schema"
 
-#: src/presence/presenter/timer.py:305
+#: src/presence/presenter/timer.py:316
 #, python-brace-format
 msgid "{time} ahead of rehearsal"
 msgstr "{time} voor op de repetitie"
 
-#: src/presence/presenter/timer.py:308
+#: src/presence/presenter/timer.py:319
 #, python-brace-format
 msgid "{time} behind rehearsal"
 msgstr "{time} achter op de repetitie"
 
-#: src/presence/presenter/timer.py:310
+#: src/presence/presenter/timer.py:321
 msgid "as rehearsed"
 msgstr "zoals gerepeteerd"
 
@@ -821,7 +822,7 @@ msgstr "zoals gerepeteerd"
 msgid "Go to slide {number}"
 msgstr "Naar dia {number}"
 
-#: src/presence/problem_list.py:79 src/presence/ui/main-window.blp:174
+#: src/presence/problem_list.py:79 src/presence/ui/main-window.blp:180
 msgid "Close"
 msgstr "Sluiten"
 
@@ -845,42 +846,42 @@ msgstr "Opgeslagen, maar niet elk bestand is meegekomen: {problems}"
 msgid "Your system is set to reduce motion, so slides cut instead."
 msgstr "Je systeem is ingesteld op minder beweging, dus dia’s wisselen zonder overgang."
 
-#: src/presence/slide_controller.py:111
+#: src/presence/slide_controller.py:119
 msgid "Slide deleted"
 msgstr "Dia verwijderd"
 
-#: src/presence/slide_controller.py:111 src/presence/talk_controller.py:124
-#: src/presence/ui/main-window.blp:257 src/presence/ui/shortcuts.blp:52
+#: src/presence/slide_controller.py:119 src/presence/talk_controller.py:124
+#: src/presence/ui/main-window.blp:285 src/presence/ui/shortcuts.blp:52
 msgid "Undo"
 msgstr "Ongedaan maken"
 
 #. Translators: a short time on the slide strip, "45s".
-#: src/presence/slide_row.py:27
+#: src/presence/slide_row.py:28
 #, python-brace-format
 msgid "{seconds}s"
 msgstr "{seconds}s"
 
 #. Translators: a short time on the slide strip, "1m 05s".
-#: src/presence/slide_row.py:30
+#: src/presence/slide_row.py:31
 #, python-brace-format
 msgid "{minutes}m {seconds:02d}s"
 msgstr "{minutes}m {seconds:02d}s"
 
-#: src/presence/slide_row.py:253
+#: src/presence/slide_row.py:278
 #, python-brace-format
 msgid "{count} script word · ~{time}"
 msgid_plural "{count} script words · ~{time}"
 msgstr[0] "{count} woord spreektekst · ~{time}"
 msgstr[1] "{count} woorden spreektekst · ~{time}"
 
-#: src/presence/slide_row.py:258
+#: src/presence/slide_row.py:283
 #, python-brace-format
 msgid "{count} word · ~{time}"
 msgid_plural "{count} words · ~{time}"
 msgstr[0] "{count} woord · ~{time}"
 msgstr[1] "{count} woorden · ~{time}"
 
-#: src/presence/slide_row.py:266
+#: src/presence/slide_row.py:291
 #, python-brace-format
 msgid "{count} step"
 msgid_plural "{count} steps"
@@ -1135,7 +1136,7 @@ msgstr "Het thema heeft een naam nodig"
 msgid "Give the theme a name so it can be told apart from the others."
 msgstr "Geef het thema een naam, zodat het van de andere te onderscheiden is."
 
-#: src/presence/theme_editor/dialog.py:476 src/presence/theme_manager_ui.py:405
+#: src/presence/theme_editor/dialog.py:476 src/presence/theme_manager_ui.py:403
 #, python-brace-format
 msgid "Theme '{name}' installed"
 msgstr "Thema ‘{name}’ geïnstalleerd"
@@ -1162,7 +1163,7 @@ msgstr "Kon het thema niet exporteren"
 msgid "Exported to {name}"
 msgstr "Geëxporteerd naar {name}"
 
-#: src/presence/theme_editor/dialog.py:533 src/presence/theme_manager_ui.py:419
+#: src/presence/theme_editor/dialog.py:533 src/presence/theme_manager_ui.py:417
 msgid "OK"
 msgstr "OK"
 
@@ -1271,51 +1272,51 @@ msgstr "{label} gebruiken voor de tekst"
 msgid "Use {label} for the body font — {sample}"
 msgstr "{label} gebruiken voor de tekst — {sample}"
 
-#: src/presence/theme_manager_ui.py:269
+#: src/presence/theme_manager_ui.py:268
 #, python-brace-format
 msgid "{author}  ·  v{version}"
 msgstr "{author}  ·  v{version}"
 
-#: src/presence/theme_manager_ui.py:321
+#: src/presence/theme_manager_ui.py:320
 #, python-brace-format
 msgid "Headings, bold text and links sit at {ratio:.1f}:1 on this theme's background — below the {minimum}:1 minimum."
 msgstr "Koppen, vette tekst en links hebben {ratio:.1f}:1 op de achtergrond van dit thema — onder het minimum van {minimum}:1."
 
-#: src/presence/theme_manager_ui.py:327
+#: src/presence/theme_manager_ui.py:326
 #, python-brace-format
 msgid "Low contrast: {warning}"
 msgstr "Laag contrast: {warning}"
 
-#: src/presence/theme_manager_ui.py:348
+#: src/presence/theme_manager_ui.py:346
 msgid "Choose theme package"
 msgstr "Themapakket kiezen"
 
-#: src/presence/theme_manager_ui.py:349
+#: src/presence/theme_manager_ui.py:347
 msgid "Theme packages (folder or .zip)"
 msgstr "Themapakketten (map of .zip)"
 
-#: src/presence/theme_manager_ui.py:365
+#: src/presence/theme_manager_ui.py:363
 msgid "Failed to install theme"
 msgstr "Installeren van het thema mislukt"
 
-#: src/presence/theme_manager_ui.py:375
+#: src/presence/theme_manager_ui.py:373
 msgid "A theme with the same name is already installed. Replacing it changes every deck that uses it."
 msgstr "Er is al een thema met dezelfde naam geïnstalleerd. Vervangen verandert elke presentatie die het gebruikt."
 
-#: src/presence/theme_manager_ui.py:433
+#: src/presence/theme_manager_ui.py:431
 msgid "Uninstall theme?"
 msgstr "Thema verwijderen?"
 
-#: src/presence/theme_manager_ui.py:434
+#: src/presence/theme_manager_ui.py:432
 #, python-brace-format
 msgid "'{display_name}' will be removed from your themes folder."
 msgstr "‘{display_name}’ wordt uit je themamap verwijderd."
 
-#: src/presence/theme_manager_ui.py:438 src/presence/ui/theme-row.blp:67
+#: src/presence/theme_manager_ui.py:436 src/presence/ui/theme-row.blp:66
 msgid "Uninstall"
 msgstr "Verwijderen"
 
-#: src/presence/theme_manager_ui.py:451
+#: src/presence/theme_manager_ui.py:449
 msgid "Could not uninstall the theme"
 msgstr "Kon het thema niet verwijderen"
 
@@ -1409,7 +1410,7 @@ msgstr "Zoeken en vervangen…"
 msgid "Format"
 msgstr "Opmaak"
 
-#: src/presence/ui/export-popover.blp:19 src/presence/ui/main-window.blp:268
+#: src/presence/ui/export-popover.blp:19
 msgid "PDF…"
 msgstr "PDF…"
 
@@ -1417,7 +1418,7 @@ msgstr "PDF…"
 msgid "The deck as a PDF file"
 msgstr "De presentatie als PDF-bestand"
 
-#: src/presence/ui/export-popover.blp:30 src/presence/ui/main-window.blp:269
+#: src/presence/ui/export-popover.blp:30
 msgid "HTML…"
 msgstr "HTML…"
 
@@ -1425,7 +1426,7 @@ msgstr "HTML…"
 msgid "A self-contained web page"
 msgstr "Een opzichzelfstaande webpagina"
 
-#: src/presence/ui/export-popover.blp:41 src/presence/ui/main-window.blp:270
+#: src/presence/ui/export-popover.blp:41
 msgid "Images…"
 msgstr "Afbeeldingen…"
 
@@ -1433,7 +1434,7 @@ msgstr "Afbeeldingen…"
 msgid "One PNG per slide, into a folder"
 msgstr "Eén PNG per dia, in een map"
 
-#: src/presence/ui/export-popover.blp:52 src/presence/ui/main-window.blp:271
+#: src/presence/ui/export-popover.blp:52
 msgid "Handout…"
 msgstr "Hand-out…"
 
@@ -1441,7 +1442,7 @@ msgstr "Hand-out…"
 msgid "Your slides and script, to read or print"
 msgstr "Je dia’s en spreektekst, om te lezen of af te drukken"
 
-#: src/presence/ui/export-popover.blp:63 src/presence/ui/main-window.blp:272
+#: src/presence/ui/export-popover.blp:63
 msgid "Script…"
 msgstr "Spreektekst…"
 
@@ -1534,84 +1535,84 @@ msgstr "Tint verwijderen"
 msgid "Reset to automatic"
 msgstr "Terugzetten op automatisch"
 
-#: src/presence/ui/main-window.blp:14
-msgid "Main menu"
-msgstr "Hoofdmenu"
-
-#: src/presence/ui/main-window.blp:21
+#: src/presence/ui/main-window.blp:18
 msgid "Show slide panel"
 msgstr "Diapaneel tonen"
 
-#: src/presence/ui/main-window.blp:30 src/presence/ui/main-window.blp:251
+#: src/presence/ui/main-window.blp:27 src/presence/ui/main-window.blp:264
 #: src/presence/ui/welcome-page.blp:35
 msgid "Open…"
 msgstr "Openen…"
 
-#: src/presence/ui/main-window.blp:52 src/presence/ui/main-window.blp:55
+#: src/presence/ui/main-window.blp:51
+msgid "Main menu"
+msgstr "Hoofdmenu"
+
+#: src/presence/ui/main-window.blp:58 src/presence/ui/main-window.blp:61
 msgid "Show inspector"
 msgstr "Inspector tonen"
 
-#: src/presence/ui/main-window.blp:65
+#: src/presence/ui/main-window.blp:71
 msgid "Export… ({key} for PDF)"
 msgstr "Exporteren… ({key} voor PDF)"
 
-#: src/presence/ui/main-window.blp:70 src/presence/ui/main-window.blp:267
+#: src/presence/ui/main-window.blp:76
 msgid "Export"
 msgstr "Exporteren"
 
-#: src/presence/ui/main-window.blp:98 src/presence/ui/main-window.blp:101
+#: src/presence/ui/main-window.blp:104 src/presence/ui/main-window.blp:107
 msgid "Present"
 msgstr "Presenteren"
 
-#: src/presence/ui/main-window.blp:248 src/presence/ui/shortcuts.blp:13
+#: src/presence/ui/main-window.blp:261 src/presence/ui/shortcuts.blp:13
 msgid "New window"
 msgstr "Nieuw venster"
 
-#: src/presence/ui/main-window.blp:253
-msgid "Save as…"
-msgstr "Opslaan als…"
-
-#: src/presence/ui/main-window.blp:258 src/presence/ui/shortcuts.blp:57
-msgid "Redo"
-msgstr "Opnieuw"
-
-#: src/presence/ui/main-window.blp:263
-msgid "Focus mode"
-msgstr "Focusmodus"
-
-#: src/presence/ui/main-window.blp:276
-msgid "Rehearse"
-msgstr "Oefenen"
-
-#: src/presence/ui/main-window.blp:280
-msgid "Open the built PDF"
-msgstr "De opgebouwde PDF openen"
-
-#: src/presence/ui/main-window.blp:281
-msgid "Show output folder"
-msgstr "Uitvoermap tonen"
-
-#: src/presence/ui/main-window.blp:282
-msgid "Copy PDF path"
-msgstr "PDF-pad kopiëren"
-
-#: src/presence/ui/main-window.blp:287
+#: src/presence/ui/main-window.blp:268
 msgid "Recent files"
 msgstr "Recente bestanden"
 
-#: src/presence/ui/main-window.blp:291 src/presence/ui/shortcuts.blp:203
-msgid "Guide"
-msgstr "Handleiding"
+#: src/presence/ui/main-window.blp:274
+msgid "Save as…"
+msgstr "Opslaan als…"
 
-#: src/presence/ui/main-window.blp:292 src/presence/ui/shortcuts.blp:208
-msgid "Keyboard shortcuts"
-msgstr "Sneltoetsen"
+#: src/presence/ui/main-window.blp:277
+msgid "Built PDF"
+msgstr "Opgebouwde PDF"
+
+#: src/presence/ui/main-window.blp:279
+msgid "Show in folder"
+msgstr "In map tonen"
+
+#: src/presence/ui/main-window.blp:280
+msgid "Copy path"
+msgstr "Pad kopiëren"
+
+#: src/presence/ui/main-window.blp:286 src/presence/ui/shortcuts.blp:57
+msgid "Redo"
+msgstr "Opnieuw"
+
+#: src/presence/ui/main-window.blp:292
+msgid "Focus mode"
+msgstr "Focusmodus"
 
 #: src/presence/ui/main-window.blp:293
+msgid "Rehearse"
+msgstr "Oefenen"
+
+#: src/presence/ui/main-window.blp:297
 msgid "Settings…"
 msgstr "Voorkeuren…"
 
-#: src/presence/ui/main-window.blp:294
+#: src/presence/ui/main-window.blp:298 src/presence/ui/shortcuts.blp:208
+msgid "Keyboard shortcuts"
+msgstr "Sneltoetsen"
+
+#: src/presence/ui/main-window.blp:299 src/presence/ui/shortcuts.blp:203
+msgid "Guide"
+msgstr "Handleiding"
+
+#: src/presence/ui/main-window.blp:300
 msgid "About Presence"
 msgstr "Info over Presence"
 
@@ -1619,81 +1620,81 @@ msgstr "Info over Presence"
 msgid "Presenter"
 msgstr "Presentator"
 
-#: src/presence/ui/presenter-window.blp:22
+#: src/presence/ui/presenter-window.blp:24
 msgid "Previous slide (←)"
 msgstr "Vorige dia (←)"
 
-#: src/presence/ui/presenter-window.blp:25
+#: src/presence/ui/presenter-window.blp:27
 msgid "Previous slide"
 msgstr "Vorige dia"
 
-#: src/presence/ui/presenter-window.blp:48
+#: src/presence/ui/presenter-window.blp:50
 msgid "Next slide (→)"
 msgstr "Volgende dia (→)"
 
-#: src/presence/ui/presenter-window.blp:67
+#: src/presence/ui/presenter-window.blp:69
 msgid "Checking for second monitor…"
 msgstr "Zoeken naar tweede beeldscherm…"
 
-#: src/presence/ui/presenter-window.blp:73
+#: src/presence/ui/presenter-window.blp:75
 msgid "All slides (G)"
 msgstr "Alle dia’s (G)"
 
-#: src/presence/ui/presenter-window.blp:76
+#: src/presence/ui/presenter-window.blp:78
 #: src/presence/ui/slide-overview.blp:17
 msgid "All slides"
 msgstr "Alle dia’s"
 
-#: src/presence/ui/presenter-window.blp:92
+#: src/presence/ui/presenter-window.blp:94
 msgid "Time of day"
 msgstr "Tijd"
 
-#: src/presence/ui/presenter-window.blp:108
+#: src/presence/ui/presenter-window.blp:110
 msgid "Timing every slide. End to keep the times."
 msgstr "Elke dia wordt getimed. Beëindig om de tijden te bewaren."
 
-#: src/presence/ui/presenter-window.blp:124
+#: src/presence/ui/presenter-window.blp:126
 msgid "Blank audience screen (B)"
 msgstr "Publieksscherm zwart maken (B)"
 
-#: src/presence/ui/presenter-window.blp:127
+#: src/presence/ui/presenter-window.blp:129
 msgid "Blank audience screen"
 msgstr "Publieksscherm zwart maken"
 
-#: src/presence/ui/presenter-window.blp:158
-#: src/presence/ui/presenter-window.blp:161
+#: src/presence/ui/presenter-window.blp:160
+#: src/presence/ui/presenter-window.blp:163
 msgid "Reset timer"
 msgstr "Timer terugzetten"
 
-#: src/presence/ui/presenter-window.blp:184
-#: src/presence/ui/presenter-window.blp:187
-msgid "Increase notes font size"
-msgstr "Notities groter"
-
-#: src/presence/ui/presenter-window.blp:201
-#: src/presence/ui/presenter-window.blp:204
-msgid "Decrease notes font size"
-msgstr "Notities kleiner"
-
-#: src/presence/ui/presenter-window.blp:221
+#: src/presence/ui/presenter-window.blp:189
 msgid "End"
 msgstr "Beëindigen"
 
-#: src/presence/ui/presenter-window.blp:222
+#: src/presence/ui/presenter-window.blp:190
 msgid "End presentation (Escape)"
 msgstr "Presentatie beëindigen (Escape)"
 
-#: src/presence/ui/presenter-window.blp:225
+#: src/presence/ui/presenter-window.blp:193
 msgid "End presentation"
 msgstr "Presentatie beëindigen"
 
-#: src/presence/ui/presenter-window.blp:242
+#: src/presence/ui/presenter-window.blp:210
 msgid "Slide progress"
 msgstr "Voortgang"
 
-#: src/presence/ui/presenter-window.blp:275
+#: src/presence/ui/presenter-window.blp:243
 msgid "Current slide"
 msgstr "Huidige dia"
+
+#: src/presence/ui/presenter-window.blp:350
+#: src/presence/ui/presenter-window.blp:354
+msgid "Decrease notes font size"
+msgstr "Notities kleiner"
+
+#: src/presence/ui/presenter-window.blp:364
+#: src/presence/ui/presenter-window.blp:368
+msgid "Increase notes font size"
+msgstr "Notities groter"
 
 #: src/presence/ui/problems-dialog.blp:7
 msgid "Problems"
@@ -1944,35 +1945,35 @@ msgstr "Nog geen dia’s"
 msgid "Start writing to see your slides here."
 msgstr "Begin met schrijven om hier je dia’s te zien."
 
-#: src/presence/ui/slide-row.blp:39
+#: src/presence/ui/slide-row.blp:61
 msgid "No speaker notes"
 msgstr "Geen sprekersnotities"
 
-#: src/presence/ui/slide-row.blp:49
+#: src/presence/ui/slide-row.blp:71
 msgid "FULL"
 msgstr "VOL"
 
-#: src/presence/ui/slide-row.blp:54
+#: src/presence/ui/slide-row.blp:76
 msgid "This slide may have too much text — content could be clipped in the PDF"
 msgstr "Deze dia heeft misschien te veel tekst — inhoud kan in de PDF worden afgesneden"
 
-#: src/presence/ui/slide-row.blp:75
+#: src/presence/ui/slide-row.blp:97
 msgid "Edited since the last build"
 msgstr "Bewerkt sinds de laatste opbouw"
 
-#: src/presence/ui/slide-row.blp:130
+#: src/presence/ui/slide-row.blp:152
 msgid "Move up"
 msgstr "Omhoog"
 
-#: src/presence/ui/slide-row.blp:131
+#: src/presence/ui/slide-row.blp:153
 msgid "Move down"
 msgstr "Omlaag"
 
-#: src/presence/ui/slide-row.blp:135
+#: src/presence/ui/slide-row.blp:157
 msgid "Duplicate"
 msgstr "Dupliceren"
 
-#: src/presence/ui/slide-row.blp:136
+#: src/presence/ui/slide-row.blp:158
 msgid "Delete"
 msgstr "Verwijderen"
 
@@ -1984,11 +1985,11 @@ msgstr "Volledig scherm (F11)"
 msgid "Fullscreen"
 msgstr "Volledig scherm"
 
-#: src/presence/ui/talk-timer.blp:34
+#: src/presence/ui/talk-timer.blp:36
 msgid "How your elapsed time compares with the script up to this slide"
 msgstr "Hoe je verstreken tijd zich verhoudt tot de spreektekst tot aan deze dia"
 
-#: src/presence/ui/talk-timer.blp:46
+#: src/presence/ui/talk-timer.blp:49
 msgid "Time on this slide"
 msgstr "Tijd op deze dia"
 
@@ -2286,7 +2287,7 @@ msgstr "Laag contrast"
 msgid "Preview"
 msgstr "Voorbeeld"
 
-#: src/presence/ui/theme-row.blp:57
+#: src/presence/ui/theme-row.blp:56
 msgid "Edit…"
 msgstr "Bewerken…"
 
@@ -2338,7 +2339,7 @@ msgstr "Geïnstalleerde thema’s"
 msgid "Built-in themes cannot be removed"
 msgstr "Ingebouwde thema’s kunnen niet worden verwijderd"
 
-#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:531
+#: src/presence/ui/welcome-page.blp:7 src/presence/window.py:526
 msgid "Presence"
 msgstr "Presence"
 
@@ -2363,23 +2364,26 @@ msgid "Recent decks"
 msgstr "Recente presentaties"
 
 #. Translators: "~5 min to present", after the word count.
-#: src/presence/window.py:502
+#: src/presence/window.py:497
 #, python-brace-format
 msgid "{minutes} min to present"
 msgstr "{minutes} min presenteren"
 
 #. Translators: hours and minutes, "1h 20m".
-#: src/presence/window.py:505
+#: src/presence/window.py:500
 #, python-brace-format
 msgid "{hours}h {minutes}m"
 msgstr "{hours} u {minutes} m"
 
-#: src/presence/window.py:508
+#: src/presence/window.py:503
 #, python-brace-format
 msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"
 msgstr[0] "{words} woord · ~{time}"
 msgstr[1] "{words} woorden · ~{time}"
+
+#~ msgid "Open the built PDF"
+#~ msgstr "De opgebouwde PDF openen"
 
 #~ msgid "File already open"
 #~ msgstr "Bestand is al geopend"

@@ -154,6 +154,7 @@ class PresenterWindow(Adw.Window):
         self._show_pause_state()
         self._connect_widgets()
         GLib.idle_add(self._update_monitor_indicator)
+        self._take_half()
 
         self._slideshow = (NoAudience() if rehearse else SlideshowWindow(
             pdf_path=pdf_path,
@@ -226,12 +227,22 @@ class PresenterWindow(Adw.Window):
         # two take half each (SlideshowWindow.open_beside), because a
         # maximised presenter is exactly what the audience view would
         # otherwise have to sit on top of.  A rehearsal has no audience view.
-        geometry = self._single_screen()
-        if geometry is not None and not self._rehearsing:
-            self.set_default_size(max(640, geometry.width // 2), geometry.height)
-            return GLib.SOURCE_REMOVE
-        self.maximize()
+        if not self._take_half():
+            self.maximize()
         return GLib.SOURCE_REMOVE
+
+    def _take_half(self) -> bool:
+        """
+        Ask for half of the only screen, if there is one and it is shared.
+
+        Asked before the window is shown as well: at its usual size it nearly
+        fills a small screen, and the desktop then maximises it by itself.
+        """
+        geometry = self._single_screen()
+        if geometry is None or self._rehearsing:
+            return False
+        self.set_default_size(max(640, geometry.width // 2), geometry.height)
+        return True
 
     def _on_body_resized(self, *_args) -> None:
         # Not at once: GTK is in the middle of laying the window out.

@@ -58,7 +58,6 @@ class FakeChip:
         self.a11y = None
         self.icon = None
         self.child = None
-        self.spinning = False
 
     # the button
     def set_sensitive(self, on):       self.sensitive = on
@@ -66,12 +65,9 @@ class FakeChip:
     def update_property(self, _props, values): self.a11y = values[0]
     # the stack inside it
     def set_visible_child_name(self, name): self.child = name
+    def get_visible_child_name(self):       return self.child
     # the icon inside that
     def set_from_icon_name(self, name):     self.icon = name
-    # the spinner beside it
-    def start(self): self.spinning = True
-    def stop(self):  self.spinning = False
-    def get_spinning(self): return self.spinning
 
 
 class NothingToAsk:
@@ -172,7 +168,7 @@ def coordinator(current: str = "", built=None, converting: bool = False):
     coord.trigger = lambda *a: setattr(win, "triggered", win.triggered + 1)
     win.chip       = FakeChip()
     win.chip_label = FakeLabel()
-    coord.attach_chip(win.chip, win.chip, win.chip, win.chip, win.chip_label)
+    coord.attach_chip(win.chip, win.chip, win.chip, win.chip_label)
     return coord, win
 
 
@@ -312,7 +308,6 @@ def test_the_chip_shows_a_spinner_and_offers_to_stop_while_building():
     coord.update_chip()
 
     assert win.chip.child == "spinner"
-    assert win.chip.spinning is True
     assert win.chip_label.get_label() == "Building…"
     assert win.chip.sensitive is not False
     assert win.chip.tooltip == "Stop building"
@@ -354,6 +349,6 @@ def test_a_failed_build_stops_the_spinner_and_shows_why():
     coord.on_failed(None, "No slides found — separate slides with ---")
 
     assert coord.converting is False
-    assert win.chip.spinning is False
+    assert win.chip.child == "icon"
     assert win.sidebar.converting is False
     assert "slides" in win.messages.said

@@ -11,6 +11,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, GObject, Gtk
 
+from ..handlers import connect
 from ..i18n import _
 from ..resources import ui_path
 from ..slides.rehearsal import MIN_SECONDS, format_seconds
@@ -64,9 +65,13 @@ class TalkTimer(Gtk.Box):
         "second": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
 
+    #: Whether the two counts are below each other, for a narrow window.
+    compact = GObject.Property(type=bool, default=False)
+
     _time_label:     Gtk.Label = Gtk.Template.Child("time_label")
     _pace_label:     Gtk.Label = Gtk.Template.Child("pace_label")
     _on_slide_label: Gtk.Label = Gtk.Template.Child("on_slide_label")
+    _counts:         Gtk.Box   = Gtk.Template.Child("counts")
 
     def __init__(self) -> None:
         super().__init__()
@@ -88,6 +93,7 @@ class TalkTimer(Gtk.Box):
         # reach), and the time spent on each slide in this run.
         self._rehearsed: list[float | None] = []
         self._spent: list[float] = []
+        connect(self, "notify::compact", self._on_compact)
 
     def load(self, slide_info: list[dict], wpm: int, target_secs: int,
              rehearsed: list[float | None] | None) -> None:
@@ -105,6 +111,11 @@ class TalkTimer(Gtk.Box):
                             if rehearsed is not None and len(rehearsed) == n
                             else [None] * n)
         self._spent = [0.0] * n
+
+    def _on_compact(self, *_args) -> None:
+        self._counts.set_orientation(Gtk.Orientation.VERTICAL if self.compact
+                                     else Gtk.Orientation.HORIZONTAL)
+        self._counts.set_spacing(0 if self.compact else 10)
 
     # ── The clock ─────────────────────────────────────────────────────────────
 

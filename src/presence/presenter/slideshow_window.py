@@ -140,6 +140,10 @@ class SlideshowWindow(Adw.Window):
         connect_call(self._fullscreen_btn, "clicked", self.toggle_fullscreen)
         connect(self, "notify::fullscreened", self._on_fullscreened)
         self.placement = AudiencePlacement(self, parent_window)
+        # Before it is shown: at its usual size it nearly fills a small
+        # screen, and the desktop then maximises it by itself.
+        if self.placement.n_monitors == 1:
+            self.open_beside()
 
         # The keys work here too.  A click on the audience screen gives it
         # the keyboard, and a presentation clicker *is* a keyboard, sending

@@ -254,7 +254,6 @@ class ThemeRow(Adw.ExpanderRow):
     _warning_icon:    Gtk.Image     = Gtk.Template.Child("warning_icon")
     _warning_row:     Adw.ActionRow = Gtk.Template.Child("warning_row")
     _stack:           Gtk.Stack     = Gtk.Template.Child("stack")
-    _spinner:         Gtk.Spinner   = Gtk.Template.Child("spinner")
     _thumb:           Gtk.Picture   = Gtk.Template.Child("thumb")
     _description_row: Adw.ActionRow = Gtk.Template.Child("description_row")
     _actions_row:     Adw.ActionRow = Gtk.Template.Child("actions_row")
@@ -337,7 +336,6 @@ class ThemeRow(Adw.ExpanderRow):
         texture = png_bytes_to_texture(png_bytes) if png_bytes else None
         if texture is not None:
             self._thumb.set_paintable(texture)
-        self._spinner.stop()
         self._stack.set_visible_child_name("thumb")
 
 

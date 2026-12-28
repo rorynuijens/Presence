@@ -1,8 +1,28 @@
 using Gtk 4.0;
+using Adw 1;
 translation-domain "presence";
 // One slide in the strip: its picture with four marks over it, its number
 // and title, and what it takes to say.
 template $PresenceSlideRow: Gtk.ListBoxRow {
+  // The menu's own actions (slide_row.py), by key while the row has focus.
+  // Alt with an arrow does here what it does in the text.
+  Gtk.ShortcutController {
+    Gtk.Shortcut {
+      trigger: "<Alt>Up|<Alt>KP_Up";
+      action: "action(slide.move-up)";
+    }
+
+    Gtk.Shortcut {
+      trigger: "<Alt>Down|<Alt>KP_Down";
+      action: "action(slide.move-down)";
+    }
+
+    Gtk.Shortcut {
+      trigger: "Menu|<Shift>F10";
+      action: "action(slide.menu)";
+    }
+  }
+
   child: Gtk.Box outer {
     orientation: vertical;
     margin-top: 8;
@@ -20,7 +40,9 @@ template $PresenceSlideRow: Gtk.ListBoxRow {
       };
 
       [overlay]
-      Gtk.Spinner spinner {
+      Adw.Spinner spinner {
+        width-request: 32;
+        height-request: 32;
         halign: center;
         valign: center;
         visible: false;
