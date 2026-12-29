@@ -5,20 +5,20 @@ slideshow_window.py — What the room sees.
 from __future__ import annotations
 
 import logging
-import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk
+from gi.repository import Adw, Gdk, Gtk
 
 from ..handlers import connect, connect_call
 from ..memory import release_unused
 from ..motion import reduces_motion
 from ..resources import ui_path
 from ..slides.thumbnails_render import PdfPages
+from .drawn_pages import DrawnPages
 from .monitors import AudiencePlacement
 
 if TYPE_CHECKING:                       # imported for the annotations only
@@ -30,14 +30,6 @@ log = logging.getLogger(__name__)
 # when the fade is on.  Long enough to read as a fade, short enough that a
 # speaker clicking through a build never waits for it.
 CROSSFADE_MS = 250
-
-
-def _texture(surface) -> Gdk.Texture:
-    """A drawn page as it goes on screen: cairo's own pixels, with no PNG between."""
-    surface.flush()
-    return Gdk.MemoryTexture.new(
-        surface.get_width(), surface.get_height(), Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
-        GLib.Bytes.new(bytes(surface.get_data())), surface.get_stride())
 
 
 class PresenterHost(Protocol):
@@ -107,18 +99,15 @@ class SlideshowWindow(Adw.Window):
         self._pending   = 0
         self._hidden    = False   # closed by hand; the talk goes on
         self._closing   = False   # True when close_by_presenter() called
-        # The page on screen and the one the next press will want; None for
-        # one that could not be drawn.  At 4K each is 33 MB, whatever is on it.
-        self._pages: dict[int, Gdk.Texture | None] = {}
-        self._drawing = False     # whether a thread is drawing one
-        # Which page of the built PDF each stop is on.  Normally the stop's
+        # The page on screen and the one the next press will want.  At 4K each
+        # is 33 MB, whatever is on it, and that much stays with the process
+        # after it is let go, unless it is given back.
+        #
+        # Which page of the built PDF each stop is on is normally the stop's
         # own index, but a build whose trim failed keeps its continuation
         # pages (slides/pagination.slide_pages_pdf), so it is passed in.
-        self._step_pages: list = (
-            list(step_pages) if step_pages
-            else list(range(max(0, n_steps)))
-        )
-        self._render_w: int = 1920
+        self._pages = DrawnPages(step_pages or range(max(0, n_steps)), 1920,
+                                 after_drawing=release_unused)
         self._blanked: bool = False
         # Whether a new stop fades in over the last one (see _fades()).
         self._crossfade: bool = crossfade
@@ -243,10 +232,11 @@ class SlideshowWindow(Adw.Window):
             log.error("The built PDF could not be read for the slideshow")
             return
 
-        self._render_w = self._slideshow_width()
+        self._pages.pdf = self._pdf
+        self._pages.width = self._slideshow_width()
 
         self._show_page(self._pending)
-        self._draw_ahead()
+        self._pages.move_to(self._pending)
 
     def _slideshow_width(self) -> int:
         """Pixel width to rasterize pages at: the monitor's, within reason."""
@@ -256,37 +246,6 @@ class SlideshowWindow(Adw.Window):
         except Exception:
             width = 1920
         return int(min(3840, max(1280, width)))
-
-    def _draw_ahead(self) -> None:
-        """
-        Draw the next stop off the main thread, and let go of the others.
-
-        Drawing a page takes a tenth of a second at 4K, so a jump elsewhere
-        draws its own.
-        """
-        ahead = self._pending + 1
-        self._pages = {stop: page for stop, page in self._pages.items()
-                       if stop in (self._pending, ahead)}
-        if (self._drawing or self._pdf is None or ahead in self._pages
-                or ahead >= self._n_steps):
-            return
-        self._drawing = True
-        threading.Thread(target=self._draw, daemon=True,
-                         args=(self._pdf, ahead)).start()
-
-    def _draw(self, pdf: PdfPages, stop: int) -> None:
-        page = pdf.render(self._page_for(stop), self._render_w, _texture)
-        # Pages this big stay with the process after they are let go.
-        release_unused()
-        GLib.idle_add(self._store_page, stop, page)
-
-    def _store_page(self, stop: int, page: Gdk.Texture | None) -> bool:
-        """Keep the page the thread drew, unless the talk has moved on."""
-        self._drawing = False
-        if not self._closing:
-            self._pages.setdefault(stop, page)
-            self._draw_ahead()
-        return GLib.SOURCE_REMOVE
 
     def show_step(self, index: int) -> None:
         """
@@ -300,16 +259,12 @@ class SlideshowWindow(Adw.Window):
         self._blanked = False
         self._apply_surround("#000000")
         self._show_page(index)
-        self._draw_ahead()
+        self._pages.move_to(index)
 
     def _show_page(self, index: int) -> None:
         if self._closing or not 0 <= index < self._n_steps:
             return
-        page = self._pages.get(index)
-        if page is None and self._pdf is not None:
-            # The speaker jumped, or was quicker than the thread.
-            page = self._pages[index] = self._pdf.render(
-                self._page_for(index), self._render_w, _texture)
+        page = self._pages.picture(index)
         if page is None:
             return
         # Only a move to another stop fades.  The same stop shown again (the
@@ -342,12 +297,6 @@ class SlideshowWindow(Adw.Window):
         mid-talk takes effect at the next slide.
         """
         return self._crossfade and not reduces_motion()
-
-    def _page_for(self, index: int) -> int:
-        """The PDF page holding stop *index*."""
-        if 0 <= index < len(self._step_pages):
-            return self._step_pages[index]
-        return index
 
     def set_blank(self, colour: str | None) -> None:
         """
@@ -387,7 +336,7 @@ class SlideshowWindow(Adw.Window):
         # what this window holds.
         for picture in self._pictures():
             picture.set_paintable(None)
-        self._pages = {}
+        self._pages.close()
         self._pdf = None
         self.destroy()
 

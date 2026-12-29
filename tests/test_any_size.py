@@ -167,12 +167,3 @@ def test_the_pace_never_decides_how_wide_the_presenter_is(gtk):
     before = timer.measure(gtk.Orientation.HORIZONTAL, -1).minimum
     timer._pace_label.set_text("12:34 ahead · 12:34 ahead of rehearsal")
     assert timer.measure(gtk.Orientation.HORIZONTAL, -1).minimum <= before + 20
-
-
-def test_a_narrow_presenter_puts_the_counts_below_each_other(gtk):
-    from presence.presenter.timer import TalkTimer
-    timer = TalkTimer()
-    timer.set_property("compact", True)
-    assert timer._counts.get_orientation() == gtk.Orientation.VERTICAL
-    timer.set_property("compact", False)
-    assert timer._counts.get_orientation() == gtk.Orientation.HORIZONTAL

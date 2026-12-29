@@ -31,6 +31,17 @@ _CSS = """
 #presenter-window .pace-label.behind { color: #e0a45c; }
 #presenter-window .timer-paused { opacity: 0.45; }
 #presenter-window .rehearsal-label { color: #f0b060; font-weight: bold; }
+/* Dark in the light style too. */
+#presenter-window banner > revealer > widget
+  { background: #3a2e14; color: #f0d8a8; }
+#presenter-window banner button { background: alpha(#ffffff, 0.12); color: #ffffff; }
+#presenter-window popover > contents, #presenter-window popover > arrow
+  { background: #2a2a2a; color: #e8e8e8; }
+/* The slide the room does not see, behind the words that say so. */
+#presenter-window .unseen { opacity: 0.3; }
+#presenter-window .blank-mark
+  { background: #000000; color: #ffffff; font-weight: bold;
+    padding: 6px 14px; border-radius: 99px; }
 #presenter-window .overview-grid { background: #111111; }
 #presenter-window .overview-grid flowboxchild
   { border-radius: 8px; padding: 6px; }

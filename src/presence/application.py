@@ -114,8 +114,11 @@ class Application(Adw.Application):
             documents[0].close_for_quit(
                 on_closed=lambda: GLib.idle_add(self._close_next_window))
         else:
-            # Only the windows that hold nothing to lose are left — a
-            # presenter whose deck has gone, say.
+            # A talk goes on when its deck is closed.  It is ended here by
+            # closing it, because quit() alone closes nothing: a rehearsal
+            # keeps its times then, and the screen may blank again.
+            for window in self.get_windows():
+                window.close()
             self.quit()
         return GLib.SOURCE_REMOVE
 

@@ -151,14 +151,15 @@ def test_slide_pages_fall_back_when_the_build_did_not_say():
 
 def test_slideshow_asks_for_the_page_the_slide_starts_on(slideshow):
     win = slideshow(n_slides=3, slide_pages=[0, 1, 3])
-    assert [win._page_for(i) for i in range(3)] == [0, 1, 3]
+    assert [win._pages.page_of(i) for i in range(3)] == [0, 1, 3]
 
 
 def test_slideshow_falls_back_to_one_page_per_slide(slideshow):
     win = slideshow(n_slides=3, slide_pages=None)
-    assert [win._page_for(i) for i in range(3)] == [0, 1, 2]
+    assert [win._pages.page_of(i) for i in range(3)] == [0, 1, 2]
     # Off the end, rather than IndexError into a live presentation.
-    assert win._page_for(9) == 9
+    assert win._pages.page_of(9) is None
+    assert win._pages.picture(9) is None
 
 
 # ── Navigating the audience screen ────────────────────────────────────────────
@@ -173,7 +174,7 @@ def test_show_slide_clamps_to_the_deck(slideshow):
 
 def test_show_slide_puts_the_page_on_screen(slideshow):
     win = slideshow(n_slides=2)
-    win._pages[1] = _page()
+    win._pages.kept[1] = _page()
     win.show_step(1)
     assert win._picture.get_paintable() is not None
 
@@ -182,7 +183,7 @@ def test_show_slide_puts_the_page_on_screen(slideshow):
 
 def test_blanking_takes_the_slide_down(slideshow):
     win = slideshow(n_slides=2)
-    win._pages[0] = _page()
+    win._pages.kept[0] = _page()
     win.show_step(0)
     win.set_blank("#000000")
     assert win._blanked is True
@@ -191,7 +192,7 @@ def test_blanking_takes_the_slide_down(slideshow):
 
 def test_unblanking_puts_the_same_slide_back(slideshow):
     win = slideshow(n_slides=2)
-    win._pages[1] = _page()
+    win._pages.kept[1] = _page()
     win.show_step(1)
     win.set_blank("#ffffff")
     win.set_blank(None)
@@ -206,15 +207,15 @@ def test_the_prefetch_landing_does_not_lift_a_blank(slideshow):
     # room; only the speaker takes the blank down.
     win = slideshow(n_slides=2)
     win.set_blank("#000000")
-    win._store_page(1, _page())
-    assert win._pages[1] is not None      # kept
+    win._pages.store(1, _page())
+    assert win._pages.kept[1] is not None      # kept
     assert win._picture.get_paintable() is None   # but still blank
 
 
 def test_moving_on_lifts_the_blank(slideshow):
     win = slideshow(n_slides=2)
     win.set_blank("#000000")
-    win._pages[1] = _page()
+    win._pages.kept[1] = _page()
     win.show_step(1)
     assert win._blanked is False
     assert win._picture.get_paintable() is not None
@@ -224,11 +225,11 @@ def test_moving_on_lifts_the_blank(slideshow):
 
 def test_closing_drops_the_deck_and_disarms_every_guard(slideshow):
     win = slideshow(n_slides=3)
-    win._pages[0] = _page()
+    win._pages.kept[0] = _page()
     win.close_by_presenter()
 
     assert win._closing is True
-    assert win._pages == {}
+    assert win._pages.kept == {}
     assert win._pdf is None
     assert win.placement._monitors_handler is None
     # Every entry point a pending callback could still reach must be inert
@@ -236,7 +237,7 @@ def test_closing_drops_the_deck_and_disarms_every_guard(slideshow):
     win.show_step(1)
     win.set_blank("#000000")
     win.set_blank(None)
-    win._store_page(1, _page())
+    win._pages.store(1, _page())
     win.load()
     win.move_to_other_monitor()
 
@@ -391,7 +392,7 @@ def test_a_slide_says_whether_its_time_is_scripted_or_guessed(presenter):
 # that second and a tick shows it.  These used to set one second fewer and
 # rely on the tick adding one, which is the drift #10 fixed.
 
-def test_counting_up_formats_and_warns(presenter):
+def test_counting_up_has_nothing_to_warn_about(presenter):
     win = presenter()
     win._timer.target_secs = 0
 
@@ -399,18 +400,35 @@ def test_counting_up_formats_and_warns(presenter):
     win._timer._tick()
     assert win._timer._time_label.get_text() == "00:01"
 
-    win._timer.elapsed = 25 * 60
-    win._timer._tick()
-    assert "warning" in win._timer._time_label.get_css_classes()
-
-    win._timer.elapsed = 35 * 60
-    win._timer._tick()
-    assert "error" in win._timer._time_label.get_css_classes()
-    assert "warning" not in win._timer._time_label.get_css_classes()
+    for minutes in (25, 35, 90):
+        win._timer.elapsed = minutes * 60
+        win._timer._tick()
+        assert not {"warning", "error"} & set(
+            win._timer._time_label.get_css_classes())
 
     win._timer.elapsed = 3600
     win._timer._tick()
     assert win._timer._time_label.get_text() == "01:00:00"
+
+
+@pytest.mark.parametrize("minutes, warns_at", [
+    (5, 3 * 60 + 45),               # the last quarter of a short talk
+    (20, 15 * 60),
+    (60, 55 * 60),                  # and never more than five minutes
+])
+def test_the_clock_warns_near_the_end_and_not_before(presenter, minutes, warns_at):
+    win = presenter(timer_minutes=minutes)
+    timer = win._timer
+
+    def colours(at):
+        timer.elapsed = at
+        timer._tick()
+        return {"warning", "error"} & set(timer._time_label.get_css_classes())
+
+    assert colours(1) == set()
+    assert colours(warns_at - 1) == set()
+    assert colours(warns_at) == {"warning"}
+    assert colours(minutes * 60) == {"error"}
 
 
 def test_counting_down_to_a_target_goes_negative_rather_than_stopping(presenter):
@@ -458,13 +476,13 @@ def test_a_tick_tells_the_main_window(presenter):
 
 
 def test_resetting_the_clock_clears_the_colours(presenter):
-    win = presenter()
+    win = presenter(timer_minutes=30)
     win._timer.elapsed = 40 * 60
     win._timer._tick()
     assert "error" in win._timer._time_label.get_css_classes()
     win._timer.reset()
     assert win._timer.elapsed == 0
-    assert win._timer._time_label.get_text() == "00:00"
+    assert win._timer._time_label.get_text() == "30:00"
     assert "error" not in win._timer._time_label.get_css_classes()
     assert "warning" not in win._timer._time_label.get_css_classes()
 
@@ -715,11 +733,11 @@ def test_time_on_slide_starts_again_on_a_new_slide_not_a_new_step(presenter):
     t.now += 40
     win._go_to_stop(1)                 # second step of the same slide
     win._timer._tick()
-    assert win._timer._on_slide_label.get_text() == "0:40 on this slide"
+    assert win._on_slide_label.get_text() == "0:40 on this slide"
     win._go_to_stop(2)                 # the next slide
     t.now += 7
     win._timer._tick()
-    assert win._timer._on_slide_label.get_text() == "0:07 on this slide"
+    assert win._on_slide_label.get_text() == "0:07 on this slide"
 
 
 def test_the_time_of_day_is_shown(presenter):

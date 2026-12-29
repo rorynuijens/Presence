@@ -1,7 +1,7 @@
 # Release plan, 1.23 to 1.32
 
 **Drawn up:** 27 December 2026, against `ab9fb37`. **Status:** agreed;
-1.23 to 1.27 are out. The four decisions at the end were agreed the same day.
+1.23 to 1.28 are out. The four decisions at the end were agreed the same day.
 
 Ten releases. **No new features.** Each release holds:
 
@@ -199,6 +199,7 @@ but it can still make Presence work for ever.
   steps are drawn when you press the key, on the thread that answers the key,
   and all of them are kept. Do as the audience screen does. Measure the delay
   first. `presenter/presenter_window.py:375`
+  A step forward took 300 ms on slides with a large photo, and takes 1 ms.
 
 **Fixes**
 - **#80 A blackout is forgotten halfway.** *Trust, reproduced.* Press B, then
@@ -212,6 +213,9 @@ but it can still make Presence work for ever.
 - **#82 Closing the deck during a talk leaves loose ends.** *Trust, read.* The
   computer is kept awake until Presence quits, and what a rehearsal measured
   is lost. `presenter/presenter_window.py:234`
+  Reproduced on 29 December for quitting only. A talk whose deck is closed
+  goes on, and keeps its times when it ends; Quit ended Presence without
+  closing it.
 
 ## 1.29 — Themes
 

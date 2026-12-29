@@ -63,11 +63,14 @@ template $PresencePresenterWindow: Adw.Window {
         }
       }
 
+      // Only there when the slideshow has no screen of its own.
+
       [start]
       Gtk.Image monitor_icon {
-        icon-name: "video-display-symbolic";
-        tooltip-text: _("Checking for second monitor…");
+        icon-name: "dialog-warning-symbolic";
+        tooltip-text: _("No second monitor detected — slideshow window is on the same screen");
         margin-start: 8;
+        visible: false;
       }
 
       [start]
@@ -87,27 +90,13 @@ template $PresencePresenterWindow: Adw.Window {
         };
       }
 
-      // For a talk that has to end at a time rather than after a duration.
-
-      [start]
-      Gtk.Label time_of_day_label {
-        tooltip-text: _("Time of day");
-        margin-start: 8;
-
-        styles [
-          "counter-label",
-          "dim-label",
-          "monospace",
-        ]
-      }
-
       // A rehearsal looks like a talk with the audience screen missing, and
       // nothing else here would explain that.
 
       [start]
       Gtk.Label rehearsal_label {
         label: _("Rehearsal");
-        tooltip-text: _("Timing every slide. End to keep the times.");
+        tooltip-text: _("Timing every slide. The times are kept when you close this window.");
         margin-start: 12;
         visible: false;
 
@@ -118,58 +107,18 @@ template $PresencePresenterWindow: Adw.Window {
 
       title-widget: $PresenceTalkTimer timer {};
 
-      // Right to left.  "End" is last, so it is at the far left of the group
-      // and not beside the window's own close button, which does the same.
+      // From the right edge inwards.  There is no button to end the talk:
+      // closing the window does, and so does Escape.
 
       [end]
-      Gtk.Button blank_btn {
-        tooltip-text: _("Blank audience screen (B)");
+      Gtk.MenuButton menu_btn {
+        icon-name: "view-more-symbolic";
+        tooltip-text: _("More");
+        menu-model: talk_menu;
 
         accessibility {
-          label: _("Blank audience screen");
+          label: _("More");
         }
-
-        styles [
-          "flat",
-        ]
-
-        child: Gtk.Image {
-          icon-name: "display-projector-symbolic";
-        };
-      }
-
-      [end]
-      Gtk.Button swap_btn {
-        tooltip-text: _("Move slideshow to other screen");
-
-        accessibility {
-          label: _("Move slideshow to other screen");
-        }
-
-        styles [
-          "flat",
-        ]
-
-        child: Gtk.Image {
-          icon-name: "video-joined-displays-symbolic";
-        };
-      }
-
-      [end]
-      Gtk.Button reset_btn {
-        tooltip-text: _("Reset timer");
-
-        accessibility {
-          label: _("Reset timer");
-        }
-
-        styles [
-          "flat",
-        ]
-
-        child: Gtk.Image {
-          icon-name: "view-refresh-symbolic";
-        };
       }
 
       // Its icon and its name follow the clock (presenter_window.py).
@@ -181,18 +130,27 @@ template $PresencePresenterWindow: Adw.Window {
         ]
       }
 
-      // Not destructive-action: that warns of something being lost, and
-      // ending a talk loses nothing.
+      // Pressed in for as long as the room sees no slide.
 
       [end]
-      Gtk.Button end_btn {
-        label: _("End");
-        tooltip-text: _("End presentation (Escape)");
+      Gtk.ToggleButton blank_btn {
+        icon-name: "display-projector-symbolic";
+        tooltip-text: _("Blank audience screen (B)");
 
         accessibility {
-          label: _("End presentation");
+          label: _("Blank audience screen");
         }
+
+        styles [
+          "flat",
+        ]
       }
+    }
+
+    [top]
+    Adw.Banner closed_banner {
+      title: _("The slideshow is closed");
+      button-label: _("Show slideshow again");
     }
 
     [top]
@@ -208,6 +166,18 @@ template $PresencePresenterWindow: Adw.Window {
         hexpand: true;
         valign: center;
         tooltip-text: _("Slide progress");
+      }
+
+      // For a talk that has to end at a time rather than after a duration.
+      Gtk.Label time_of_day_label {
+        tooltip-text: _("Time of day");
+        margin-end: 12;
+
+        styles [
+          "counter-label",
+          "caption",
+          "numeric",
+        ]
       }
     }
 
@@ -239,16 +209,34 @@ template $PresencePresenterWindow: Adw.Window {
               "presenter-left",
             ]
 
-            Gtk.Label {
-              label: _("Current slide");
-              xalign: 0;
+            Gtk.Box {
               margin-top: 12;
               margin-start: 12;
+              margin-end: 12;
               margin-bottom: 4;
+              spacing: 12;
 
-              styles [
-                "thumb-label",
-              ]
+              Gtk.Label {
+                label: _("Current slide");
+                xalign: 0;
+                hexpand: true;
+
+                styles [
+                  "thumb-label",
+                ]
+              }
+
+              // The pace says whether the talk is on time; this says whether
+              // it is this slide's doing.
+              Gtk.Label on_slide_label {
+                ellipsize: end;
+                tooltip-text: _("Time on this slide");
+
+                styles [
+                  "thumb-label",
+                  "numeric",
+                ]
+              }
             }
 
             // The card has the slide's shape, whatever the column's.
@@ -257,14 +245,27 @@ template $PresencePresenterWindow: Adw.Window {
               margin-start: 12;
               margin-end: 12;
 
-              Gtk.Picture current_picture {
-                content-fit: contain;
-                width-request: 216;
-                height-request: 122;
+              Gtk.Overlay {
+                Gtk.Picture current_picture {
+                  content-fit: contain;
+                  width-request: 216;
+                  height-request: 122;
 
-                styles [
-                  "card",
-                ]
+                  styles [
+                    "card",
+                  ]
+                }
+
+                [overlay]
+                Gtk.Label blank_label {
+                  halign: center;
+                  valign: center;
+                  visible: false;
+
+                  styles [
+                    "blank-mark",
+                  ]
+                }
               }
             }
 
@@ -400,16 +401,12 @@ template $PresencePresenterWindow: Adw.Window {
       }
     };
   };
+}
 
-  // Half of a laptop's screen, beside the slides.  What goes is said twice:
-  // the desktop shows the time, and closing the window ends the talk.
-  Adw.Breakpoint {
-    condition ("max-width: 900px")
-
-    setters {
-      time_of_day_label.visible: false;
-      end_btn.visible: false;
-      timer.compact: true;
-    }
+// What is seldom wanted halfway.
+menu talk_menu {
+  section {
+    item (_("Move slideshow to other screen"), "talk.swap")
+    item (_("Reset timer"), "talk.reset")
   }
 }

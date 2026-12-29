@@ -77,13 +77,10 @@ class ProgressDots(Gtk.DrawingArea):
         else:
             fill_r, fill_g, fill_b, fill_a = 0.85, 0.85, 0.85, 1.0
 
-        # Empty dots: dim colour
-        dim_rgba = style.lookup_color("window_fg_color")
-        if dim_rgba[0]:
-            dc = dim_rgba[1]
-            dim_r, dim_g, dim_b = dc.red, dc.green, dc.blue
-        else:
-            dim_r, dim_g, dim_b = 0.5, 0.5, 0.5
+        # Empty dots: the window's own text colour, which is light in the light
+        # style too.
+        text = self.get_color()
+        dim_r, dim_g, dim_b = text.red, text.green, text.blue
 
         # When n > MAX_DOTS each dot represents multiple slides.
         # The "filled" boundary is at the proportional position.

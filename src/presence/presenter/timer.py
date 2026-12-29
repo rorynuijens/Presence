@@ -11,7 +11,6 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, GObject, Gtk
 
-from ..handlers import connect
 from ..i18n import _
 from ..resources import ui_path
 from ..slides.rehearsal import MIN_SECONDS, format_seconds
@@ -51,7 +50,7 @@ def _hhmmss(secs: int) -> str:
 @Gtk.Template(resource_path=ui_path("talk-timer"))
 class TalkTimer(Gtk.Box):
     """
-    The time, the pace and the time on this slide.
+    The time and the pace; it also knows how long this slide has been up.
 
     Signals:
         shown            the labels were just brought up to date
@@ -65,13 +64,8 @@ class TalkTimer(Gtk.Box):
         "second": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
 
-    #: Whether the two counts are below each other, for a narrow window.
-    compact = GObject.Property(type=bool, default=False)
-
     _time_label:     Gtk.Label = Gtk.Template.Child("time_label")
     _pace_label:     Gtk.Label = Gtk.Template.Child("pace_label")
-    _on_slide_label: Gtk.Label = Gtk.Template.Child("on_slide_label")
-    _counts:         Gtk.Box   = Gtk.Template.Child("counts")
 
     def __init__(self) -> None:
         super().__init__()
@@ -93,7 +87,6 @@ class TalkTimer(Gtk.Box):
         # reach), and the time spent on each slide in this run.
         self._rehearsed: list[float | None] = []
         self._spent: list[float] = []
-        connect(self, "notify::compact", self._on_compact)
 
     def load(self, slide_info: list[dict], wpm: int, target_secs: int,
              rehearsed: list[float | None] | None) -> None:
@@ -111,11 +104,6 @@ class TalkTimer(Gtk.Box):
                             if rehearsed is not None and len(rehearsed) == n
                             else [None] * n)
         self._spent = [0.0] * n
-
-    def _on_compact(self, *_args) -> None:
-        self._counts.set_orientation(Gtk.Orientation.VERTICAL if self.compact
-                                     else Gtk.Orientation.HORIZONTAL)
-        self._counts.set_spacing(0 if self.compact else 10)
 
     # ── The clock ─────────────────────────────────────────────────────────────
 
@@ -182,31 +170,25 @@ class TalkTimer(Gtk.Box):
 
     def _show_time(self) -> None:
         """Put the clock and the pace on screen."""
-        elapsed, on_slide = self._shown_seconds = self._seconds()
+        elapsed, _on_slide = self._shown_seconds = self._seconds()
 
         if self.target_secs > 0:
             # Counting down, and past zero when the talk overruns.
             remaining = self.target_secs - elapsed
             sign = "-" if remaining < 0 else ""
             self._time_label.set_text(sign + _hhmmss(abs(remaining)))
-            # Warn at 5 min remaining, alert when overrun
-            warn_secs  = self.target_secs - 5 * 60
-            alert_secs = self.target_secs
         else:
-            # Counting up, with fixed thresholds.
             self._time_label.set_text(_hhmmss(elapsed))
-            warn_secs  = 25 * 60
-            alert_secs = 35 * 60
 
         self._time_label.remove_css_class("warning")
         self._time_label.remove_css_class("error")
-        if elapsed >= alert_secs:
-            self._time_label.add_css_class("error")
-        elif elapsed >= warn_secs:
-            self._time_label.add_css_class("warning")
+        # Without a target there is no time by which to be done.
+        if self.target_secs > 0:
+            if remaining <= 0:
+                self._time_label.add_css_class("error")
+            elif remaining <= self._warn_from():
+                self._time_label.add_css_class("warning")
 
-        self._on_slide_label.set_text(
-            _("{time} on this slide").format(time=_mmss(on_slide)))
         self._update_pace()
         self.emit("shown")
 
@@ -214,6 +196,19 @@ class TalkTimer(Gtk.Box):
         if elapsed != self._last_second:
             self._last_second = elapsed
             self.emit("second", elapsed)
+
+    def _warn_from(self) -> float:
+        """
+        How many seconds before the end the clock says that it is near.
+
+        Five minutes, or the last quarter of a talk shorter than twenty: a
+        talk of five minutes is not nearly over when it begins.
+        """
+        return min(5 * 60, self.target_secs / 4)
+
+    def on_slide(self) -> str:
+        """How long the slide on screen has been up."""
+        return _("{time} on this slide").format(time=_mmss(self._seconds()[1]))
 
     # ── The slides ────────────────────────────────────────────────────────────
 

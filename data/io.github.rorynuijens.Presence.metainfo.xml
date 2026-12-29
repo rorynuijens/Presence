@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.28.0" date="2026-12-29">
+      <description>
+        <p>The presenter is calmer, quicker, and tells you what the room sees.</p>
+        <ul>
+          <li>When the screen is black or white, the presenter says so, and the button stays pressed in.</li>
+          <li>The header holds what you need during a talk. Moving the slideshow and resetting the timer are in its menu, and closing the window ends the talk.</li>
+          <li>Slides that reveal in steps no longer make the presenter wait.</li>
+          <li>After a blank screen, the next key always works.</li>
+          <li>The clock changes colour only near the end of the time you set.</li>
+          <li>Quitting Presence during a rehearsal keeps the times it measured.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.27.0" date="2026-12-28">
       <description>
         <p>Presence now fits narrow windows and small screens, and the slide strip works without a mouse.</p>

@@ -116,8 +116,7 @@ class IconSpy:
     def __init__(self) -> None:
         self.touched = 0
 
-    def set_from_icon_name(self, name):   self.touched += 1
-    def set_tooltip_text(self, text):     self.touched += 1
+    def set_visible(self, visible):       self.touched += 1
 
 
 def test_a_repaint_queued_before_closing_does_not_run_after_it(presenter):

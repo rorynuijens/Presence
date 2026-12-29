@@ -104,6 +104,7 @@ sources = {
   'presence/presenter': [
     '__init__.py',
     'awake.py',
+    'drawn_pages.py',
     'monitors.py',
     'overview.py',
     'presenter_window.py',
