@@ -18,10 +18,9 @@ import threading
 from collections import OrderedDict
 from collections.abc import Callable
 from io import BytesIO
-from pathlib import Path
-from urllib.parse import urlparse
 
 from . import colours
+from .addresses import local_path
 from .utils import open_picture, upright, upright_size
 
 _PIXEL_FILTERS = ("bw", "greyscale", "sepia", "blur", "lighten", "darken")
@@ -109,24 +108,12 @@ def apply_img_effects(src: str, base_url: str | None, layout: dict,
     key = filt, blur, tint = _treatment_key(layout)
     if key == (None, 0, None):
         return src
-    if src.startswith("data:"):
+    img_path = local_path(src, base_url)
+    if img_path is None:
         return src
-
-    parsed = urlparse(src)
-    if parsed.scheme in ("http", "https"):
-        return src
-
     try:
-        if parsed.scheme == "file":
-            img_path = Path(parsed.path)
-        elif Path(src).is_absolute():
-            img_path = Path(src)
-        elif base_url:
-            img_path = (Path(base_url) / src).resolve()
-        else:
-            img_path = Path(src)
         stat = img_path.stat()
-    except OSError:
+    except (OSError, ValueError):
         return src
 
     # Keyed on the file's mtime and size as well as its name, so editing a

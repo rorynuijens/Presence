@@ -38,11 +38,12 @@ from functools import partial
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import unquote, urlparse
-from urllib.request import Request, url2pathname
+from urllib.request import Request
 
 from . import limits, web, worker
+from .addresses import as_a_file_name, is_file_address, local_path
 from .theme_loader import file_state
-from .utils import (as_a_file_name, bytes_too_large, limit_pictures, picture_damaged,
+from .utils import (bytes_too_large, limit_pictures, picture_damaged,
                     picture_too_large)
 
 log = logging.getLogger(__name__)
@@ -141,19 +142,14 @@ class SourcePolicy:
             return INLINE, None
 
         try:
-            parsed = urlparse(src)
+            scheme = urlparse(src).scheme
         except ValueError:              # http://[ and the like
             return UNSAFE, None
-        scheme = parsed.scheme.lower()
         if scheme in _WEB:
             return self._check_site(web.site_of(src)), None
-        if scheme == "file":
-            path = Path(url2pathname(parsed.path))
-        elif scheme and len(scheme) > 1:
-            # A one-letter "scheme" is a Windows drive, not a scheme.
+        path = local_path(src)
+        if path is None:
             return UNSAFE, None
-        else:
-            path = Path(src)
 
         if not path.is_absolute():
             if self.folder is None:
@@ -173,7 +169,13 @@ class SourcePolicy:
         A name with a space is often written with ``%20``, and a file can
         really be called that too.  So the address is taken as it stands if
         there is such a file, and is only read the other way if that finds one.
+        A ``file://`` address is always written that way, so its file's path
+        takes its place.
         """
+        if is_file_address(src):
+            verdict, path = self.check(src)
+            found = verdict == LOCAL and path is not None and self.is_file(path)
+            return str(local_path(src)) if found else src
         name = as_a_file_name(src)
         if name is None:
             return src
@@ -376,13 +378,11 @@ def noting_fetcher(sources: SourcePolicy, files: dict):
         went_online = False
 
         def fetch(self, url, headers=None):
-            parsed = urlparse(url)
-            if parsed.scheme == "file":
+            if (path := local_path(url)) is not None:
                 # Noted before reading, so a file that is missing now is
                 # seen to arrive.
-                path = Path(url2pathname(parsed.path))
                 files[path] = file_state(path)
-            elif parsed.scheme in ("http", "https"):
+            elif web.is_web(url):
                 self.went_online = True
             return super().fetch(url, headers)
 

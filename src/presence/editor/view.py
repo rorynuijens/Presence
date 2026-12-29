@@ -524,15 +524,16 @@ class Editor(Gtk.Box):
             self.set_text_as_user_action(text)
         return count
 
-    def set_image_context_callback(self, cb) -> None:
+    def set_image_context_callback(self, cb, edited=None) -> None:
         """
         Tell the window which picture the writer is on.
 
         Called with (attrs, description, place) when the cursor is on a line
         with an image tag, and (None, "", None) when it leaves one.  *place*
-        is what :meth:`set_image_attrs` takes.
+        is what :meth:`set_image_attrs` takes.  *edited* is called with
+        (attrs, description) when that same tag is changed in the text.
         """
-        self.picture.report = cb
+        self.picture.report, self.picture.edited = cb, edited
 
     def check_cursor_for_image(self, force: bool = False) -> None:
         """Report the picture the cursor is in, if that has changed."""
@@ -548,3 +549,11 @@ class Editor(Gtk.Box):
             wrote = self.picture.write_attrs(place, block)
         if wrote:
             self.emit("changed", self.get_text())
+
+    def set_image_description(self, place: Place, words: str) -> bool:
+        """Describe the picture at *place*; returns whether that changed it."""
+        with self._unannounced():
+            wrote = self.picture.write_description(place, words)
+        if wrote:
+            self.emit("changed", self.get_text())
+        return wrote

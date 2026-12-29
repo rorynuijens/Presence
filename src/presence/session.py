@@ -208,17 +208,23 @@ def _web_decks(data: dict) -> dict:
 # ── Recovery ──────────────────────────────────────────────────────────────────
 
 def persist_logo(src: Path) -> Path:
-    """Copy *src* into the app data dir and return the copy's path.
-
-    Logos selected via the portal may come from outside the Flatpak sandbox
-    boundary and their paths won't be accessible in future sessions.  Keeping
-    a private copy inside the app data dir ensures the logo always loads.
     """
-    logo_dir = _data_dir() / "logo"
-    logo_dir.mkdir(parents=True, exist_ok=True)
-    dest = logo_dir / src.name
-    import shutil
-    shutil.copy2(src, dest)
+    Copy *src* into the app's data folder and return the copy's path.
+
+    A logo chosen through the portal may be out of reach the next time the
+    app runs, so Presence keeps its own copy.
+
+    Each picture has a folder of its own, named after what is in it.  Two
+    logos called ``logo.png`` are then two files, and choosing the second is
+    a change every window is told of.
+    """
+    import hashlib
+    data = src.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()[:16]
+    dest = _data_dir() / "logo" / digest / src.name
+    if not dest.exists():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        write_file(dest, data)
     return dest
 
 

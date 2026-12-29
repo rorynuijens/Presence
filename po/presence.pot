@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 16:48+0300\n"
+"POT-Creation-Date: 2026-12-29 18:03+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -99,7 +99,7 @@ msgid "Could not install the theme: {error}"
 msgstr ""
 
 #: src/presence/carried_theme.py:48 src/presence/theme_editor/dialog.py:456
-#: src/presence/theme_manager_ui.py:303
+#: src/presence/theme_manager_ui.py:304
 #, python-brace-format
 msgid "Theme “{name}” installed"
 msgstr ""
@@ -160,7 +160,7 @@ msgstr ""
 #: src/presence/document_questions.py:121
 #: src/presence/document_questions.py:133
 #: src/presence/document_questions.py:160 src/presence/export_controller.py:219
-#: src/presence/export_controller.py:442 src/presence/ui/theme-editor.blp:20
+#: src/presence/export_controller.py:444 src/presence/ui/theme-editor.blp:20
 msgid "Cancel"
 msgstr ""
 
@@ -374,7 +374,7 @@ msgid "Replaced {count}"
 msgstr ""
 
 #. Translators: "a.png, b.png, c.png and 2 more".
-#: src/presence/editor/image_files.py:56
+#: src/presence/editor/image_files.py:48
 #, python-brace-format
 msgid "{names} and {count} more"
 msgid_plural "{names} and {count} more"
@@ -382,32 +382,27 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: {types} is "PNG, JPEG, … or TIFF".
-#: src/presence/editor/image_files.py:96
+#: src/presence/editor/image_files.py:93
 #, python-brace-format
 msgid "Not a picture Presence can show: {names}. It has to be a {types} file."
 msgstr ""
 
-#: src/presence/editor/image_files.py:99
+#: src/presence/editor/image_files.py:96
 #, python-brace-format
 msgid "Too many pixels: {names}. The most a picture can have is {count} million."
 msgstr ""
 
-#: src/presence/editor/image_files.py:106
+#: src/presence/editor/image_files.py:103
 #, python-brace-format
 msgid "Presence could not copy '{name}' next to the presentation, and the picture's own location is temporary, so a link to it would not survive. Save the presentation into Documents, Pictures, Downloads or Desktop and add the picture again."
 msgstr ""
 
-#: src/presence/editor/image_files.py:115
-#, python-brace-format
-msgid "Could not add {names} to an unsaved presentation because of the spaces or brackets in the name. Save the presentation first and Presence will copy them next to it."
-msgstr ""
-
-#: src/presence/editor/image_files.py:120
+#: src/presence/editor/image_files.py:109
 #, python-brace-format
 msgid "Presence could not create an 'assets' folder next to '{name}', so it has nowhere to put the picture. Move the presentation into Documents, Pictures, Downloads or Desktop, or use Save as to put it there."
 msgstr ""
 
-#: src/presence/editor/image_files.py:124
+#: src/presence/editor/image_files.py:113
 #, python-brace-format
 msgid "Could not read {names}. Presence may not have permission to open files in that folder."
 msgstr ""
@@ -484,7 +479,7 @@ msgstr ""
 msgid "Export PDF"
 msgstr ""
 
-#: src/presence/export_controller.py:237 src/presence/export_controller.py:403
+#: src/presence/export_controller.py:237 src/presence/export_controller.py:405
 msgid "PDF files"
 msgstr ""
 
@@ -515,57 +510,57 @@ msgstr[1] ""
 msgid "Choose export folder"
 msgstr ""
 
-#: src/presence/export_controller.py:370
+#: src/presence/export_controller.py:372
 msgid "no slide could be drawn"
 msgstr ""
 
 #. Translators: {slides} is one or more slide numbers: "2, 5".
-#: src/presence/export_controller.py:373
+#: src/presence/export_controller.py:375
 #, python-brace-format
 msgid "Exported to “{folder}”, but could not draw slide {slides}"
 msgstr ""
 
-#: src/presence/export_controller.py:376
+#: src/presence/export_controller.py:378
 #, python-brace-format
 msgid "Exported {count} image to “{folder}”"
 msgid_plural "Exported {count} images to “{folder}”"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/export_controller.py:401
+#: src/presence/export_controller.py:403
 msgid "Export handout"
 msgstr ""
 
-#: src/presence/export_controller.py:437
+#: src/presence/export_controller.py:439
 msgid "Export the script as"
 msgstr ""
 
-#: src/presence/export_controller.py:438
+#: src/presence/export_controller.py:440
 msgid "Your speaker notes, with each slide's title above them. Markdown keeps your formatting; plain text takes it out, for apps that do not read Markdown."
 msgstr ""
 
-#: src/presence/export_controller.py:443
+#: src/presence/export_controller.py:445
 msgid "Plain text"
 msgstr ""
 
-#: src/presence/export_controller.py:444
+#: src/presence/export_controller.py:446
 msgid "Markdown"
 msgstr ""
 
-#: src/presence/export_controller.py:459
+#: src/presence/export_controller.py:461
 msgid "Export script"
 msgstr ""
 
-#: src/presence/export_controller.py:461 src/presence/open_controller.py:188
+#: src/presence/export_controller.py:463 src/presence/open_controller.py:188
 #: src/presence/save_as.py:71
 msgid "Markdown files"
 msgstr ""
 
-#: src/presence/export_controller.py:461
+#: src/presence/export_controller.py:463
 msgid "Text files"
 msgstr ""
 
-#: src/presence/export_controller.py:497
+#: src/presence/export_controller.py:499
 #, python-brace-format
 msgid "Could not read the built PDF: {error}"
 msgstr ""
@@ -585,95 +580,91 @@ msgstr ""
 msgid "Nothing was saved. In that folder you have to type the whole name: “{name}”."
 msgstr ""
 
-#: src/presence/image_panel.py:44 src/presence/image_panel.py:54
-#: src/presence/image_panel.py:64
+#: src/presence/image_panel.py:45 src/presence/image_panel.py:55
+#: src/presence/image_panel.py:65
 msgid "Automatic"
 msgstr ""
 
-#: src/presence/image_panel.py:45
+#: src/presence/image_panel.py:46
 msgid "Left of the text"
 msgstr ""
 
-#: src/presence/image_panel.py:46
+#: src/presence/image_panel.py:47
 msgid "Right of the text"
 msgstr ""
 
-#: src/presence/image_panel.py:47
+#: src/presence/image_panel.py:48
 msgid "Above the text"
 msgstr ""
 
-#: src/presence/image_panel.py:48
+#: src/presence/image_panel.py:49
 msgid "Below the text"
 msgstr ""
 
-#: src/presence/image_panel.py:49
+#: src/presence/image_panel.py:50
 msgid "Fill slide, behind text"
 msgstr ""
 
-#: src/presence/image_panel.py:50
+#: src/presence/image_panel.py:51
 msgid "Fill slide, text hidden"
 msgstr ""
 
-#: src/presence/image_panel.py:55
+#: src/presence/image_panel.py:56
 msgid "Cover"
 msgstr ""
 
-#: src/presence/image_panel.py:56
+#: src/presence/image_panel.py:57
 msgid "Contain"
 msgstr ""
 
-#: src/presence/image_panel.py:61
+#: src/presence/image_panel.py:62
 msgid "Center"
 msgstr ""
 
-#: src/presence/image_panel.py:61
+#: src/presence/image_panel.py:62
 msgid "Left"
 msgstr ""
 
-#: src/presence/image_panel.py:61
+#: src/presence/image_panel.py:62
 msgid "Right"
 msgstr ""
 
-#: src/presence/image_panel.py:62
+#: src/presence/image_panel.py:63
 msgid "Bottom"
 msgstr ""
 
-#: src/presence/image_panel.py:62
+#: src/presence/image_panel.py:63
 msgid "Top"
 msgstr ""
 
-#: src/presence/image_panel.py:69 src/presence/image_panel.py:185
-#: src/presence/theme_panel.py:254 src/presence/ui/image-panel.blp:104
+#: src/presence/image_panel.py:70 src/presence/image_panel.py:190
+#: src/presence/theme_panel.py:254 src/presence/ui/image-panel.blp:100
 #: src/presence/ui/theme-panel.blp:79
 msgid "None"
 msgstr ""
 
-#: src/presence/image_panel.py:70
+#: src/presence/image_panel.py:71
 msgid "Black & white"
 msgstr ""
 
-#: src/presence/image_panel.py:71
+#: src/presence/image_panel.py:72
 msgid "Greyscale"
 msgstr ""
 
-#: src/presence/image_panel.py:72
+#: src/presence/image_panel.py:73
 msgid "Sepia"
 msgstr ""
 
-#: src/presence/image_panel.py:73
+#: src/presence/image_panel.py:74
 msgid "Blur"
 msgstr ""
 
-#: src/presence/image_panel.py:74
+#: src/presence/image_panel.py:75
 msgid "Lighten"
 msgstr ""
 
-#: src/presence/image_panel.py:75
+#: src/presence/image_panel.py:76
 msgid "Darken"
-msgstr ""
-
-#: src/presence/image_panel.py:148
-msgid "This picture"
 msgstr ""
 
 #: src/presence/inspector.py:61 src/presence/ui/inspector.blp:15
@@ -711,7 +702,7 @@ msgstr ""
 msgid "“{name}” was changed by another program"
 msgstr ""
 
-#: src/presence/panel_controller.py:199
+#: src/presence/panel_controller.py:202
 msgid "Save the deck first, so its logo has a folder to go in"
 msgstr ""
 
@@ -1136,7 +1127,7 @@ msgstr ""
 msgid "Give the theme a name so it can be told apart from the others."
 msgstr ""
 
-#: src/presence/theme_editor/dialog.py:460 src/presence/theme_manager_ui.py:298
+#: src/presence/theme_editor/dialog.py:460 src/presence/theme_manager_ui.py:299
 msgid "Could not install the theme"
 msgstr ""
 
@@ -1280,37 +1271,37 @@ msgstr ""
 msgid "Use {label} for the body font — {sample}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:257
+#: src/presence/theme_manager_ui.py:258
 msgid "Could not open the theme"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:264
+#: src/presence/theme_manager_ui.py:265
 msgid "Choose theme folder"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:267
+#: src/presence/theme_manager_ui.py:268
 msgid "Choose theme package"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:268
+#: src/presence/theme_manager_ui.py:269
 msgid "Theme packages (*.zip)"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:316
+#: src/presence/theme_manager_ui.py:317
 msgid "Could not uninstall the theme"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:348
+#: src/presence/theme_manager_ui.py:349
 #, python-brace-format
 msgid "{author}  ·  v{version}"
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:387
+#: src/presence/theme_manager_ui.py:388
 #, python-brace-format
 msgid "Headings, bold text and links sit at {ratio:.1f}:1 on this theme's background — below the {minimum}:1 minimum."
 msgstr ""
 
-#: src/presence/theme_manager_ui.py:393
+#: src/presence/theme_manager_ui.py:394
 #, python-brace-format
 msgid "Low contrast: {warning}"
 msgstr ""
@@ -1485,48 +1476,56 @@ msgstr ""
 msgid "Filter fonts…"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:35
+#: src/presence/ui/image-panel.blp:18
+msgid "Say what the picture shows, for people who cannot see it."
+msgstr ""
+
+#: src/presence/ui/image-panel.blp:24 src/presence/ui/theme-editor.blp:59
+msgid "Description"
+msgstr ""
+
+#: src/presence/ui/image-panel.blp:31
 msgid "Placement"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:37
+#: src/presence/ui/image-panel.blp:33
 msgid "Cover crops to fill the frame; Contain fits the whole picture. Alignment sets which part is kept, or which edge it rests against."
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:44
+#: src/presence/ui/image-panel.blp:40
 msgid "Position"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:48
+#: src/presence/ui/image-panel.blp:44
 msgid "Fit"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:52
+#: src/presence/ui/image-panel.blp:48
 msgid "Alignment"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:57 src/presence/ui/settings-dialog.blp:65
+#: src/presence/ui/image-panel.blp:53 src/presence/ui/settings-dialog.blp:65
 #: src/presence/ui/theme-panel.blp:50
 msgid "Appearance"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:63
+#: src/presence/ui/image-panel.blp:59
 msgid "Filter"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:67
+#: src/presence/ui/image-panel.blp:63
 msgid "Opacity"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:103
+#: src/presence/ui/image-panel.blp:99
 msgid "Tint"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:121
+#: src/presence/ui/image-panel.blp:117
 msgid "Remove tint"
 msgstr ""
 
-#: src/presence/ui/image-panel.blp:134
+#: src/presence/ui/image-panel.blp:130
 msgid "Reset to automatic"
 msgstr ""
 
@@ -2030,10 +2029,6 @@ msgstr ""
 
 #: src/presence/ui/theme-editor.blp:55
 msgid "Author"
-msgstr ""
-
-#: src/presence/ui/theme-editor.blp:59
-msgid "Description"
 msgstr ""
 
 #: src/presence/ui/theme-editor.blp:64

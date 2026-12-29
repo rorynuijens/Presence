@@ -29,7 +29,7 @@ from .frontmatter import parse_frontmatter
 from .splitter import split_slides
 from .syntax import pictures
 from .theme_loader import DECK_THEME_DIR, load_theme_from_dir, theme_folder
-from .utils import as_a_file_name
+from .addresses import as_a_file_name
 
 # The name of the deck inside the bundle.
 SLIDES_NAME = "slides.md"

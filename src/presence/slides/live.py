@@ -32,11 +32,10 @@ import logging
 import os
 import re
 from collections import OrderedDict
-from pathlib import Path
-from urllib.parse import unquote, urlparse
-from urllib.request import url2pathname
+from urllib.parse import unquote
 
 from . import limits
+from .addresses import is_file_address, local_path
 from .pagination import measure_folds
 from .sources import noting_fetcher
 from .theme_loader import file_state
@@ -57,13 +56,16 @@ _IMG_SRC = re.compile(r'<img src="([^"]*)"')
 
 
 def _picture_key(address: str, base_url: str) -> str:
-    """A picture's address, written the same way however it was spelt."""
+    """
+    A picture's address in the page, written the same way however it was
+    spelt there; "" for one from the web.
+    """
     if address.startswith("data:"):
         return address
-    parsed = urlparse(address)
-    if parsed.scheme == "file":
-        return os.path.normpath(url2pathname(parsed.path))
-    return os.path.normpath(os.path.join(base_url, unquote(address)))
+    # The page writes a path with codes in it, as it has to.
+    path = local_path(address if is_file_address(address)
+                      else unquote(address), base_url)
+    return os.path.normpath(path) if path else ""
 
 
 class _Lru(OrderedDict):
@@ -175,7 +177,7 @@ class LiveRenderer:
         files = dict(sheet_files)
         box = (width_px, round(width_px * size[1] / size[0]))
         pictures = {_picture_key(html_module.unescape(src), base_url)
-                    for src in _IMG_SRC.findall(html)}
+                    for src in _IMG_SRC.findall(html)} - {""}
         fetcher = self._fetcher(sources, box, files, pictures)
         document = weasyprint.HTML(
             string=html, base_url=base_url, url_fetcher=fetcher,
@@ -223,14 +225,12 @@ class LiveRenderer:
 
         class _ScreenFetcher(noting_fetcher(sources, files)):
             def fetch(self, url, headers=None):
-                parsed = urlparse(url)
                 response = super().fetch(url, headers)
-                if (parsed.scheme not in ("file", "data")
-                        or _picture_key(url, "") not in pictures):
+                if _picture_key(url, "") not in pictures:
                     return response
 
-                if parsed.scheme == "file":
-                    path = Path(url2pathname(parsed.path))
+                path = local_path(url)
+                if path is not None:
                     copy_key = (path, files[path], box)
                 else:
                     copy_key = (hashlib.sha256(url.encode()).digest(), box)

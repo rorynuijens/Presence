@@ -9,26 +9,18 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 import shutil
 from pathlib import Path
 
 from ..app_utils import is_portal_path
 from ..i18n import _, ngettext
 from ..model import parse_deck
+from ..slides.addresses import CANNOT_HOLD, address_for, file_for
 from ..slides.limits import PICTURE_PIXELS
 from ..slides.utils import (PICTURE_NAMES, PICTURE_TYPES,
                             picture_too_large)
 
 log = logging.getLogger(__name__)
-
-# Characters a slide's image source cannot carry.  The syntax ends the
-# source at whitespace or a closing paren, so a picture called
-# "My Holiday Photo.png" produces a tag that parses as no image at all,
-# and "shot(1).png" produces one truncated to "shot(1".  Presence owns
-# the copy it puts in assets/, so it names that copy something the
-# document can actually refer to.
-UNSAFE_IN_SRC = re.compile(r'[\s()"\']+')
 
 
 def same_file(a: Path, b: Path) -> bool:
@@ -58,8 +50,13 @@ def name_list(names: list[str], shown: int = 3) -> str:
 
 
 def asset_name(src: Path) -> str:
-    """A file name for assets/ that a slide's image source can hold."""
-    stem = UNSAFE_IN_SRC.sub("-", src.stem).strip("-")
+    """
+    A file name for assets/ that needs no codes in a picture's address.
+
+    The copy is Presence's own, so it can have a name that is easy to read
+    in the text.
+    """
+    stem = CANNOT_HOLD.sub("-", src.stem).strip("-")
     return (stem or "image") + src.suffix
 
 
@@ -73,7 +70,7 @@ def description_from(name: Path) -> str:
 # Why a picture was turned away.  NO_FOLDER is about the document, and the
 # rest are about the picture; the two have different remedies.
 NOT_A_PICTURE, UNREADABLE, TOO_LARGE = "type", "unreadable", "too-large"
-UNSAFE_NAME, TEMPORARY, NO_FOLDER = "unsafe-name", "temporary", "no-folder"
+TEMPORARY, NO_FOLDER = "temporary", "no-folder"
 
 
 def picture_problem(path: Path) -> str:
@@ -108,14 +105,6 @@ def refusal(problem: str, names: list[str], document: Path | None = None) -> str
                  "not survive. Save the presentation into Documents, Pictures, "
                  "Downloads or Desktop and add the picture again."
                  ).format(name=listed)
-    if problem == UNSAFE_NAME:
-        # The path cannot be written into a slide as it stands and there is
-        # nowhere to put a copy.  A tag that renders nothing is worse than
-        # saying why.
-        return _("Could not add {names} to an unsaved presentation because "
-                 "of the spaces or brackets in the name. Save the presentation "
-                 "first and Presence will copy them next to it.").format(
-                     names=listed)
     if problem == NO_FOLDER:
         return _("Presence could not create an 'assets' folder next to '{name}', "
                  "so it has nowhere to put the picture. Move the presentation into "
@@ -179,9 +168,7 @@ class DeckFolder:
             return (copied, "") if copied else ("", NO_FOLDER)
         if is_portal_path(src):
             return "", TEMPORARY
-        if UNSAFE_IN_SRC.search(str(src)):
-            return "", UNSAFE_NAME
-        return str(src), ""
+        return address_for(src), ""
 
     def adopt(self, text: str) -> tuple[str, int]:
         """
@@ -200,14 +187,14 @@ class DeckFolder:
         changes = []
         for p in (p for s in parse_deck(text).slides for p in s.pictures):
             start, end = p.src_span
-            src = Path(text[start:end])
-            if not src.is_absolute():
+            src = file_for(text[start:end])
+            if src is None or not src.is_absolute():
                 continue
             try:
                 src = src.resolve()
             except (OSError, RuntimeError):
                 continue
-            if src.is_relative_to(folder) or not src.is_file():
+            if src.is_relative_to(folder):
                 continue
             copied = self.copy_in(src)
             if copied is not None:

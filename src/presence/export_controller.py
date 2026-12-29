@@ -353,7 +353,9 @@ class ExportController:
         stem  = self._document_stem("slide")
         pages = self._slide_pages()
         wanted = range(PdfPages(pdf).n_pages) if pages is None else pages
-        files = [folder / f"{stem}_{number:02d}.png"
+        # As many digits as the last one needs, so that they sort in order.
+        digits = max(2, len(str(len(wanted))))
+        files = [folder / f"{stem}_{number:0{digits}d}.png"
                  for number in range(1, len(wanted) + 1)]
 
         def _work() -> str:

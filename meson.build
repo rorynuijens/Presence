@@ -118,6 +118,7 @@ sources = {
   'presence/slides': [
     '__init__.py',
     '__main__.py',
+    'addresses.py',
     'agenda.py',
     'archive.py',
     'build.py',

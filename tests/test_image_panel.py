@@ -103,7 +103,7 @@ def test_moving_to_a_plainer_picture_clears_the_rows(panel):
 def test_the_description_names_the_picture_being_edited(panel):
     p = panel()
     p.select_attrs({}, "a red barn")
-    assert "a red barn" in p._desc.get_label()
+    assert p._desc.get_text() == "a red barn"
 
 
 # ── Choosing ─────────────────────────────────────────────────────────────────

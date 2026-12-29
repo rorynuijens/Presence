@@ -13,20 +13,16 @@ template $PresenceImagePanel: Gtk.Box {
 
     Gtk.Box {
       orientation: vertical;
-      // The picture's description, so the writer can tell which one this
-      // is.  It is edited in the document, where it reads in context.
-      Gtk.Label description {
-        xalign: 0;
-        wrap: true;
+      // First, because it also tells the writer which picture this is.
+      Adw.PreferencesGroup {
+        description: _("Say what the picture shows, for people who cannot see it.");
         margin-start: 12;
         margin-end: 12;
         margin-top: 12;
-        margin-bottom: 4;
 
-        styles [
-          "dim-label",
-          "caption",
-        ]
+        Adw.EntryRow description {
+          title: _("Description");
+        }
       }
 
       // Explained once here and not under each row: in a panel this narrow
@@ -38,7 +34,7 @@ template $PresenceImagePanel: Gtk.Box {
         );
         margin-start: 12;
         margin-end: 12;
-        margin-top: 8;
+        margin-top: 18;
 
         Adw.ComboRow pos_row {
           title: _("Position");

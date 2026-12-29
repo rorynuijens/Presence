@@ -72,7 +72,7 @@ deck; do not split or search the text again (0017).
 | Lay it out and read it back | `build`, `pagination`, `live` (while typing), `convert` (CLI), `worker` (process) |
 | Say what went wrong | `diagnostics` |
 | Hand it over | `thumbnails_render`, `theme_sample`, `handout`, `self_contained`, `script_export`, `bundle` |
-| Keep it safe | `limits`, `sources` (what may load), `web`, `archive` (zips), `files`, `utils.open_picture` |
+| Keep it safe | `limits`, `sources` (what loads), `addresses`, `web`, `archive` (zips), `files`, `utils.open_picture` |
 | Work on the text | `slide_ops`, `spellscope`, `script`, `rehearsal`, `starters`, `guide` (0031) |
 
 **The window** is everything else. `window.py` is layout and wiring; each fact

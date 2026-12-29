@@ -1,15 +1,17 @@
 """
 picture_cursor.py — The picture the cursor is on.
 
-The inspector shows a picture's settings while the writer is on its tag, and
-writes them back into that tag.
+The inspector shows a picture's description and settings while the writer is
+on its tag, and writes them back into that tag.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from os.path import commonprefix
 
-from ..slides.image_attrs import parse_attrs
+from ..slides.image_attrs import (description_of, format_description,
+                                  parse_attrs)
 from ..slides.syntax import Picture
 from .buffer_text import BufferText
 
@@ -27,9 +29,14 @@ class PictureCursor:
         #: Called with (attrs, description, place) when the cursor is on a
         #: line with a picture, and (None, "", None) when it leaves one.
         self.report: Callable[[dict | None, str, Place | None], None] | None = None
+        #: Called with (attrs, description) when the tag of the picture last
+        #: reported now says something else, as after typing in it.
+        self.edited: Callable[[dict, str], None] | None = None
         # Where the last reported picture is, so moving about within one
         # image tag does not re-report it, and None for "not on a picture".
         self._last: Place | None = None
+        # What its tag said then: the description and the block.
+        self._said = ("", "")
 
     def _images_on_line(self, line_no: int) -> list[Picture]:
         """
@@ -75,15 +82,29 @@ class PictureCursor:
             return max(pictures[i].start - at, at - pictures[i].end, 0)
 
         nearest = min(range(len(pictures)), key=distance)
-        picture, place = pictures[nearest], (line_no, nearest)
-        if place == self._last and not force:
+        place, says = (line_no, nearest), self._says(pictures[nearest])
+        same = place == self._last
+        if same and says == self._said and not force:
             return
-        self._last = place
+        self._last, self._said = place, says
 
+        description, block = description_of(says[0]), parse_attrs(says[1])
+        if force or not same:
+            self.report(block, description, place)
+        elif self.edited is not None:
+            self.edited(block, description)
+
+    def _says(self, picture: Picture) -> tuple[str, str]:
+        """The description and the block in the tag of *picture*."""
         text = self._text.read()
-        block = text[slice(*picture.attrs_span)] if picture.attrs_span else ""
-        self.report(parse_attrs(block),
-                    text[slice(*picture.alt_span)].strip(), place)
+        return (text[slice(*picture.alt_span)],
+                text[slice(*picture.attrs_span)] if picture.attrs_span else "")
+
+    def _wrote(self, place: Place) -> None:
+        """What the panel wrote at *place* is no news to the panel."""
+        pictures = self._images_on_line(place[0])
+        if place == self._last and place[1] < len(pictures):
+            self._said = self._says(pictures[place[1]])
 
     def write_attrs(self, place: Place, block: str) -> bool:
         """
@@ -120,4 +141,38 @@ class PictureCursor:
             self._buffer.insert(self._buffer.get_iter_at_offset(offset), new_tag)
         finally:
             self._buffer.end_user_action()
+        self._wrote(place)
+        return True
+
+    def write_description(self, place: Place, words: str) -> bool:
+        """
+        Make *words* the description of the picture at *place*.
+
+        Only the letters that differ are touched.  GTK joins letters that
+        follow each other, so typing in the panel is undone a word at a time,
+        as typing in the text is.  Returns whether anything changed.
+        """
+        line_no, nth = place
+        pictures = self._images_on_line(line_no)
+        if nth >= len(pictures):
+            return False
+        start, end = pictures[nth].alt_span
+        old, new = self._text.read()[start:end], format_description(words)
+        if new == old:
+            return False
+
+        same = len(commonprefix([old, new]))
+        after = len(commonprefix([old[same:][::-1], new[same:][::-1]]))
+        start, end = start + same, end - after
+        added = new[same:len(new) - after]
+        self._buffer.begin_user_action()
+        try:
+            if start < end:
+                self._buffer.delete(self._buffer.get_iter_at_offset(start),
+                                    self._buffer.get_iter_at_offset(end))
+            if added:
+                self._buffer.insert(self._buffer.get_iter_at_offset(start), added)
+        finally:
+            self._buffer.end_user_action()
+        self._wrote(place)
         return True
