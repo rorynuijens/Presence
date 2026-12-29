@@ -38,6 +38,9 @@ measures section 5 again; run it after every WeasyPrint upgrade.
 ```
 
 Installed under `~/.local/share/presence/themes/` (or the system data dir).
+A `slug` that a built-in theme has is not yours to take: a package called
+`light` is loaded as `light-2`. `theme.css` is best UTF-8; anything else is
+read as Western European.
 Font files found in `fonts/` are turned into `@font-face` rules automatically.
 The family name is the file stem with a trailing style suffix split off and
 hyphens turned into spaces, so `IBM-Plex-Sans-Bold.ttf` becomes the family

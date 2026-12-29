@@ -8,8 +8,7 @@ page, in ``ui/theme-editor.blp``, and the less common fields are behind
 disclosures.
 
 The dialog holds the theme.  Every row reports into it, and the preview asks
-it what to draw.  A built-in theme opens with the form insensitive and a
-banner offering a copy to edit.
+it what to draw.  A built-in theme is never opened here, only a copy of it.
 """
 
 from __future__ import annotations
@@ -28,18 +27,18 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk
 
 from ..app_utils import make_file_filter
-from ..document_questions import ask_save_changes
+from ..document_questions import ask_save_changes, say_failed
 from ..file_dialogs import ask_where_to_save
 from ..handlers import Weakly, connect, connect_call
 from ..i18n import _
 from ..resources import ui_path
 from ..slides.archive import write_zip
 from ..slides.theme_install import save_theme, stage_theme, theme_fonts
-from ..slides.themes import BUILTIN_THEMES, Theme
+from ..slides.themes import Theme
 from .css_view import css_view
 from .bundled_fonts import BundledFonts
 from .font_popover import FontPopover
-from .form import (CALLOUT_KINDS, FONTS, PRESETS, auto_slug, initial_theme,
+from .form import (CALLOUT_KINDS, FONTS, PRESETS, free_slug, initial_theme,
                    load_custom_css, slug_problem, theme_json)
 from .preview import ThemePreview
 from .rows import CalloutRow, ColourRow, FontButton, PaletteButton
@@ -65,22 +64,22 @@ class ThemeEditor(Adw.Dialog):
         The window the dialog is presented against (MainWindow).
     existing_theme:
         Pre-populate from this theme when editing.  None for a new theme.
+    copy:
+        Whether *existing_theme* is a copy that is not installed yet
+        (``copy_of()``), and so a new theme in all but what it starts from.
     on_installed:
         Called on the main thread after a successful install.
     """
 
     __gtype_name__ = "PresenceThemeEditor"
 
-    _toolbar:     Adw.ToolbarView = Gtk.Template.Child("toolbar")
-    _header:      Adw.HeaderBar = Gtk.Template.Child("header")
     _cancel_btn:  Gtk.Button    = Gtk.Template.Child("cancel_btn")
     _install_btn: Gtk.Button    = Gtk.Template.Child("install_btn")
     _export_btn:  Gtk.Button    = Gtk.Template.Child("export_btn")
-    _banner:      Adw.Banner    = Gtk.Template.Child("builtin_banner")
-    _form:        Adw.PreferencesPage = Gtk.Template.Child("form")
     _preview:     ThemePreview  = Gtk.Template.Child("preview")
 
     _name_row:   Adw.EntryRow = Gtk.Template.Child("name_row")
+    _advanced:   Adw.ExpanderRow = Gtk.Template.Child("advanced")
     _slug_row:   Adw.EntryRow = Gtk.Template.Child("slug_row")
     _author_row: Adw.EntryRow = Gtk.Template.Child("author_row")
     _desc_row:   Adw.EntryRow = Gtk.Template.Child("desc_row")
@@ -121,6 +120,7 @@ class ThemeEditor(Adw.Dialog):
         self,
         parent_window,
         existing_theme: Theme | None = None,
+        copy: bool = False,
         on_installed:   Callable[[Theme], None] | None = None,
     ) -> None:
         super().__init__()
@@ -128,19 +128,19 @@ class ThemeEditor(Adw.Dialog):
         self._parent_window = parent_window
         self._on_installed  = on_installed
         self._editing       = existing_theme
-        self._is_builtin    = (
-            existing_theme is not None
-            and existing_theme.slug in BUILTIN_THEMES
-        )
+        # Whose identifier this theme may have: its own, when it is installed.
+        self._replaces      = None if copy else existing_theme
 
         self._theme           = initial_theme(existing_theme)
         self._custom_css: str = load_custom_css(existing_theme)
+        if existing_theme is None:
+            self._theme.slug = free_slug(self._theme.name)
         # A new theme's identifier follows its name until the writer types
         # one; an existing theme's is left alone, because it names the
         # directory the theme is installed in.  A flag, not a comparison
         # with the slug the dialog opened with: that comparison would stop
         # following after the first keystroke.
-        self._slug_touched  = existing_theme is not None
+        self._slug_touched  = existing_theme is not None and not copy
         self._syncing_slug  = False
         self._slug_error_icon = None
         #: The font files that go with the theme.
@@ -162,12 +162,6 @@ class ThemeEditor(Adw.Dialog):
         if existing_theme is not None:
             self.set_title(_("Edit theme — {name}").format(name=existing_theme.name))
             self._install_btn.set_label(_("Save"))
-        if self._is_builtin:
-            self._header.remove(self._install_btn)
-            self._header.remove(self._export_btn)
-            self._form.set_sensitive(False)
-        else:
-            self._toolbar.remove(self._banner)
 
         # Each fills its fields in before it listens to them.
         self._start_header()
@@ -207,7 +201,6 @@ class ThemeEditor(Adw.Dialog):
         connect_call(self._cancel_btn, "clicked", self.close)
         connect(self._install_btn, "clicked", self._on_install)
         connect(self._export_btn, "clicked", self._on_export_zip)
-        connect(self._banner, "button-clicked", self._on_fork)
 
     def _start_identity(self) -> None:
         for row, text, handler in (
@@ -309,7 +302,7 @@ class ThemeEditor(Adw.Dialog):
         if self._slug_touched:
             self._theme = dataclasses.replace(self._theme, name=name)
         else:
-            slug = auto_slug(name)
+            slug = free_slug(name)
             self._syncing_slug = True
             try:
                 self._slug_row.set_text(slug)
@@ -403,26 +396,11 @@ class ThemeEditor(Adw.Dialog):
         )
         self._preview.schedule()
 
-    def _on_fork(self, *_args) -> None:
-        forked = dataclasses.replace(
-            self._theme,
-            name=_("{name} (copy)").format(name=self._theme.name),
-            slug=f"{self._theme.slug}-copy",
-            author="",
-        )
-        editor = ThemeEditor(
-            self._parent_window,
-            existing_theme=forked,
-            on_installed=self._on_installed,
-        )
-        editor.present(self._parent_window)
-        self.force_close()
-
     # ── The identifier ────────────────────────────────────────────────────────
 
     def _validate_slug(self, slug: str) -> bool:
         """Mark the row when *slug* cannot be used.  True when it can."""
-        problem = slug_problem(slug, self._editing)
+        problem = slug_problem(slug, self._replaces)
         self._slug_row.set_tooltip_text(problem)
         if not problem:
             self._slug_row.remove_css_class("error")
@@ -461,7 +439,9 @@ class ThemeEditor(Adw.Dialog):
             )
             return
         if not self._validate_slug(slug):
-            self._slug_row.grab_focus()     # it may be scrolled out of sight
+            # It may be folded away, or scrolled out of sight.
+            self._advanced.set_expanded(True)
+            self._slug_row.grab_focus()
             return
         try:
             # The identifier was checked against the installed themes above,
@@ -473,7 +453,7 @@ class ThemeEditor(Adw.Dialog):
             if self._on_installed:
                 self._on_installed(installed)
 
-            self._toast(_("Theme '{name}' installed").format(name=installed.name), 3)
+            self._toast(_("Theme “{name}” installed").format(name=installed.name), 3)
             self.force_close()
 
         except (ValueError, OSError) as exc:
@@ -523,16 +503,7 @@ class ThemeEditor(Adw.Dialog):
             show(message, timeout=timeout)
 
     def _show_error(self, heading: str, message: str) -> None:
-        """
-        An alert names what failed.
-
-        A heading of "Error" would tell the reader only that they are
-        reading an error dialog.
-        """
-        dialog = Adw.AlertDialog(heading=heading, body=message)
-        dialog.add_response("ok", _("OK"))
-        dialog.set_default_response("ok")
-        dialog.present(self)
+        say_failed(self, heading, message)
 
     def _on_destroy(self, *_args) -> None:
         self._preview.shut_down()

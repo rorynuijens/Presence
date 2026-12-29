@@ -355,6 +355,9 @@ def load_theme_from_dir(theme_dir: Path) -> Theme:
     """
     Parse a theme package directory and return a Theme object.
 
+    A theme cannot take the place of a built-in one: a package called
+    ``light`` is ``light-2`` here, however it came to be installed.
+
     Raises ValueError if theme.json is missing or malformed.
     """
     json_path = theme_dir / "theme.json"
@@ -382,6 +385,11 @@ def load_theme_from_dir(theme_dir: Path) -> Theme:
         "version": str(data.get("version", "1.0")),
         "base_size": _base_size(data),
     })
+
+    if theme.slug in BUILTIN_THEMES:
+        if theme.name == BUILTIN_THEMES[theme.slug].name:
+            theme.name += " 2"
+        theme.slug += "-2"
 
     theme.source_dir = str(theme_dir.resolve())
 

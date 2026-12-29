@@ -51,6 +51,18 @@ template $PresenceThemeRow: Adw.ExpanderRow {
   }
 
   Adw.ActionRow actions_row {
+    // A built-in theme has this one, and the writer's own the other two.
+
+    [suffix]
+    Gtk.Button copy_btn {
+      label: _("Make a copy…");
+      valign: center;
+
+      styles [
+        "flat",
+      ]
+    }
+
     [suffix]
     Gtk.Button edit_btn {
       label: _("Edit…");

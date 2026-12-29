@@ -35,7 +35,8 @@ from presence.slides.theme_loader import load_theme_from_dir  # noqa: E402
 from presence.slides.colours import contrast_ratio  # noqa: E402
 from presence.theme_editor import ThemeEditor  # noqa: E402
 from presence.theme_editor.form import (  # noqa: E402
-    FONTS, PRESETS, auto_slug, initial_theme, load_custom_css, theme_json,
+    FONTS, PRESETS, auto_slug, copy_of, initial_theme, load_custom_css,
+    theme_json,
 )
 from presence.theme_editor.rows import (  # noqa: E402
     ColourRow, hex_to_rgba, rgba_to_hex,
@@ -80,10 +81,10 @@ def editor(gtk, no_theme_dir):
     """A real ThemeEditor, torn down through its own cleanup."""
     made = []
 
-    def build(existing_theme=None, on_installed=None):
+    def build(existing_theme=None, on_installed=None, copy=False):
         parent = gtk.Window()
         win = ThemeEditor(parent, existing_theme=existing_theme,
-                          on_installed=on_installed)
+                          on_installed=on_installed, copy=copy)
         made.append((win, parent))
         return win
 
@@ -237,13 +238,6 @@ def test_opening_an_existing_theme_changes_none_of_it(editor):
     assert win._accent_row._entry.get_text() == "#ff8800"
     assert win._title_rows["title_bg"]._entry.get_text() == "#050505"
     assert win._font_rows_by_field["body_font"].get_text() == "'Some Face', serif"
-
-
-def test_a_builtin_theme_opens_read_only(editor):
-    win = editor(existing_theme=Theme(name="Light", slug="light"))
-    assert win._is_builtin is True
-    assert win._form.get_sensitive() is False
-    assert editor(existing_theme=Theme(name="Mine", slug="mine"))._is_builtin is False
 
 
 def test_custom_css_is_carried_in_from_the_theme_on_disk(tmp_path):
@@ -468,9 +462,11 @@ def test_the_contrast_strip_grades_all_three_pairings(editor):
     )
     win._preview.update_contrast()
     texts = [lbl.get_text() for lbl in win._preview._contrast_labels]
-    assert "AAA" in texts[0]
-    assert "AAA" in texts[1]
-    assert "fail" in texts[2]
+    assert texts == ["✓  Body text on background: easy to read",
+                     "✓  Accent on background: easy to read",
+                     "✗  Title text on title slide: hard to read"]
+    assert win._preview._contrast_labels[0].get_tooltip_text() == \
+        "The contrast is 21.0 to 1"
     assert "error" in win._preview._contrast_labels[2].get_css_classes()
     assert "success" in win._preview._contrast_labels[0].get_css_classes()
 
@@ -626,9 +622,21 @@ def test_a_refused_slug_stops_the_install(editor, no_theme_dir, errors):
     installed, themes = no_theme_dir
     themes["taken"] = Theme(name="Taken", slug="taken")
     win = editor()
-    win._name_row.set_text("Taken")
+    win._slug_row.set_text("taken")
     win._on_install()
     assert installed == []
+    assert win._advanced.get_expanded()         # where what is wrong can be seen
+
+
+def test_a_name_that_is_taken_gets_an_identifier_of_its_own(editor, no_theme_dir):
+    _, themes = no_theme_dir
+    themes["taken"] = Theme(name="Taken", slug="taken")
+    themes["new-theme"] = Theme(name="New Theme", slug="new-theme")
+    win = editor()
+    assert win._theme.slug == win._slug_row.get_text() == "new-theme-2"
+    win._name_row.set_text("Taken")
+    assert win._theme.slug == "taken-2"
+    assert not win._advanced.get_expanded()
 
 
 def test_a_nameless_theme_is_not_installed_and_is_told_why(editor, no_theme_dir,
@@ -657,24 +665,25 @@ def test_a_failed_install_names_what_failed_rather_than_saying_error(
     assert errors == [("Could not install the theme", "disk is full")]
 
 
-# ── Forking a built-in ────────────────────────────────────────────────────────
+# ── Copying a built-in ───────────────────────────────────────────────────────
 
-def test_forking_names_the_copy_and_clears_the_author(editor, monkeypatch):
-    opened = []
-    monkeypatch.setattr(ThemeEditor, "present",
-                        lambda self, parent=None: opened.append(self))
+def test_a_copy_is_named_after_the_theme_and_has_no_author(editor):
+    copy = copy_of(Theme(name="Light", slug="light", author="Built-in"))
+    assert (copy.name, copy.slug, copy.author) == ("Light (copy)", "light-copy", "")
+    win = editor(existing_theme=copy, copy=True)
+    win._name_row.set_text("Acme 2027")         # a new theme: it follows
+    assert win._theme.slug == "acme-2027"
 
-    win = editor(existing_theme=Theme(name="Light", slug="light",
-                                      author="Built-in"))
-    win._on_fork()
 
-    assert len(opened) == 1
-    forked = opened[0]._theme
-    assert forked.name   == "Light (copy)"
-    assert forked.slug   == "light-copy"
-    assert forked.author == ""
-    assert opened[0]._is_builtin is False       # the copy is editable
-    opened[0]._on_destroy()
+def test_a_second_copy_does_not_replace_the_first(editor, no_theme_dir):
+    _, themes = no_theme_dir
+    first = copy_of(Theme(name="Light", slug="light"))
+    win = editor(existing_theme=first, copy=True)
+    themes[first.slug] = first
+    second = copy_of(Theme(name="Light", slug="light"))
+    assert second.slug == "light-copy-2"
+    # Nor when the first was installed while this one was open.
+    assert not win._validate_slug(first.slug)
 
 
 # ── The colour row ────────────────────────────────────────────────────────────

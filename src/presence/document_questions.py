@@ -2,8 +2,8 @@
 document_questions.py — The questions asked about a document.
 
 What to do with unsaved changes, with a file that is open twice or was
-changed elsewhere, and with an autosave left behind.  Each takes what to do
-for each answer; :mod:`document_controller` decides when to ask.
+changed elsewhere, and with an autosave left behind; and the same for a theme.
+Each takes what to do for each answer; the caller decides when to ask.
 """
 
 from __future__ import annotations
@@ -49,6 +49,15 @@ def _ask(parent: Gtk.Widget, heading: str, body: str,
                    lambda _dialog, answer: answers.get(answer, lambda: None)())
     dialog.present(parent)
     return dialog
+
+
+def say_failed(parent: Gtk.Widget, heading: str, body: str) -> None:
+    """
+    Something did not work, said over a dialog that hides the banner.
+
+    *heading* names what failed; "Error" would say only what this is.
+    """
+    _ask(parent, heading, body, [("ok", _("OK"))], {})
 
 
 def ask_save_changes(parent: Gtk.Widget, name: str, on_save: Answer,
@@ -101,6 +110,30 @@ def ask_replace_file(parent: Gtk.Window, name: str, on_replace: Answer) -> None:
           ("replace", _("Replace"))],
          {"replace": on_replace},
          destructive="replace")
+
+
+def ask_replace_theme(parent: Gtk.Widget, name: str, on_replace: Answer) -> None:
+    """A theme is being installed over one with the same identifier."""
+    _ask(parent,
+         _("Replace “{name}”?").format(name=name),
+         _("A theme with the same name is already installed. "
+           "Replacing it changes every deck that uses it."),
+         [("cancel",  _("Cancel")),
+          ("replace", _("Replace"))],
+         {"replace": on_replace},
+         destructive="replace")
+
+
+def ask_uninstall_theme(parent: Gtk.Widget, name: str, on_remove: Answer) -> None:
+    """A theme is about to be deleted."""
+    _ask(parent,
+         _("Uninstall theme?"),
+         _("'{display_name}' will be removed from your themes folder.").format(
+             display_name=name),
+         [("cancel", _("Cancel")),
+          ("remove", _("Uninstall"))],
+         {"remove": on_remove},
+         destructive="remove")
 
 
 def ask_close_anyway(parent: Gtk.Window, name: str, on_close: Answer,

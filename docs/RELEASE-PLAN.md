@@ -1,7 +1,7 @@
 # Release plan, 1.23 to 1.32
 
 **Drawn up:** 27 December 2026, against `ab9fb37`. **Status:** agreed;
-1.23 to 1.28 are out. The four decisions at the end were agreed the same day.
+1.23 to 1.29 are out. The four decisions at the end were agreed the same day.
 
 Ten releases. **No new features.** Each release holds:
 
@@ -227,6 +227,9 @@ but it can still make Presence work for ever.
   "Identifier" and "17.1:1 (AAA)" assume you know the terms. Say "Make a
   copy", work out the identifier and put it under Advanced, and say whether a
   colour is readable. `ui/theme-editor.blp`, `theme_editor/preview.py:70`
+  Nothing opened a built-in theme any more, so nobody could reach "Fork": the
+  copy is now made from the theme's row, and the read-only editor is gone. A
+  second copy of a theme also replaced the first without a word.
 - **I54. The themes pages use the app's own dialogs.** *Reuse.* They build
   their own questions, toasts and errors, print to the terminal, and reach
   into the window's private parts. `theme_manager_ui.py:340`
@@ -236,12 +239,15 @@ but it can still make Presence work for ever.
   with a folder that cannot be written: the message says the theme was not
   found, though it is still in the list. Move it aside first, as installing
   does. `slides/theme_install.py:184`
+  With a locked folder inside the theme, everything else in it was deleted.
 - **#84 One accented letter stops a theme from being edited.** *Crash,
   reproduced* with a stylesheet that is not UTF-8. Read it as a deck is read.
   `theme_editor/form.py:83`
+  A deck in that theme was drawn without its stylesheet, too.
 - **#85 A theme can take the place of a built-in one.** *Trust, reproduced*
   with a package called `light`: every deck on Light changes, and the window
   offers no way to remove it. Refuse, or install it under another name.
+  It is `light-2`, also when it was installed before this release.
   `slides/theme_install.py:219`
 
 ## 1.30 — Pictures

@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.29.0" date="2026-12-29">
+      <description>
+        <p>Installing, copying and removing themes is easier and safer.</p>
+        <ul>
+          <li>Install a theme from a folder as well as a .zip, or drop it on the Manage themes page.</li>
+          <li>Make a copy of a built-in theme from its place in the list, and change that. A second copy no longer replaces the first.</li>
+          <li>The theme editor says whether text is easy to read, and chooses the theme's identifier for you.</li>
+          <li>A theme that cannot be removed stays whole.</li>
+          <li>Themes with a stylesheet from an older editor can be edited, and decks show it.</li>
+          <li>A theme with the name of a built-in one no longer takes its place. If you installed one called Light, it is now light-2.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.28.0" date="2026-12-29">
       <description>
         <p>The presenter is calmer, quicker, and tells you what the room sees.</p>

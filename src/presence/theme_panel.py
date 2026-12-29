@@ -213,10 +213,10 @@ class ThemePanel(Gtk.Box):
         Built fresh each time rather than kept: it lists what is installed,
         and the writer may have installed something since.
         """
-        from .theme_manager_ui import build_themes_page
+        from .theme_manager_ui import ThemesPage
         parent = self._window or self.get_root()
         self._chooser.push_manage_page(
-            build_themes_page(parent, self._shown_ratio(), refresher=self))
+            ThemesPage(parent, self._shown_ratio(), refresher=self))
 
     def _sync_controls(self) -> None:
         """Sync all controls to current state without triggering handlers."""

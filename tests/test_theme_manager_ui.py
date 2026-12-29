@@ -64,7 +64,9 @@ def themes_page(gtk, monkeypatch):
 
     def build(refresher=None):
         parent = gtk.Window()
-        page   = tmu.build_themes_page(parent, "4:3", refresher=refresher)
+        parent.toasts = []
+        parent.show_toast = lambda text, **_k: parent.toasts.append(text)
+        page   = tmu.ThemesPage(parent, "4:3", refresher=refresher)
         made.append(parent)
         page._test_cache  = cache
         page._test_thumbs = thumb_calls
@@ -76,7 +78,7 @@ def themes_page(gtk, monkeypatch):
 
 
 def _rows(page):
-    return {r.get_title(): r for r in page._themes_group._presence_rows}
+    return {r.get_title(): r for r in page._rows}
 
 
 def _subrows(row):
@@ -100,11 +102,11 @@ def _subrow_titles(row):
 
 
 def _buttons(row):
-    """Every button label anywhere inside an ExpanderRow's added rows."""
+    """The label of every button in an ExpanderRow's added rows that is there."""
     found = []
 
     def walk(widget):
-        if isinstance(widget, Gtk.Button):
+        if isinstance(widget, Gtk.Button) and widget.get_visible():
             found.append(widget.get_label())
         child = widget.get_first_child()
         while child is not None:
@@ -132,6 +134,7 @@ def test_a_builtin_theme_offers_no_way_to_remove_it(themes_page):
     labels = _buttons(_rows(page)["Light"])
     assert "Uninstall" not in labels
     assert "Edit…" not in labels
+    assert "Make a copy…" in labels
 
 
 def test_a_user_theme_can_be_edited_and_removed(themes_page):
@@ -139,6 +142,7 @@ def test_a_user_theme_can_be_edited_and_removed(themes_page):
     labels = _buttons(_rows(page)["My Theme"])
     assert "Uninstall" in labels
     assert "Edit…" in labels
+    assert "Make a copy…" not in labels
 
 
 def test_a_theme_whose_accent_cannot_be_read_says_so_on_its_row(themes_page,
@@ -185,7 +189,7 @@ def test_the_page_never_offers_to_apply_a_theme(themes_page):
     # frontmatter it writes.  A second control here would be the split
     # -controls anti-pattern this page was built to avoid.
     page = themes_page()
-    for row in page._themes_group._presence_rows:
+    for row in page._rows:
         for label in _buttons(row):
             assert "Use" not in (label or "")
 
@@ -201,10 +205,10 @@ def test_a_theme_is_drawn_when_its_row_is_first_opened(themes_page):
 
 def test_repopulating_replaces_the_rows_rather_than_stacking_them(themes_page):
     page = themes_page()
-    before = len(page._themes_group._presence_rows)
-    tmu._populate_themes(page._themes_group, page._parent_window, "16:9")
-    tmu._populate_themes(page._themes_group, page._parent_window, "16:9")
-    assert len(page._themes_group._presence_rows) == before
+    before = len(page._rows)
+    page._changed()
+    page._changed()
+    assert len(page._rows) == before
     assert set(_rows(page)) == {"Light", "My Theme"}
 
 
@@ -213,34 +217,29 @@ def test_repopulating_replaces_the_rows_rather_than_stacking_them(themes_page):
 def test_an_install_refreshes_the_list_and_the_chooser(themes_page):
     r    = FakeRefresher()
     page = themes_page(refresher=r)
-    tmu._on_installed(MINE, page)
+    page._installed(MINE)
     assert r.refreshed == 1
     assert set(_rows(page)) == {"Light", "My Theme"}
 
 
 def test_an_install_with_nothing_to_refresh_still_works(themes_page):
     page = themes_page(refresher=None)
-    assert tmu._on_installed(MINE, page) is not None
+    assert page._installed(MINE) is None
 
 
-def test_an_install_toasts_the_window_that_has_an_overlay(gtk, themes_page):
+def test_an_install_is_said_once_by_the_window(themes_page):
     page = themes_page()
-    toasts = []
-    page._parent_window._toast_overlay = type(
-        "O", (), {"add_toast": lambda self, t: toasts.append(t.get_title())}
-    )()
-    tmu._on_installed(MINE, page)
-    assert toasts == ["Theme 'My Theme' installed"]
+    page._installed(MINE)
+    assert page._parent_window.toasts == ["Theme “My Theme” installed"]
 
 
-def test_a_failed_install_says_why(gtk, monkeypatch):
+def test_a_failed_install_says_why(themes_page, monkeypatch):
     shown = []
     monkeypatch.setattr(Adw.AlertDialog, "present",
                         lambda self, parent=None: shown.append(self))
-    tmu._show_error("Failed to install theme",
-                    "theme.json is not valid JSON", gtk.Window())
+    themes_page()._say_not_installed("theme.json is not valid JSON")
     assert len(shown) == 1
-    assert shown[0].get_heading() == "Failed to install theme"
+    assert shown[0].get_heading() == "Could not install the theme"
     assert shown[0].get_body() == "theme.json is not valid JSON"
 
 
@@ -253,8 +252,7 @@ def test_uninstalling_asks_first_and_names_the_theme_not_the_slug(themes_page,
                         lambda self, parent=None: shown.append(self))
     page = themes_page()
 
-    tmu._on_uninstall("my-theme", page._parent_window,
-                      page._themes_group, "16:9")
+    page.uninstall(MINE)
 
     assert len(shown) == 1
     assert shown[0].get_heading() == "Uninstall theme?"
@@ -269,8 +267,7 @@ def test_cancelling_removes_nothing(themes_page, monkeypatch):
     monkeypatch.setattr(tmu, "uninstall_theme", lambda slug: removed.append(slug))
     page = themes_page()
 
-    tmu._on_uninstall("my-theme", page._parent_window,
-                      page._themes_group, "16:9")
+    page.uninstall(MINE)
     shown[0].emit("response", "cancel")
 
     assert removed == []
@@ -285,8 +282,7 @@ def test_confirming_removes_the_theme_and_forgets_its_thumbnail(themes_page,
     monkeypatch.setattr(tmu, "uninstall_theme", lambda slug: removed.append(slug))
     page = themes_page()
 
-    tmu._on_uninstall("my-theme", page._parent_window,
-                      page._themes_group, "16:9")
+    page.uninstall(MINE)
     shown[0].emit("response", "remove")
 
     assert removed == ["my-theme"]
@@ -305,8 +301,7 @@ def test_a_failed_uninstall_says_why_rather_than_raising(themes_page, monkeypatc
     monkeypatch.setattr(tmu, "uninstall_theme", boom)
     page = themes_page()
 
-    tmu._on_uninstall("light", page._parent_window,
-                      page._themes_group, "16:9")
+    page.uninstall(BUILTIN)
     shown[0].emit("response", "remove")
 
     # An alert names what failed; this one used to say "Failed to install
@@ -326,8 +321,7 @@ def test_uninstalling_syncs_whatever_else_shows_themes(themes_page,
     r    = FakeRefresher()
     page = themes_page(refresher=r)
 
-    tmu._on_uninstall("my-theme", page._parent_window,
-                      page._themes_group, "16:9", r)
+    page.uninstall(MINE)
     shown[0].emit("response", "remove")
 
     assert r.refreshed == 1
@@ -335,7 +329,8 @@ def test_uninstalling_syncs_whatever_else_shows_themes(themes_page,
 
 # ── Opening the folder ────────────────────────────────────────────────────────
 
-def test_opening_the_folder_points_at_the_user_themes_directory(gtk, monkeypatch):
+def test_opening_the_folder_points_at_the_user_themes_directory(themes_page,
+                                                                monkeypatch):
     launched = []
 
     class FakeLauncher:
@@ -346,7 +341,7 @@ def test_opening_the_folder_points_at_the_user_themes_directory(gtk, monkeypatch
             launched.append(self._gfile.get_path())
 
     monkeypatch.setattr(Gtk.FileLauncher, "new", staticmethod(FakeLauncher))
-    tmu._open_themes_folder(gtk.Window())
+    themes_page()._open_folder()
     assert launched == [str(tmu.user_themes_dir())]
 
 
