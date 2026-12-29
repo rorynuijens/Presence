@@ -2,7 +2,7 @@
 pres_folder.py — A .pres bundle's working folder.
 
 A bundle is a folder pretending to be a file: while one is open it is
-unpacked in a temporary folder, and every save packs that folder again
+unpacked in a folder of the cache, and every save packs that folder again
 (:mod:`bundle_packer`).  This is the folder itself.  Which bundle is open is
 :mod:`document_controller`'s, and what goes in one is ``slides/bundle.py``'s.
 """
@@ -27,7 +27,7 @@ UNPACK_ERRORS = (ArchiveRefused, OSError)
 
 def make_folder() -> Path:
     """A new, empty working folder."""
-    return scratch.make(scratch.temp_folder())
+    return scratch.make(scratch.bundles_folder())
 
 
 def unpack(pres_path: Path, folder: Path) -> None:
@@ -123,4 +123,5 @@ def clear_abandoned() -> None:
         except OSError:
             return False                # never got as far as a deck
 
-    scratch.clear_abandoned(scratch.temp_folder(), keep=unsaved)
+    for parent in (scratch.bundles_folder(), scratch.temp_folder()):
+        scratch.clear_abandoned(parent, keep=unsaved)

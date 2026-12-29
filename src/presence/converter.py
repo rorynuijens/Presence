@@ -35,10 +35,9 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, GObject
 
-from . import scratch
-from .build_file import make_cache_folder, write_build
+from .build_file import BuildFolder, write_build
 from .memory import release_unused
-from .model import parse_deck
+from .model import Deck, parse_deck
 from .slides import guide
 from .slides.build import build_deck
 from .slides.html import deck_to_html
@@ -129,6 +128,10 @@ class Converter(GObject.Object):
         # it could load from, and the state of each file.
         self._made_from:    tuple | None     = None
         self._thumbnails:   list             = []
+        # The same by what each slide's page looks like, for the next build.
+        self._drawn:        dict[str, bytes] = {}
+        # The deck the last build was made of.
+        self._deck:         Deck | None      = None
         # The stylesheet, kept from one render to the next.  The background
         # thread asks for it too.
         self._contexts = RenderContexts()
@@ -146,7 +149,7 @@ class Converter(GObject.Object):
         # its way to the PDF, because a file called talk.html beside talk.md
         # belongs to the writer, and the PDF when it cannot go there.  One
         # folder per converter, reused by every build.
-        self._cache_folder: Path | None = None
+        self._folder = BuildFolder()
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -207,11 +210,16 @@ class Converter(GObject.Object):
         """End everything this started.  For a closing window."""
         self.stop()
         self._live.close()
-        self.discard_cache_files()
+        self._folder.close()
 
     @property
     def slide_info(self) -> list:
         return list(self._slide_info)
+
+    @property
+    def deck(self) -> Deck | None:
+        """The deck the last build was made of."""
+        return self._deck
 
     @property
     def thumbnails(self) -> list:
@@ -375,14 +383,14 @@ class Converter(GObject.Object):
 
     # ── Background thread ─────────────────────────────────────────────────────
 
-    def _built(self, text: str, base_dir: Path | None, app: AppDefaults,
+    def _built(self, deck: Deck, base_dir: Path | None, app: AppDefaults,
                sites: frozenset[str], worker: Worker, **how):
-        """*text* as (its deck, what it renders with, the build of it)."""
-        deck = parse_deck(text)
+        """What *deck* renders with, and the build of it."""
         look = self._contexts.resolve(deck.meta, base_dir, app)
-        return deck, look, build_deck(
+        return look, build_deck(
             deck, look, self._sources(deck.meta, base_dir, sites),
-            _base_url(base_dir), worker=worker, **how)
+            _base_url(base_dir), worker=worker,
+            keep_in=self._cache_file(".pictures"), **how)
 
     def _build(self, request: _Request) -> None:
         """Run one build on its thread, then give its memory back."""
@@ -399,17 +407,19 @@ class Converter(GObject.Object):
             self._run_in(worker, request)
         finally:
             worker.stop()               # it is one build's
+            if self._folder.closed:
+                self._folder.close()    # it may have written something since
 
     def _run_in(self, worker: Worker, request: _Request) -> None:
         t0 = time.monotonic()
         base_dir = request.base_dir
         try:
             # Looked at first, so that a change made during the build counts.
-            meta = parse_deck(request.text).meta
-            state = self._contexts.state(meta, base_dir, request.app)
-            deck, look, built = self._built(
-                request.text, base_dir, request.app, request.sites, worker,
-                thumbnails=True, told=self._hear)
+            deck = parse_deck(request.text)
+            state = self._contexts.state(deck.meta, base_dir, request.app)
+            look, built = self._built(
+                deck, base_dir, request.app, request.sites, worker,
+                thumbnails=True, told=self._hear, drawn=self._drawn)
             n_slides = len(deck)
 
             html_path = self._cache_file(".html")
@@ -421,7 +431,7 @@ class Converter(GObject.Object):
             slide_info = built.slide_info
             problems   = build_problems(slide_info, look.warnings,
                                         deck.settings_problem)
-            made_from  = (meta, base_dir, state, request.sites, built.files)
+            made_from  = (deck.meta, base_dir, state, request.sites, built.files)
             duration   = time.monotonic() - t0
             html_uri   = html_path.as_uri()
 
@@ -430,12 +440,15 @@ class Converter(GObject.Object):
             GLib.idle_add(
                 self._on_success,
                 n_slides, duration, str(written), html_uri,
-                slide_info, built.thumbnails, problems, made_from,
+                slide_info, problems, made_from, deck, built.thumbnails,
+                built.drawn,
             )
 
         except Stopped:
             GLib.idle_add(self._on_stopped)
         except Exception as exc:
+            if self._folder.closed:
+                return                  # its folder went from under it
             log.exception("Conversion failed")
             # Worded here, off the exception itself: by the time it is a
             # string, a PermissionError and a typo look the same.
@@ -454,9 +467,10 @@ class Converter(GObject.Object):
         without steps.  It takes as long as a build, so call it on a thread;
         it never touches the build's state.
         """
+        deck = parse_deck(text)
         with Worker() as worker:
-            deck, look, built = self._built(
-                text, base_dir, self._app_defaults(), sites, worker,
+            look, built = self._built(
+                deck, base_dir, self._app_defaults(), sites, worker,
                 reveal=False)
         return built.pdf, build_problems(built.slide_info, look.warnings,
                                          deck.settings_problem)
@@ -520,28 +534,23 @@ class Converter(GObject.Object):
 
     def _cache_file(self, suffix: str) -> Path:
         """This converter's file in its cache folder (see __init__)."""
-        with self._lock:
-            # The cache is anybody's to empty, also while a window is open.
-            if self._cache_folder is None or not self._cache_folder.is_dir():
-                self._cache_folder = make_cache_folder()
-            return self._cache_folder / f"build{suffix}"
+        return self._folder.file(suffix)
 
     def discard_cache_files(self) -> None:
         """Delete what the builds left in the cache."""
-        with self._lock:
-            folder, self._cache_folder = self._cache_folder, None
-        if folder is not None:
-            scratch.remove(folder)
+        self._folder.empty()
 
     # ── Main-thread callbacks ─────────────────────────────────────────────────
 
     def _on_success(self, n_slides: int, duration: float,
                     pdf_path: str, html_uri: str,
-                    slide_info: list, thumbnails: list,
-                    problems: list, made_from: tuple) -> bool:
+                    slide_info: list, problems: list, made_from: tuple,
+                    deck: Deck, thumbnails: list, drawn: dict) -> bool:
         # Store results on the main thread — no cross-thread data race.
         self._slide_info = slide_info
         self._thumbnails = thumbnails
+        self._drawn      = drawn
+        self._deck       = deck
         self._problems   = problems
         self._made_from  = made_from
         self.emit("conversion-complete", n_slides, duration, pdf_path, html_uri)

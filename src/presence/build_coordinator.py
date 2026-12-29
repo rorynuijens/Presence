@@ -426,7 +426,7 @@ class BuildCoordinator:
         # belong to and marking the rest as out of date.
         win.sidebar.update_from_conversion(
             converter.slide_info, converter.thumbnails,
-            deck=parse_deck(self.built_text or ""),
+            deck=converter.deck,
             wpm=win.prefs.speaking_rate,
         )
         live_text = win.editor.get_text()

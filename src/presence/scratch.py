@@ -36,13 +36,18 @@ _PREFIX = "presence-open-"
 _held: dict[Path, int] = {}
 
 
-def temp_folder() -> Path:
+def bundles_folder() -> Path:
     """
     Where bundles are unpacked.
 
-    The shared /tmp under Flatpak, whose own $TMPDIR is private: the PDF
-    built in there has to be reachable by the viewer the OpenURI portal starts.
+    On the disk, for one may hold 2 GB, and beside the builds rather than among
+    them, because a crash may leave unsaved work in here (pres_folder.py).
     """
+    return cache_folder() / "bundles"
+
+
+def temp_folder() -> Path:
+    """Where they were unpacked before 1.31: often in memory."""
     return Path("/tmp" if os.environ.get("FLATPAK_ID") else tempfile.gettempdir())
 
 
@@ -53,6 +58,7 @@ def cache_folder() -> Path:
 
 def make(parent: Path) -> Path:
     """A new, empty folder in *parent*, in use until :func:`remove`."""
+    parent.mkdir(parents=True, exist_ok=True)
     while True:
         folder = Path(tempfile.mkdtemp(prefix=_PREFIX, dir=parent))
         try:

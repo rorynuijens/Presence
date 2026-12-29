@@ -287,9 +287,10 @@ but it can still make Presence work for ever.
 - **I59. Lighter PDFs.** *Leaner.* A photo goes in at the camera's size, so
   five photos made a 30 MB PDF. Shrink what is far larger than any screen can
   show. Decision 3. `slides/build.py:81`
-- **I60. A deck is read once per build.** *Reuse, leaner.* The converter reads
+- **I60. A deck is read once per build.** *Reuse.* The converter reads
   the same text twice, and the coordinator and the web question again (0017).
-  Measure; the gain may be only in the code. `converter.py:365`
+  Measured: a second reading takes 0.3 ms, so the gain is only in the code.
+  `converter.py:365`
 
 **Fixes**
 - **#89 Closing during a build leaves the build behind.** *Trust, reproduced.*
@@ -297,7 +298,8 @@ but it can still make Presence work for ever.
   deck in it, until the next start. `converter.py:480`
 - **#90 Presence reads whatever it is given.** *Crash, memory.* A pipe that is
   named `.md` freezes the window (reproduced), and a file of several gigabytes
-  is read whole (read). Take ordinary files, up to a limit.
+  is read whole (read). Take ordinary files, up to 50 MB. The command line
+  still reads from a pipe.
   `slides/files.py:76`
 - **#91 An open bundle can fill the memory.** *Memory, read.* It is unpacked
   in `/tmp`, which is memory on many systems, this one included, and may take

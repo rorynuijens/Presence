@@ -27,7 +27,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
-from .files import write_with
+from .files import open_ordinary, write_with
 from .limits import Unpacked, megabytes
 
 
@@ -65,7 +65,7 @@ def open_zip(path: Path) -> Iterator[zipfile.ZipFile]:
     can be unusual.  Here they are all the same one, with a reason in it.
     """
     try:
-        with zipfile.ZipFile(path) as zf:
+        with open_ordinary(path) as file, zipfile.ZipFile(file) as zf:
             yield zf
     except zipfile.BadZipFile as e:
         raise ArchiveRefused("It is damaged, or not a zip file.") from e

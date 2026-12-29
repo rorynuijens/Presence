@@ -45,6 +45,24 @@ the newest autosave is kept until that is restored or discarded: a picture
 pasted since the save is nowhere else. Folders from before 1.20 are not locked,
 so those are left to the system, and the cache's to the old rule of a month.
 
+**A photo in the PDF is as large as a screen can show** (1.31,
+`slides/lighter.py`): what it needs where it is shown on a 4K screen, twice over,
+so zooming in still works. It went in at the camera's size. It is done after the
+layout, so nothing moves, and the original is not touched. What is made is kept
+in the window's cache folder for the next build. Measured on 29 December:
+
+| | 1.30 | 1.31 |
+|---|---|---|
+| Six photos of 24 megapixels, four of them in a gallery | 30.9 MB | 12.2 MB |
+| Four of 48 megapixels, each beside text | 33.8 MB | 21.3 MB |
+| Five of 24 megapixels, each beside text | 25.7 MB | 25.7 MB |
+| Building 40 slides with ten photos again, one slide changed | 3.4 s | 1.3 s |
+| The same for 120 slides | 4.9 s | 2.1 s |
+| The first build of the four of 48 megapixels | 1.8 s | 2.7 s |
+
+A photo cropped to half a slide is drawn as high as the slide, so one of 24
+megapixels is no larger than twice what it needs, and stays as it is.
+
 **Consequences.**
 - An action that waits for a build waits for the newest one asked for, and is
   released on failure as well as on success. Everything that waits runs, in the
@@ -65,3 +83,13 @@ so those are left to the system, and the cache's to the old rule of a month.
   that failed, and nothing is said about it.
 - The live preview keeps its parsed stylesheet, screen-sized pictures and
   finished frames (`slides/live.py`, 0001). The build keeps none of them.
+- Only slides that look different get a new picture (1.31,
+  `slides/page_prints.py`). They are told apart by the page WeasyPrint wrote,
+  not by their text: a theme can colour or count a slide by its neighbours, and
+  a picture or font can change under the same name.
+- A bundle is unpacked in the cache too, in a folder of its own beside the builds
+  (1.31). It was `/tmp`, which is memory on many systems, and a bundle may hold
+  2 GB. The rules above for what a crash leaves are the same, and `/tmp` is still
+  looked through for what an older Presence left.
+- After a window has closed, its build can make no folder any more (1.31,
+  `build_file.BuildFolder`).

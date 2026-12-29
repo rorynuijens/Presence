@@ -9,7 +9,7 @@ Pipeline (fast path):
 Public API
 ----------
 render_thumbnails(pdf_bytes, n_slides) -> list[bytes | None]
-    Returns one PNG bytes blob per slide (None on render failure).
+    Returns one PNG bytes blob per slide.
 PdfPages(pdf_bytes)
     One PDF, parsed once, drawn a page at a time.  The presenter and the
     audience screen share one for the length of a talk.
@@ -20,6 +20,8 @@ import logging
 import os
 import tempfile
 import threading
+from collections.abc import Container
+from functools import lru_cache
 from pathlib import Path
 
 from .worker import report
@@ -91,6 +93,7 @@ def render_thumbnails(
     pdf_bytes: bytes,
     n_slides:  int,
     pages:     "list[int] | None" = None,
+    skip:      "Container[int]" = (),
 ) -> list[bytes | None]:
     """
     Convert slides of *pdf_bytes* to PNG thumbnails.
@@ -105,8 +108,10 @@ def render_thumbnails(
     *pages* every page is rendered, which is the same thing whenever nothing
     overflows.
 
-    Returns one PNG bytes blob per slide, or an empty list when Cairo or
-    Poppler are unavailable.
+    The slides in *skip* are not drawn, because their pictures are at hand.
+
+    Returns one PNG bytes blob per slide, None for one that was skipped, or an
+    empty list when Cairo or Poppler are unavailable.
     """
     try:
         import cairo
@@ -129,16 +134,19 @@ def render_thumbnails(
 
     results: list[bytes | None] = []
     for slide, page_index in enumerate(wanted):
+        if slide in skip:
+            results.append(None)
+            continue
         report("drawn", slide)
         if not 0 <= page_index < doc.get_n_pages():
-            results.append(_placeholder_png(cairo))
+            results.append(_placeholder_png())
             continue
         try:
             results.append(_render_page(doc, page_index, cairo))
         except Exception as e:
             log.warning("Thumbnail render failed for page %d: %s",
                         page_index + 1, e)
-            results.append(_placeholder_png(cairo))
+            results.append(_placeholder_png())
 
     return results
 
@@ -170,9 +178,16 @@ def _render_page(doc, page_index: int, cairo) -> bytes:
     return buf.getvalue()
 
 
-def _placeholder_png(cairo) -> bytes:
+def is_placeholder(png: bytes | None) -> bool:
+    """Whether *png* stands for a page that could not be drawn."""
+    return png == _placeholder_png()
+
+
+@lru_cache(maxsize=1)
+def _placeholder_png() -> bytes:
     """Return a dark grey placeholder PNG for pages that fail to render."""
     try:
+        import cairo
         surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, THUMB_W, THUMB_H)
         ctx     = cairo.Context(surface)
         ctx.set_source_rgb(0.15, 0.15, 0.15)
