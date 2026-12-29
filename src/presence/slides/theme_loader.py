@@ -12,7 +12,8 @@ Theme packages are directories containing a theme.json file:
 
 User themes live in $XDG_DATA_HOME/presence/themes/; theme_install.py puts
 them there.
-Built-in themes are defined in themes.py.
+Light and Dark are defined in themes.py.  The city themes come with Presence
+as packages, in CITY_THEMES_DIR, and give way to a user's theme of that name.
 """
 
 import dataclasses
@@ -29,6 +30,17 @@ from .themes import BUILTIN_THEMES, Theme
 
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
+
+#: The theme packages that come with Presence.  Never written to.
+CITY_THEMES_DIR = Path(__file__).resolve().parent.parent / "city_themes"
+
+
+def comes_with_presence(theme: Theme) -> bool:
+    """Whether *theme* is part of the app, so it can be copied but not changed."""
+    if not theme.source_dir:
+        return theme.slug in BUILTIN_THEMES
+    return Path(theme.source_dir).parent == CITY_THEMES_DIR
+
 
 def _user_data_dir() -> Path:
     """
@@ -102,7 +114,8 @@ def theme_roots(extra_dir: Path | None = None) -> list[Path]:
     A theme's fonts are loaded straight from its folder, so these folders
     are on the list of places a deck may read from (see sources.py).
     """
-    roots = [user_themes_dir(), _flatpak_host_themes_dir(), extra_dir]
+    roots = [user_themes_dir(), _flatpak_host_themes_dir(), extra_dir,
+             CITY_THEMES_DIR]
     return [r for r in roots if r is not None]
 
 
@@ -199,7 +212,8 @@ def load_all_themes(extra_dir: Path | None = None) -> dict[str, Theme]:
     global _cached_result, _cached_signature, _cached_extra
 
     current_signature = _folders_signature(user_themes_dir(),
-                                           _flatpak_host_themes_dir(), extra_dir)
+                                           _flatpak_host_themes_dir(), extra_dir,
+                                           CITY_THEMES_DIR)
 
     # Fast path: return cached copies if still valid
     with _cache_lock:
@@ -248,6 +262,15 @@ def load_all_themes(extra_dir: Path | None = None) -> dict[str, Theme]:
                     result[t.slug] = t
                 except Exception as exc:
                     log.warning("Theme loader: skipping '%s': %s", theme_dir.name, exc)
+
+    # Last, and only where there is a gap: a city theme somebody has already,
+    # perhaps with changes of their own, stays the one their decks use.
+    for theme_dir in subfolders(CITY_THEMES_DIR):
+        try:
+            t = load_theme_from_dir(theme_dir)
+            result.setdefault(t.slug, t)
+        except Exception as exc:
+            log.warning("Theme loader: skipping '%s': %s", theme_dir.name, exc)
 
     # ── Commit to cache only if no newer result was written while we scanned ──
     with _cache_lock:

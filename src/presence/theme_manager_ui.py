@@ -35,9 +35,10 @@ from .slides.files import write_file
 from .slides.live import LiveProcess
 from .slides.theme_install import (ThemeExistsError, install_theme,
                                    uninstall_theme)
-from .slides.theme_loader import load_all_themes, user_themes_dir
+from .slides.theme_loader import (comes_with_presence, load_all_themes,
+                                  user_themes_dir)
 from .slides.theme_sample import CONTENT, draw_sample, sample_css
-from .slides.themes import BUILTIN_THEMES, Theme
+from .slides.themes import Theme
 from .slides.worker import TookTooLong
 from .theme_editor import (CONTRAST_AA, ThemeEditor, ThemeEditorHost,
                            copy_of)
@@ -223,8 +224,8 @@ class ThemesPage(Adw.PreferencesPage):
         for row in self._rows:
             self._themes_group.remove(row)
         self._rows = [ThemeRow(theme, self, self._ratio,
-                               is_builtin=slug in BUILTIN_THEMES)
-                      for slug, theme in sorted(load_all_themes().items())]
+                               is_builtin=comes_with_presence(theme))
+                      for _slug, theme in sorted(load_all_themes().items())]
         for row in self._rows:
             self._themes_group.add(row)
 

@@ -1,0 +1,38 @@
+{
+  "name":        "Cairo",
+  "slug":        "cairo",
+  "license":     "CC0-1.0",
+  "author":      "Presence",
+  "version":     "1.0",
+  "description": "Warm sandstone, ancient gold and desert dusk. Timeless and refined.",
+
+  "bg":           "#faf6ef",
+  "fg":           "#2a1f0e",
+  "accent":       "#8f6b21",
+  "accent2":      "#7a3b1e",
+  "heading_color":"#7a3b1e",
+  "code_bg":      "#f0e8d8",
+
+  "title_bg":     "#1a1208",
+  "title_fg":     "#faf6ef",
+  "title_accent": "#b5882a",
+
+  "body_font":    "'Lato', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Cormorant Garamond', 'Liberation Serif', Georgia, serif",
+  "mono_font":    "'Liberation Mono', 'Courier New', monospace",
+  "base_size":    32,
+
+  "pygments_style": "tango",
+
+  "callout_tip":     ["#e8f4e0", "#1a3a0a", "#4a7c30"],
+  "callout_info":    ["#e8e4d8", "#2a1f0e", "#b5882a"],
+  "callout_warning": ["#f4ead0", "#3a2000", "#b5882a"],
+  "callout_danger":  ["#f4e0d8", "#3a0a0a", "#7a3b1e"],
+
+  "callout_icon_tip":     "✓",
+  "callout_icon_info":    "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger":  "✕",
+
+  "custom_css": "theme.css"
+}

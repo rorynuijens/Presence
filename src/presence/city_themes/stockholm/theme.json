@@ -1,0 +1,47 @@
+{
+  "name": "Stockholm",
+  "slug": "stockholm",
+  "license": "CC0-1.0",
+  "author": "Presence",
+  "version": "1.0",
+  "description": "Swedish modernism — birch blonde, functional warmth and clean geometry.",
+  "bg": "#f9f6f0",
+  "fg": "#1a1612",
+  "accent": "#8c6d15",
+  "accent2": "#59795f",
+  "heading_color": "#1a1612",
+  "code_bg": "#eeebe4",
+  "title_bg": "#1a1612",
+  "title_fg": "#f9f6f0",
+  "title_accent": "#d4a520",
+  "body_font": "'Figtree', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Figtree', 'Liberation Sans', Arial, sans-serif",
+  "mono_font": "'Liberation Mono', 'Courier New', monospace",
+  "base_size": 32,
+  "pygments_style": "friendly",
+  "callout_tip": [
+    "#e4f0e8",
+    "#0a2010",
+    "#3a6a44"
+  ],
+  "callout_info": [
+    "#fdf8e4",
+    "#2a1e00",
+    "#d4a520"
+  ],
+  "callout_warning": [
+    "#f8f4e0",
+    "#2a2000",
+    "#b08000"
+  ],
+  "callout_danger": [
+    "#f8e8e4",
+    "#2a0800",
+    "#984020"
+  ],
+  "callout_icon_tip": "✓",
+  "callout_icon_info": "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger": "✕",
+  "custom_css": "theme.css"
+}

@@ -1,0 +1,38 @@
+{
+  "name":        "Copenhagen",
+  "slug":        "copenhagen",
+  "license":     "CC0-1.0",
+  "author":      "Presence",
+  "version":     "1.0",
+  "description": "Nordic calm — birch white, fjord blue and the long winter light.",
+
+  "bg":           "#f4f2ee",
+  "fg":           "#1c2028",
+  "accent":       "#2b5ea7",
+  "accent2":      "#51738a",
+  "heading_color":"#1c2028",
+  "code_bg":      "#e8e6e0",
+
+  "title_bg":     "#1c2028",
+  "title_fg":     "#f4f2ee",
+  "title_accent": "#3069bb",
+
+  "body_font":    "'Inter', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Inter', 'Liberation Sans', Arial, sans-serif",
+  "mono_font":    "'Liberation Mono', 'Courier New', monospace",
+  "base_size":    32,
+
+  "pygments_style": "friendly",
+
+  "callout_tip":     ["#e4f0e8", "#1a3a20", "#3d7a50"],
+  "callout_info":    ["#e0e8f4", "#1a2a48", "#2b5ea7"],
+  "callout_warning": ["#f4f0e0", "#3a3010", "#8a7030"],
+  "callout_danger":  ["#f4e4e0", "#3a1810", "#9a3020"],
+
+  "callout_icon_tip":     "✓",
+  "callout_icon_info":    "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger":  "✕",
+
+  "custom_css": "theme.css"
+}

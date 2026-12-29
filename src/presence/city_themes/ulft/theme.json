@@ -1,0 +1,38 @@
+{
+  "name": "Ulft",
+  "slug": "ulft",
+  "license": "CC0-1.0",
+  "author": "Presence",
+  "version": "2.0",
+  "description": "The Achterhoek's green fields, and the orange enamel of the ironworks on the Oude IJssel.",
+
+  "bg": "#fbf7ea",
+  "fg": "#1c2a1f",
+  "accent": "#a8390c",
+  "accent2": "#086224",
+  "heading_color": "#086224",
+  "code_bg": "#dfe6e4",
+
+  "title_bg": "#086224",
+  "title_fg": "#f2e9cc",
+  "title_accent": "#f2e9cc",
+
+  "body_font": "'IBM Plex Sans', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Zilla Slab', 'Liberation Serif', Georgia, serif",
+  "mono_font": "'IBM Plex Mono', 'Liberation Mono', 'Courier New', monospace",
+  "base_size": 32,
+
+  "pygments_style": "friendly",
+
+  "callout_tip": ["#e3f1d2", "#0c3d1a", "#4c9a2a"],
+  "callout_info": ["#e1e8f3", "#1c335c", "#2c4f8c"],
+  "callout_warning": ["#fde8d0", "#5a2408", "#e8701a"],
+  "callout_danger": ["#f6ddd3", "#5c1a0a", "#8f2f12"],
+
+  "callout_icon_tip": "✓",
+  "callout_icon_info": "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger": "✕",
+
+  "custom_css": "theme.css"
+}

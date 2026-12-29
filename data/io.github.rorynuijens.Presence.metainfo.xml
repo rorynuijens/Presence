@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.rorynuijens.Presence</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>GPL-3.0-or-later</project_license>
+  <project_license>GPL-3.0-or-later AND CC0-1.0 AND OFL-1.1</project_license>
 
   <name>Presence</name>
   <summary>Convert Markdown to slideshows</summary>
@@ -76,6 +76,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.29.1" date="2026-12-29">
+      <description>
+        <p>Twenty new themes, each named after a place: from Amsterdam, Berlin and Cairo to Tokyo, Ulft and Vienna.</p>
+        <ul>
+          <li>Choose one under Theme in the inspector, or make a copy and change that.</li>
+          <li>If you already have a theme with the same name, your own is the one your decks keep using.</li>
+          <li>The themes are free to use and change for anything (CC0). Their fonts are under the Open Font License.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.29.0" date="2026-12-29">
       <description>
         <p>Installing, copying and removing themes is easier and safer.</p>

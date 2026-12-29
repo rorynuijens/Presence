@@ -1,0 +1,47 @@
+{
+  "name": "Sydney",
+  "slug": "sydney",
+  "license": "CC0-1.0",
+  "author": "Presence",
+  "version": "1.1",
+  "description": "Bright coastal light — sky blue, warm sand and eucalyptus green.",
+  "bg": "#f7f5f0",
+  "fg": "#1a2634",
+  "accent": "#0076b5",
+  "accent2": "#347d5b",
+  "heading_color": "#0076b5",
+  "code_bg": "#eef2f7",
+  "title_bg": "#0077b6",
+  "title_fg": "#ffffff",
+  "title_accent": "#90e0ef",
+  "body_font": "'DM Sans', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'DM Sans', 'Liberation Sans', Arial, sans-serif",
+  "mono_font": "'Liberation Mono', 'Courier New', monospace",
+  "base_size": 32,
+  "pygments_style": "friendly",
+  "callout_tip": [
+    "#d8f3dc",
+    "#1b4332",
+    "#52b788"
+  ],
+  "callout_info": [
+    "#caf0f8",
+    "#023e8a",
+    "#0077b6"
+  ],
+  "callout_warning": [
+    "#fff3cd",
+    "#856404",
+    "#f4a261"
+  ],
+  "callout_danger": [
+    "#fde8e8",
+    "#9b1c1c",
+    "#e63946"
+  ],
+  "callout_icon_tip": "✓",
+  "callout_icon_info": "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger": "✕",
+  "custom_css": "theme.css"
+}

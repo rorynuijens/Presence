@@ -1,0 +1,38 @@
+{
+  "name": "İzmir",
+  "slug": "izmir",
+  "license": "CC0-1.0",
+  "author": "Presence",
+  "version": "1.0",
+  "description": "A 1959 travel poster: sunset over the gulf, the clock tower, and the black-and-white waves of the Kordon.",
+
+  "bg": "#f8f6f2",
+  "fg": "#17181f",
+  "accent": "#b83a3a",
+  "accent2": "#0d4a61",
+  "heading_color": "#20244f",
+  "code_bg": "#eae8ec",
+
+  "title_bg": "#20244f",
+  "title_fg": "#f8f6f2",
+  "title_accent": "#f6a13a",
+
+  "body_font": "'Jost', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Jost', 'Liberation Sans', Arial, sans-serif",
+  "mono_font": "'IBM Plex Mono', 'Liberation Mono', 'Courier New', monospace",
+  "base_size": 34,
+
+  "pygments_style": "friendly",
+
+  "callout_tip": ["#dceee8", "#0f3b30", "#23806a"],
+  "callout_info": ["#dbe8ee", "#0b3546", "#0d4a61"],
+  "callout_warning": ["#fdebd0", "#553008", "#bf6508"],
+  "callout_danger": ["#f9dedb", "#5c1717", "#d9544d"],
+
+  "callout_icon_tip": "✓",
+  "callout_icon_info": "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger": "✕",
+
+  "custom_css": "theme.css"
+}

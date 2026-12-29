@@ -1,0 +1,38 @@
+{
+  "name":        "Tokyo",
+  "slug":        "tokyo",
+  "license":     "CC0-1.0",
+  "author":      "Presence",
+  "version":     "1.0",
+  "description": "Neon on wet asphalt. Electric pink, cyan and deep night.",
+
+  "bg":           "#0d0d14",
+  "fg":           "#e8e8f0",
+  "accent":       "#ff2d78",
+  "accent2":      "#00e5ff",
+  "heading_color":"#ff2d78",
+  "code_bg":      "#080810",
+
+  "title_bg":     "#060608",
+  "title_fg":     "#e8e8f0",
+  "title_accent": "#ff2d78",
+
+  "body_font":    "'Noto Sans', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Space Grotesk', 'Liberation Sans', Arial, sans-serif",
+  "mono_font":    "'Space Mono', 'Liberation Mono', monospace",
+  "base_size":    32,
+
+  "pygments_style": "monokai",
+
+  "callout_tip":     ["#001a0d", "#00e5ff", "#00b4cc"],
+  "callout_info":    ["#000d1a", "#a78bfa", "#7c3aed"],
+  "callout_warning": ["#1a1000", "#fbbf24", "#d97706"],
+  "callout_danger":  ["#1a0008", "#ff2d78", "#cc0055"],
+
+  "callout_icon_tip":     "✓",
+  "callout_icon_info":    "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger":  "✕",
+
+  "custom_css": "theme.css"
+}

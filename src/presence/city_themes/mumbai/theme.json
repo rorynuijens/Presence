@@ -1,0 +1,47 @@
+{
+  "name": "Mumbai",
+  "slug": "mumbai",
+  "license": "CC0-1.0",
+  "author": "Presence",
+  "version": "1.0",
+  "description": "Saffron, marigold and deep magenta. Warm, vivid, joyful.",
+  "bg": "#fdf8f0",
+  "fg": "#1a0f00",
+  "accent": "#c14f00",
+  "accent2": "#b5006e",
+  "heading_color": "#c14f00",
+  "code_bg": "#f5ede0",
+  "title_bg": "#1a0f00",
+  "title_fg": "#fdf8f0",
+  "title_accent": "#f0a800",
+  "body_font": "'Poppins', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Poppins', 'Liberation Sans', Arial, sans-serif",
+  "mono_font": "'Liberation Mono', 'Courier New', monospace",
+  "base_size": 31,
+  "pygments_style": "friendly",
+  "callout_tip": [
+    "#e8f4e0",
+    "#0f2800",
+    "#3a8020"
+  ],
+  "callout_info": [
+    "#fdf0d8",
+    "#3a1800",
+    "#e05c00"
+  ],
+  "callout_warning": [
+    "#fff8d8",
+    "#3a2800",
+    "#c08000"
+  ],
+  "callout_danger": [
+    "#fde8f0",
+    "#3a0020",
+    "#b5006e"
+  ],
+  "callout_icon_tip": "✓",
+  "callout_icon_info": "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger": "✕",
+  "custom_css": "theme.css"
+}

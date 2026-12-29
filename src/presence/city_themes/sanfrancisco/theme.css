@@ -1,0 +1,355 @@
+/*
+ * San Francisco — theme.css
+ *
+ * Silicon Valley precision: clean, confident, quietly premium. Plus
+ * Jakarta Sans throughout.
+ *
+ * Signature: the keynote. Black stage, huge tight type, and one
+ * luminous orb — a blur of blue and indigo glowing up behind the title —
+ * the only colour on the cover. Content slides use scale for hierarchy
+ * rather than ornament: big headings, generous space, and the accent
+ * reserved for the one thing that matters on each slide.
+ *
+ *   paper #f8f8fa   ink #0a0a0f   blue #0066cc   indigo #5e5ce6
+ *   stage #0a0a0f
+ */
+
+/* ═══ Structure ══════════════════════════════════════════════════════════
+   The parts every slide can contain, answered in this theme's terms. The
+   values live in custom properties on :root; this theme sets its own just
+   below, and its signature section after that.
+
+   Two WeasyPrint 70 rules are kept throughout (THEME-CONTRACT.md, section
+   5): negative letter-spacing is written in whole pixels, never em, or a
+   heading's box doubles in height; and large type keeps a line-height of
+   at least 1, so its text box does not hang past its line into the fold.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+    --t-h1: 64px;        --t-h1-weight: 700;  --t-h1-track: -1px;
+    --t-h2: 46px;        --t-h2-weight: 700;  --t-h2-track: 0px;
+    --t-h3: 30px;        --t-h3-weight: 600;  --t-h3-track: 0px;
+    --t-h3-color: var(--p-accent);
+    --t-h-lead: 1.05;    --t-h-case: none;
+    --t-h1-gap: 26px;    --t-h2-gap: 20px;
+    --t-lead: 1.5;
+    --t-muted: var(--p-accent2);
+
+    --t-cover: 96px;     --t-cover-track: -2px;   --t-cover-lead: 1.02;
+    --t-meta: var(--p-title-accent);
+
+    --t-section: 132px;
+    --t-statement: 84px; --t-statement-track: -2px;
+    --t-quote: 58px;     --t-quote-font: var(--p-heading-font);
+    --t-quote-style: normal; --t-quote-weight: 700; --t-quote-track: -1px;
+    --t-quote-color: var(--p-fg);
+    --t-agenda: 42px;
+
+    --t-rule: rgb(0 0 0 / 0.14);   --t-rule-strong: var(--p-fg);
+    --t-rule-w: 2px;
+    --t-radius: 4px;     --t-radius-s: 3px;
+    --t-th-bg: transparent; --t-th-fg: var(--p-fg);
+    --t-th-case: none;   --t-th-track: 0px;
+    --t-seam: 0 solid transparent;
+
+    --t-on-dark-head: var(--p-title-fg);
+    --t-on-dark-sub: var(--p-title-accent);
+    --t-on-dark-accent: var(--p-title-accent);
+
+    --t-furniture-font: var(--p-body-font);
+    --t-bar: 5px;
+    --t-track: rgb(0 0 0 / 0.08);
+    --t-fill: var(--p-accent);
+}
+
+/* ── Type ──────────────────────────────────────────────────────────────── */
+
+h1 {
+    font-size: var(--t-h1);
+    font-weight: var(--t-h1-weight);
+    letter-spacing: var(--t-h1-track);
+    line-height: var(--t-h-lead);
+    text-transform: var(--t-h-case);
+    margin-bottom: var(--t-h1-gap);
+}
+
+h2 {
+    font-size: var(--t-h2);
+    font-weight: var(--t-h2-weight);
+    letter-spacing: var(--t-h2-track);
+    line-height: var(--t-h-lead);
+    text-transform: var(--t-h-case);
+    margin-bottom: var(--t-h2-gap);
+}
+
+h3 {
+    font-size: var(--t-h3);
+    font-weight: var(--t-h3-weight);
+    letter-spacing: var(--t-h3-track);
+    line-height: 1.15;
+    color: var(--t-h3-color);
+    margin-bottom: 10px;
+}
+
+p, li { line-height: var(--t-lead); }
+li { margin-bottom: 6px; }
+p { max-width: 32em; }
+
+/* A heading beside a picture shares half the slide. */
+.slide.has-image .slide-text h1 { font-size: calc(var(--t-h1) * 0.86); }
+
+ol > li::marker {
+    font-family: var(--p-heading-font);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--p-accent);
+}
+
+/* ── The cover ─────────────────────────────────────────────────────────── */
+
+.slide.title-slide h1 {
+    font-size: var(--t-cover);
+    font-weight: var(--t-h1-weight);
+    letter-spacing: var(--t-cover-track);
+    line-height: var(--t-cover-lead);
+    text-transform: var(--t-h-case);
+}
+
+.slide.title-slide p { opacity: 0.82; }
+
+.slide.title-slide .title-meta {
+    opacity: 1;
+    color: var(--t-meta);
+    font-size: 21px;
+}
+
+/* ── Dark slides: `<!-- theme: dark -->`, usually beside a background ─── */
+
+.slide[data-p-theme="dark"] h1,
+.slide[data-p-theme="dark"] h2 { color: var(--t-on-dark-head); }
+.slide[data-p-theme="dark"] h3 { color: var(--t-on-dark-sub); }
+.slide[data-p-theme="dark"] strong,
+.slide[data-p-theme="dark"] a { color: var(--t-on-dark-accent); }
+.slide[data-p-theme="dark"] p,
+.slide[data-p-theme="dark"] li { color: var(--p-title-fg); }
+
+/* ── Variants ──────────────────────────────────────────────────────────── */
+
+/* <!-- class: statement --> — one sentence, said with the whole slide. */
+.slide[data-class~="statement"] h2 {
+    font-size: var(--t-statement);
+    letter-spacing: var(--t-statement-track);
+    line-height: 1.04;
+    max-width: 13em;
+    margin-bottom: 0;
+}
+
+/* <!-- class: quote --> — the words large, who said them small, after. */
+.slide[data-class~="quote"] blockquote {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: none;
+    opacity: 1;
+    font-style: normal;
+    max-width: 1000px;
+}
+
+.slide[data-class~="quote"] blockquote p {
+    font-family: var(--t-quote-font);
+    font-size: var(--t-quote);
+    font-style: var(--t-quote-style);
+    font-weight: var(--t-quote-weight);
+    letter-spacing: var(--t-quote-track);
+    line-height: 1.14;
+    color: var(--t-quote-color);
+    max-width: none;
+}
+
+.slide[data-class~="quote"] blockquote p + p {
+    font-family: var(--p-body-font);
+    font-size: 26px;
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--t-muted);
+    margin-top: 26px;
+}
+
+/* <!-- class: section --> — a break between parts of the talk. */
+.slide[data-class~="section"] {
+    background-color: var(--p-title-bg);
+    color: var(--p-title-fg);
+}
+
+.slide[data-class~="section"] h1 {
+    font-size: var(--t-section);
+    line-height: 1.0;
+    color: var(--p-title-accent);
+    /* line-height 1 leaves the text box ~0.2em below its line (section 4);
+       this keeps a bottom-set section clear of the fold. */
+    margin-bottom: 0.22em;
+}
+
+/* ── The agenda ────────────────────────────────────────────────────────── */
+
+ol.agenda {
+    list-style: none;
+    counter-reset: agenda;
+    padding-left: 0;
+}
+
+ol.agenda > li {
+    counter-increment: agenda;
+    position: relative;
+    padding-left: 84px;
+    min-height: 52px;
+    margin-bottom: 16px;
+    font-family: var(--p-heading-font);
+    font-size: var(--t-agenda);
+    line-height: 1.15;
+}
+
+ol.agenda > li::before {
+    content: counter(agenda);
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Two columns ───────────────────────────────────────────────────────── */
+
+.two-col > .col:first-child { margin-right: 0; padding-right: 48px; }
+.two-col > .col + .col {
+    padding-left: 48px;
+    border-left: var(--t-rule-w) solid var(--t-rule);
+}
+
+/* ── Tables ────────────────────────────────────────────────────────────── */
+
+table { font-size: 24px; font-variant-numeric: tabular-nums; }
+
+th {
+    background: var(--t-th-bg);
+    color: var(--t-th-fg);
+    font-family: var(--p-heading-font);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: var(--t-th-track);
+    text-transform: var(--t-th-case);
+    padding: 10px 20px;
+}
+
+td { padding: 10px 20px; border-bottom: 1px solid var(--t-rule); }
+tbody tr:last-child td { border-bottom: var(--t-rule-w) solid var(--t-rule-strong); }
+
+/* ── Code ──────────────────────────────────────────────────────────────── */
+
+pre, .highlight { border-radius: var(--t-radius); padding: 22px 30px; }
+.highlight pre { padding: 0; }
+pre code, .highlight pre code, .highlight code { font-size: 21px; line-height: 1.5; }
+code { border-radius: var(--t-radius-s); }
+
+/* ── Callouts ──────────────────────────────────────────────────────────── */
+
+.callout-tip, .callout-info, .callout-warning, .callout-danger {
+    border-radius: 0 var(--t-radius) var(--t-radius) 0;
+}
+
+.callout-tip p, .callout-info p, .callout-warning p, .callout-danger p {
+    font-size: 23px;
+    line-height: 1.35;
+}
+
+/* ── Pictures ──────────────────────────────────────────────────────────── */
+
+.slide.has-image[data-img-pos="right"] .slide-image { border-left: var(--t-seam); }
+.slide.has-image[data-img-pos="left"]  .slide-image { border-right: var(--t-seam); }
+.slide.has-gallery .gallery { gap: 14px; }
+.slide.has-gallery .gallery-cell { border-radius: var(--t-radius); }
+
+/* ── Furniture ─────────────────────────────────────────────────────────── */
+
+.slide-number, .slide-footer {
+    font-family: var(--t-furniture-font);
+    font-size: 15px;
+    opacity: 0.6;
+    font-variant-numeric: tabular-nums;
+}
+
+.slide-footer { left: 102px; right: 220px; text-align: left; }
+
+.progress-bar-track { height: var(--t-bar); background: var(--t-track); }
+.progress-bar-fill { background: var(--t-fill); }
+
+
+:root {
+    --t-h1: 72px; --t-h1-weight: 800; --t-h1-track: -2px;
+    --t-h2: 50px; --t-h2-weight: 800; --t-h2-track: -1px;
+    --t-h3: 28px; --t-h3-weight: 700; --t-h3-color: var(--p-accent);
+    --t-h-lead: 1.04;
+    --t-muted: #6e6e78;
+    --t-cover: 116px; --t-cover-track: -3px; --t-cover-lead: 1.0;
+    --t-meta: #8a8a96;
+    --t-section: 150px;
+    --t-statement: 92px; --t-statement-track: -2px;
+    --t-quote: 60px; --t-quote-weight: 700; --t-quote-track: -1px;
+    --t-agenda: 44px;
+    --t-rule: rgb(10 10 15 / 0.08);
+    --t-radius: 14px; --t-radius-s: 6px;
+    --t-th-fg: #6e6e78;
+    --t-on-dark-head: #f8f8fa; --t-on-dark-sub: #8ab8ff; --t-on-dark-accent: #8ab8ff;
+    --t-bar: 3px; --t-track: rgb(10 10 15 / 0.06);
+    --t-fill: linear-gradient(to right, #0066cc, #5e5ce6);
+}
+
+/* ═══ Signature ══════════════════════════════════════════════════════════ */
+
+.slide.title-slide,
+.slide[data-class~="section"] {
+    background-color: #0a0a0f;
+    background-image:
+        radial-gradient(circle at 50% 118%, rgb(94 92 230 / 0.55) 0, rgb(0 102 204 / 0.3) 26%, transparent 52%),
+        radial-gradient(circle at 50% 118%, rgb(140 180 255 / 0.4) 0, transparent 22%);
+}
+
+.slide.title-slide h1 { color: #f8f8fa; }
+.slide.title-slide p { color: #c8c8d2; font-weight: 300; }
+.slide[data-class~="section"] h1 { color: #f8f8fa; }
+
+strong { color: var(--p-accent); font-weight: 700; }
+
+ul { list-style: none; }
+ul > li::before {
+    content: "";
+    display: inline-block;
+    width: 0.32em;
+    height: 0.32em;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0066cc, #5e5ce6);
+    margin-left: -0.9em;
+    margin-right: 0.58em;
+    vertical-align: 0.14em;
+}
+
+ol.agenda > li { font-weight: 700; padding-left: 90px; }
+ol.agenda > li::before { color: #b8b8c4; font-weight: 300; }
+
+.slide[data-class~="quote"] blockquote p { color: #0a0a0f; }
+.slide[data-class~="statement"] h2 { color: #0a0a0f; }
+
+th { font-size: 16px; font-weight: 600; letter-spacing: 1px; border-bottom: 1px solid var(--t-rule); }
+tbody tr:last-child td { border-bottom: 0; }
+pre, .highlight { border: 0; }
+blockquote { border-left: 3px solid var(--p-accent); font-style: normal; }
+.two-col > .col + .col { border-left: 0; }
+.slide.has-image[data-img-pos] .slide-image img { border-radius: 0; }
+.slide.has-gallery .gallery-cell { border-radius: 14px; }
+
+/* ── Tables on a dark slide ────────────────────────────────────────────── */
+
+.slide[data-p-theme="dark"] {
+    --t-th-fg: var(--t-on-dark-sub);
+    --t-rule: rgb(255 255 255 / 0.25); --t-rule-strong: rgb(255 255 255 / 0.7);
+}

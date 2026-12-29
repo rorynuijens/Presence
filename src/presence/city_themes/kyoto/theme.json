@@ -1,0 +1,47 @@
+{
+  "name": "Kyoto",
+  "slug": "kyoto",
+  "license": "CC0-1.0",
+  "author": "Presence",
+  "version": "1.0",
+  "description": "Wabi-sabi — matcha, aged wood, ink wash and cherry blossom. Contemplative.",
+  "bg": "#f5f2ec",
+  "fg": "#1c1810",
+  "accent": "#5b773f",
+  "accent2": "#bc417a",
+  "heading_color": "#1c1810",
+  "code_bg": "#ece8e0",
+  "title_bg": "#1c1810",
+  "title_fg": "#f5f2ec",
+  "title_accent": "#6b8c4a",
+  "body_font": "'Noto Sans', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Noto Serif', 'Liberation Serif', Georgia, serif",
+  "mono_font": "'Liberation Mono', 'Courier New', monospace",
+  "base_size": 31,
+  "pygments_style": "friendly",
+  "callout_tip": [
+    "#e4eedc",
+    "#0a180a",
+    "#3a6020"
+  ],
+  "callout_info": [
+    "#f4ecf0",
+    "#200818",
+    "#904060"
+  ],
+  "callout_warning": [
+    "#f4f0e4",
+    "#201808",
+    "#807030"
+  ],
+  "callout_danger": [
+    "#f4e8e8",
+    "#200808",
+    "#904040"
+  ],
+  "callout_icon_tip": "✓",
+  "callout_icon_info": "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger": "✕",
+  "custom_css": "theme.css"
+}

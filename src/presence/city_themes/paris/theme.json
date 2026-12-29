@@ -1,0 +1,36 @@
+{
+  "name": "Paris",
+  "slug": "paris",
+  "license": "CC0-1.0",
+  "author": "Presence",
+  "version": "1.0",
+  "description": "Warm ivory and burgundy-rose with an Art Nouveau serif heading, evoking Haussmann Paris at dusk.",
+
+  "bg":            "#FAF7F0",
+  "fg":            "#2C2A26",
+  "accent":        "#C0395A",
+  "accent2":       "#D4A843",
+  "heading_color": "#8B1A35",
+  "code_bg":       "#F0EAD6",
+
+  "title_bg":     "#1C2233",
+  "title_fg":     "#FAF7F0",
+  "title_accent": "#D4A843",
+
+  "body_font":    "'Lato', 'Cantarell', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Playfair Display', 'EB Garamond', Georgia, 'Times New Roman', serif",
+  "mono_font":    "'Fira Code', 'Liberation Mono', 'Courier New', monospace",
+  "base_size":    33,
+
+  "pygments_style": "friendly",
+
+  "callout_tip":     ["#f0f9f4", "#1d6340", "#3d8b5e"],
+  "callout_info":    ["#fdf3f5", "#8B1A35", "#C0395A"],
+  "callout_warning": ["#fef8ec", "#8a5c00", "#D4A843"],
+  "callout_danger":  ["#fdecea", "#b91c1c", "#ef4444"],
+
+  "callout_icon_tip":     "✓",
+  "callout_icon_info":    "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger":  "✕"
+}

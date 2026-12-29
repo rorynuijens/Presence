@@ -1,0 +1,34 @@
+{
+    "name":        "Amsterdam",
+    "slug":        "amsterdam",
+    "license":     "CC0-1.0",
+    "author":      "Presence",
+    "version":     "1.0",
+    "description": "Canal-house brick, De Stijl grid, Dutch ochre warmth. Bold, square and plain-spoken.",
+
+    "bg":          "#faf8f4",
+    "fg":          "#1e1a16",
+    "accent":      "#b5390a",
+    "accent2":     "#936b13",
+
+    "heading_color": "#1e1a16",
+
+    "code_bg":     "#ede8e0",
+
+    "title_bg":    "#1e1a16",
+    "title_fg":    "#faf8f4",
+    "title_accent": "#c9931a",
+
+    "body_font":    "'Liberation Sans', 'Cantarell', Helvetica, Arial, sans-serif",
+    "heading_font": "'Montserrat', 'Cantarell', Helvetica, Arial, sans-serif",
+    "mono_font":    "'Liberation Mono', 'Courier New', monospace",
+
+    "base_size":   33,
+
+    "pygments_style": "friendly",
+
+    "callout_tip":     ["#eef4ee", "#2a5c2a", "#4a8a4a"],
+    "callout_info":    ["#eeeef6", "#2a2a6a", "#5a5aaa"],
+    "callout_warning": ["#fdf6e8", "#7a5000", "#c9931a"],
+    "callout_danger":  ["#faeee8", "#8a2000", "#b5390a"]
+}

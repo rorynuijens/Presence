@@ -1,0 +1,421 @@
+/*
+ * Berlin — theme.css
+ *
+ * Bauhaus: concrete, primary colours and nothing ornamental. Space
+ * Grotesk throughout, and every heading in lower case, as Herbert
+ * Bayer argued type should be — one alphabet, not two.
+ *
+ * Signature: the three Bauhaus primitives. The cover sets a red circle, a
+ * blue square and a yellow triangle against concrete, and the same three
+ * shapes, in the same three colours, mark list items and agenda numbers
+ * in turn. Circle, square and triangle are a radial gradient, a block and
+ * a box with three borders; nothing here is a picture.
+ *
+ *   concrete #f0eeeb   black #1a1a1a   red #cc0000   blue #0033cc
+ *   yellow #ffcc00
+ */
+
+/* ═══ Structure ══════════════════════════════════════════════════════════
+   The parts every slide can contain, answered in this theme's terms. The
+   values live in custom properties on :root; this theme sets its own just
+   below, and its signature section after that.
+
+   Two WeasyPrint 70 rules are kept throughout (THEME-CONTRACT.md, section
+   5): negative letter-spacing is written in whole pixels, never em, or a
+   heading's box doubles in height; and large type keeps a line-height of
+   at least 1, so its text box does not hang past its line into the fold.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+    --t-h1: 64px;        --t-h1-weight: 700;  --t-h1-track: -1px;
+    --t-h2: 46px;        --t-h2-weight: 700;  --t-h2-track: 0px;
+    --t-h3: 30px;        --t-h3-weight: 600;  --t-h3-track: 0px;
+    --t-h3-color: var(--p-accent);
+    --t-h-lead: 1.05;    --t-h-case: none;
+    --t-h1-gap: 26px;    --t-h2-gap: 20px;
+    --t-lead: 1.5;
+    --t-muted: var(--p-accent2);
+
+    --t-cover: 96px;     --t-cover-track: -2px;   --t-cover-lead: 1.02;
+    --t-meta: var(--p-title-accent);
+
+    --t-section: 132px;
+    --t-statement: 84px; --t-statement-track: -2px;
+    --t-quote: 58px;     --t-quote-font: var(--p-heading-font);
+    --t-quote-style: normal; --t-quote-weight: 700; --t-quote-track: -1px;
+    --t-quote-color: var(--p-fg);
+    --t-agenda: 42px;
+
+    --t-rule: rgb(0 0 0 / 0.14);   --t-rule-strong: var(--p-fg);
+    --t-rule-w: 2px;
+    --t-radius: 4px;     --t-radius-s: 3px;
+    --t-th-bg: transparent; --t-th-fg: var(--p-fg);
+    --t-th-case: none;   --t-th-track: 0px;
+    --t-seam: 0 solid transparent;
+
+    --t-on-dark-head: var(--p-title-fg);
+    --t-on-dark-sub: var(--p-title-accent);
+    --t-on-dark-accent: var(--p-title-accent);
+
+    --t-furniture-font: var(--p-body-font);
+    --t-bar: 5px;
+    --t-track: rgb(0 0 0 / 0.08);
+    --t-fill: var(--p-accent);
+}
+
+/* ── Type ──────────────────────────────────────────────────────────────── */
+
+h1 {
+    font-size: var(--t-h1);
+    font-weight: var(--t-h1-weight);
+    letter-spacing: var(--t-h1-track);
+    line-height: var(--t-h-lead);
+    text-transform: var(--t-h-case);
+    margin-bottom: var(--t-h1-gap);
+}
+
+h2 {
+    font-size: var(--t-h2);
+    font-weight: var(--t-h2-weight);
+    letter-spacing: var(--t-h2-track);
+    line-height: var(--t-h-lead);
+    text-transform: var(--t-h-case);
+    margin-bottom: var(--t-h2-gap);
+}
+
+h3 {
+    font-size: var(--t-h3);
+    font-weight: var(--t-h3-weight);
+    letter-spacing: var(--t-h3-track);
+    line-height: 1.15;
+    color: var(--t-h3-color);
+    margin-bottom: 10px;
+}
+
+p, li { line-height: var(--t-lead); }
+li { margin-bottom: 6px; }
+p { max-width: 32em; }
+
+/* A heading beside a picture shares half the slide. */
+.slide.has-image .slide-text h1 { font-size: calc(var(--t-h1) * 0.86); }
+
+ol > li::marker {
+    font-family: var(--p-heading-font);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--p-accent);
+}
+
+/* ── The cover ─────────────────────────────────────────────────────────── */
+
+.slide.title-slide h1 {
+    font-size: var(--t-cover);
+    font-weight: var(--t-h1-weight);
+    letter-spacing: var(--t-cover-track);
+    line-height: var(--t-cover-lead);
+    text-transform: var(--t-h-case);
+}
+
+.slide.title-slide p { opacity: 0.82; }
+
+.slide.title-slide .title-meta {
+    opacity: 1;
+    color: var(--t-meta);
+    font-size: 21px;
+}
+
+/* ── Dark slides: `<!-- theme: dark -->`, usually beside a background ─── */
+
+.slide[data-p-theme="dark"] h1,
+.slide[data-p-theme="dark"] h2 { color: var(--t-on-dark-head); }
+.slide[data-p-theme="dark"] h3 { color: var(--t-on-dark-sub); }
+.slide[data-p-theme="dark"] strong,
+.slide[data-p-theme="dark"] a { color: var(--t-on-dark-accent); }
+.slide[data-p-theme="dark"] p,
+.slide[data-p-theme="dark"] li { color: var(--p-title-fg); }
+
+/* ── Variants ──────────────────────────────────────────────────────────── */
+
+/* <!-- class: statement --> — one sentence, said with the whole slide. */
+.slide[data-class~="statement"] h2 {
+    font-size: var(--t-statement);
+    letter-spacing: var(--t-statement-track);
+    line-height: 1.04;
+    max-width: 13em;
+    margin-bottom: 0;
+}
+
+/* <!-- class: quote --> — the words large, who said them small, after. */
+.slide[data-class~="quote"] blockquote {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    background: none;
+    opacity: 1;
+    font-style: normal;
+    max-width: 1000px;
+}
+
+.slide[data-class~="quote"] blockquote p {
+    font-family: var(--t-quote-font);
+    font-size: var(--t-quote);
+    font-style: var(--t-quote-style);
+    font-weight: var(--t-quote-weight);
+    letter-spacing: var(--t-quote-track);
+    line-height: 1.14;
+    color: var(--t-quote-color);
+    max-width: none;
+}
+
+.slide[data-class~="quote"] blockquote p + p {
+    font-family: var(--p-body-font);
+    font-size: 26px;
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--t-muted);
+    margin-top: 26px;
+}
+
+/* <!-- class: section --> — a break between parts of the talk. */
+.slide[data-class~="section"] {
+    background-color: var(--p-title-bg);
+    color: var(--p-title-fg);
+}
+
+.slide[data-class~="section"] h1 {
+    font-size: var(--t-section);
+    line-height: 1.0;
+    color: var(--p-title-accent);
+    /* line-height 1 leaves the text box ~0.2em below its line (section 4);
+       this keeps a bottom-set section clear of the fold. */
+    margin-bottom: 0.22em;
+}
+
+/* ── The agenda ────────────────────────────────────────────────────────── */
+
+ol.agenda {
+    list-style: none;
+    counter-reset: agenda;
+    padding-left: 0;
+}
+
+ol.agenda > li {
+    counter-increment: agenda;
+    position: relative;
+    padding-left: 84px;
+    min-height: 52px;
+    margin-bottom: 16px;
+    font-family: var(--p-heading-font);
+    font-size: var(--t-agenda);
+    line-height: 1.15;
+}
+
+ol.agenda > li::before {
+    content: counter(agenda);
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Two columns ───────────────────────────────────────────────────────── */
+
+.two-col > .col:first-child { margin-right: 0; padding-right: 48px; }
+.two-col > .col + .col {
+    padding-left: 48px;
+    border-left: var(--t-rule-w) solid var(--t-rule);
+}
+
+/* ── Tables ────────────────────────────────────────────────────────────── */
+
+table { font-size: 24px; font-variant-numeric: tabular-nums; }
+
+th {
+    background: var(--t-th-bg);
+    color: var(--t-th-fg);
+    font-family: var(--p-heading-font);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: var(--t-th-track);
+    text-transform: var(--t-th-case);
+    padding: 10px 20px;
+}
+
+td { padding: 10px 20px; border-bottom: 1px solid var(--t-rule); }
+tbody tr:last-child td { border-bottom: var(--t-rule-w) solid var(--t-rule-strong); }
+
+/* ── Code ──────────────────────────────────────────────────────────────── */
+
+pre, .highlight { border-radius: var(--t-radius); padding: 22px 30px; }
+.highlight pre { padding: 0; }
+pre code, .highlight pre code, .highlight code { font-size: 21px; line-height: 1.5; }
+code { border-radius: var(--t-radius-s); }
+
+/* ── Callouts ──────────────────────────────────────────────────────────── */
+
+.callout-tip, .callout-info, .callout-warning, .callout-danger {
+    border-radius: 0 var(--t-radius) var(--t-radius) 0;
+}
+
+.callout-tip p, .callout-info p, .callout-warning p, .callout-danger p {
+    font-size: 23px;
+    line-height: 1.35;
+}
+
+/* ── Pictures ──────────────────────────────────────────────────────────── */
+
+.slide.has-image[data-img-pos="right"] .slide-image { border-left: var(--t-seam); }
+.slide.has-image[data-img-pos="left"]  .slide-image { border-right: var(--t-seam); }
+.slide.has-gallery .gallery { gap: 14px; }
+.slide.has-gallery .gallery-cell { border-radius: var(--t-radius); }
+
+/* ── Furniture ─────────────────────────────────────────────────────────── */
+
+.slide-number, .slide-footer {
+    font-family: var(--t-furniture-font);
+    font-size: 15px;
+    opacity: 0.6;
+    font-variant-numeric: tabular-nums;
+}
+
+.slide-footer { left: 102px; right: 220px; text-align: left; }
+
+.progress-bar-track { height: var(--t-bar); background: var(--t-track); }
+.progress-bar-fill { background: var(--t-fill); }
+
+
+:root {
+    --bh-red: #cc0000;
+    --bh-blue: #0033cc;
+    --bh-yellow: #ffcc00;
+    --bh-black: #1a1a1a;
+    --bh-concrete: #f0eeeb;
+
+    --t-h1: 68px; --t-h1-weight: 700; --t-h1-track: -2px;
+    --t-h2: 48px; --t-h2-weight: 700; --t-h2-track: -1px;
+    --t-h3: 28px; --t-h3-weight: 700; --t-h3-color: var(--bh-blue);
+    --t-h-lead: 1.04; --t-h-case: lowercase;
+    --t-muted: #6a6862;
+
+    --t-cover: 112px; --t-cover-track: -4px; --t-cover-lead: 1.0;
+    --t-meta: var(--bh-yellow);
+    --t-section: 150px;
+    --t-statement: 86px; --t-statement-track: -3px;
+    --t-quote: 56px; --t-quote-track: -1px;
+    --t-agenda: 42px;
+
+    --t-rule: rgb(26 26 26 / 0.18);
+    --t-radius: 0px; --t-radius-s: 0px;
+    --t-th-bg: var(--bh-black); --t-th-fg: var(--bh-concrete);
+    --t-seam: 12px solid var(--bh-black);
+    --t-on-dark-head: var(--bh-concrete); --t-on-dark-sub: var(--bh-yellow);
+    --t-on-dark-accent: var(--bh-yellow);
+    --t-furniture-font: var(--p-mono-font);
+    --t-bar: 10px; --t-track: rgb(26 26 26 / 0.08); --t-fill: var(--bh-red);
+}
+
+/* ═══ Signature ══════════════════════════════════════════════════════════ */
+
+/* The cover: a red circle, a blue square, a black bar and a yellow
+   triangle on the right, one SVG; the title lower left. */
+.slide.title-slide {
+    align-items: flex-start;
+    justify-content: flex-end;
+    text-align: left;
+    padding: 72px 50% 88px 102px;
+    background-color: var(--bh-concrete);
+    color: var(--bh-black);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='720'%3E %3Ccircle cx='230' cy='250' r='170' fill='%23cc0000'/%3E %3Crect x='340' y='330' width='230' height='230' fill='%230033cc'/%3E %3Cpolygon points='70,590 190,420 310,590' fill='%23ffcc00'/%3E %3Crect x='30' y='610' width='540' height='22' fill='%231a1a1a'/%3E %3C/svg%3E");
+    background-size: 47% auto;
+    background-position: right bottom;
+    background-repeat: no-repeat;
+}
+
+.slide.title-slide h1 { color: var(--bh-black); text-align: left; }
+.slide.title-slide p { color: var(--bh-black); text-align: left; opacity: 0.8; }
+.slide.title-slide .title-meta {
+    color: var(--bh-black);
+    font-family: var(--p-mono-font);
+    font-size: 18px;
+    border-top: 4px solid var(--bh-black);
+    padding-top: 14px;
+}
+
+/* A section: the red field, a black word. */
+.slide[data-class~="section"] {
+    background-color: var(--bh-red);
+    color: var(--bh-black);
+    background-image: radial-gradient(circle at 1120px 160px,
+        var(--bh-concrete) 0, var(--bh-concrete) 96px, transparent 97px);
+}
+.slide[data-class~="section"] h1 { color: var(--bh-black); text-transform: lowercase; }
+
+/* The three shapes, in turn: square, circle, triangle. */
+ul { list-style: none; }
+ul > li::before {
+    content: "";
+    display: inline-block;
+    width: 0.42em;
+    height: 0.42em;
+    margin-left: -1em;
+    margin-right: 0.58em;
+    vertical-align: 0.08em;
+    background: var(--bh-red);
+}
+ul > li:nth-child(3n+2)::before { background: var(--bh-blue); border-radius: 50%; }
+ul > li:nth-child(3n)::before {
+    background: none;
+    width: 0;
+    height: 0;
+    border-left: 0.24em solid transparent;
+    border-right: 0.24em solid transparent;
+    border-bottom: 0.42em solid #e0b000;
+}
+
+ol.agenda > li { font-weight: 700; text-transform: lowercase; }
+ol.agenda > li::before {
+    width: 56px;
+    height: 56px;
+    line-height: 56px;
+    text-align: center;
+    font-family: var(--p-mono-font);
+    font-size: 26px;
+    color: var(--bh-concrete);
+    background: var(--bh-red);
+    top: -6px;
+}
+ol.agenda > li:nth-child(3n+2)::before { background: var(--bh-blue); border-radius: 50%; }
+ol.agenda > li:nth-child(3n)::before { background: var(--bh-yellow); color: var(--bh-black); }
+
+.slide[data-class~="statement"] h2::before {
+    content: "";
+    display: block;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 36px;
+    border-radius: 50%;
+    background: var(--bh-red);
+}
+
+.slide[data-class~="quote"] blockquote::before {
+    content: "";
+    display: block;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 34px;
+    background: var(--bh-blue);
+}
+
+h1 { color: var(--bh-black); }
+strong { color: var(--bh-red); }
+
+th { text-transform: lowercase; }
+td { border-bottom: 2px solid rgb(26 26 26 / 0.12); }
+tbody tr:last-child td { border-bottom: 6px solid var(--bh-black); }
+
+pre, .highlight { border-left: 12px solid var(--bh-yellow); }
+blockquote { border-left: 8px solid var(--bh-blue); font-style: normal; }
+.two-col > .col + .col { border-left: 8px solid var(--bh-black); }
+
+.slide-number { font-size: 14px; }
