@@ -1480,7 +1480,7 @@ msgstr "Lettertypen filteren…"
 
 #: src/presence/ui/image-panel.blp:18
 msgid "Say what the picture shows, for people who cannot see it."
-msgstr "Zeg wat er op de afbeelding te zien is, voor mensen die die niet kunnen zien."
+msgstr "Beschrijf de afbeelding voor mensen die deze niet kunnen zien."
 
 #: src/presence/ui/image-panel.blp:24 src/presence/ui/theme-editor.blp:59
 msgid "Description"
