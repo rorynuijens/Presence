@@ -42,7 +42,8 @@ def accent(themes_dir) -> str:
     return json.loads((themes_dir / "mine" / "theme.json").read_text())["accent"]
 
 
-def test_the_manage_page_asks_and_replaces_on_yes(themes_dir, newer, monkeypatch):
+def test_the_manage_page_asks_and_replaces_on_yes(themes_dir, newer, gtk,
+                                                  monkeypatch):
     import presence.theme_manager_ui as tmu
 
     class NowThread:
@@ -52,21 +53,22 @@ def test_the_manage_page_asks_and_replaces_on_yes(themes_dir, newer, monkeypatch
         def start(self):
             self._target()
 
-    asked, installed = [], []
+    asked, said = [], []
     monkeypatch.setattr(tmu.threading, "Thread", NowThread)
     monkeypatch.setattr(tmu.GLib, "idle_add", lambda fn, *a: fn(*a))
-    monkeypatch.setattr(tmu, "_ask_replace",
-                        lambda exc, src, page: asked.append(exc.name))
-    monkeypatch.setattr(tmu, "_on_installed",
-                        lambda t, page: installed.append(t.accent))
+    monkeypatch.setattr(tmu, "load_all_themes", lambda: {})
+    monkeypatch.setattr(tmu, "ask_replace_theme",
+                        lambda over, name, on_replace: asked.append((name, on_replace)))
+    window = gtk.Window()
+    window.show_toast = lambda text, **_k: said.append(text)
+    page = tmu.ThemesPage(window, "16:9")
 
-    tmu._install_in_background(newer, page=None, replace=False)
-    assert asked == ["Mine"] and installed == []
+    page.install(newer)
+    assert [name for name, _yes in asked] == ["Mine"] and said == []
     assert accent(themes_dir) == "#111111"
 
-    # What the dialog's Replace button does.
-    tmu._install_in_background(newer, page=None, replace=True)
-    assert installed == ["#0a3d62"]
+    asked[0][1]()                               # the Replace button
+    assert said == ["Theme “Mine” installed"]
     assert accent(themes_dir) == "#0a3d62"
 
 

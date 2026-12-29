@@ -9,7 +9,7 @@ template $PresenceThemesPage: Adw.PreferencesPage {
 
   Adw.PreferencesGroup {
     title: _("Install a theme");
-    description: _("Themes are folders or .zip files containing a theme.json file");
+    description: _("You can also drop a theme anywhere on this page");
 
     Adw.ActionRow {
       title: _("Create new theme");
@@ -27,12 +27,22 @@ template $PresenceThemesPage: Adw.PreferencesPage {
     }
 
     Adw.ActionRow {
-      title: _("Install from file");
-      subtitle: _("Choose a .zip or folder");
+      title: _("Install from this computer");
+      subtitle: _("A folder with a theme.json in it, or one packed as a .zip");
 
       [suffix]
-      Gtk.Button install_btn {
-        label: _("Install…");
+      Gtk.Button from_folder_btn {
+        label: _("Folder…");
+        valign: center;
+
+        styles [
+          "flat",
+        ]
+      }
+
+      [suffix]
+      Gtk.Button from_zip_btn {
+        label: _("Zip…");
         valign: center;
 
         styles [

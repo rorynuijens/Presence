@@ -14,6 +14,7 @@ from pathlib import Path
 from . import colours
 from .css_pictures import picture_rules
 from .css_text import text_rules
+from .files import read_text
 from .themes import Theme
 
 log = logging.getLogger(__name__)
@@ -57,15 +58,26 @@ def build_css(theme, width: int, height: int, logo_b64: str | None,
     return css
 
 
-def own_css(theme: Theme) -> str:
-    """The stylesheet *theme* came with, or "" when there is none to read."""
+def read_own_css(theme: Theme) -> str:
+    """
+    The stylesheet *theme* came with, or "" when it has none.
+
+    Read as a deck is, so one from an older editor keeps its accents.
+    Raises OSError or ValueError for one that cannot be read.
+    """
     if not theme.custom_css_path:
         return ""
     try:
-        return Path(theme.custom_css_path).read_text(encoding="utf-8")
+        return read_text(Path(theme.custom_css_path))[0]
     except FileNotFoundError:
         return ""
-    except (OSError, UnicodeDecodeError) as e:
+
+
+def own_css(theme: Theme) -> str:
+    """The same, for drawing: "" when it cannot be read, said in the log."""
+    try:
+        return read_own_css(theme)
+    except (OSError, ValueError) as e:
         log.warning("Cannot read custom CSS '%s': %s", theme.custom_css_path, e)
         return ""
 

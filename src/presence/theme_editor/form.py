@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import dataclasses
 import re
-from pathlib import Path
+from itertools import count
 
 from ..i18n import _
+from ..slides.css import read_own_css
 from ..slides.theme_loader import load_all_themes
 from ..slides.themes import Theme
 
@@ -81,11 +82,15 @@ def initial_theme(existing: Theme | None) -> Theme:
 
 
 def load_custom_css(existing: Theme | None) -> str:
-    """The stylesheet *existing* came with, or "" when it has none."""
-    if not existing or not existing.custom_css_path:
+    """
+    The stylesheet *existing* came with, or "" when it has none.
+
+    Raises OSError or ValueError when it cannot be read: that is not the same
+    as having none, because a theme saved without one loses it.
+    """
+    if existing is None:
         return ""
-    p = Path(existing.custom_css_path)
-    return p.read_text(encoding="utf-8") if p.exists() else ""
+    return read_own_css(existing)
 
 
 def theme_json(t: Theme) -> dict:
@@ -123,7 +128,22 @@ def theme_json(t: Theme) -> dict:
 
 def auto_slug(name: str) -> str:
     """An identifier made from a theme's name."""
-    return re.sub(r"[^a-z0-9_-]", "-", name.lower().strip()).strip("-") or "theme"
+    return re.sub(r"[^a-z0-9_]+", "-", name.lower()).strip("-") or "theme"
+
+
+def free_slug(name: str) -> str:
+    """The same, with a number after it when an installed theme has it."""
+    slug, taken = auto_slug(name), load_all_themes()
+    if slug not in taken:
+        return slug
+    return next(numbered for n in count(2)
+                if (numbered := f"{slug}-{n}") not in taken)
+
+
+def copy_of(theme: Theme) -> Theme:
+    """*theme* as the start of a new one, to be named and signed again."""
+    name = _("{name} (copy)").format(name=theme.name)
+    return dataclasses.replace(theme, name=name, slug=free_slug(name), author="")
 
 
 def slug_problem(slug: str, editing: Theme | None) -> str:

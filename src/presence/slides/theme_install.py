@@ -6,7 +6,9 @@ taking one away.  Reading them back is ``theme_loader.py``'s.
 """
 
 import json
+import os
 import shutil
+import stat
 import tempfile
 from pathlib import Path
 
@@ -57,10 +59,9 @@ def install_theme(source: Path, themes_dir: Path | None = None,
         if source.suffix.lower() == ".zip":
             staged = _stage_zip(source, staging)
         elif source.is_dir():
-            staged = staging / source.name
-            shutil.copytree(source, staged)
+            staged = _stage_folder(source, staging)
         else:
-            raise ValueError(f"Source must be a directory or .zip file: {source}")
+            raise ValueError(f"“{source.name}” is not a folder or a .zip file")
 
         theme = load_theme_from_dir(staged)
         dest = _destination(theme, staged.name, themes_dir, replace)
@@ -180,7 +181,12 @@ def save_theme(data: dict, css: str, fonts: list[Path],
 
 
 def uninstall_theme(slug: str, themes_dir: Path | None = None) -> None:
-    """Remove the theme directory for *slug* from *themes_dir*."""
+    """
+    Remove the theme directory for *slug* from *themes_dir*.
+
+    It is moved aside whole before anything is deleted, so a folder that
+    cannot go raises OSError and stays as it was.
+    """
     if slug in BUILTIN_THEMES:
         raise ValueError(f"Cannot uninstall built-in theme '{slug}'")
 
@@ -189,13 +195,13 @@ def uninstall_theme(slug: str, themes_dir: Path | None = None) -> None:
 
     for theme_dir in subfolders(themes_dir):
         try:
-            t = load_theme_from_dir(theme_dir)
-            if t.slug == slug:
-                shutil.rmtree(theme_dir)
-                theme_loader.invalidate_theme_cache()
-                return
+            theme = load_theme_from_dir(theme_dir)
         except Exception:
             continue
+        if theme.slug == slug:
+            _remove_folder(theme_dir, theme.name, themes_dir.parent)
+            theme_loader.invalidate_theme_cache()
+            return
 
     raise ValueError(f"Theme '{slug}' not found in {themes_dir}")
 
@@ -236,6 +242,63 @@ def _destination(theme: Theme, folder: str, themes_dir: Path,
         if candidate not in taken:
             return themes_dir / candidate
     raise ValueError("Could not find a free folder name for the theme")
+
+
+def _remove_folder(folder: Path, name: str, beside: Path) -> None:
+    """Delete *folder*, by way of a folder of its own in *beside*."""
+    try:
+        aside = Path(tempfile.mkdtemp(prefix=".theme-remove-", dir=beside))
+        try:
+            folder.replace(aside / folder.name)
+        except OSError:
+            aside.rmdir()
+            raise
+    except OSError as exc:
+        raise OSError(f"“{name}” is still installed, because its folder "
+                      f"cannot be changed: {exc.strerror}.") from exc
+    # A folder inside it that is locked would keep its files.
+    for parent, folders, _files in os.walk(aside):
+        for inner in folders:
+            path = Path(parent, inner)
+            if not path.is_symlink():
+                path.chmod(path.stat().st_mode | stat.S_IRWXU)
+    shutil.rmtree(aside, ignore_errors=True)
+
+
+#: Not part of a theme, and often most of its folder: a clone's history.
+_NOT_COPIED = (".git",)
+
+
+def _stage_folder(source: Path, staging: Path) -> Path:
+    """
+    Copy the theme folder *source* into *staging* and return the copy.
+
+    Looked at first: the wrong folder may be somebody's whole Documents.
+    """
+    if not (source / "theme.json").is_file():
+        raise ValueError(f"“{source.name}” is not a theme: there is no "
+                         "theme.json in it")
+    entries = size = 0
+    # Links are followed, as the copy does.  One that leads back into the
+    # folder ends at the most files there may be.
+    for parent, folders, files in os.walk(source, followlinks=True):
+        folders[:] = [f for f in folders if f not in _NOT_COPIED]
+        entries += len(folders) + len(files)
+        for name in files:
+            try:
+                size += Path(parent, name).stat().st_size
+            except OSError:
+                pass                    # the copy says what is wrong with it
+        if entries > limits.THEME.entries or size > limits.THEME.bytes:
+            raise ValueError(f"“{source.name}” is too big to be a theme")
+    staged = staging / source.name
+    try:
+        shutil.copytree(source, staged,
+                        ignore=shutil.ignore_patterns(*_NOT_COPIED))
+    except shutil.Error as exc:         # one line per file that failed
+        raise ValueError(f"“{source.name}” could not be copied: "
+                         f"{exc.args[0][0][2]}") from exc
+    return staged
 
 
 def _stage_zip(source: Path, staging: Path) -> Path:

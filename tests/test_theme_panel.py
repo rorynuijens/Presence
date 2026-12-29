@@ -424,9 +424,9 @@ def test_the_manage_page_is_told_to_refresh_this_panel(chooser, monkeypatch):
     # used to answer by forwarding here.
     import presence.theme_manager_ui as tmu
     seen  = []
-    real  = tmu.build_themes_page
+    real  = tmu.ThemesPage
     monkeypatch.setattr(
-        tmu, "build_themes_page",
+        tmu, "ThemesPage",
         lambda parent, ratio, refresher=None: (
             seen.append(refresher) or real(parent, ratio, refresher=refresher)
         ),

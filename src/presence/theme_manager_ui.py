@@ -2,7 +2,7 @@
 theme_manager_ui.py — Installing, editing and removing theme packages.
 
 Preferences holds settings; a theme library is content.  So
-``build_themes_page()`` is pushed onto the theme chooser's own
+``ThemesPage`` is pushed onto the theme chooser's own
 ``Adw.NavigationView``, and every theme action lives beside the themes.
 
 *refresher* is anything with a ``refresh_themes()`` method — in practice the
@@ -21,10 +21,12 @@ from pathlib import Path
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from .app_utils import make_file_filter, png_bytes_to_texture
-from .file_dialogs import ask_for_file
+from .document_questions import (ask_replace_theme, ask_uninstall_theme,
+                                 say_failed)
+from .file_dialogs import ask_for_file, ask_for_folder
 from .handlers import connect, connect_call, loosely
 from .i18n import _
 from .resources import ui_path
@@ -37,7 +39,8 @@ from .slides.theme_loader import load_all_themes, user_themes_dir
 from .slides.theme_sample import CONTENT, draw_sample, sample_css
 from .slides.themes import BUILTIN_THEMES, Theme
 from .slides.worker import TookTooLong
-from .theme_editor import CONTRAST_AA, ThemeEditor
+from .theme_editor import (CONTRAST_AA, ThemeEditor, ThemeEditorHost,
+                           copy_of)
 
 log = logging.getLogger(__name__)
 
@@ -170,80 +173,157 @@ _thumb_cache = ThumbCache()
 
 # ── The page ──────────────────────────────────────────────────────────────────
 
+# One package is installed at a time: each looks for a free folder first.
+_installing = threading.Lock()
+
+
 @Gtk.Template(resource_path=ui_path("themes-page"))
 class ThemesPage(Adw.PreferencesPage):
-    """The page itself; what its buttons do is in the functions below."""
+    """Every installed theme, and what can be done with them."""
 
     __gtype_name__ = "PresenceThemesPage"
 
     _new_btn:      Gtk.Button           = Gtk.Template.Child("new_btn")
-    _install_btn:  Gtk.Button           = Gtk.Template.Child("install_btn")
+    _from_folder_btn: Gtk.Button        = Gtk.Template.Child("from_folder_btn")
+    _from_zip_btn: Gtk.Button           = Gtk.Template.Child("from_zip_btn")
     _folder_row:   Adw.ActionRow        = Gtk.Template.Child("folder_row")
     _folder_btn:   Gtk.Button           = Gtk.Template.Child("folder_btn")
     _themes_group: Adw.PreferencesGroup = Gtk.Template.Child("themes_group")
 
-    def __init__(self, parent_window, ratio: str, refresher) -> None:
+    def __init__(self, parent_window: ThemeEditorHost, ratio: str,
+                 refresher=None) -> None:
         super().__init__()
         # Not held: this page is inside the one and opened by the other.
         self._window_ref    = loosely(parent_window)
         self._refresher_ref = loosely(refresher)
         self._ratio         = ratio
+        self._rows: list[ThemeRow] = []
         self._folder_row.set_subtitle(str(user_themes_dir()))
+        self._list_themes()
 
         connect_call(self._new_btn, "clicked", self._new_theme)
-        connect_call(self._install_btn, "clicked", self._install)
+        connect_call(self._from_folder_btn, "clicked", self._choose_folder)
+        connect_call(self._from_zip_btn, "clicked", self._choose_zip)
         connect_call(self._folder_btn, "clicked", self._open_folder)
+        drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        connect(drop, "drop", self._on_drop)
+        self.add_controller(drop)
 
     @property
     def _parent_window(self):
         return self._window_ref()
 
-    @property
-    def _refresher(self):
-        return self._refresher_ref()
+    def _over(self) -> Gtk.Widget:
+        """What a question goes over: this page, or the window once it is gone."""
+        return self if self.get_root() is not None else self._parent_window
+
+    # ── The list ──────────────────────────────────────────────────────────────
+
+    def _list_themes(self) -> None:
+        for row in self._rows:
+            self._themes_group.remove(row)
+        self._rows = [ThemeRow(theme, self, self._ratio,
+                               is_builtin=slug in BUILTIN_THEMES)
+                      for slug, theme in sorted(load_all_themes().items())]
+        for row in self._rows:
+            self._themes_group.add(row)
+
+    def _changed(self, *_args) -> None:
+        """Put the list and whatever displays themes elsewhere back in step."""
+        self._list_themes()
+        refresher = self._refresher_ref()
+        if refresher is not None:
+            refresher.refresh_themes()
+
+    # ── Making and editing ────────────────────────────────────────────────────
 
     def _new_theme(self) -> None:
-        ThemeEditor(self._parent_window,
-                    on_installed=lambda t: _on_installed(t, self),
-                    ).present(self._parent_window)
+        self._open_editor()
 
-    def _install(self) -> None:
-        _on_install(self._parent_window, self)
+    def copy(self, theme: Theme) -> None:
+        """Open the editor on a copy, which is a theme once it is saved."""
+        self._open_editor(copy_of(theme), copy=True)
+
+    def edit(self, theme: Theme) -> None:
+        self._open_editor(theme)
+
+    def _open_editor(self, theme: Theme | None = None, copy: bool = False) -> None:
+        window = self._parent_window
+        try:
+            editor = ThemeEditor(window, existing_theme=theme, copy=copy,
+                                 on_installed=self._changed)
+        except (ValueError, OSError) as exc:
+            # Opened without its stylesheet, saving it would delete that.
+            say_failed(self._over(), _("Could not open the theme"), str(exc))
+            return
+        editor.present(window)
+
+    # ── Installing ────────────────────────────────────────────────────────────
+
+    def _choose_folder(self) -> None:
+        ask_for_folder(self._parent_window, _("Choose theme folder"), self.install)
+
+    def _choose_zip(self) -> None:
+        ask_for_file(self._parent_window, _("Choose theme package"),
+                     [make_file_filter(_("Theme packages (*.zip)"), "*.zip")],
+                     self.install)
+
+    def _on_drop(self, _target, dropped: Gdk.FileList, _x, _y) -> bool:
+        files = dropped.get_files()
+        for file in files:
+            # One without a path is named, by the message that it cannot be read.
+            self.install(Path(file.get_path() or file.get_basename() or ""))
+        return bool(files)
+
+    def install(self, source: Path, replace: bool = False) -> None:
+        """Install the folder or zip *source* on a thread; ask if it replaces one."""
+        def work() -> None:
+            try:
+                with _installing:
+                    theme = install_theme(source, replace=replace)
+            except ThemeExistsError as exc:
+                GLib.idle_add(self._ask_replace, exc.name, source)
+            except (ValueError, OSError) as exc:
+                GLib.idle_add(self._say_not_installed, str(exc))
+            else:
+                GLib.idle_add(self._installed, theme)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _ask_replace(self, name: str, source: Path) -> None:
+        ask_replace_theme(self._over(), name,
+                          lambda: self.install(source, replace=True))
+
+    def _say_not_installed(self, reason: str) -> None:
+        say_failed(self._over(), _("Could not install the theme"), reason)
+
+    def _installed(self, theme: Theme) -> None:
+        self._changed()
+        self._parent_window.show_toast(
+            _("Theme “{name}” installed").format(name=theme.name))
+
+    # ── Removing ──────────────────────────────────────────────────────────────
+
+    def uninstall(self, theme: Theme) -> None:
+        """Ask first, and name the theme as the list does."""
+        ask_uninstall_theme(self._over(), theme.name,
+                            lambda: self._uninstall(theme.slug))
+
+    def _uninstall(self, slug: str) -> None:
+        try:
+            uninstall_theme(slug)
+        except (ValueError, OSError) as exc:
+            say_failed(self._over(), _("Could not uninstall the theme"), str(exc))
+            return
+        _thumb_cache.invalidate(slug)
+        self._changed()
 
     def _open_folder(self) -> None:
-        _open_themes_folder(self._parent_window)
+        folder = Gio.File.new_for_path(str(user_themes_dir()))
+        Gtk.FileLauncher.new(folder).launch(self._parent_window, None, None)
 
 
-def build_themes_page(parent_window, ratio: str,
-                      refresher=None) -> Adw.PreferencesPage:
-    """
-    Build the "Manage themes" page.
-
-    *ratio* is the shape the themes are shown at.  *refresher* is told
-    (``refresh_themes()``) whenever the installed set changes, so the
-    chooser's cards follow.
-    """
-    page = ThemesPage(parent_window, ratio, refresher)
-    _populate_themes(page._themes_group, parent_window, ratio, refresher)
-    return page
-
-
-# ── Theme list population ─────────────────────────────────────────────────────
-
-def _populate_themes(group: Adw.PreferencesGroup, parent_window,
-                     ratio: str, refresher=None) -> None:
-    for row in getattr(group, "_presence_rows", []):
-        group.remove(row)
-    group._presence_rows = []
-
-    all_themes = load_all_themes()
-    for slug, theme in sorted(all_themes.items()):
-        row = ThemeRow(theme, parent_window, ratio, group,
-                       is_builtin=(slug in BUILTIN_THEMES),
-                       refresher=refresher)
-        group.add(row)
-        group._presence_rows.append(row)
-
+# ── A theme in the list ───────────────────────────────────────────────────────
 
 @Gtk.Template(resource_path=ui_path("theme-row"))
 class ThemeRow(Adw.ExpanderRow):
@@ -257,12 +337,12 @@ class ThemeRow(Adw.ExpanderRow):
     _thumb:           Gtk.Picture   = Gtk.Template.Child("thumb")
     _description_row: Adw.ActionRow = Gtk.Template.Child("description_row")
     _actions_row:     Adw.ActionRow = Gtk.Template.Child("actions_row")
+    _copy_btn:        Gtk.Button    = Gtk.Template.Child("copy_btn")
     _edit_btn:        Gtk.Button    = Gtk.Template.Child("edit_btn")
     _uninstall_btn:   Gtk.Button    = Gtk.Template.Child("uninstall_btn")
 
-    def __init__(self, theme: Theme, parent_window, ratio: str,
-                 group: Adw.PreferencesGroup, is_builtin: bool,
-                 refresher=None) -> None:
+    def __init__(self, theme: Theme, page: ThemesPage, ratio: str,
+                 is_builtin: bool) -> None:
         super().__init__()
         self.set_title(theme.name)
         self.set_subtitle(_("{author}  ·  v{version}").format(
@@ -279,26 +359,13 @@ class ThemeRow(Adw.ExpanderRow):
             self.remove(self._description_row)
 
         if is_builtin:
-            self.remove(self._actions_row)
-            return
-        self._theme = theme
-        self._ratio = ratio
-        # None of them is held, because each of them holds this row.
-        self._list, self._window, self._refresher = map(
-            loosely, (group, parent_window, refresher))
-        connect_call(self._edit_btn, "clicked", self._edit)
-        connect_call(self._uninstall_btn, "clicked", self._uninstall)
-
-    def _edit(self) -> None:
-        group, window, refresher = self._list(), self._window(), self._refresher()
-        ThemeEditor(window, existing_theme=self._theme,
-                    on_installed=lambda _theme: _after_change(
-                        group, window, self._ratio, refresher),
-                    ).present(window)
-
-    def _uninstall(self) -> None:
-        _on_uninstall(self._theme.slug, self.get_root() or self._window(),
-                      self._list(), self._ratio, self._refresher())
+            self._edit_btn.set_visible(False)
+            self._uninstall_btn.set_visible(False)
+        else:
+            self._copy_btn.set_visible(False)
+        connect_call(self._copy_btn, "clicked", page.copy, theme)
+        connect_call(self._edit_btn, "clicked", page.edit, theme)
+        connect_call(self._uninstall_btn, "clicked", page.uninstall, theme)
 
     def _warn_about_contrast(self, theme: Theme) -> None:
         """
@@ -337,125 +404,3 @@ class ThemeRow(Adw.ExpanderRow):
         if texture is not None:
             self._thumb.set_paintable(texture)
         self._stack.set_visible_child_name("thumb")
-
-
-# ── Actions ───────────────────────────────────────────────────────────────────
-
-def _on_install(parent_window, page) -> None:
-    ask_for_file(
-        parent_window, _("Choose theme package"),
-        [make_file_filter(_("Theme packages (folder or .zip)"), "*.zip")],
-        lambda source: _install_in_background(source, page, replace=False))
-
-
-def _install_in_background(source: Path, page, replace: bool) -> None:
-    """Install *source* on a thread, and come back to ask if it replaces one."""
-    def _do_install():
-        try:
-            t = install_theme(source, replace=replace)
-            GLib.idle_add(_on_installed, t, page)
-        except ThemeExistsError as exc:
-            GLib.idle_add(_ask_replace, exc, source, page)
-        except (ValueError, OSError) as exc:
-            # Use the settings dialog as parent if it is still open;
-            # fall back to the main window if it has been closed.
-            parent = page._parent_window
-            GLib.idle_add(_show_error, _("Failed to install theme"),
-                          str(exc), parent)
-
-    threading.Thread(target=_do_install, daemon=True).start()
-
-
-def _ask_replace(exc: ThemeExistsError, source: Path, page) -> bool:
-    """Ask before a new theme replaces an installed one of the same name."""
-    dialog = Adw.AlertDialog(
-        heading=_("Replace “{name}”?").format(name=exc.name),
-        body=(_("A theme with the same name is already installed. "
-              "Replacing it changes every deck that uses it.")),
-    )
-    dialog.add_response("cancel",  _("Cancel"))
-    dialog.add_response("replace", _("Replace"))
-    dialog.set_response_appearance("replace",
-                                   Adw.ResponseAppearance.DESTRUCTIVE)
-    dialog.set_default_response("cancel")
-    dialog.set_close_response("cancel")
-
-    def _on_response(_dlg, response):
-        if response == "replace":
-            _install_in_background(source, page, replace=True)
-
-    dialog.connect("response", _on_response)
-    dialog.present(page._parent_window)
-    return GLib.SOURCE_REMOVE
-
-
-def _after_change(group, parent_window, ratio: str, refresher) -> None:
-    """Put the list and whatever displays themes elsewhere back in step."""
-    _populate_themes(group, parent_window, ratio, refresher)
-    if refresher is not None:
-        refresher.refresh_themes()
-
-
-def _on_installed(theme: Theme, page) -> bool:
-    _after_change(page._themes_group, page._parent_window, page._ratio,
-                  page._refresher)
-    # Show a toast via the window's toast overlay
-    toast = Adw.Toast(title=_("Theme '{name}' installed").format(name=theme.name))
-    toast.set_timeout(3)
-    w = page._parent_window
-    if hasattr(w, "_toast_overlay"):
-        w._toast_overlay.add_toast(toast)
-    return GLib.SOURCE_REMOVE
-
-
-def _show_error(heading: str, message: str, parent_window) -> bool:
-    """An alert names what failed rather than heading itself "Error"."""
-    dialog = Adw.AlertDialog(
-        heading=heading,
-        body=message,
-    )
-    dialog.add_response("ok", _("OK"))
-    dialog.set_default_response("ok")
-    dialog.present(parent_window)
-    return GLib.SOURCE_REMOVE
-
-
-def _on_uninstall(slug: str, parent_window, group, ratio: str,
-                  refresher=None) -> None:
-    # Look up the display name for the confirmation dialog so users see
-    # the friendly name ("My Dark Theme") rather than the slug ("my-dark-theme").
-    all_themes = load_all_themes()
-    display_name = all_themes[slug].name if slug in all_themes else slug
-
-    dialog = Adw.AlertDialog(
-        heading=_("Uninstall theme?"),
-        body=_("'{display_name}' will be removed from your themes folder.").format(
-            display_name=display_name),
-    )
-    dialog.add_response("cancel", _("Cancel"))
-    dialog.add_response("remove", _("Uninstall"))
-    dialog.set_response_appearance("remove", Adw.ResponseAppearance.DESTRUCTIVE)
-    dialog.set_default_response("cancel")
-    dialog.set_close_response("cancel")
-
-    def _on_response(dlg, response):
-        if response == "remove":
-            try:
-                _thumb_cache.invalidate(slug)
-                uninstall_theme(slug)
-                # The list this row is in, and the swatches elsewhere.
-                _after_change(group, parent_window, ratio, refresher)
-            except (ValueError, OSError) as exc:
-                _show_error(_("Could not uninstall the theme"), str(exc),
-                            parent_window)
-
-    dialog.connect("response", _on_response)
-    dialog.present(parent_window)
-
-
-def _open_themes_folder(parent_window) -> None:
-    folder = user_themes_dir()
-    launcher = Gtk.FileLauncher.new(
-        Gio.File.new_for_path(str(folder))
-    )
-    launcher.launch(parent_window, None, None)

@@ -77,29 +77,26 @@ class ThemePreview(Gtk.Box):
             (_("Title text on title slide"), theme.title_fg, theme.title_bg),
         ]
         for lbl, (name, fg, bg) in zip(self._contrast_labels, checks):
-            lbl.remove_css_class("error")
-            lbl.remove_css_class("success")
-            lbl.remove_css_class("dim-label")
+            for colour in ("error", "success", "dim-label"):
+                lbl.remove_css_class(colour)
             try:
                 ratio = contrast_ratio(fg, bg)
-                if ratio >= CONTRAST_AAA:
-                    level, icon = "AAA", "✓"
-                    lbl.add_css_class("success")
-                elif ratio >= CONTRAST_AA:
-                    level, icon = "AA", "✓"
-                    lbl.add_css_class("dim-label")
-                else:
-                    level, icon = "fail", "✗"
-                    lbl.add_css_class("error")
-                lbl.set_text(f"{icon}  {name}: {ratio:.1f}:1 ({level})")
-                lbl.update_property(
-                    [Gtk.AccessibleProperty.LABEL],
-                    [_("{name}: {ratio:.1f} to 1, {level}").format(
-                        name=name, ratio=ratio, level=level)],
-                )
-            except Exception:
+            except ValueError:
                 lbl.add_css_class("dim-label")
                 lbl.set_text(_("—  {name}: could not compute").format(name=name))
+                continue
+            if ratio >= CONTRAST_AAA:
+                icon, verdict, colour = "✓", _("easy to read"), "success"
+            elif ratio >= CONTRAST_AA:
+                icon, verdict, colour = "✓", _("readable"), "dim-label"
+            else:
+                icon, verdict, colour = "✗", _("hard to read"), "error"
+            lbl.add_css_class(colour)
+            lbl.set_text(f"{icon}  {name}: {verdict}")
+            lbl.set_tooltip_text(
+                _("The contrast is {ratio:.1f} to 1").format(ratio=ratio))
+            lbl.update_property([Gtk.AccessibleProperty.LABEL],
+                                [f"{name}: {verdict}"])
 
     def schedule(self, *_args) -> bool:
         """Draw the preview once the writer pauses."""

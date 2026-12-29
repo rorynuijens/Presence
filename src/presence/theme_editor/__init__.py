@@ -2,9 +2,9 @@
 theme_editor — One editor for creating and editing themes.
 
 Opens from the theme chooser (inspector → Theme → Change… → Manage) through
-"New theme" or a theme's "Edit".  It produces a theme package directory
-(theme.json, an optional theme.css, optional fonts/) and either installs it
-or exports it as a .zip.
+"New theme", a theme's "Edit" or a built-in theme's "Make a copy".  It
+produces a theme package directory (theme.json, an optional theme.css,
+optional fonts/) and either installs it or exports it as a .zip.
 
 ================ ========================================================
 ``form``         what a theme's fields start as, are checked against and
@@ -18,6 +18,6 @@ or exports it as a .zip.
 """
 
 from .dialog import ThemeEditor, ThemeEditorHost
-from .form import CONTRAST_AA
+from .form import CONTRAST_AA, copy_of
 
-__all__ = ["CONTRAST_AA", "ThemeEditor", "ThemeEditorHost"]
+__all__ = ["CONTRAST_AA", "ThemeEditor", "ThemeEditorHost", "copy_of"]

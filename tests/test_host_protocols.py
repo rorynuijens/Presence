@@ -52,6 +52,7 @@ from presence.talk_controller import TalkController, TalkHost            # noqa:
 from presence.presenter import PresenterHost, PresenterWindow          # noqa: E402
 from presence.presenter.monitors import AudiencePlacement              # noqa: E402
 from presence.theme_editor import ThemeEditor, ThemeEditorHost         # noqa: E402
+from presence.theme_manager_ui import ThemesPage                       # noqa: E402
 
 # Each controller, and the Protocol it takes its window as.
 SEAMS = {
@@ -77,6 +78,7 @@ DIALOGS = {
     "PresenterWindow": (PresenterWindow, PresenterHost,   ("parent_window",), ("_parent_window",)),
     "AudiencePlacement": (AudiencePlacement, PresenterHost, ("main_window",), ("_parent_window",)),
     "ThemeEditor":     (ThemeEditor,     ThemeEditorHost, ("parent_window",), ("_parent_window",)),
+    "ThemesPage":      (ThemesPage,      ThemeEditorHost, ("parent_window",), ("_parent_window",)),
 }
 
 

@@ -8,9 +8,9 @@ template $PresenceThemeEditor: Adw.Dialog {
   content-width: 1040;
   content-height: 700;
 
-  Adw.ToolbarView toolbar {
+  Adw.ToolbarView {
     [top]
-    Adw.HeaderBar header {
+    Adw.HeaderBar {
       // Cancel is the way out; a close button beside it would be the same
       // door twice.  Escape still closes.
       show-end-title-buttons: false;
@@ -35,13 +35,6 @@ template $PresenceThemeEditor: Adw.Dialog {
       }
     }
 
-    [top]
-    Adw.Banner builtin_banner {
-      title: _("Built-in themes are read-only");
-      button-label: _("Fork as new theme");
-      revealed: true;
-    }
-
     content: Gtk.Box {
       Gtk.ScrolledWindow {
         hscrollbar-policy: never;
@@ -49,7 +42,7 @@ template $PresenceThemeEditor: Adw.Dialog {
         hexpand: true;
         vexpand: true;
 
-        Adw.PreferencesPage form {
+        Adw.PreferencesPage {
           Adw.PreferencesGroup {
             title: _("Identity");
             description: _("Shown in the theme list and when sharing the theme");
@@ -58,16 +51,22 @@ template $PresenceThemeEditor: Adw.Dialog {
               title: _("Name");
             }
 
-            Adw.EntryRow slug_row {
-              title: _("Identifier");
-            }
-
             Adw.EntryRow author_row {
               title: _("Author");
             }
 
             Adw.EntryRow desc_row {
               title: _("Description");
+            }
+
+            // Made from the name, and nothing most writers have to think about.
+            Adw.ExpanderRow advanced {
+              title: _("Advanced");
+              subtitle: _("The name a deck knows this theme by");
+
+              Adw.EntryRow slug_row {
+                title: _("Identifier");
+              }
             }
           }
 
