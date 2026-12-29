@@ -5,7 +5,8 @@
 **The room sees pages of the built PDF**, drawn as pictures before they are
 needed. There is no browser and no JavaScript. Only the page on screen and the
 next one are kept (1.18), as textures and not as PNG: making and reading a PNG
-took longer than drawing the page. A jump draws its own page, in about a tenth
+took longer than drawing the page. The presenter's pictures of reveal steps are made in
+the same way, by the same class (`drawn_pages.py`, 1.28). A jump draws its own page, in about a tenth
 of a second at 4K.
 
 **Neither window moves itself when a screen is plugged in or out.** Making a
@@ -24,12 +25,28 @@ a small one, and the desktop then maximises them. The presenter fits in 640
 pixels, by leaving out what is said elsewhere.
 
 **Closing the audience view does not end the talk.** The window is only hidden,
-the presenter says so, and the screen button brings it back (1.18).
+the presenter says so in a banner, and its button brings it back (1.18, 1.28).
+
+**Closing the deck does not end the talk either.** Quitting does, by closing
+the presenter, so that a rehearsal keeps its times (1.28).
+
+**The presenter always says when the screen is blank** (1.28), because the
+speaker faces the room. The first move, by key or by button, only brings the
+slide back; picking a slide goes there. Every way to show a slide passes
+through `_go_to_stop()`, which forgets the blank.
 
 **The presenter**
 - Rests between two seconds: no frame callback, and nothing set that did not
   change (1.18).
-- Has a header bar like any window. It is always dark, for a dark room.
+- Has a header bar like any window. It is always dark, for a dark room, and
+  so are its menu and its banner.
+- Keeps in the header only what is needed during the talk (1.28): the way back
+  and forward, the overview, the clock and the pace, blank and pause. The rest
+  is in the menu. The time on a slide is above its picture, and the time of
+  day beside the dots. No button ends the talk, because closing the window
+  does.
+- Colours the clock only against a target (1.28): in the last five minutes, or
+  the last quarter of a talk shorter than twenty.
 - Keeps the session awake while it is open.
 - Reads its time off a clock. Counting timer ticks lost time.
 - Gets every key, whichever of the two windows has the focus, because a

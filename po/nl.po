@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:51+0300\n"
+"POT-Creation-Date: 2026-12-29 16:25+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -24,7 +24,7 @@ msgstr "Afbeeldingen"
 msgid "Could not open “{name}”: {error}. It is at {path}"
 msgstr "Kon “{name}” niet openen: {error}. Het staat op {path}"
 
-#: src/presence/application.py:148
+#: src/presence/application.py:151
 msgid "Convert Markdown files to PDF slideshows."
 msgstr "Maak van Markdown-bestanden presentaties in PDF."
 
@@ -330,7 +330,7 @@ msgid "No results"
 msgstr "Geen resultaten"
 
 #: src/presence/editor/find_bar.py:183
-#: src/presence/presenter/presenter_window.py:347
+#: src/presence/presenter/presenter_window.py:352
 #, python-brace-format
 msgid "{position} of {count}"
 msgstr "{position} van {count}"
@@ -707,55 +707,38 @@ msgstr "Bezig met een diavoorstelling"
 msgid "Slide {number}: {title}"
 msgstr "Dia {number}: {title}"
 
-#: src/presence/presenter/presenter_window.py:144
-#: src/presence/ui/presenter-window.blp:109
+#: src/presence/presenter/presenter_window.py:150
+#: src/presence/ui/presenter-window.blp:98
 msgid "Rehearsal"
 msgstr "Oefensessie"
 
-#: src/presence/presenter/presenter_window.py:289
-msgid "The slideshow is closed"
-msgstr "De diavoorstelling is gesloten"
-
-#: src/presence/presenter/presenter_window.py:293
-#, python-brace-format
-msgid "Slideshow on second monitor ({count} screen detected)"
-msgid_plural "Slideshow on second monitor ({count} screens detected)"
-msgstr[0] "Diavoorstelling op tweede beeldscherm ({count} scherm gevonden)"
-msgstr[1] "Diavoorstelling op tweede beeldscherm ({count} schermen gevonden)"
-
-#: src/presence/presenter/presenter_window.py:300
-msgid "No second monitor detected — slideshow window is on the same screen"
-msgstr "Geen tweede beeldscherm gevonden — het venster van de diavoorstelling staat op hetzelfde scherm"
-
-#: src/presence/presenter/presenter_window.py:330
+#: src/presence/presenter/presenter_window.py:334
 msgid "Next step"
 msgstr "Volgende stap"
 
-#: src/presence/presenter/presenter_window.py:331
+#: src/presence/presenter/presenter_window.py:335
 #: src/presence/ui/presenter-window.blp:53
-#: src/presence/ui/presenter-window.blp:289
+#: src/presence/ui/presenter-window.blp:290
 msgid "Next slide"
 msgstr "Volgende dia"
 
-#: src/presence/presenter/presenter_window.py:436
-msgid "Show slideshow again"
-msgstr "Diavoorstelling weer tonen"
+#: src/presence/presenter/presenter_window.py:438
+msgid "The screen is black"
+msgstr "Het scherm is zwart"
 
-#: src/presence/presenter/presenter_window.py:437
-#: src/presence/ui/presenter-window.blp:143
-#: src/presence/ui/presenter-window.blp:146
-msgid "Move slideshow to other screen"
-msgstr "Diavoorstelling naar ander scherm verplaatsen"
+#: src/presence/presenter/presenter_window.py:439
+msgid "The screen is white"
+msgstr "Het scherm is wit"
 
-#: src/presence/presenter/presenter_window.py:450
+#: src/presence/presenter/presenter_window.py:465
 msgid "Resume timer"
 msgstr "Timer hervatten"
 
-#: src/presence/presenter/presenter_window.py:452
+#: src/presence/presenter/presenter_window.py:467
 msgid "Pause timer"
 msgstr "Timer pauzeren"
 
-#: src/presence/presenter/presenter_window.py:454
+#: src/presence/presenter/presenter_window.py:469
 #, python-brace-format
 msgid "{label} (P)"
 msgstr "{label} (P)"
@@ -769,51 +752,51 @@ msgstr "Dia {number}"
 msgid "— nothing scripted —"
 msgstr "— geen spreektekst —"
 
-#: src/presence/presenter/timer.py:209
+#: src/presence/presenter/timer.py:211
 #, python-brace-format
 msgid "{time} on this slide"
 msgstr "{time} op deze dia"
 
-#: src/presence/presenter/timer.py:258
+#: src/presence/presenter/timer.py:253
 #, python-brace-format
 msgid "{time} of script"
 msgstr "{time} spreektekst"
 
-#: src/presence/presenter/timer.py:259
+#: src/presence/presenter/timer.py:254
 #, python-brace-format
 msgid "{time} estimated"
 msgstr "{time} geschat"
 
-#: src/presence/presenter/timer.py:264 src/presence/slide_row.py:288
+#: src/presence/presenter/timer.py:259 src/presence/slide_row.py:288
 #, python-brace-format
 msgid "{time} rehearsed"
 msgstr "{time} geoefend"
 
-#: src/presence/presenter/timer.py:290
+#: src/presence/presenter/timer.py:285
 #, python-brace-format
 msgid "{time} ahead"
 msgstr "{time} voor"
 
-#: src/presence/presenter/timer.py:293
+#: src/presence/presenter/timer.py:288
 #, python-brace-format
 msgid "{time} behind"
 msgstr "{time} achter"
 
-#: src/presence/presenter/timer.py:296
+#: src/presence/presenter/timer.py:291
 msgid "on pace"
 msgstr "op schema"
 
-#: src/presence/presenter/timer.py:316
+#: src/presence/presenter/timer.py:311
 #, python-brace-format
 msgid "{time} ahead of rehearsal"
 msgstr "{time} voor op de repetitie"
 
-#: src/presence/presenter/timer.py:319
+#: src/presence/presenter/timer.py:314
 #, python-brace-format
 msgid "{time} behind rehearsal"
 msgstr "{time} achter op de repetitie"
 
-#: src/presence/presenter/timer.py:321
+#: src/presence/presenter/timer.py:316
 msgid "as rehearsed"
 msgstr "zoals gerepeteerd"
 
@@ -1632,69 +1615,77 @@ msgstr "Vorige dia"
 msgid "Next slide (→)"
 msgstr "Volgende dia (→)"
 
-#: src/presence/ui/presenter-window.blp:69
-msgid "Checking for second monitor…"
-msgstr "Zoeken naar tweede beeldscherm…"
+#: src/presence/ui/presenter-window.blp:71
+msgid "No second monitor detected — slideshow window is on the same screen"
+msgstr "Geen tweede beeldscherm gevonden — het venster van de diavoorstelling staat op hetzelfde scherm"
 
-#: src/presence/ui/presenter-window.blp:75
+#: src/presence/ui/presenter-window.blp:78
 msgid "All slides (G)"
 msgstr "Alle dia’s (G)"
 
-#: src/presence/ui/presenter-window.blp:78
+#: src/presence/ui/presenter-window.blp:81
 #: src/presence/ui/slide-overview.blp:17
 msgid "All slides"
 msgstr "Alle dia’s"
 
-#: src/presence/ui/presenter-window.blp:94
-msgid "Time of day"
-msgstr "Tijd"
+#: src/presence/ui/presenter-window.blp:99
+msgid "Timing every slide. The times are kept when you close this window."
+msgstr "Elke dia wordt getimed. De tijden worden bewaard als je dit venster sluit."
 
-#: src/presence/ui/presenter-window.blp:110
-msgid "Timing every slide. End to keep the times."
-msgstr "Elke dia wordt getimed. Beëindig om de tijden te bewaren."
+#: src/presence/ui/presenter-window.blp:116
+#: src/presence/ui/presenter-window.blp:120
+msgid "More"
+msgstr "Meer"
 
-#: src/presence/ui/presenter-window.blp:126
+#: src/presence/ui/presenter-window.blp:138
 msgid "Blank audience screen (B)"
 msgstr "Publieksscherm zwart maken (B)"
 
-#: src/presence/ui/presenter-window.blp:129
+#: src/presence/ui/presenter-window.blp:141
 msgid "Blank audience screen"
 msgstr "Publieksscherm zwart maken"
 
-#: src/presence/ui/presenter-window.blp:160
-#: src/presence/ui/presenter-window.blp:163
-msgid "Reset timer"
-msgstr "Timer terugzetten"
+#: src/presence/ui/presenter-window.blp:152
+msgid "The slideshow is closed"
+msgstr "De diavoorstelling is gesloten"
 
-#: src/presence/ui/presenter-window.blp:189
-msgid "End"
-msgstr "Beëindigen"
+#: src/presence/ui/presenter-window.blp:153
+msgid "Show slideshow again"
+msgstr "Diavoorstelling weer tonen"
 
-#: src/presence/ui/presenter-window.blp:190
-msgid "End presentation (Escape)"
-msgstr "Presentatie beëindigen (Escape)"
-
-#: src/presence/ui/presenter-window.blp:193
-msgid "End presentation"
-msgstr "Presentatie beëindigen"
-
-#: src/presence/ui/presenter-window.blp:210
+#: src/presence/ui/presenter-window.blp:168
 msgid "Slide progress"
 msgstr "Voortgang"
 
-#: src/presence/ui/presenter-window.blp:243
+#: src/presence/ui/presenter-window.blp:173
+msgid "Time of day"
+msgstr "Tijd"
+
+#: src/presence/ui/presenter-window.blp:220
 msgid "Current slide"
 msgstr "Huidige dia"
 
-#: src/presence/ui/presenter-window.blp:350
-#: src/presence/ui/presenter-window.blp:354
+#: src/presence/ui/presenter-window.blp:233
+msgid "Time on this slide"
+msgstr "Tijd op deze dia"
+
+#: src/presence/ui/presenter-window.blp:351
+#: src/presence/ui/presenter-window.blp:355
 msgid "Decrease notes font size"
 msgstr "Notities kleiner"
 
-#: src/presence/ui/presenter-window.blp:364
-#: src/presence/ui/presenter-window.blp:368
+#: src/presence/ui/presenter-window.blp:365
+#: src/presence/ui/presenter-window.blp:369
 msgid "Increase notes font size"
 msgstr "Notities groter"
+
+#: src/presence/ui/presenter-window.blp:409
+msgid "Move slideshow to other screen"
+msgstr "Diavoorstelling naar ander scherm verplaatsen"
+
+#: src/presence/ui/presenter-window.blp:410
+msgid "Reset timer"
+msgstr "Timer terugzetten"
 
 #: src/presence/ui/problems-dialog.blp:7
 msgid "Problems"
@@ -1985,13 +1976,9 @@ msgstr "Volledig scherm (F11)"
 msgid "Fullscreen"
 msgstr "Volledig scherm"
 
-#: src/presence/ui/talk-timer.blp:36
+#: src/presence/ui/talk-timer.blp:32
 msgid "How your elapsed time compares with the script up to this slide"
 msgstr "Hoe je verstreken tijd zich verhoudt tot de spreektekst tot aan deze dia"
-
-#: src/presence/ui/talk-timer.blp:49
-msgid "Time on this slide"
-msgstr "Tijd op deze dia"
 
 #: src/presence/ui/theme-chooser.blp:7 src/presence/ui/theme-chooser.blp:13
 msgid "Themes"
@@ -2381,6 +2368,24 @@ msgid "{words} word · ~{time}"
 msgid_plural "{words} words · ~{time}"
 msgstr[0] "{words} woord · ~{time}"
 msgstr[1] "{words} woorden · ~{time}"
+
+#, python-brace-format
+#~ msgid "Slideshow on second monitor ({count} screen detected)"
+#~ msgid_plural "Slideshow on second monitor ({count} screens detected)"
+#~ msgstr[0] "Diavoorstelling op tweede beeldscherm ({count} scherm gevonden)"
+#~ msgstr[1] "Diavoorstelling op tweede beeldscherm ({count} schermen gevonden)"
+
+#~ msgid "Checking for second monitor…"
+#~ msgstr "Zoeken naar tweede beeldscherm…"
+
+#~ msgid "End"
+#~ msgstr "Beëindigen"
+
+#~ msgid "End presentation (Escape)"
+#~ msgstr "Presentatie beëindigen (Escape)"
+
+#~ msgid "End presentation"
+#~ msgstr "Presentatie beëindigen"
 
 #~ msgid "Open the built PDF"
 #~ msgstr "De opgebouwde PDF openen"

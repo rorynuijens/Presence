@@ -6,6 +6,9 @@ test_on_stage.py — The talk's two windows, during the talk.
 *  Only the page on screen and the next one are kept.
 *  A picture of a slide has the slide's own shape.
 *  Reset starts a rehearsal's measurements again.
+*  The presenter always knows whether the room's screen is blank, and says so.
+*  Pictures of reveal steps are ready before the key that shows them.
+*  Quitting ends the talk, so that a rehearsal keeps its times.
 """
 
 import io
@@ -87,37 +90,37 @@ def test_the_strip_takes_the_shape_of_the_deck(gtk):
 def test_only_the_page_on_screen_and_the_next_are_kept(slideshow, tmp_path):  # noqa: F811
     win = slideshow(n_slides=6, pdf_path=_pdf(tmp_path))
     win.load()
-    _until(lambda: 1 in win._pages)
+    _until(lambda: 1 in win._pages.kept)
     for stop in (1, 2, 3):
         win.show_step(stop)
-        _until(lambda stop=stop: set(win._pages) == {stop, stop + 1})
+        _until(lambda stop=stop: set(win._pages.kept) == {stop, stop + 1})
     win.show_step(5)                            # a jump draws its own page
-    assert win._pages[5] is win._picture.get_paintable()
-    _until(lambda: not win._drawing)
-    assert set(win._pages) == {5}
+    assert win._pages.kept[5] is win._picture.get_paintable()
+    _until(lambda: not win._pages.drawing)
+    assert set(win._pages.kept) == {5}
 
 
 def test_a_page_drawn_for_where_the_talk_was_is_let_go(slideshow):  # noqa: F811
     win = slideshow(n_slides=9)
-    win._pending = 7
-    win._drawing = True
-    win._store_page(3, object())
-    assert win._pages == {} and not win._drawing
+    win._pages.move_to(7)
+    win._pages.drawing = True
+    win._pages.store(3, object())
+    assert win._pages.kept == {} and not win._pages.drawing
 
 
 def test_a_closed_talk_holds_no_page(slideshow):  # noqa: F811
     from tests.test_presenter import _page
     win = slideshow(n_slides=2)
-    win._pages[0] = _page()
+    win._pages.kept[0] = _page()
     win.show_step(0)
     picture = win._picture
     win.close_by_presenter()
-    assert picture.get_paintable() is None and win._pages == {}
+    assert picture.get_paintable() is None and win._pages.kept == {}
 
 
 def test_the_room_sees_the_colours_of_the_page(gtk, tmp_path):
-    from presence.presenter.slideshow_window import _texture
-    page = PdfPages.from_path(_pdf(tmp_path, 1)).render(0, 400, _texture)
+    from presence.presenter.drawn_pages import texture_of
+    page = PdfPages.from_path(_pdf(tmp_path, 1)).render(0, 400, texture_of)
     picture = PIL.open(io.BytesIO(page.save_to_png_bytes().get_data()))
     assert picture.size == (400, 300)
     assert picture.convert("RGB").getpixel((200, 200)) == (0, 0, 128)
@@ -142,13 +145,13 @@ def test_the_screen_button_brings_a_closed_audience_view_back(slideshow, monkeyp
 
 def test_the_presenter_says_that_the_audience_view_is_closed(presenter):  # noqa: F811
     win = presenter()
-    before = win._swap_btn.get_tooltip_text()
+    assert not win._closed_banner.get_revealed()
     win.audience_hidden(True)
-    assert win._swap_btn.get_tooltip_text() == "Show slideshow again"
-    assert win._monitor_icon.get_tooltip_text() == "The slideshow is closed"
+    assert win._closed_banner.get_revealed()
+    win._closed_banner.emit("button-clicked")
+    assert win._slideshow.moved == 1
     win.audience_hidden(False)
-    assert win._swap_btn.get_tooltip_text() == before
-    assert "closed" not in win._monitor_icon.get_tooltip_text()
+    assert not win._closed_banner.get_revealed()
 
 
 # ── At rest ──────────────────────────────────────────────────────────────────
@@ -196,6 +199,115 @@ def test_reset_forgets_what_the_rehearsal_measured(presenter):  # noqa: F811
     timer.reset()
     now.now += 30
     assert timer.rehearsal_times() == [30.0, None, None]
+
+
+# ── A blank screen (#80, I49) ────────────────────────────────────────────────
+
+def _key(win, name):
+    from gi.repository import Gdk
+    return win._on_key(None, getattr(Gdk, f"KEY_{name}"), 0, 0)
+
+
+def _says_blank(win) -> bool:
+    said = {win._blank_btn.get_active(), win._blank_label.get_visible(),
+            win._current_picture.has_css_class("unseen"), bool(win._blank_color)}
+    assert len(said) == 1                       # they never disagree
+    return said.pop()
+
+
+def test_the_next_button_lifts_a_blank_as_the_key_does(presenter):  # noqa: F811
+    win = presenter()
+    _key(win, "b")
+    assert _says_blank(win)
+    win._next_btn.emit("clicked")
+    assert not _says_blank(win) and win._current == 0
+    assert win._slideshow.blanks == ["#000000", None]
+    _key(win, "Right")                          # not swallowed any more
+    assert win._current == 1
+
+
+def test_picking_a_slide_while_blank_forgets_the_blank(presenter):  # noqa: F811
+    win = presenter()
+    _key(win, "w")
+    assert win._blank_label.get_label() == "The screen is white"
+    win._open_overview()
+    win._pick_from_overview(2)
+    assert not _says_blank(win) and win._current == 2
+    _key(win, "Left")
+    assert win._current == 1
+
+
+def test_the_blank_button_stays_in_and_lifts_either_colour(presenter):  # noqa: F811
+    win = presenter()
+    win._blank_btn.emit("clicked")
+    assert _says_blank(win) and win._slideshow.blanks[-1] == "#000000"
+    assert win._blank_label.get_label() == "The screen is black"
+    _key(win, "w")                              # from black to white
+    assert _says_blank(win) and win._slideshow.blanks[-1] == "#ffffff"
+    win._blank_btn.emit("clicked")
+    assert not _says_blank(win) and win._slideshow.blanks[-1] is None
+
+
+# ── The header (I50) ─────────────────────────────────────────────────────────
+
+def test_the_menu_does_what_its_buttons_did(presenter):  # noqa: F811
+    win = presenter()
+    _clock(win).now += 30
+    win.activate_action("talk.reset", None)
+    assert win._timer.elapsed == 0
+    win.activate_action("talk.swap", None)
+    assert win._slideshow.moved == 1
+
+
+def test_the_open_menu_keeps_its_keys(presenter):  # noqa: F811
+    win = presenter()
+    win._menu_btn = SimpleNamespace(get_active=lambda: True)
+    assert _key(win, "Down") is False and _key(win, "Escape") is False
+    assert win._current == 0
+
+
+def test_two_screens_need_no_warning(presenter):  # noqa: F811
+    win = presenter()
+    real = win._monitors
+    for screens, warns in ((1, True), (2, False)):
+        win._monitors = SimpleNamespace(get_n_items=lambda n=screens: n)
+        win._update_monitor_indicator()
+        assert win._monitor_icon.get_visible() is warns
+    win._monitors = real
+
+
+# ── Steps drawn ahead (I51) ──────────────────────────────────────────────────
+
+def test_a_step_is_drawn_before_its_key_and_let_go_after(gtk, tmp_path):
+    from presence.presenter.drawn_pages import DrawnPages
+    pages = DrawnPages([None, 1, 2, 3, 4, None], 200, around=(0, 1, 2, -1))
+    pages.pdf = PdfPages.from_path(_pdf(tmp_path))
+    pages.move_to(1)
+    _until(lambda: set(pages.kept) == {1, 2, 3})    # stop 0 has a thumbnail
+    drawn = []
+    pages.pdf = SimpleNamespace(render=lambda page, *_a: drawn.append(page))
+    pages.move_to(2)
+    assert pages.picture(2) is not None and pages.picture(3) is not None
+    _until(lambda: not pages.drawing)
+    assert drawn == [4] and set(pages.kept) == {1, 2, 3, 4}
+    pages.move_to(5)
+    assert set(pages.kept) == {4}
+    pages.close()
+    pages.store(4, object())
+    assert pages.kept == {}
+
+
+# ── Quitting during a rehearsal (#82) ────────────────────────────────────────
+
+def test_quitting_ends_the_talk_by_closing_it(app_factory, monkeypatch):
+    # GTK does not close a window that was never shown, so a stand-in.
+    app, ended = app_factory(), []
+    talk = SimpleNamespace(close=lambda: ended.append("closed"),
+                           destroy=lambda: None)
+    monkeypatch.setattr(app, "get_windows", lambda: [talk])
+    monkeypatch.setattr(app, "quit", lambda: ended.append("quit"))
+    app.quit_when_saved()
+    assert ended == ["closed", "quit"]
 
 
 # ── In Dutch ─────────────────────────────────────────────────────────────────

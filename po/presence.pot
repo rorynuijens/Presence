@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 17:51+0300\n"
+"POT-Creation-Date: 2026-12-29 16:25+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -27,7 +27,7 @@ msgstr ""
 msgid "Could not open “{name}”: {error}. It is at {path}"
 msgstr ""
 
-#: src/presence/application.py:148
+#: src/presence/application.py:151
 msgid "Convert Markdown files to PDF slideshows."
 msgstr ""
 
@@ -328,7 +328,7 @@ msgid "No results"
 msgstr ""
 
 #: src/presence/editor/find_bar.py:183
-#: src/presence/presenter/presenter_window.py:347
+#: src/presence/presenter/presenter_window.py:352
 #, python-brace-format
 msgid "{position} of {count}"
 msgstr ""
@@ -705,55 +705,38 @@ msgstr ""
 msgid "Slide {number}: {title}"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:144
-#: src/presence/ui/presenter-window.blp:109
+#: src/presence/presenter/presenter_window.py:150
+#: src/presence/ui/presenter-window.blp:98
 msgid "Rehearsal"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:289
-msgid "The slideshow is closed"
-msgstr ""
-
-#: src/presence/presenter/presenter_window.py:293
-#, python-brace-format
-msgid "Slideshow on second monitor ({count} screen detected)"
-msgid_plural "Slideshow on second monitor ({count} screens detected)"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/presence/presenter/presenter_window.py:300
-msgid "No second monitor detected — slideshow window is on the same screen"
-msgstr ""
-
-#: src/presence/presenter/presenter_window.py:330
+#: src/presence/presenter/presenter_window.py:334
 msgid "Next step"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:331
+#: src/presence/presenter/presenter_window.py:335
 #: src/presence/ui/presenter-window.blp:53
-#: src/presence/ui/presenter-window.blp:289
+#: src/presence/ui/presenter-window.blp:290
 msgid "Next slide"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:436
-msgid "Show slideshow again"
+#: src/presence/presenter/presenter_window.py:438
+msgid "The screen is black"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:437
-#: src/presence/ui/presenter-window.blp:143
-#: src/presence/ui/presenter-window.blp:146
-msgid "Move slideshow to other screen"
+#: src/presence/presenter/presenter_window.py:439
+msgid "The screen is white"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:450
+#: src/presence/presenter/presenter_window.py:465
 msgid "Resume timer"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:452
+#: src/presence/presenter/presenter_window.py:467
 msgid "Pause timer"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:454
+#: src/presence/presenter/presenter_window.py:469
 #, python-brace-format
 msgid "{label} (P)"
 msgstr ""
@@ -767,51 +750,51 @@ msgstr ""
 msgid "— nothing scripted —"
 msgstr ""
 
-#: src/presence/presenter/timer.py:209
+#: src/presence/presenter/timer.py:211
 #, python-brace-format
 msgid "{time} on this slide"
 msgstr ""
 
-#: src/presence/presenter/timer.py:258
+#: src/presence/presenter/timer.py:253
 #, python-brace-format
 msgid "{time} of script"
 msgstr ""
 
-#: src/presence/presenter/timer.py:259
+#: src/presence/presenter/timer.py:254
 #, python-brace-format
 msgid "{time} estimated"
 msgstr ""
 
-#: src/presence/presenter/timer.py:264 src/presence/slide_row.py:288
+#: src/presence/presenter/timer.py:259 src/presence/slide_row.py:288
 #, python-brace-format
 msgid "{time} rehearsed"
 msgstr ""
 
-#: src/presence/presenter/timer.py:290
+#: src/presence/presenter/timer.py:285
 #, python-brace-format
 msgid "{time} ahead"
 msgstr ""
 
-#: src/presence/presenter/timer.py:293
+#: src/presence/presenter/timer.py:288
 #, python-brace-format
 msgid "{time} behind"
 msgstr ""
 
-#: src/presence/presenter/timer.py:296
+#: src/presence/presenter/timer.py:291
 msgid "on pace"
 msgstr ""
 
-#: src/presence/presenter/timer.py:316
+#: src/presence/presenter/timer.py:311
 #, python-brace-format
 msgid "{time} ahead of rehearsal"
 msgstr ""
 
-#: src/presence/presenter/timer.py:319
+#: src/presence/presenter/timer.py:314
 #, python-brace-format
 msgid "{time} behind rehearsal"
 msgstr ""
 
-#: src/presence/presenter/timer.py:321
+#: src/presence/presenter/timer.py:316
 msgid "as rehearsed"
 msgstr ""
 
@@ -1630,68 +1613,76 @@ msgstr ""
 msgid "Next slide (→)"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:69
-msgid "Checking for second monitor…"
-msgstr ""
-
-#: src/presence/ui/presenter-window.blp:75
-msgid "All slides (G)"
+#: src/presence/ui/presenter-window.blp:71
+msgid "No second monitor detected — slideshow window is on the same screen"
 msgstr ""
 
 #: src/presence/ui/presenter-window.blp:78
+msgid "All slides (G)"
+msgstr ""
+
+#: src/presence/ui/presenter-window.blp:81
 #: src/presence/ui/slide-overview.blp:17
 msgid "All slides"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:94
-msgid "Time of day"
+#: src/presence/ui/presenter-window.blp:99
+msgid "Timing every slide. The times are kept when you close this window."
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:110
-msgid "Timing every slide. End to keep the times."
+#: src/presence/ui/presenter-window.blp:116
+#: src/presence/ui/presenter-window.blp:120
+msgid "More"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:126
+#: src/presence/ui/presenter-window.blp:138
 msgid "Blank audience screen (B)"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:129
+#: src/presence/ui/presenter-window.blp:141
 msgid "Blank audience screen"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:160
-#: src/presence/ui/presenter-window.blp:163
-msgid "Reset timer"
+#: src/presence/ui/presenter-window.blp:152
+msgid "The slideshow is closed"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:189
-msgid "End"
+#: src/presence/ui/presenter-window.blp:153
+msgid "Show slideshow again"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:190
-msgid "End presentation (Escape)"
-msgstr ""
-
-#: src/presence/ui/presenter-window.blp:193
-msgid "End presentation"
-msgstr ""
-
-#: src/presence/ui/presenter-window.blp:210
+#: src/presence/ui/presenter-window.blp:168
 msgid "Slide progress"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:243
+#: src/presence/ui/presenter-window.blp:173
+msgid "Time of day"
+msgstr ""
+
+#: src/presence/ui/presenter-window.blp:220
 msgid "Current slide"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:350
-#: src/presence/ui/presenter-window.blp:354
+#: src/presence/ui/presenter-window.blp:233
+msgid "Time on this slide"
+msgstr ""
+
+#: src/presence/ui/presenter-window.blp:351
+#: src/presence/ui/presenter-window.blp:355
 msgid "Decrease notes font size"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:364
-#: src/presence/ui/presenter-window.blp:368
+#: src/presence/ui/presenter-window.blp:365
+#: src/presence/ui/presenter-window.blp:369
 msgid "Increase notes font size"
+msgstr ""
+
+#: src/presence/ui/presenter-window.blp:409
+msgid "Move slideshow to other screen"
+msgstr ""
+
+#: src/presence/ui/presenter-window.blp:410
+msgid "Reset timer"
 msgstr ""
 
 #: src/presence/ui/problems-dialog.blp:7
@@ -1983,12 +1974,8 @@ msgstr ""
 msgid "Fullscreen"
 msgstr ""
 
-#: src/presence/ui/talk-timer.blp:36
+#: src/presence/ui/talk-timer.blp:32
 msgid "How your elapsed time compares with the script up to this slide"
-msgstr ""
-
-#: src/presence/ui/talk-timer.blp:49
-msgid "Time on this slide"
 msgstr ""
 
 #: src/presence/ui/theme-chooser.blp:7 src/presence/ui/theme-chooser.blp:13

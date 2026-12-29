@@ -13,15 +13,16 @@ import logging
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, GObject, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from ..app_utils import png_bytes_to_texture
 from ..handlers import connect, connect_call
-from ..i18n import _, ngettext
+from ..i18n import _
 from ..prefs import PresentationPrefs
 from ..resources import ui_path
-from ..slides.thumbnails_render import PdfPages
+from ..slides.thumbnails_render import THUMB_W, PdfPages
 from .awake import StayAwake
+from .drawn_pages import DrawnPages
 from .overview import SlideOverview, slide_ratio
 from .progress import ProgressDots
 from .slideshow_window import NoAudience, PresenterHost, SlideshowWindow
@@ -74,18 +75,19 @@ class PresenterWindow(Adw.Window):
     _time_of_day_label: Gtk.Label  = Gtk.Template.Child("time_of_day_label")
     _rehearsal_label:   Gtk.Label  = Gtk.Template.Child("rehearsal_label")
     _timer:             TalkTimer  = Gtk.Template.Child("timer")
-    _blank_btn:         Gtk.Button = Gtk.Template.Child("blank_btn")
-    _swap_btn:          Gtk.Button = Gtk.Template.Child("swap_btn")
-    _reset_btn:         Gtk.Button = Gtk.Template.Child("reset_btn")
+    _blank_btn:         Gtk.ToggleButton = Gtk.Template.Child("blank_btn")
+    _menu_btn:          Gtk.MenuButton = Gtk.Template.Child("menu_btn")
+    _closed_banner:     Adw.Banner = Gtk.Template.Child("closed_banner")
     _pause_btn:         Gtk.Button = Gtk.Template.Child("pause_btn")
     _font_up_btn:       Gtk.Button = Gtk.Template.Child("font_up_btn")
     _font_down_btn:     Gtk.Button = Gtk.Template.Child("font_down_btn")
-    _end_btn:           Gtk.Button = Gtk.Template.Child("end_btn")
 
     _progress:          ProgressDots  = Gtk.Template.Child("progress")
     _body_stack:        Gtk.Stack     = Gtk.Template.Child("body_stack")
     _body:              Gtk.Paned     = Gtk.Template.Child("body")
     _current_picture:   Gtk.Picture   = Gtk.Template.Child("current_picture")
+    _blank_label:       Gtk.Label     = Gtk.Template.Child("blank_label")
+    _on_slide_label:    Gtk.Label     = Gtk.Template.Child("on_slide_label")
     _slide_time_label:  Gtk.Label     = Gtk.Template.Child("slide_time_label")
     _next_label:        Gtk.Label     = Gtk.Template.Child("next_label")
     _next_picture:      Gtk.Picture   = Gtk.Template.Child("next_picture")
@@ -121,13 +123,18 @@ class PresenterWindow(Adw.Window):
         self._first_stop  = [self._stops.index((index, 0))
                              if (index, 0) in self._stops else index
                              for index in range(len(slide_info))]
-        # Step pictures are rendered from the built PDF the first time they
-        # are wanted; the per-slide thumbnails cannot answer for a step.
-        self._step_pngs: dict[int, bytes | None] = {}
         # The built PDF, parsed once for the whole talk and shared with the
         # audience screen, so no picture parses the deck again.
         self._pdf: PdfPages | None = (PdfPages.from_path(pdf_path)
                                       if pdf_path else None)
+        # A step has no thumbnail, because the strip shows slides, so its
+        # picture is drawn from the PDF: what this window shows and what the
+        # next press either way will want.  The other slides have theirs.
+        self._drawn = DrawnPages(
+            [page if self._steps_of(index) > 1 else None
+             for (index, _step), page in zip(self._stops, self._step_pages)],
+            THUMB_W, around=(0, 1, 2, -1))
+        self._drawn.pdf = self._pdf
         self._blank_color: str = ""   # "" = not blanked, "black" or "white"
         # Set when the window starts to close, so a callback that was queued
         # before that and runs after it leaves the window alone.
@@ -138,7 +145,6 @@ class PresenterWindow(Adw.Window):
         self._parent_window = parent_window
         self._body_share_width = 0
         self._share_source: int | None = None
-        self._audience_hidden = False     # closed, and can be asked back
 
         if rehearse:
             self.set_title(_("Rehearsal"))
@@ -178,19 +184,28 @@ class PresenterWindow(Adw.Window):
 
     def _connect_widgets(self) -> None:
         for button, act in (
-            (self._prev_btn,      self._prev),
-            (self._next_btn,      self._next),
             (self._overview_btn,  self._toggle_overview),
-            (self._swap_btn,      self._swap_screens),
-            (self._reset_btn,     self._timer.reset),
             (self._pause_btn,     self._toggle_pause),
             (self._font_up_btn,   self._on_font_increase),
             (self._font_down_btn, self._on_font_decrease),
-            (self._end_btn,       self.close),
+            (self._blank_btn,     self._on_blank_clicked),
         ):
             connect_call(button, "clicked", act)
-        connect_call(self._blank_btn, "clicked", self._toggle_blank, "black")
-        connect_call(self._timer, "shown", self._show_time_of_day)
+        connect_call(self._prev_btn, "clicked", self._move, "_prev")
+        connect_call(self._next_btn, "clicked", self._move, "_next")
+        connect_call(self._closed_banner, "button-clicked", self._swap_screens)
+
+        actions = Gio.SimpleActionGroup()
+        for name, act in (("swap", self._swap_screens),
+                          ("reset", self._timer.reset)):
+            action = Gio.SimpleAction.new(name, None)
+            connect_call(action, "activate", act)
+            actions.add_action(action)
+        # A rehearsal has no slideshow to move.
+        actions.lookup_action("swap").set_enabled(not self._rehearsing)
+        self.insert_action_group("talk", actions)
+
+        connect_call(self._timer, "shown", self._show_times)
         connect(self._timer, "second", self._on_second)
         connect(self._overview, "child-activated", self._on_overview_activated)
         connect(self._body, "notify::max-position", self._on_body_resized)
@@ -206,8 +221,10 @@ class PresenterWindow(Adw.Window):
         self._monitors_handler = connect(
             self._monitors, "items-changed", self._on_monitors_changed)
 
-    def _show_time_of_day(self) -> None:
+    def _show_times(self) -> None:
+        """What follows the clock and is not in it."""
         self._time_of_day_label.set_text(time_of_day())
+        self._on_slide_label.set_text(self._timer.on_slide())
 
     def _on_second(self, timer, elapsed: int) -> None:
         self.emit("timer-tick", elapsed, timer.target_secs)
@@ -279,26 +296,10 @@ class PresenterWindow(Adw.Window):
         GLib.idle_add(self._update_monitor_indicator)
 
     def _update_monitor_indicator(self) -> bool:
-        if self._closing:               # queued before the window began to close
-            return GLib.SOURCE_REMOVE
-        display  = Gdk.Display.get_default()
-        monitors = display.get_monitors()
-        n        = monitors.get_n_items()
-        if self._audience_hidden:
-            self._monitor_icon.set_from_icon_name("dialog-warning-symbolic")
-            self._monitor_icon.set_tooltip_text(_("The slideshow is closed"))
-        elif n >= 2:
-            self._monitor_icon.set_from_icon_name("video-display-symbolic")
-            self._monitor_icon.set_tooltip_text(
-                ngettext("Slideshow on second monitor ({count} screen detected)",
-                         "Slideshow on second monitor ({count} screens detected)", n)
-                .format(count=n)
-            )
-        else:
-            self._monitor_icon.set_from_icon_name("dialog-warning-symbolic")
-            self._monitor_icon.set_tooltip_text(
-                _("No second monitor detected — slideshow window is on the same screen")
-            )
+        """Warn when the slideshow has no screen of its own; else say nothing."""
+        if not self._closing:          # queued before the window began to close
+            self._monitor_icon.set_visible(
+                not self._rehearsing and self._monitors.get_n_items() < 2)
         return GLib.SOURCE_REMOVE
 
     # ── Where the talk is ─────────────────────────────────────────────────────
@@ -318,13 +319,16 @@ class PresenterWindow(Adw.Window):
         index, step = self._stops[pos]
         self._current = index
 
+        # The audience screen shows the slide, so it is not blank any more.
+        self._show_blank("")
         self._slideshow.show_step(pos)
 
         # What is on the screen now, and what the next press will put there.
         # Not "the next slide" when this one is still arriving: what the
         # speaker needs to see is what comes next, whatever it is part of.
-        self._set_thumbnail(self._current_picture, self._picture_for(pos))
-        self._set_thumbnail(self._next_picture, self._picture_for(pos + 1))
+        self._current_picture.set_paintable(self._picture_for(pos))
+        self._next_picture.set_paintable(self._picture_for(pos + 1))
+        self._drawn.move_to(pos)
         coming = (self._stops[pos + 1][0] if pos + 1 < len(self._stops)
                   else None)
         self._next_label.set_label(_("Next step") if coming == index
@@ -338,6 +342,7 @@ class PresenterWindow(Adw.Window):
         self._script.focus_slide(index)
         self._timer.move_to(index)
         self._slide_time_label.set_text(self._timer.slide_time())
+        self._on_slide_label.set_text(self._timer.on_slide())
 
         # The deck is counted in slides; the steps of one are said beside it,
         # because "4 / 20" jumping nowhere on three presses reads as broken.
@@ -353,33 +358,16 @@ class PresenterWindow(Adw.Window):
         """How many stops slide *index* takes."""
         return sum(1 for slide, _step in self._stops if slide == index)
 
-    def _picture_for(self, pos: int) -> bytes | None:
-        """
-        The picture of stop *pos*, or None when there is nothing after the end.
-
-        A slide that does not reveal is its build thumbnail, which is already
-        rasterized.  A step has no thumbnail of its own — the strip shows
-        slides — so it is rendered off the built PDF the first time it is
-        asked for and kept.
-        """
+    def _picture_for(self, pos: int) -> Gdk.Texture | None:
+        """The picture of stop *pos*, or None when there is nothing after the end."""
         if not 0 <= pos < len(self._stops):
             return None
         index, _step = self._stops[pos]
-        if self._steps_of(index) == 1:
-            return (self._thumbnails[index]
-                    if index < len(self._thumbnails) else None)
-
-        if pos not in self._step_pngs:
-            png = None
-            if self._pdf is not None and pos < len(self._step_pages):
-                png = self._pdf.render(self._step_pages[pos], 432)
-            self._step_pngs[pos] = png
-        return self._step_pngs[pos]
-
-    def _set_thumbnail(self, picture: Gtk.Picture, png_bytes: bytes | None) -> None:
-        """Load *png_bytes* into *picture*, clearing on failure or on None."""
-        texture = png_bytes_to_texture(png_bytes) if png_bytes else None
-        picture.set_paintable(texture)  # None clears the picture on failure
+        if self._steps_of(index) > 1:
+            return self._drawn.picture(pos)
+        # The build's own thumbnail; None on failure clears the picture.
+        png = self._thumbnails[index] if index < len(self._thumbnails) else None
+        return png_bytes_to_texture(png) if png else None
 
     def _next(self) -> None:
         """The next thing to show: the rest of this slide, or the next one."""
@@ -402,24 +390,56 @@ class PresenterWindow(Adw.Window):
         self._go_to(self._current - 1 if self._pos == self._first_stop[self._current]
                     else self._current)
 
+    def _move(self, name: str) -> None:
+        """
+        Do the move called *name*, by key or by button.
+
+        While the screen is blank the first one only brings the slide back.
+        """
+        if self._blank_color:
+            self._toggle_blank(self._blank_color)
+        else:
+            getattr(self, name)()
+
+    def _on_blank_clicked(self) -> None:
+        """The button lifts a white screen too, not only its own black one."""
+        self._toggle_blank(self._blank_color or "black")
+
     def _toggle_blank(self, color: str) -> None:
         """Toggle a solid black or white screen on the slideshow.
 
         Pressing B blanks to black, W to white; pressing the same key again
-        restores the slide.  The slideshow window shows the blank; the
-        presenter view keeps showing the slide content.
+        restores the slide.
         """
         if self._blank_color == color:
             # Un-blank: restore current slide
-            self._blank_color = ""
+            self._show_blank("")
             self._slideshow.set_blank(None)
         else:
-            self._blank_color = color
+            self._show_blank(color)
             # A lookup rather than interpolation, so the colour reaching the
             # stylesheet can only ever be one of these two.
             self._slideshow.set_blank(
                 "#000000" if color == "black" else "#ffffff"
             )
+
+    def _show_blank(self, color: str) -> None:
+        """
+        Keep what the room sees, "" for the slide, and say so here.
+
+        The speaker faces the room and not the screen.  The slide stays
+        readable behind the message, because it is what comes back.
+        """
+        self._blank_color = color
+        self._blank_btn.set_active(bool(color))
+        self._blank_label.set_visible(bool(color))
+        if color:
+            self._blank_label.set_label(
+                _("The screen is black") if color == "black"
+                else _("The screen is white"))
+            self._current_picture.add_css_class("unseen")
+        else:
+            self._current_picture.remove_css_class("unseen")
 
     def _swap_screens(self) -> None:
         """Move the slideshow to the other monitor, or bring it back."""
@@ -429,15 +449,10 @@ class PresenterWindow(Adw.Window):
         """
         The audience view was closed, or is back.
 
-        The talk goes on without it, so the screen button says that it brings
-        it back and the icon beside the counter warns that nobody sees a slide.
+        The talk goes on without it, so a banner warns that nobody sees a
+        slide and has the button that brings it back.
         """
-        self._audience_hidden = hidden
-        label = (_("Show slideshow again") if hidden
-                 else _("Move slideshow to other screen"))
-        self._swap_btn.set_tooltip_text(label)
-        self._swap_btn.update_property([Gtk.AccessibleProperty.LABEL], [label])
-        self._update_monitor_indicator()
+        self._closed_banner.set_revealed(hidden)
 
     # ── The clock ─────────────────────────────────────────────────────────────
 
@@ -513,6 +528,9 @@ class PresenterWindow(Adw.Window):
     # ── The keys ──────────────────────────────────────────────────────────────
 
     def _on_key(self, _ctrl, keyval, _keycode, state) -> bool:
+        # The open menu is moved around in and closed with these keys.
+        if self._menu_btn.get_active():
+            return False
         return self.handle_key(keyval, state)
 
     def handle_key(self, keyval: int, state=0) -> bool:
@@ -549,10 +567,7 @@ class PresenterWindow(Adw.Window):
         move = _MOVES.get(keyval)
         if move is None:
             return False
-        if self._blank_color:           # the first one only brings it back
-            self._toggle_blank(self._blank_color)
-        else:
-            getattr(self, move)()
+        self._move(move)
         return True
 
     # ── Closing ───────────────────────────────────────────────────────────────
@@ -576,6 +591,7 @@ class PresenterWindow(Adw.Window):
         self._monitors.disconnect(self._monitors_handler)
         self._style.remove()
         self._slideshow.close_by_presenter()
+        self._drawn.close()
         if self._pdf is not None:
             self._pdf.close()
         return False

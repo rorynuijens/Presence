@@ -102,12 +102,10 @@ def test_every_control_is_still_reachable(presenter):
     for expected in (
         "Previous slide (←)",
         "Next slide (→)",
-        "Reset timer",
         "Decrease notes font size",
         "Increase notes font size",
-        "Move slideshow to other screen",
+        "More",
         "Blank audience screen (B)",
-        "End presentation (Escape)",
         "Slide progress",
     ):
         assert expected in tooltips, expected

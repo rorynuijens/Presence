@@ -38,7 +38,7 @@ def show(gtk):
     def build(crossfade: bool, n: int = 3):
         win = SlideshowWindow(pdf_path=None, n_steps=n, presenter_window=None,
                               parent_window=None, crossfade=crossfade)
-        win._pages = {i: _page(40 * i) for i in range(n)}
+        win._pages.kept = {i: _page(40 * i) for i in range(n)}
         made.append(win)
         return win
 
@@ -92,7 +92,7 @@ def test_with_the_fade_on_a_new_slide_fades_in_over_the_last(show, system):
     assert after.get_paintable() is not old
     assert win._picture is after
 
-    win._pages[2] = _page(80)
+    win._pages.kept[2] = _page(80)
     win.show_step(2)                 # and back into the first picture
     assert win._stack.get_visible_child() is before
 
