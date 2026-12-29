@@ -46,3 +46,5 @@ Presence has no AI features, by design ([decision 0002](docs/decisions/0002-no-a
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+The themes that come with Presence are under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): use and change them for anything. Their fonts are under the SIL Open Font License, which is in each theme's `fonts/` folder.

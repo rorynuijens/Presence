@@ -1,0 +1,38 @@
+{
+  "name":        "Beijing",
+  "slug":        "beijing",
+  "license":     "CC0-1.0",
+  "author":      "Presence",
+  "version":     "1.0",
+  "description": "Imperial red, ink black and jade green. Ancient dignity, modern authority.",
+
+  "bg":           "#faf8f4",
+  "fg":           "#0f0c08",
+  "accent":       "#b30000",
+  "accent2":      "#2d6a4f",
+  "heading_color":"#0f0c08",
+  "code_bg":      "#f0ece4",
+
+  "title_bg":     "#0f0c08",
+  "title_fg":     "#faf8f4",
+  "title_accent": "#c00000",
+
+  "body_font":    "'Noto Sans', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Noto Serif', 'Liberation Serif', Georgia, serif",
+  "mono_font":    "'Liberation Mono', 'Courier New', monospace",
+  "base_size":    31,
+
+  "pygments_style": "tango",
+
+  "callout_tip":     ["#e4f0e8", "#0f3020", "#2d6a4f"],
+  "callout_info":    ["#f4e8e8", "#3a0000", "#b30000"],
+  "callout_warning": ["#f8f0d8", "#3a2800", "#9a7020"],
+  "callout_danger":  ["#f4e0e0", "#3a0000", "#b30000"],
+
+  "callout_icon_tip":     "✓",
+  "callout_icon_info":    "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger":  "✕",
+
+  "custom_css": "theme.css"
+}

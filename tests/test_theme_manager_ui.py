@@ -58,7 +58,6 @@ def themes_page(gtk, monkeypatch):
     monkeypatch.setattr(tmu, "_thumb_cache", cache)
     monkeypatch.setattr(tmu, "load_all_themes",
                         lambda *a, **k: {"light": BUILTIN, "my-theme": MINE})
-    monkeypatch.setattr(tmu, "BUILTIN_THEMES", {"light": BUILTIN})
 
     made = []
 
@@ -158,7 +157,6 @@ def test_a_theme_whose_accent_cannot_be_read_says_so_on_its_row(themes_page,
                   bg="#ffffff", accent="#ba5d00")          # 4.51:1
     monkeypatch.setattr(tmu, "load_all_themes",
                         lambda *a, **k: {"faint": faint, "fine": fine})
-    monkeypatch.setattr(tmu, "BUILTIN_THEMES", {})
     page = themes_page()
 
     rows = _rows(page)
@@ -169,7 +167,6 @@ def test_a_theme_whose_accent_cannot_be_read_says_so_on_its_row(themes_page,
 def test_the_row_quotes_the_ratio_it_measured(themes_page, monkeypatch):
     faint = Theme(name="Faint", slug="faint", bg="#ffffff", accent="#f7c200")
     monkeypatch.setattr(tmu, "load_all_themes", lambda *a, **k: {"faint": faint})
-    monkeypatch.setattr(tmu, "BUILTIN_THEMES", {})
     page = themes_page()
 
     warn = [r for r in _subrows(_rows(page)["Faint"])

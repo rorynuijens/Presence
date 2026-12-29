@@ -1,0 +1,47 @@
+{
+  "name": "Vienna",
+  "slug": "vienna",
+  "license": "CC0-1.0",
+  "author": "Presence",
+  "version": "1.0",
+  "description": "Art Nouveau — forest green, Klimt gold and Secession burgundy.",
+  "bg": "#f8f5ee",
+  "fg": "#1a1208",
+  "accent": "#8b6914",
+  "accent2": "#2d5a2d",
+  "heading_color": "#2d5a2d",
+  "code_bg": "#eee8d8",
+  "title_bg": "#1a1208",
+  "title_fg": "#f8f5ee",
+  "title_accent": "#c8a020",
+  "body_font": "'Lato', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Cormorant Garamond', 'Liberation Serif', Georgia, serif",
+  "mono_font": "'Liberation Mono', 'Courier New', monospace",
+  "base_size": 30,
+  "pygments_style": "tango",
+  "callout_tip": [
+    "#e0ecdc",
+    "#0a1e0a",
+    "#2d5a2d"
+  ],
+  "callout_info": [
+    "#f0ead8",
+    "#1e1000",
+    "#8b6914"
+  ],
+  "callout_warning": [
+    "#f8f0d8",
+    "#201800",
+    "#a08010"
+  ],
+  "callout_danger": [
+    "#f4e0e0",
+    "#280808",
+    "#7a1a1a"
+  ],
+  "callout_icon_tip": "✓",
+  "callout_icon_info": "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger": "✕",
+  "custom_css": "theme.css"
+}

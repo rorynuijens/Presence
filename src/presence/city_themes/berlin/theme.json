@@ -1,0 +1,38 @@
+{
+  "name":        "Berlin",
+  "slug":        "berlin",
+  "license":     "CC0-1.0",
+  "author":      "Presence",
+  "version":     "1.0",
+  "description": "Bauhaus geometry, concrete walls and primary colours. Austere, precise, uncompromising.",
+
+  "bg":           "#f0eeeb",
+  "fg":           "#1a1a1a",
+  "accent":       "#cc0000",
+  "accent2":      "#0033cc",
+  "heading_color":"#1a1a1a",
+  "code_bg":      "#e4e2de",
+
+  "title_bg":     "#1a1a1a",
+  "title_fg":     "#f0eeeb",
+  "title_accent": "#ce0000",
+
+  "body_font":    "'Space Grotesk', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Space Grotesk', 'Liberation Sans', Arial, sans-serif",
+  "mono_font":    "'Space Mono', 'Liberation Mono', monospace",
+  "base_size":    33,
+
+  "pygments_style": "bw",
+
+  "callout_tip":     ["#e8f4e8", "#003300", "#006600"],
+  "callout_info":    ["#e4eaf8", "#001166", "#0033cc"],
+  "callout_warning": ["#fff8e0", "#443300", "#cc8800"],
+  "callout_danger":  ["#fce8e8", "#440000", "#cc0000"],
+
+  "callout_icon_tip":     "✓",
+  "callout_icon_info":    "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger":  "✕",
+
+  "custom_css": "theme.css"
+}

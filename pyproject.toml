@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name    = "presence"
-version = "1.29.0"
+version = "1.29.1"
 description = "Convert Markdown files to PDF slideshows"
 readme  = "README.md"
 license = { text = "GPL-3.0-or-later" }
@@ -38,7 +38,8 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "presence" = ["presence-markdown*.xml", "presence.gresource",
-              "guide/*.md", "guide/assets/*"]
+              "guide/*.md", "guide/assets/*",
+              "city_themes/*/*", "city_themes/*/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

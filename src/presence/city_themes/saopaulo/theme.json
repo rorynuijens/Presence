@@ -1,0 +1,38 @@
+{
+  "name":        "São Paulo",
+  "slug":        "saopaulo",
+  "license":     "CC0-1.0",
+  "author":      "Presence",
+  "version":     "1.0",
+  "description": "Tropical brutalism — raw concrete, vivid street art and fierce colour.",
+
+  "bg":           "#f5f5f0",
+  "fg":           "#0f0f0f",
+  "accent":       "#d62e09",
+  "accent2":      "#00805c",
+  "heading_color":"#0f0f0f",
+  "code_bg":      "#e8e8e0",
+
+  "title_bg":     "#0f0f0f",
+  "title_fg":     "#f5f5f0",
+  "title_accent": "#e8320a",
+
+  "body_font":    "'Barlow', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Barlow Condensed', 'Liberation Sans', Arial, sans-serif",
+  "mono_font":    "'Liberation Mono', 'Courier New', monospace",
+  "base_size":    33,
+
+  "pygments_style": "friendly",
+
+  "callout_tip":     ["#d8f4ea", "#004d38", "#00a878"],
+  "callout_info":    ["#e0f0f8", "#003d5c", "#0077b6"],
+  "callout_warning": ["#fff4d0", "#4d3000", "#f4a800"],
+  "callout_danger":  ["#fde8e0", "#4d1000", "#e8320a"],
+
+  "callout_icon_tip":     "✓",
+  "callout_icon_info":    "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger":  "✕",
+
+  "custom_css": "theme.css"
+}

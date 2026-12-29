@@ -36,6 +36,21 @@ def test_every_blueprint_is_listed():
     assert listed == there
 
 
+def test_every_file_of_the_city_themes_is_listed():
+    listed = {
+        f"{theme}/{name}"
+        for theme, fonts in re.findall(
+            r"^  '([\w-]+)': \[\n(.*?)^  \]", _block("city_themes = {", "}") + "\n",
+            re.DOTALL | re.MULTILINE)
+        for name in ["theme.json", "theme.css", "LICENSE.txt",
+                     *(f"fonts/{font}" for font in re.findall(r"'([\w.-]+)'", fonts))]
+    }
+    folder = SRC / "presence" / "city_themes"
+    there = {path.relative_to(folder).as_posix()
+             for path in folder.rglob("*") if path.is_file()}
+    assert listed == there
+
+
 def test_nothing_is_installed_by_searching_for_it():
     assert "'find'" not in BUILD
     assert "install_subdir" not in BUILD

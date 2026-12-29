@@ -5,7 +5,11 @@ A Theme is a structured object rather than a plain dict.  All fields have
 defaults so theme authors only need to specify what differs from the base.
 
 The BUILTIN_THEMES registry is keyed by slug (lowercase, filesystem-safe).
-User-installed themes are loaded by theme_loader.py and merged on top.
+The city themes and user-installed ones are loaded by theme_loader.py and
+merged with them.
+
+What Light and Dark look like, which is the values below, is under CC0 1.0,
+as the city themes are.  The code is under the GPL, like the rest of Presence.
 """
 
 from dataclasses import dataclass, field

@@ -203,6 +203,8 @@ def uninstall_theme(slug: str, themes_dir: Path | None = None) -> None:
             theme_loader.invalidate_theme_cache()
             return
 
+    if (theme_loader.CITY_THEMES_DIR / slug).is_dir():
+        raise ValueError(f"Cannot uninstall built-in theme '{slug}'")
     raise ValueError(f"Theme '{slug}' not found in {themes_dir}")
 
 

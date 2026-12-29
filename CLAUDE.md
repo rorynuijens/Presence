@@ -120,6 +120,7 @@ belongs to the class that changes it:
   outrank the app's, which are one object in `prefs.py` for all windows (0027).
 - **Controllers reach the window through a `Host` Protocol**, declared at the
   top of their module, and never through a private name (0008).
+- **Only city themes ship**: CC0, licensed fonts, no protected landmark (0034).
 - **The Flatpak runs nothing on the host** and sees four folders (0009).
 
 ## Code style

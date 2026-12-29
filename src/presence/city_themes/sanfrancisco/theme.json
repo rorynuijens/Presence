@@ -1,0 +1,38 @@
+{
+  "name":        "San Francisco",
+  "slug":        "sanfrancisco",
+  "license":     "CC0-1.0",
+  "author":      "Presence",
+  "version":     "1.0",
+  "description": "Silicon Valley precision — clean, confident and quietly premium.",
+
+  "bg":           "#f8f8fa",
+  "fg":           "#0a0a0f",
+  "accent":       "#0066cc",
+  "accent2":      "#5e5ce6",
+  "heading_color":"#0a0a0f",
+  "code_bg":      "#eeeef2",
+
+  "title_bg":     "#0a0a0f",
+  "title_fg":     "#f8f8fa",
+  "title_accent": "#0066cc",
+
+  "body_font":    "'Plus Jakarta Sans', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Plus Jakarta Sans', 'Liberation Sans', Arial, sans-serif",
+  "mono_font":    "'Liberation Mono', 'Courier New', monospace",
+  "base_size":    32,
+
+  "pygments_style": "xcode",
+
+  "callout_tip":     ["#e4f4e8", "#0a3018", "#28a745"],
+  "callout_info":    ["#e0eefa", "#001a4d", "#0066cc"],
+  "callout_warning": ["#fff8e8", "#3d2800", "#cc8800"],
+  "callout_danger":  ["#fde8e8", "#3d0000", "#cc0000"],
+
+  "callout_icon_tip":     "✓",
+  "callout_icon_info":    "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger":  "✕",
+
+  "custom_css": "theme.css"
+}

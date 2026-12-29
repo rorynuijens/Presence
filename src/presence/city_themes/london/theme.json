@@ -1,0 +1,38 @@
+{
+  "name":        "London",
+  "slug":        "london",
+  "license":     "CC0-1.0",
+  "author":      "Presence",
+  "version":     "1.1",
+  "description": "Overcast skies, Victorian brick and Thames fog. Muted, sophisticated, timeless.",
+
+  "bg":           "#f2f0ec",
+  "fg":           "#2c2825",
+  "accent":       "#8b1a1a",
+  "accent2":      "#7a6a4f",
+  "heading_color":"#8b1a1a",
+  "code_bg":      "#e8e4dc",
+
+  "title_bg":     "#1e1c1a",
+  "title_fg":     "#f2f0ec",
+  "title_accent": "#c72525",
+
+  "body_font":    "'Libre Baskerville', 'Liberation Serif', Georgia, serif",
+  "heading_font": "'Playfair Display', 'Libre Baskerville', Georgia, serif",
+  "mono_font":    "'Liberation Mono', 'Courier New', monospace",
+  "base_size":    30,
+
+  "pygments_style": "tango",
+
+  "callout_tip":     ["#e8f0e8", "#1a3a1a", "#4a7c59"],
+  "callout_info":    ["#e4e8f0", "#1a2a3a", "#5a7a9a"],
+  "callout_warning": ["#f0ece0", "#3a2a0a", "#a07840"],
+  "callout_danger":  ["#f0e4e4", "#3a1010", "#8b1a1a"],
+
+  "callout_icon_tip":     "✓",
+  "callout_icon_info":    "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger":  "✕",
+
+  "custom_css": "theme.css"
+}

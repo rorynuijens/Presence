@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fail unless a Presence.flatpak bundle carries every translation in
-# po/LINGUAS and the compiled interface.
+# po/LINGUAS, the compiled interface and every city theme.
 #
 #   check-bundle.sh BUNDLE
 #
@@ -27,4 +27,12 @@ if ! ostree ls -R --repo="$work/repo" "$ref" /files/lib | grep -q '/presence/pre
     echo "missing from the bundle: presence.gresource, the compiled interface" >&2
     missing=1
 fi
+packed=$(ostree ls -R --repo="$work/repo" "$ref" /files/lib)
+for theme in "$top"/src/presence/city_themes/*/; do
+    theme=$(basename "$theme")
+    if ! echo "$packed" | grep -q "/presence/city_themes/$theme/theme\.json$"; then
+        echo "missing from the bundle: the theme $theme" >&2
+        missing=1
+    fi
+done
 exit "$missing"

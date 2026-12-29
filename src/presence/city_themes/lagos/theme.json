@@ -1,0 +1,47 @@
+{
+  "name": "Lagos",
+  "slug": "lagos",
+  "license": "CC0-1.0",
+  "author": "Presence",
+  "version": "1.0",
+  "description": "Afrofuturist energy — deep violet, electric gold and terracotta.",
+  "bg": "#f8f4f0",
+  "fg": "#0f0810",
+  "accent": "#8e6a07",
+  "accent2": "#7b2d8b",
+  "heading_color": "#0f0810",
+  "code_bg": "#ede8e4",
+  "title_bg": "#0f0810",
+  "title_fg": "#f8f4f0",
+  "title_accent": "#c8960a",
+  "body_font": "'Outfit', 'Liberation Sans', Arial, sans-serif",
+  "heading_font": "'Outfit', 'Liberation Sans', Arial, sans-serif",
+  "mono_font": "'Liberation Mono', 'Courier New', monospace",
+  "base_size": 33,
+  "pygments_style": "monokai",
+  "callout_tip": [
+    "#e0f0e4",
+    "#0a2010",
+    "#2a7040"
+  ],
+  "callout_info": [
+    "#f0e8f8",
+    "#200830",
+    "#7b2d8b"
+  ],
+  "callout_warning": [
+    "#fdf4d8",
+    "#2a1800",
+    "#c8960a"
+  ],
+  "callout_danger": [
+    "#f8e8e0",
+    "#2a0808",
+    "#a03820"
+  ],
+  "callout_icon_tip": "✓",
+  "callout_icon_info": "i",
+  "callout_icon_warning": "!",
+  "callout_icon_danger": "✕",
+  "custom_css": "theme.css"
+}

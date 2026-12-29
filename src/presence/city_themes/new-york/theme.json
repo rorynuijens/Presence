@@ -1,0 +1,34 @@
+{
+    "name":        "New York",
+    "slug":        "new-york",
+    "license":     "CC0-1.0",
+    "author":      "Presence",
+    "version":     "1.0",
+    "description": "Newsprint grey, ink black, taxi yellow. A strict grid and front-page energy.",
+
+    "bg":          "#f2f0eb",
+    "fg":          "#0a0a0a",
+    "accent":      "#876a00",
+    "accent2":     "#0a0a0a",
+
+    "heading_color": "#0a0a0a",
+
+    "code_bg":     "#e4e0d8",
+
+    "title_bg":    "#0a0a0a",
+    "title_fg":    "#f2f0eb",
+    "title_accent": "#f7c200",
+
+    "body_font":    "'Libre Caslon Text', 'Liberation Serif', Georgia, serif",
+    "heading_font": "'Anton', 'Liberation Sans Narrow', Impact, sans-serif",
+    "mono_font":    "'Liberation Mono', 'Courier New', monospace",
+
+    "base_size":   33,
+
+    "pygments_style": "bw",
+
+    "callout_tip":     ["#eaf2ea", "#1a4a1a", "#3a7a3a"],
+    "callout_info":    ["#eaeaf2", "#1a1a4a", "#3a3a7a"],
+    "callout_warning": ["#fdf8e8", "#5a4000", "#f7c200"],
+    "callout_danger":  ["#f8eaea", "#5a0a0a", "#aa1a1a"]
+}
