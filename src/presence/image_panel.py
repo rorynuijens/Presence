@@ -23,7 +23,8 @@ fires while the panel is being built.
 
 Signals
 -------
-attrs-changed  (block: str)   — the formatted block, "" for automatic
+attrs-changed        (block: str) — the formatted block, "" for automatic
+description-changed  (text: str)  — what the picture shows, as typed
 """
 
 from __future__ import annotations
@@ -97,9 +98,10 @@ class ImagePanel(Gtk.Box):
 
     __gsignals__ = {
         "attrs-changed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
+        "description-changed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
     }
 
-    _desc:        Gtk.Label     = Gtk.Template.Child("description")
+    _desc:        Adw.EntryRow  = Gtk.Template.Child("description")
     _pos_row:     Adw.ComboRow  = Gtk.Template.Child("pos_row")
     _fit_row:     Adw.ComboRow  = Gtk.Template.Child("fit_row")
     _align_row:   Adw.ComboRow  = Gtk.Template.Child("align_row")
@@ -127,6 +129,7 @@ class ImagePanel(Gtk.Box):
                              (self._filter_row, _FILTERS)):
             row.set_model(Gtk.StringList.new([label for _token, label in options]))
             connect(row, "notify::selected", self._on_changed)
+        connect(self._desc, "changed", self._on_described)
         connect(self._opacity, "value-changed", self._on_changed)
         connect(self._tint_btn, "notify::rgba", self._on_tint_picked)
         connect(self._tint_clear, "clicked", self._on_tint_cleared)
@@ -145,7 +148,9 @@ class ImagePanel(Gtk.Box):
         self._attrs = dict(attrs or {})
         self._loading = True
         try:
-            self._desc.set_label(description or _("This picture"))
+            # Not while it says so already: that would move the cursor.
+            if self._desc.get_text() != description:
+                self._desc.set_text(description)
 
             self._select(self._pos_row, _PLACEMENTS,
                          self._attrs.get("position", ""))
@@ -189,6 +194,10 @@ class ImagePanel(Gtk.Box):
 
     def _token(self, row: Adw.ComboRow, options: list) -> str:
         return options[row.get_selected()][0] if row.get_selected() >= 0 else ""
+
+    def _on_described(self, _row) -> None:
+        if not self._loading:
+            self.emit("description-changed", self._desc.get_text())
 
     def _on_changed(self, *_args) -> None:
         """Any row moved: rebuild the whole block and say so."""
@@ -246,5 +255,5 @@ class ImagePanel(Gtk.Box):
 
     def _on_reset(self, _btn) -> None:
         """Give the picture back to the layout."""
-        self.select_attrs({}, self._desc.get_label())
+        self.select_attrs({}, self._desc.get_text())
         self.emit("attrs-changed", "")

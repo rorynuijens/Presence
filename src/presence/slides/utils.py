@@ -8,11 +8,11 @@ import logging
 import os
 import warnings
 from functools import lru_cache
-from urllib.parse import unquote, urlparse
 from pathlib import Path
 from typing import IO
 
 from . import limits
+from .addresses import local_path
 
 log = logging.getLogger(__name__)
 
@@ -116,19 +116,6 @@ def timestamp() -> str:
     """Return the current local time as HH:MM:SS (used in watch-mode output)."""
     from datetime import datetime
     return datetime.now().strftime("%H:%M:%S")
-
-
-def as_a_file_name(address: str) -> str | None:
-    """
-    *address* with ``%20`` read as a space, and the like.
-
-    That is how other Markdown editors write such a name.  None when it comes
-    to the same thing, or to something no file can be called.
-    """
-    if "%" not in address:
-        return None
-    name = unquote(address)
-    return None if name == address or "\0" in name else name
 
 
 # ── Opening a picture ─────────────────────────────────────────────────────────
@@ -276,18 +263,13 @@ def image_aspect(src: str, base_url: "str | None") -> "float | None":
     only when it has changed.  The path is not resolved first: stat()
     follows links itself, and resolving would look at every folder above.
     """
-    if not src or src.startswith("data:"):
-        return None
-    parsed = urlparse(src)
-    if parsed.scheme in ("http", "https"):
+    path = local_path(src, base_url)
+    if path is None:
         return None      # not worth a network round trip mid-render
     try:
-        path = Path(src) if Path(src).is_absolute() else (
-            Path(base_url) / src if base_url else Path(src)
-        )
         stat = path.stat()
         size = _header(str(path), stat.st_mtime, stat.st_size)
-    except OSError:
+    except (OSError, ValueError):
         return None
     if not size or size[1] == 0:
         return None

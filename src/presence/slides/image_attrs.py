@@ -41,7 +41,7 @@ from .layout import AUTO_IMAGE_LAYOUT
 __all__ = ["IMAGE_PLACEMENTS", "IMAGE_FITS", "IMAGE_ALIGNMENTS",
            "IMAGE_FILTERS", "DEFAULT_BLUR",
            "parse_attrs", "format_attrs",
-           "description_of",
+           "description_of", "format_description",
            "extract_images_with_attrs"]
 
 
@@ -170,6 +170,16 @@ def description_of(alt: str) -> str:
     """
     words = [part.strip() for part in (alt or "").split("|")]
     return " ".join(w for w in words if w and not _is_retired_token(w)).strip()
+
+
+def format_description(words: str) -> str:
+    """
+    *words* as a picture's tag can hold them between its square brackets.
+
+    The first ``]`` would end the description, so square brackets become
+    round ones, and a line break would move every line below it.
+    """
+    return " ".join(words.split()).replace("[", "(").replace("]", ")")
 
 
 def _is_retired_token(part: str) -> bool:

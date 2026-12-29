@@ -200,20 +200,16 @@ def test_same_file_is_false_when_one_is_missing(tmp_path):
 
 # ── Nothing to copy to ────────────────────────────────────────────────────────
 
-def test_an_unsaved_presentation_says_why_it_cannot_take_the_picture(tmp_path):
-    """
-    With no document on disk there is no assets/ to copy into, and the path as
-    it stands would produce a tag that renders nothing.  Say so rather than
-    inserting one.
-    """
+def test_an_unsaved_presentation_takes_a_name_with_spaces(tmp_path):
+    """There is no assets/ to copy into, so the tag points at the file itself."""
     src = tmp_path / "My Holiday Photo.png"
     src.write_bytes(b"PNGDATA")
 
     inserted, notices = _insert_without_a_widget(None, src)
 
-    assert inserted == []
-    assert notices and "Save the presentation first" in notices[0]
-    assert "My Holiday Photo.png" in notices[0]
+    assert inserted == [
+        f"![My Holiday Photo]({tmp_path}/My%20Holiday%20Photo.png)"]
+    assert notices == []
 
 
 def test_an_unsaved_presentation_still_takes_a_plain_name(tmp_path):

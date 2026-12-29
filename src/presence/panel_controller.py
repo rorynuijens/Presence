@@ -81,7 +81,10 @@ class PanelController:
         connect(theme_panel, "logo-size-changed", self._on_logo_size_changed)
         theme_panel.set_document_handler(Weakly(self.on_choice))
         connect(inspector.image_panel, "attrs-changed", self._on_image_attrs_changed)
-        self._win.editor.set_image_context_callback(Weakly(self._on_image_context))
+        connect(inspector.image_panel, "description-changed",
+                self._on_description_changed)
+        self._win.editor.set_image_context_callback(
+            Weakly(self._on_image_context), Weakly(self._on_image_edited))
 
     # ── What the document says ────────────────────────────────────────────────
 
@@ -227,6 +230,17 @@ class PanelController:
         if not self._toggle.get_active():
             self._toggle.set_active(True)
         self._inspector.show_image_context(attrs, description)
+
+    def _on_image_edited(self, attrs: dict, description: str) -> None:
+        """The tag of the picture the panel is on was changed in the text."""
+        self._inspector.image_panel.select_attrs(attrs, description)
+
+    def _on_description_changed(self, _panel, words: str) -> None:
+        """Write what was typed into the tag of the picture shown."""
+        if (self._image_place is not None
+                and self._win.editor.set_image_description(self._image_place,
+                                                           words)):
+            self._win.mark_modified()
 
     def _on_image_attrs_changed(self, _panel, block: str) -> None:
         """Write what the panel now says onto the picture it was opened on."""
