@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.30.0" date="2026-12-29">
+      <description>
+        <p>Pictures work whatever they are called, and are easier to describe.</p>
+        <ul>
+          <li>Add a picture with spaces or brackets in its name to a new presentation, without saving first.</li>
+          <li>Describe a picture in the inspector, for people who cannot see it.</li>
+          <li>Pictures with a file:// address are shown, arranged and filtered like any other.</li>
+          <li>Choosing another logo with the same file name works in every window.</li>
+          <li>Exported images of more than 99 slides sort in the right order.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.29.1" date="2026-12-29">
       <description>
         <p>Twenty new themes, each named after a place: from Amsterdam, Berlin and Cairo to Tokyo, Ulft and Vienna.</p>
