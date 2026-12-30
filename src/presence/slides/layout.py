@@ -25,6 +25,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from .chart import without_marks
+
 __all__ = ["LayoutPlan", "AUTO_IMAGE_LAYOUT", "choose_layout",
            "gallery_columns", "auto_size", "cell_fit", "single_side",
            "shape_of", "text_weight", "PAIR_SIZE", "TEXT_LONG_WORDS"]
@@ -252,6 +254,8 @@ def choose_layout(cleaned_md: str, images: list,
 
     Kinds: "text", "bleed", "single", "pair", "gallery".
     """
+    # What a chart is asked for with is not one of the slide's words.
+    cleaned_md = without_marks(cleaned_md)[0]
     count = len(images)
     aspects = list(aspects or [])
 

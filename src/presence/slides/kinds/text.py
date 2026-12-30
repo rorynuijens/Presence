@@ -34,7 +34,12 @@ def _two_columns(slide: SlideContent) -> str:
                             + slide.markdown.count("\n", 0, marker))
     return (
         '<div class="two-col">'
-        f'<div class="col">{render_slide_content(cols[0], slide.line_offset)}</div>'
-        f'<div class="col">{render_slide_content(cols[1], right_offset)}</div>'
+        f'<div class="col">{_column(slide, cols[0], slide.line_offset)}</div>'
+        f'<div class="col">{_column(slide, cols[1], right_offset)}</div>'
         '</div>'
     )
+
+
+def _column(slide: SlideContent, words: str, line_offset: int | None) -> str:
+    """What is in one of the columns."""
+    return render_slide_content(words, line_offset, slide.room(0.48), slide.lang)

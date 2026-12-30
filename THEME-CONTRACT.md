@@ -56,7 +56,7 @@ or `mono_font`.
 | `bg` | `#ffffff` | slide background |
 | `fg` | `#1a1a2e` | body text |
 | `accent` | `#ba5d00` | `strong`, `a`, h1–h3 fallback, table header, progress bar |
-| `accent2` | *(= accent)* | declared as `--p-accent2`; **used by nothing in the generated CSS** — it is live only where your own `theme.css` reads it |
+| `accent2` | *(= accent)* | declared as `--p-accent2`; used for the second colour of a chart, and otherwise only where your own `theme.css` reads it |
 | `heading_color` | *(= accent)* | h1–h3 |
 | `code_bg` | `#f0f4f8` | `pre`, `code` |
 | `title_bg` `title_fg` | `#1a1a2e` / `#ffffff` | cover slide |
@@ -123,7 +123,14 @@ for a stylesheet that wants to stay in step with the theme's own colours:
 --p-bg  --p-fg  --p-accent  --p-accent2  --p-heading  --p-code-bg
 --p-title-bg  --p-title-fg  --p-title-accent
 --p-body-font  --p-heading-font  --p-mono-font
+--p-chart-1 … --p-chart-6  --p-chart-on-1 … --p-chart-on-6
 ```
+
+The chart colours are made from `accent`, `accent2`, `fg` and `bg`, so a theme
+has them without doing anything. To choose your own, set them on `:root` (and
+on `.slide[data-p-theme="dark"]` and `"light"` for pinned slides), as plain
+colours: a line in a chart reads them from the stylesheet's text, and cannot
+follow a `var()`. `--p-chart-on-…` is what is written on each.
 
 One more arrives on a single slide rather than on `:root`: `--p-slide-bg`,
 the colour a writer gave that slide with `<!-- background: … -->` (see
@@ -145,10 +152,18 @@ div.slide[data-slide-index]              ← every slide, always
     …the slide's blocks, each with data-src-line…
         .not-yet                         ← a block this step has not reached
         ol.agenda > li                   ← where the slide says <!-- agenda -->
+        table.chart[data-chart]          ← a table under <!-- chart: … -->
     div.slide-number                     ← not on a slide with number: off
     div.progress-bar-track > div.progress-bar-fill
     div.slide-footer                     ← only when the deck has a footer
 ```
+
+A chart is an ordinary table whose cells are placed by the measurements they
+carry (`--p-chart-x`, `-y`, `-size`, …). Your rules for `table`, `th` and `td`
+do not reach it; these classes do: `.chart-bar`, `.chart-dot`, `.chart-value`,
+`.chart-point` (a name), `.chart-name` (a series), `.chart-corner` (the first
+heading), `.chart-tick`, `.chart-rule`, `.chart-base`. Its own rules begin with
+`table.chart[data-chart]`, so yours have to as well.
 
 ### What the engine measured
 

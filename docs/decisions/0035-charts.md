@@ -1,0 +1,44 @@
+# 0035 — A chart is a table
+
+**Date:** 2026-12-30 (1.33). **Status:** in force.
+
+`<!-- chart: bars -->` above an ordinary Markdown table draws that table as
+`bars`, `lines` or `shares`. Nothing else is new in the text, so another
+program shows a table, and so does Presence when it cannot draw it.
+
+**The drawing is the table.** `chart_html.py` writes the same `table`, `th` and
+`td`, and `css_chart.py` puts each cell in its place. A picture with a hidden
+table beside it was the other choice: every number would be there twice, and a
+theme could not touch it. Now a screen reader gets a table in the PDF and in
+the HTML, with its headings, and nothing can disagree. The roles are written
+out because a browser forgets that a table is one once it is `display: block`.
+A number or name with no room on the chart is drawn in ink nobody can see:
+WeasyPrint leaves transparent words out of the PDF altogether.
+
+**Lines and rings are SVG, and carry their colour.** WeasyPrint gives an inline
+SVG nothing from the stylesheet: `currentColor` is black there. So
+`colours_in()` reads `--p-chart-1` to `--p-chart-6` back from the finished
+stylesheet and writes them on the drawing. A theme that changes them changes
+the lines too. This is the one colour that is written on an element.
+
+**Six colours from two.** The accent, the second accent, then the shades of
+those and of the ink that differ most from the ones before, also to someone
+who does not tell red from green. Each has a contrast of 3:1 or more with the
+slide (WCAG 1.4.11), in every theme and on a slide pinned to dark or light.
+Shades are not enough on their own, so lines also have markers of their own
+shape, there is always a key in the same order, and names and numbers are in
+the ink's colour.
+
+**Presence chooses the shape.** Bars stand up when their names and numbers fit
+and lie down when they do not; the height is what the other words leave. A bar
+always starts at zero. A line may start higher, and then its axis says so.
+
+**A chart can hold only so much** (`MOST_POINTS`, `MOST_SERIES`): what the back
+of a room can read. Above that, or with a cell that is not a number, the table
+stays a table and the problem list says why.
+
+**`1.234` can be read two ways.** Another number in the table settles it if it
+can; otherwise the deck's `lang` does.
+
+No library was added. Matplotlib alone would have been larger than what ruled
+out maths (0018).

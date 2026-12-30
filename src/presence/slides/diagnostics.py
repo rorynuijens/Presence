@@ -282,10 +282,30 @@ def encoding_warning(name: str) -> str:
 
 
 #: Each looks through the slides for one kind of problem.
+def chart_warning(slide_info: list[dict]) -> str | None:
+    """One sentence for each table that asks to be a chart and is not one."""
+    return _sentences([
+        Message("The chart on slide {number} could not be drawn: {reason}.",
+                number=i + 1, reason=reason)
+        for i, info in enumerate(slide_info)
+        for reason in info.get("chart_problems") or ()])
+
+
+
+def link_warning(slide_info: list[dict]) -> str | None:
+    """One sentence for each link that goes nowhere outside this computer."""
+    return _sentences([
+        Message("The link to “{address}” on slide {number} was left out, "
+                "because it is not an internet address. If it is one, start "
+                "it with https://.", address=address, number=i + 1)
+        for i, info in enumerate(slide_info)
+        for address in info.get("lost_links") or ()])
+
+
 _ABOUT_SLIDES = (overflow_warning, missing_image_warning, blocked_image_warning,
                  large_image_warning, unloaded_image_warning,
                  web_limit_warning, damaged_image_warning, background_warning,
-                 agenda_warning)
+                 agenda_warning, chart_warning, link_warning)
 
 
 def build_warnings(slide_info: list[dict],

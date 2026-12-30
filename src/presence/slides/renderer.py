@@ -13,10 +13,16 @@ get_pygments_css(style_name: str) -> str
 from __future__ import annotations
 
 import html as _html
+import math
 import re
+from dataclasses import replace
 from functools import lru_cache
 
 from markdown_it import MarkdownIt
+from markdown_it.token import Token
+
+from . import chart, links
+from .chart_html import Room, draw
 
 # ── Pygments (optional) ───────────────────────────────────────────────────────
 
@@ -78,7 +84,8 @@ _md = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"
 
 
 def render_slide_content(markdown_text: str,
-                         line_offset: int | None = None) -> str:
+                         line_offset: int | None = None,
+                         room: Room | None = None, lang: str = "") -> str:
     """
     Convert *markdown_text* to an HTML fragment (no <html>/<body> wrapper).
 
@@ -93,16 +100,17 @@ def render_slide_content(markdown_text: str,
     That is what lets a layout measurement of the rendered page be traced
     back to the line the writer needs to edit.
 
+    A table under ``<!-- chart: … -->`` is drawn as a chart.  *room* is what
+    there is to draw it in, and *lang* the deck's language, which can decide
+    how a number is read.
+
     Returns an empty string for empty/whitespace-only input.
     Falls back to a <pre> block on any error so slides never go blank.
     """
     if not markdown_text or not markdown_text.strip():
         return ""
     try:
-        if line_offset is None:
-            html = _md.render(markdown_text)
-        else:
-            html = _render_with_source_lines(markdown_text, line_offset)
+        html = _render(markdown_text, line_offset, room or Room(), lang)
         if _PYGMENTS:
             html = _highlight_code_blocks(html)
         html = _transform_callouts(html)
@@ -111,22 +119,90 @@ def render_slide_content(markdown_text: str,
         return f"<pre>{_html.escape(markdown_text)}</pre>"
 
 
-def _render_with_source_lines(markdown_text: str, line_offset: int) -> str:
+def _render(markdown_text: str, line_offset: int | None, room: Room,
+            lang: str) -> str:
     """
-    Render, stamping each top-level block with its source line.
+    Render, with charts drawn and each block stamped with its source line.
 
     Parsing and rendering are driven separately rather than through
     _md.render() so the tokens can be annotated in between; the shared parser
     is never mutated, which keeps this safe for concurrent callers.
     """
-    tokens = _md.parse(markdown_text)
-    for token in tokens:
+    text, asked = chart.without_marks(markdown_text)
+    tokens = _md.parse(text)
+    links.set_right(tokens)
+    if asked:
+        tokens = _with_charts(tokens, chart.tables_asked_for(text, asked),
+                              line_offset, room, lang)
+    for token in tokens if line_offset is not None else ():
         # Every block, not just top-level ones: a fourteen-item list is a
         # single top-level block, and "this list is too long" is far less
         # useful than pointing at the item where the room runs out.
         if token.block and token.map:
             token.attrSet("data-src-line", str(line_offset + token.map[0]))
     return _md.renderer.render(tokens, _md.options, {})
+
+
+def _with_charts(tokens: list[Token], wanted: dict[int, str],
+                 line_offset: int | None, room: Room, lang: str) -> list[Token]:
+    """
+    *tokens* with each table that starts on a line of *wanted* drawn as the
+    chart it asks for.  One that cannot be drawn is left as it is.
+    """
+    drawn = {}
+    for table in chart.tables(tokens):
+        line = table[0].map[0] if table[0].map else -1
+        if line in wanted:
+            try:
+                drawn[id(table[0])] = (
+                    chart.read(table, wanted[line], lang), line, len(table))
+            except chart.CannotDraw:
+                pass                    # chart.problems() says why
+    if not drawn:
+        return tokens
+
+    room = replace(room, share=_share_left(tokens, drawn, room))
+    out, skip = [], 0
+    for token in tokens:
+        if skip:
+            skip -= 1
+        elif id(token) in drawn:
+            found, line, length = drawn[id(token)]
+            block = Token("html_block", "", 0)
+            block.content = draw(
+                found, room, None if line_offset is None else line_offset + line)
+            out.append(block)
+            skip = length - 1
+        else:
+            out.append(token)
+    return out
+
+
+def _share_left(tokens: list[Token], drawn: dict, room: Room) -> float:
+    """
+    The share of the slide's height each chart can have, next to the words.
+
+    An estimate, from the lines those words will take: how tall they really
+    are is only known once the slide is laid out, and a chart has to have a
+    size before that.
+    """
+    left, inside, heading = 0.79, 0, False
+    for token in tokens:
+        if id(token) in drawn:
+            inside = drawn[id(token)][2]
+        if inside:
+            inside -= 1
+        elif token.type == "heading_open":
+            heading = True
+        elif token.type in ("tr_open", "hr"):
+            left -= 0.055
+        elif token.type in ("inline", "fence", "code_block") and token.level < 9:
+            wide = room.width / (room.slide * (0.045 if heading else 0.026))
+            lines = sum(max(1, math.ceil(len(line) / wide))
+                        for line in token.content.splitlines() or [""])
+            left -= lines * (0.09 if heading else 0.07) + (0.05 if heading else 0.01)
+            heading = False
+    return left / len(drawn)
 
 
 _CALLOUT_KINDS = {
@@ -226,7 +302,7 @@ def _highlight_code_blocks(html: str) -> str:
         # markdown-it HTML-escapes the code content; unescape before highlighting
         code = _html.unescape(m.group(4))
         found = _lexer_class(lang)
-        lexer = found(stripall=True) if found is not None else _TextLexer()
+        lexer = found() if found is not None else _TextLexer()
         highlighted = _highlight(code, lexer, _FORMATTER)
         safe_lang = _html.escape(lang)
         return (

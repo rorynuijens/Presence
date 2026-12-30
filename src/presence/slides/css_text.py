@@ -8,6 +8,7 @@ Pictures are in ``css_pictures.py``, and ``css.py`` puts the two together.
 import re
 
 from . import colours
+from .css_chart import colour_properties
 from .css_pinned import pinned_rules
 from .renderer import get_pygments_css
 from .themes import Theme
@@ -40,6 +41,10 @@ def text_rules(t: Theme, width: int, height: int, logo_css: str) -> str:
     h1_tracking    = _whole_px(h1_px * -0.02)
     title_tracking = _whole_px(title_h1_px * -0.03)
 
+    charts = "\n".join(
+        f"    {name + ':':<18}{value};" for name, value in
+        colour_properties(t.accent, t.resolved_accent2, t.fg, t.bg).items())
+
     return f"""
 {font_face}
 
@@ -56,6 +61,7 @@ def text_rules(t: Theme, width: int, height: int, logo_css: str) -> str:
     --p-body-font:    {t.body_font};
     --p-heading-font: {t.resolved_heading_font};
     --p-mono-font:    {t.mono_font};
+{charts}
 }}
 
 @page {{

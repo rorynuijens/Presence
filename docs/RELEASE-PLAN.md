@@ -39,6 +39,8 @@ sections and the pointer have been used in some real talks.
 
 ## 1.33 — Charts
 
+*Built on 30 December 2026 (0035).*
+
     <!-- chart: bars -->
     | Year | Visitors |
     |------|---------:|

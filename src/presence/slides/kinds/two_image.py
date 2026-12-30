@@ -20,7 +20,7 @@ def render(slide: SlideContent) -> str:
         f'{_panel(slide, slide.images[1], "b")}'
         f'  <div class="slide-text" style="--p-img-pad-a:{PAIR_SIZE}%;'
         f'--p-img-pad-b:{PAIR_SIZE}%;">'
-        f'    {slide.words()}'
+        f'    {slide.words(0.4)}'
         f'    {slide.number()}'
         f'  </div>'
         f'  {slide.progress()}'

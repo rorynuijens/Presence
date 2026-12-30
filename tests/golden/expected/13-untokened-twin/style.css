@@ -14,6 +14,18 @@
     --p-body-font:    'IBM Plex Sans', 'Liberation Sans', 'Cantarell', Arial, sans-serif;
     --p-heading-font: 'IBM Plex Sans', 'Liberation Sans', 'Cantarell', Arial, sans-serif;
     --p-mono-font:    'Fira Code', 'Liberation Mono', 'Courier New', monospace;
+    --p-chart-1:      #ba5d00;
+    --p-chart-on-1:   #000000;
+    --p-chart-2:      #1a1a2e;
+    --p-chart-on-2:   #ffffff;
+    --p-chart-3:      #535362;
+    --p-chart-on-3:   #ffffff;
+    --p-chart-4:      #81818c;
+    --p-chart-on-4:   #000000;
+    --p-chart-5:      #6a3c17;
+    --p-chart-on-5:   #ffffff;
+    --p-chart-6:      #924c0c;
+    --p-chart-on-6:   #ffffff;
 }
 
 @page {
@@ -132,6 +144,18 @@ body {
 .slide[data-p-theme="dark"] {
     --p-fg: #ffffff;
     --p-code-bg: #0d0d1a;
+    --p-chart-1: #ba5d00;
+    --p-chart-on-1: #000000;
+    --p-chart-2: #ffffff;
+    --p-chart-on-2: #000000;
+    --p-chart-3: #dcae80;
+    --p-chart-on-3: #000000;
+    --p-chart-4: #9898a1;
+    --p-chart-on-4: #000000;
+    --p-chart-5: #cb8640;
+    --p-chart-on-5: #000000;
+    --p-chart-6: #c6c6cb;
+    --p-chart-on-6: #000000;
     background: #1a1a2e;
     color: #ffffff;
 }
@@ -975,6 +999,397 @@ a {
 
 .slide.has-gallery .gallery-text > *:last-child {
     margin-bottom: 0;
+}
+
+/* ── Charts ───────────────────────────────────────────────────────────────
+   `<!-- chart: bars -->` above a table.  The table is the chart: its cells
+   are placed on it by the measurements they carry (--p-chart-…).  A theme
+   restyles the pieces by their classes, and the colours with --p-chart-1 to
+   --p-chart-6. */
+
+table.chart[data-chart] {
+    display: block;
+    position: relative;
+    flex-shrink: 0;
+    width: 100%;
+    height: var(--p-chart-height);
+    margin: 10px 0 0;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    font-size: 24px;
+    line-height: 1.3;
+}
+
+table.chart[data-chart] :is(caption, thead, tbody, tr, th, td) {
+    display: block;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-family: var(--p-body-font);
+    font-style: normal;
+    font-size: 24px;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: 0px;
+    white-space: nowrap;
+}
+
+table.chart[data-chart] td { font-weight: 400; }
+table.chart[data-chart] span { display: block; }
+
+table.chart[data-chart] [data-series="1"] { --p-chart-colour: var(--p-chart-1); --p-chart-on: var(--p-chart-on-1); }
+table.chart[data-chart] [data-series="2"] { --p-chart-colour: var(--p-chart-2); --p-chart-on: var(--p-chart-on-2); }
+table.chart[data-chart] [data-series="3"] { --p-chart-colour: var(--p-chart-3); --p-chart-on: var(--p-chart-on-3); }
+table.chart[data-chart] [data-series="4"] { --p-chart-colour: var(--p-chart-4); --p-chart-on: var(--p-chart-on-4); }
+table.chart[data-chart] [data-series="5"] { --p-chart-colour: var(--p-chart-5); --p-chart-on: var(--p-chart-on-5); }
+table.chart[data-chart] [data-series="6"] { --p-chart-colour: var(--p-chart-6); --p-chart-on: var(--p-chart-on-6); }
+
+/* The names of the series, with a sample of the colour when it is a key. */
+
+table.chart[data-chart] .chart-corner {
+    position: absolute;
+    bottom: 0;
+    left: var(--p-chart-left, 0);
+    right: 0;
+    text-align: center;
+    font-weight: 400;
+    opacity: 0.75;
+}
+
+table.chart[data-chart] thead tr {
+    display: flex;
+    justify-content: flex-start;
+    gap: 33px;
+}
+
+table.chart[data-chart] .chart-name { font-weight: 600; }
+table.chart[data-chart] .chart-key .chart-name { font-weight: 400; }
+
+table.chart[data-chart] .chart-key .chart-name::before {
+    content: "";
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    margin-right: 9px;
+    background: var(--p-chart-colour);
+    border-radius: 2px;
+}
+
+/* Read by a screen reader and not by the room: a number the axis shows, or a
+   name there is no space for.  Transparent text would be left out of the PDF. */
+
+table.chart[data-chart] .chart-quiet { color: rgba(128, 128, 128, 0.004); }
+
+/* The plot: what is drawn behind the cells. */
+
+table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-plot, table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-slot {
+    position: absolute;
+    top: var(--p-chart-top);
+    height: calc(var(--p-chart-height) - var(--p-chart-top) - var(--p-chart-bottom));
+}
+
+table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-plot { left: 0; width: 100%; }
+
+table.chart[data-chart] .chart-rule, table.chart[data-chart] .chart-base {
+    position: absolute;
+    left: var(--p-chart-left);
+    right: 0;
+    bottom: var(--p-chart-y);
+    height: 0;
+    border-top: 1px solid currentColor;
+    opacity: 0.22;
+}
+
+table.chart[data-chart] .chart-base { border-top-width: 2px; opacity: 0.6; }
+table.chart[data-chart] .chart-rule { opacity: 1; border-color: rgba(128, 128, 128, 0.35); }
+
+table.chart[data-chart] .chart-tick {
+    position: absolute;
+    right: 100%;
+    top: -15px;
+    margin-right: 12px;
+    opacity: 0.8;
+}
+
+table.chart[data-chart] .chart-line {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: calc(var(--p-chart-height) - var(--p-chart-top) - var(--p-chart-bottom));
+    color: var(--p-chart-colour);
+}
+
+table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-point {
+    position: absolute;
+    bottom: calc(var(--p-chart-bottom) - 40px);
+    left: var(--p-chart-x);
+    width: var(--p-chart-width);
+    text-align: center;
+    font-weight: 400;
+}
+
+/* Bars standing up. */
+
+table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-slot { left: var(--p-chart-x); width: var(--p-chart-width); }
+
+table.chart[data-chart] .chart-bar { position: absolute; background: var(--p-chart-colour); }
+
+table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-bar {
+    left: 1px;
+    right: 1px;
+    bottom: var(--p-chart-start);
+    height: var(--p-chart-size);
+    border-radius: 4px 4px 0 0;
+}
+
+table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) [data-below] .chart-bar { border-radius: 0 0 4px 4px; }
+
+table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-slot .chart-value {
+    position: absolute;
+    left: -100%;
+    right: -100%;
+    bottom: var(--p-chart-end);
+    margin-bottom: 2px;
+    text-align: center;
+}
+
+table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) [data-below] .chart-value {
+    bottom: var(--p-chart-start);
+    margin-bottom: -33px;
+}
+
+/* Points on a line, each series with a shape of its own. */
+
+table.chart[data-chart] .chart-at {
+    position: absolute;
+    left: var(--p-chart-x);
+    top: calc(var(--p-chart-top) + (var(--p-chart-height) - var(--p-chart-top)
+              - var(--p-chart-bottom)) * var(--p-chart-down));
+    width: 0;
+    height: 0;
+}
+
+table.chart[data-chart] .chart-dot {
+    position: absolute;
+    left: -7px;
+    top: -7px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--p-chart-colour);
+}
+
+table.chart[data-chart][data-chart="lines"] [data-series="1"].chart-name::before { border-radius: 50%; }
+table.chart[data-chart] [data-series="2"] .chart-dot { border-radius: 0; }
+table.chart[data-chart] [data-series="3"] .chart-dot,
+table.chart[data-chart][data-chart="lines"] [data-series="3"].chart-name::before {
+    border-radius: 0;
+    transform: rotate(45deg);
+}
+table.chart[data-chart] [data-series="4"] .chart-dot,
+table.chart[data-chart][data-chart="lines"] [data-series="4"].chart-name::before {
+    border-radius: 50%;
+    background: var(--p-bg);
+    border: 4px solid var(--p-chart-colour);
+}
+
+table.chart[data-chart] .chart-at .chart-value {
+    position: absolute;
+    left: -120px;
+    width: 240px;
+    bottom: 10px;
+    text-align: center;
+}
+
+table.chart[data-chart] .chart-at[data-below] .chart-value {
+    bottom: auto;
+    top: 10px;
+}
+
+/* Room between a chart and the picture next to it. */
+
+.has-image[data-img-pos="left"] table.chart[data-chart] {
+    margin-left: 48px;
+    width: calc(100% - 48px);
+}
+
+.has-image[data-img-pos="right"] table.chart[data-chart] { width: calc(100% - 48px); }
+
+/* Bars lying down. */
+
+table.chart[data-chart][data-shape="across"] .chart-plot {
+    position: absolute;
+    top: var(--p-chart-top);
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: calc(var(--p-chart-height) - var(--p-chart-top));
+}
+
+table.chart[data-chart][data-shape="across"] .chart-base {
+    left: var(--p-chart-x);
+    right: auto;
+    top: 0;
+    bottom: 0;
+    height: auto;
+    border-top: none;
+    border-left: 2px solid currentColor;
+}
+
+table.chart[data-chart][data-shape="across"] .chart-corner {
+    top: 0;
+    bottom: auto;
+    left: 0;
+    right: auto;
+    width: var(--p-chart-names);
+    padding-right: 16px;
+    text-align: right;
+}
+
+table.chart[data-chart][data-shape="across"] thead tr { padding-left: var(--p-chart-names); }
+
+table.chart[data-chart][data-shape="across"] .chart-point {
+    position: absolute;
+    left: 0;
+    top: var(--p-chart-y);
+    height: var(--p-chart-width);
+    width: var(--p-chart-names);
+    padding-right: 16px;
+    text-align: right;
+    font-weight: 400;
+}
+
+table.chart[data-chart][data-shape="across"] .chart-point span {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 16px;
+    margin-top: -15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+table.chart[data-chart][data-shape="across"] .chart-long {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    line-height: 1.15;
+}
+
+table.chart[data-chart][data-shape="across"] .chart-long span {
+    position: static;
+    margin: 0;
+    overflow: visible;
+    white-space: normal;
+}
+
+table.chart[data-chart][data-shape="across"] .chart-slot {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    top: var(--p-chart-y);
+    height: var(--p-chart-width);
+}
+
+table.chart[data-chart][data-shape="across"] .chart-bar {
+    top: 1px;
+    bottom: 1px;
+    left: var(--p-chart-start);
+    width: var(--p-chart-size);
+    border-radius: 0 4px 4px 0;
+}
+
+table.chart[data-chart][data-shape="across"] [data-below] .chart-bar { border-radius: 4px 0 0 4px; }
+
+table.chart[data-chart][data-shape="across"] .chart-value {
+    position: absolute;
+    left: var(--p-chart-end);
+    top: 50%;
+    margin: -15px 0 0 9px;
+}
+
+table.chart[data-chart][data-shape="across"] [data-below] .chart-value {
+    left: 0;
+    width: var(--p-chart-start);
+    margin-left: -9px;
+    text-align: right;
+}
+
+/* Shares of a whole: a ring, and the names beside it. */
+
+table.chart[data-chart][data-chart="shares"] .chart-plot {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: var(--p-chart-ring);
+    height: var(--p-chart-ring);
+    margin-top: calc(var(--p-chart-ring) / -2);
+}
+
+table.chart[data-chart][data-chart="shares"] .chart-piece {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--p-chart-ring);
+    height: var(--p-chart-ring);
+    color: var(--p-chart-colour);
+}
+
+table.chart[data-chart][data-chart="shares"] thead { position: absolute; color: rgba(128, 128, 128, 0.004); }
+table.chart[data-chart][data-chart="shares"] thead .chart-corner { position: static; opacity: 1; }
+
+table.chart[data-chart][data-chart="shares"] .chart-part {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--p-chart-y);
+    height: var(--p-chart-width);
+}
+
+table.chart[data-chart][data-chart="shares"] .chart-part .chart-point, table.chart[data-chart][data-chart="shares"] .chart-part td { display: inline; }
+
+table.chart[data-chart][data-chart="shares"] .chart-part .chart-point {
+    margin-left: calc(var(--p-chart-ring) + 48px);
+    font-weight: 400;
+}
+
+table.chart[data-chart][data-chart="shares"] .chart-part .chart-point::before {
+    content: "";
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    margin-right: 14px;
+    background: var(--p-chart-colour);
+    border-radius: 2px;
+}
+
+table.chart[data-chart][data-chart="shares"] .chart-value, table.chart[data-chart][data-chart="shares"] .chart-share {
+    display: inline;
+    margin-left: 16px;
+    font-weight: 600;
+}
+
+table.chart[data-chart][data-chart="shares"] .chart-value + .chart-share:not(.chart-on) { font-weight: 400; opacity: 0.75; }
+
+/* A share on its own piece of the ring. */
+
+table.chart[data-chart][data-chart="shares"] .chart-on {
+    display: block;
+    position: absolute;
+    left: var(--p-chart-x);
+    top: var(--p-chart-y);
+    width: 96px;
+    margin: -15px 0 0 -48px;
+    text-align: center;
+    color: var(--p-chart-on);
 }
 
 /* ── Slide variants ────────────────────────────────────────────────────────

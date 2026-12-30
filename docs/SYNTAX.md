@@ -93,6 +93,39 @@ An HTML comment at the start of a line, outside code. It is never shown.
 | `<!-- reveal: lists -->` | Shows each outermost list item as a step |
 | `<!-- reveal: none -->` | Shows everything at once, whatever the deck says |
 
+## Charts
+
+A comment right above a table draws that table as a chart. A slide can have
+more than one.
+
+    <!-- chart: bars -->
+    | Year | Visitors |
+    |------|---------:|
+    | 2024 |      310 |
+    | 2025 |      480 |
+
+| Kind | What it draws | At most |
+|---|---|---|
+| `bars` | A bar for every number, standing up or, with long names, lying down | 24 rows, 4 columns of numbers |
+| `lines` | A line for every column of numbers | 60 rows, 4 columns of numbers |
+| `shares` | A ring, with each row as a part of the whole | 6 rows, 1 column of numbers |
+
+- **The first column names the points.** Every other column is a series, and
+  its heading is the name in the key.
+- **Numbers are read as you write them**: `€ 1.200,50`, `12%`, `-4`, `1 000`.
+  When `1.234` could mean two things, the other numbers in the table decide,
+  and then the deck's `lang`. An empty cell is a gap.
+- **The colours are the theme's.** The numbers are on the chart or on its axis,
+  and a screen reader gets the table.
+- **A table that cannot be drawn stays a table**, and Presence says why.
+
+## Links
+
+A link goes to an internet address, an e-mail address or a phone number.
+`www.example.org` gets its `https://`. A link to a file, such as
+`[sheet](budget.xlsx)`, keeps its words but not its link: the file does not
+travel with a PDF, and the link would show others where your folders are.
+
 ## Settings for the deck
 
 A block of YAML at the very top, between two `---` lines. A block that YAML

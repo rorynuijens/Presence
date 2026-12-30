@@ -3,9 +3,11 @@ content.py — What a slide is made of, and the markup the arrangements share.
 """
 
 import html
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.parse import quote, urlparse
 
+from ..chart_html import Room
+from ..css_chart import GAP
 from ..image_effects import apply_img_effects
 from ..layout import LayoutPlan
 from ..renderer import render_slide_content
@@ -38,10 +40,26 @@ class SlideContent:
     base_url: str | None = None
     #: The document line the slide starts on, stamped on every block.
     line_offset: int | None = None
+    #: What charts are drawn in, from the deck's stylesheet.
+    colours:  tuple[str, ...] = ()
 
-    def words(self) -> str:
+    def room(self, share: float = 1.0) -> Room:
+        """What a chart in *share* of the slide's width has to be drawn in."""
+        room = Room(int(self.width * 0.84 * share), self.height,
+                    colours=self.colours)
+        if self.images and share < 1:   # css_chart.py keeps this much clear
+            room = replace(room, width=room.width - GAP * room.font)
+        return room
+
+    def words(self, share: float = 1.0) -> str:
         """The slide's text as HTML."""
-        return render_slide_content(self.markdown, self.line_offset)
+        return render_slide_content(
+            self.markdown, self.line_offset, self.room(share), self.lang)
+
+    @property
+    def lang(self) -> str:
+        """The deck's language, as its settings name it."""
+        return str(self.meta.get("lang") or "")
 
     def theme_attr(self) -> str:
         """The attribute for a slide that asked to be dark or light."""

@@ -16,6 +16,7 @@ or overrules them.
 from __future__ import annotations
 
 from . import colours
+from .css_chart import colour_properties
 from .renderer import get_pygments_css
 from .themes import BUILTIN_THEMES, Theme
 
@@ -75,6 +76,10 @@ def _slide(side: str, t: Theme, bg: str, fg: str, changed: dict[str, str]) -> st
 
 {get_pygments_css(lender.pygments_style, f"{slide} .highlight")}
 """
+    if (bg, fg) != (t.bg, t.fg):
+        accent = changed.get("--p-accent", t.accent)
+        changed = changed | colour_properties(
+            accent, changed.get("--p-accent2", t.resolved_accent2), fg, bg)
     properties = "".join(f"    {name}: {value};\n" for name, value in changed.items())
     return f"""{slide} {{
 {properties}    background: {bg};
