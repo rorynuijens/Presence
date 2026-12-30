@@ -76,6 +76,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.32.0" date="2026-12-30">
+      <description>
+        <p>Presence explains problems in your own language, and works better with a screen reader, large text and high contrast.</p>
+        <ul>
+          <li>What is wrong with a presentation is said in the language of the window.</li>
+          <li>A screen reader names the text, the slides, the speaker notes and every slider.</li>
+          <li>The presenter's clock shows a warning sign when time is nearly up, and slides without notes say so in words.</li>
+          <li>With large text, the window keeps all its buttons in view.</li>
+          <li>A damaged settings file is set aside instead of being written over.</li>
+          <li>Restoring an autosave that cannot be read says what is wrong.</li>
+          <li>Logos you no longer use, and rehearsal times of presentations that are gone, are cleared after a while.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.31.0" date="2026-12-30">
       <description>
         <p>Presentations build faster after a change, and PDFs with large photos can be much smaller.</p>
