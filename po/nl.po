@@ -988,24 +988,24 @@ msgstr "Niet geladen, want het staat buiten de map van de presentatie: {names}. 
 #: src/presence/slides/diagnostics.py:128
 #, python-brace-format
 msgid "Web picture not loaded: {names}. Add \"remote_images: true\" to the frontmatter to allow it."
-msgstr "Afbeelding van het web niet geladen: {names}. Zet \"remote_images: true\" in de instellingen bovenaan om dit toe te staan."
+msgstr "Afbeelding van internet niet geladen: {names}. Zet \"remote_images: true\" in de instellingen bovenaan om dit toe te staan."
 
 #: src/presence/slides/diagnostics.py:133
 #, python-brace-format
 msgid "Web picture not loaded, because it was not allowed: {names}. The window asks when it opens the presentation; presence-cli has --remote-images."
-msgstr "Afbeelding van het web niet geladen, want dat is niet toegestaan: {names}. Het venster vraagt erom als je de presentatie opent; presence-cli heeft --remote-images."
+msgstr "Afbeelding van internet niet geladen, want dat is niet toegestaan: {names}. Het venster vraagt erom als je de presentatie opent; presence-cli heeft --remote-images."
 
 #: src/presence/slides/diagnostics.py:139
 #, python-brace-format
 msgid "Web picture not loaded: {names}. An address on this computer or its own network is never used."
-msgstr "Afbeelding van het web niet geladen: {names}. Een adres op deze computer of het eigen netwerk wordt nooit gebruikt."
+msgstr "Afbeelding van internet niet geladen: {names}. Een adres op deze computer of het eigen netwerk wordt nooit gebruikt."
 
 #: src/presence/slides/diagnostics.py:151
 #, python-brace-format
 msgid "Picture too large to use: {names}. The most is {pixels} million pixels, and {size} from the web."
 msgid_plural "Pictures too large to use: {names}. The most is {pixels} million pixels, and {size} from the web."
-msgstr[0] "Afbeelding te groot om te gebruiken: {names}. Het maximum is {pixels} miljoen pixels, en {size} van het web."
-msgstr[1] "Afbeeldingen te groot om te gebruiken: {names}. Het maximum is {pixels} miljoen pixels, en {size} van het web."
+msgstr[0] "Afbeelding te groot om te gebruiken: {names}. Het maximum is {pixels} miljoen pixels, en {size} van internet."
+msgstr[1] "Afbeeldingen te groot om te gebruiken: {names}. Het maximum is {pixels} miljoen pixels, en {size} van internet."
 
 #: src/presence/slides/diagnostics.py:165
 #, python-brace-format
@@ -1017,12 +1017,12 @@ msgstr[1] "Afbeeldingen konden niet worden geladen: {names}."
 #: src/presence/slides/diagnostics.py:177
 #, python-brace-format
 msgid "Web picture not loaded, because its site is too slow: {names}. Try again later, or save the picture beside the presentation."
-msgstr "Afbeelding van het web niet geladen, want de site is te traag: {names}. Probeer het later opnieuw, of bewaar de afbeelding naast de presentatie."
+msgstr "Afbeelding van internet niet geladen, want de site is te traag: {names}. Probeer het later opnieuw, of bewaar de afbeelding naast de presentatie."
 
 #: src/presence/slides/diagnostics.py:182
 #, python-brace-format
 msgid "Web picture not loaded: {names}. A presentation may load {size} from the web, in {minutes} minutes at most."
-msgstr "Afbeelding van het web niet geladen: {names}. Een presentatie mag {size} van het web laden, in hoogstens {minutes} minuten."
+msgstr "Afbeelding van internet niet geladen: {names}. Een presentatie mag {size} van internet laden, in hoogstens {minutes} minuten."
 
 #: src/presence/slides/diagnostics.py:194
 #, python-brace-format
@@ -1042,8 +1042,8 @@ msgstr[1] "Achtergronden zijn geen kleuren, dus die dia’s houden die van het t
 #, python-brace-format
 msgid "The agenda on slide {slides} is empty: no slide after the cover starts with a single # heading."
 msgid_plural "The agenda on slides {slides} is empty: no slide after the cover starts with a single # heading."
-msgstr[0] "De agenda op dia {slides} is leeg: geen dia na de titeldia begint met een kop met één #."
-msgstr[1] "De agenda op dia’s {slides} is leeg: geen dia na de titeldia begint met een kop met één #."
+msgstr[0] "De agenda op dia {slides} is leeg: geen dia na de titeldia begint met een '#' kop."
+msgstr[1] "De agenda op dia’s {slides} is leeg: geen dia na de titeldia begint met een '#' kop."
 
 #: src/presence/slides/diagnostics.py:245
 #, python-brace-format
