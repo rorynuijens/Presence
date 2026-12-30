@@ -134,11 +134,11 @@ def _render(markdown_text: str, line_offset: int | None, room: Room,
     if asked:
         tokens = _with_charts(tokens, chart.tables_asked_for(text, asked),
                               line_offset, room, lang)
-    for token in tokens if line_offset is not None else ():
+    for token in tokens:
         # Every block, not just top-level ones: a fourteen-item list is a
         # single top-level block, and "this list is too long" is far less
         # useful than pointing at the item where the room runs out.
-        if token.block and token.map:
+        if line_offset is not None and token.block and token.map:
             token.attrSet("data-src-line", str(line_offset + token.map[0]))
     return _md.renderer.render(tokens, _md.options, {})
 
