@@ -76,6 +76,18 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.31.0" date="2026-12-30">
+      <description>
+        <p>Presentations build faster after a change, and PDFs with large photos can be much smaller.</p>
+        <ul>
+          <li>Only the slides that changed are drawn again.</li>
+          <li>Photos far larger than any screen can show are made smaller in the PDF. Your own files stay as they are.</li>
+          <li>Closing a window during a build leaves nothing behind.</li>
+          <li>A file that is not an ordinary text file, or is larger than 50 MB, no longer freezes the window or fills the memory.</li>
+          <li>Opening a large .pres bundle no longer fills the memory.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.30.0" date="2026-12-29">
       <description>
         <p>Pictures work whatever they are called, and are easier to describe.</p>
