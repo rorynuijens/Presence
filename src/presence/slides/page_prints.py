@@ -130,5 +130,5 @@ def _font_prints(document: Any) -> dict[bytes, bytes]:
         if name not in prints:          # of each size, the first is what goes in
             prints[name] = _digest(
                 repr(sorted(font.variations.items())).encode(),
-                get_hb_object_data(font.hb_face) or b"")
+                _data(get_hb_object_data(font.hb_face) or b""))
     return prints
