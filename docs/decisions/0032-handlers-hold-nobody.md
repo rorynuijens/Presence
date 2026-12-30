@@ -32,3 +32,10 @@ corrupted memory.
 - Direct `.connect()` is for objects that live as long as the app and for
   questions that are gone once answered. `test_letting_go.py` lists where.
 - To see whether something is really gone, ask `weak_ref()` of the object.
+- **No handler may hear a signal with arguments while its widget is freed**
+  (1.34.1). Python frees a closed window whenever it likes, even while a
+  `namedtuple` is being made, and that code has no builtins. PyGObject 3.58
+  then cannot import what it needs to pass an object along, does not check,
+  and crashes. The editor heard `notify::root` at that moment. It has
+  `do_unroot()` instead, which passes nothing. `test_letting_go.py` frees a
+  window at that moment, in a process of its own.
