@@ -42,7 +42,7 @@ def _bump(path: Path) -> None:
 
 
 @pytest.fixture
-def themes_dir(tmp_path, monkeypatch):
+def themes_dir(alone, tmp_path, monkeypatch):
     d = tmp_path / "themes"
     d.mkdir()
     monkeypatch.setattr(theme_loader, "user_themes_dir", lambda: d)

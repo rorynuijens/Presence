@@ -22,6 +22,8 @@ headless one first — ``broadwayd`` or ``mutter --headless`` — and point
 """
 import os
 import subprocess
+import threading
+import time
 import warnings
 from importlib.util import find_spec
 from pathlib import Path
@@ -204,3 +206,24 @@ def app_factory(gtk):
             if clock is not None:
                 clock.stop()
             window.destroy()
+
+
+@pytest.fixture
+def alone():
+    """
+    Wait until nothing an earlier test started is still at work.
+
+    A closed window's last picture is drawn to its end on a thread of its
+    own, which can take until well into the next tests.  A test that replaces
+    or counts what every thread uses, such as ``GLib.idle_add`` or the theme
+    loader, would count that work as well.  Ask for this before replacing it.
+    """
+    deadline = time.monotonic() + 30
+    # Python cannot wait for a thread it did not start (a "dummy").
+    others = [t for t in threading.enumerate()
+              if t is not threading.current_thread()
+              and not isinstance(t, threading._DummyThread)]
+    for thread in others:
+        thread.join(max(0.0, deadline - time.monotonic()))
+    busy = [t.name for t in others if t.is_alive()]
+    assert not busy, f"still at work from an earlier test: {busy}"
