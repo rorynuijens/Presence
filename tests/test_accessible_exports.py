@@ -11,15 +11,15 @@ import pytest
 from PIL import Image
 
 from presence.slides.html import deck_to_html
-from presence.model import Deck
 from presence.slides.image_attrs import description_of
 from tests.test_right_pdf import run_build
+from tests.decks import deck_of
 
 PROSE = "## Heading\n\n" + "word " * 30
 
 
 def _html(md, meta=None, base_url=None):
-    return deck_to_html(Deck.from_slides([md], meta), "", None, base_url=base_url)[0]
+    return deck_to_html(deck_of([md], meta), "", None, base_url=base_url)[0]
 
 
 # ── Alt text in the markup ────────────────────────────────────────────────────
@@ -126,7 +126,7 @@ def test_the_built_pdf_is_tagged_and_carries_alt_text(tmp_path, monkeypatch):
 
     conv = converter.Converter()
     run_build(conv, deck, tmp_path, tmp_path / "talk.pdf")
-    conv.discard_cache_files()
+    conv._folder.close()
 
     doc, tagged, alts = _read_pdf((tmp_path / "talk.pdf").read_bytes())
     assert tagged

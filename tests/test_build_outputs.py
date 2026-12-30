@@ -39,7 +39,7 @@ def test_a_build_leaves_the_writers_html_alone(tmp_path, cache):
     assert built.parent.parent == cache / "presence"
     assert "<h2" in built.read_text(encoding="utf-8")
 
-    conv.discard_cache_files()
+    conv._folder.close()
     assert list((cache / "presence").iterdir()) == []
 
 
@@ -101,4 +101,4 @@ def test_export_html_to_the_suggested_name_works(tmp_path, cache):
         time.sleep(0.01)
     assert toasts == ["Exported “talk.html”"]
     assert "<h2" in (tmp_path / "talk.html").read_text(encoding="utf-8")
-    conv.discard_cache_files()
+    conv._folder.close()

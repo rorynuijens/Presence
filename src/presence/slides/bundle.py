@@ -26,6 +26,7 @@ from pathlib import Path
 from .archive import write_zip
 from .files import is_temporary, swap_folder
 from .frontmatter import parse_frontmatter
+from .message import Message
 from .splitter import split_slides
 from .syntax import pictures
 from .theme_loader import DECK_THEME_DIR, load_theme_from_dir, theme_folder
@@ -128,7 +129,8 @@ def copy_deck_files(text: str, old_folder: Path, new_folder: Path,
             return shutil.copy2(src, dest)
         if not filecmp.cmp(src, dest, shallow=False):
             rel = Path(dest).relative_to(new_folder)
-            problems.append(f"{rel} is already there, and is a different file")
+            problems.append(Message(
+                "{name} is already there, and is a different file", name=rel))
         return dest
 
     for sub in ("assets", DECK_THEME_DIR) if whole_assets else (DECK_THEME_DIR,):
@@ -138,7 +140,8 @@ def copy_deck_files(text: str, old_folder: Path, new_folder: Path,
                 shutil.copytree(old_sub, new_folder / sub, dirs_exist_ok=True,
                                 copy_function=copy_new)
             except OSError as e:
-                problems.append(f"Could not copy {sub}/: {e}")
+                problems.append(Message("Could not copy {name}: {error}",
+                                        name=f"{sub}/", error=e))
     root = old_folder.resolve()
     for path in referenced_files(text, old_folder):
         rel = path.relative_to(root)
@@ -149,7 +152,8 @@ def copy_deck_files(text: str, old_folder: Path, new_folder: Path,
             dest.parent.mkdir(parents=True, exist_ok=True)
             copy_new(str(path), str(dest))
         except OSError as e:
-            problems.append(f"Could not copy {rel}: {e}")
+            problems.append(Message("Could not copy {name}: {error}",
+                                    name=rel, error=e))
     return problems
 
 

@@ -24,7 +24,7 @@ import pytest
 from PIL import Image
 
 from presence.slides.html import deck_to_html
-from presence.model import Deck
+from tests.decks import deck_of
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def pictures(tmp_path):
 
 
 def _render(slides, base_url=None):
-    return deck_to_html(Deck.from_slides(slides), "/* css */", None, base_url=base_url)[0]
+    return deck_to_html(deck_of(slides), "/* css */", None, base_url=base_url)[0]
 
 
 def _slide_tag(html, index=0):

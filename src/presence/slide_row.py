@@ -44,6 +44,8 @@ def _ensure_css_provider(display) -> None:
         ".drop-above, .drop-below { border-radius: 0; }"
         ".drop-above { box-shadow: inset 0 3px @accent_color; }"
         ".drop-below { box-shadow: inset 0 -3px @accent_color; }"
+        ".slide-mark { background: @popover_bg_color; border-radius: 6px;"
+        " padding: 2px 5px; }"
     )
     Gtk.StyleContext.add_provider_for_display(
         display,
@@ -69,7 +71,6 @@ class SlideRow(Gtk.ListBoxRow):
     _overlay:        Gtk.Overlay     = Gtk.Template.Child("overlay")
     _picture:        Gtk.Picture     = Gtk.Template.Child("picture")
     _spinner:        Adw.Spinner     = Gtk.Template.Child("spinner")
-    _no_notes_icon:  Gtk.Image       = Gtk.Template.Child("no_notes_icon")
     _overflow_badge: Gtk.Label       = Gtk.Template.Child("overflow_badge")
     _stale_icon:     Gtk.Image       = Gtk.Template.Child("stale_icon")
     _num_label:      Gtk.Label       = Gtk.Template.Child("num_label")
@@ -187,10 +188,27 @@ class SlideRow(Gtk.ListBoxRow):
 
     def set_title(self, title: str) -> None:
         self._title_label.set_label(title)
+        self._describe()
 
     def set_number(self, number: int) -> None:
         self.index = number - 1
         self._num_label.set_label(str(number))
+        self._describe()
+
+    def _describe(self) -> None:
+        """Tell a screen reader what the row shows now."""
+        self.update_property([Gtk.AccessibleProperty.LABEL], [self.spoken()])
+
+    def spoken(self) -> str:
+        """Everything the row shows, in words."""
+        parts = [_("Slide {number}: {title}").format(
+            number=self.index + 1, title=self._title_label.get_label())]
+        parts += [mark.get_tooltip_text()
+                  for mark in (self._overflow_badge, self._stale_icon)
+                  if mark.get_visible()]
+        if self._stats_label.get_label():
+            parts.append(self._stats_label.get_label())
+        return ". ".join(parts)
 
     def get_thumbnail(self):
         return self._png_bytes
@@ -227,7 +245,9 @@ class SlideRow(Gtk.ListBoxRow):
 
     def set_overflow(self, overflow: bool) -> None:
         """Show/hide the FULL overflow warning badge."""
-        self._overflow_badge.set_visible(overflow)
+        if overflow != self.is_overflow():
+            self._overflow_badge.set_visible(overflow)
+            self._describe()
 
     def is_overflow(self) -> bool:
         return self._overflow_badge.get_visible()
@@ -248,6 +268,7 @@ class SlideRow(Gtk.ListBoxRow):
             return
         self._stale = stale
         self._stale_icon.set_visible(stale)
+        self._describe()
         self._refresh_dimming()
 
     def _refresh_dimming(self) -> None:
@@ -256,9 +277,13 @@ class SlideRow(Gtk.ListBoxRow):
         self._picture.set_opacity(self._STALE_OPACITY if faded else 1.0)
 
     def set_stats(self, timing: Timing, steps: int = 1,
-                  rehearsed: float | None = None) -> None:
+                  rehearsed: float | None = None,
+                  has_notes: bool = True) -> None:
         """
         Show how long the slide takes, and the words that estimate counted.
+
+        A slide without speaker notes says so, for whoever is about to go on
+        stage.
 
         The count is named when it comes from the script, because a slide
         holding six words and ninety seconds of talking otherwise reads as
@@ -268,9 +293,9 @@ class SlideRow(Gtk.ListBoxRow):
         looks like every other row will be presented in three presses and
         nothing else on the strip would say so.
         """
-        if (timing, steps, rehearsed) == self._stats:
+        if (timing, steps, rehearsed, has_notes) == self._stats:
             return                      # most rows, at every pause in typing
-        self._stats = timing, steps, rehearsed
+        self._stats = timing, steps, rehearsed, has_notes
         parts = []
         if timing.words:
             time_str = _strip_time(timing.seconds)
@@ -290,12 +315,11 @@ class SlideRow(Gtk.ListBoxRow):
         if steps > 1:
             parts.append(ngettext("{count} step", "{count} steps", steps)
                          .format(count=steps))
+        if not has_notes:
+            parts.append(_("no notes"))
         self._stats_label.set_label(" · ".join(parts))
         self._stats_label.set_visible(bool(parts))
-
-    def set_has_notes(self, has_notes: bool) -> None:
-        """Show/hide the no-notes warning indicator."""
-        self._no_notes_icon.set_visible(not has_notes)
+        self._describe()
 
     def set_converting(self, converting: bool) -> None:
         """Show/hide spinner overlay to indicate thumbnail is being rebuilt."""

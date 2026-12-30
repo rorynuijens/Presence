@@ -1,8 +1,9 @@
 using Gtk 4.0;
 using Adw 1;
 translation-domain "presence";
-// One slide in the strip: its picture with four marks over it, its number
-// and title, and what it takes to say.
+// One slide in the strip: its picture with marks over it, its number and
+// title, and what it takes to say.  A screen reader hears the row as one
+// sentence (slide_row.py), so the picture has nothing to add.
 template $PresenceSlideRow: Gtk.ListBoxRow {
   // The menu's own actions (slide_row.py), by key while the row has focus.
   // Alt with an arrow does here what it does in the text.
@@ -33,6 +34,7 @@ template $PresenceSlideRow: Gtk.ListBoxRow {
     Gtk.Overlay overlay {
       child: Gtk.Picture picture {
         content-fit: contain;
+        accessible-role: presentation;
 
         styles [
           "card",
@@ -48,23 +50,8 @@ template $PresenceSlideRow: Gtk.ListBoxRow {
         visible: false;
       }
 
-      // So the presenter knows before going on stage.
-
-      [overlay]
-      Gtk.Image no_notes_icon {
-        icon-name: "document-edit-symbolic";
-        pixel-size: 12;
-        halign: end;
-        valign: end;
-        margin-end: 4;
-        margin-bottom: 4;
-        tooltip-text: _("No speaker notes");
-        visible: false;
-
-        styles [
-          "warning",
-        ]
-      }
+      // Both marks have a surface of their own (slide_row.py), because the
+      // slide under them can have any colour.
 
       [overlay]
       Gtk.Label overflow_badge {
@@ -79,6 +66,7 @@ template $PresenceSlideRow: Gtk.ListBoxRow {
         styles [
           "caption",
           "error",
+          "slide-mark",
         ]
       }
 
@@ -98,7 +86,7 @@ template $PresenceSlideRow: Gtk.ListBoxRow {
         visible: false;
 
         styles [
-          "dim-label",
+          "slide-mark",
         ]
       }
     }
@@ -127,8 +115,10 @@ template $PresenceSlideRow: Gtk.ListBoxRow {
       }
     }
 
+    // It wraps, so that large text does not make the strip wider.
     Gtk.Label stats_label {
       xalign: 0;
+      wrap: true;
       margin-bottom: 2;
       visible: false;
 

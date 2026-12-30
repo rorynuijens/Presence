@@ -17,6 +17,7 @@ from ..resources import ui_path
 from ..slides.script import (
     BOLD, BULLET, CODE, HEADING, ITALIC, MONO, PARA, QUOTE, parse_script,
 )
+from .stage_style import high_contrast
 from .stops import slide_title
 
 
@@ -80,7 +81,8 @@ class Teleprompter(Gtk.TextView):
                        foreground="#88ccff", left_margin=60,
                        pixels_above_lines=18)
         buf.create_tag("placeholder", style=Pango.Style.ITALIC,
-                       foreground="#5a5a5a", pixels_above_lines=18)
+                       foreground="#b4b4b4" if high_contrast() else "#5a5a5a",
+                       pixels_above_lines=18)
 
         buf.create_tag(BOLD,   weight=Pango.Weight.BOLD, foreground="#ffffff")
         buf.create_tag(ITALIC, style=Pango.Style.ITALIC)
@@ -89,7 +91,8 @@ class Teleprompter(Gtk.TextView):
         # Last, and therefore top of the pile.  Dark enough to drop out of
         # the way, light enough to read on purpose — a speaker glancing at
         # what is coming next should not have to lean in.
-        buf.create_tag("dim", foreground="#606060")
+        buf.create_tag("dim", foreground="#a8a8a8" if high_contrast()
+                       else "#606060")
 
     _BLOCK_TAGS = {
         HEADING: "heading",

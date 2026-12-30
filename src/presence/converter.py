@@ -36,6 +36,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, GObject
 
 from .build_file import BuildFolder, write_build
+from .i18n import said
 from .memory import release_unused
 from .model import Deck, parse_deck
 from .slides import guide
@@ -452,7 +453,7 @@ class Converter(GObject.Object):
             log.exception("Conversion failed")
             # Worded here, off the exception itself: by the time it is a
             # string, a PermissionError and a typo look the same.
-            GLib.idle_add(self._on_failure, describe_failure(exc))
+            GLib.idle_add(self._on_failure, said(describe_failure(exc)))
 
     # ── One page per slide ────────────────────────────────────────────────────
 
@@ -535,10 +536,6 @@ class Converter(GObject.Object):
     def _cache_file(self, suffix: str) -> Path:
         """This converter's file in its cache folder (see __init__)."""
         return self._folder.file(suffix)
-
-    def discard_cache_files(self) -> None:
-        """Delete what the builds left in the cache."""
-        self._folder.empty()
 
     # ── Main-thread callbacks ─────────────────────────────────────────────────
 

@@ -23,10 +23,11 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import GLib
 
 from .document_questions import ask_restore_autosave, ask_restore_draft
-from .i18n import _
+from .i18n import _, said
 from .session import (delete_recovery_file, delete_untitled_recovery, list_untitled_recoveries,
                       recovery_dir, recovery_path_for, untitled_recovery_path)
-from .slides.files import write_file
+from .slides.diagnostics import encoding_warning
+from .slides.files import NotTextError, read_text, write_file
 
 if TYPE_CHECKING:
     from .document_controller import DocumentController, DocumentHost
@@ -117,11 +118,10 @@ class DraftRecovery:
 
         def restore() -> None:
             try:
-                self._documents.restore_autosave(
-                    recovery.read_text(encoding="utf-8"))
-            except OSError as e:
+                self._documents.restore_autosave(self._read(recovery))
+            except (OSError, NotTextError) as e:
                 self._win.show_error(
-                    _("Could not read the autosave: {error}").format(error=e))
+                    _("Could not read the autosave: {error}").format(error=said(e)))
 
         ask_restore_autosave(self._win, path.name, restore,
                              on_discard=lambda: delete_recovery_file(path))
@@ -166,9 +166,10 @@ class DraftRecovery:
         """Put *draft* in a window that is free to hold it."""
         win = self._win
         try:
-            text = draft.read_text(encoding="utf-8")
-        except OSError as e:
-            win.show_error(_("Could not read the draft: {error}").format(error=e))
+            text = self._read(draft)
+        except (OSError, NotTextError) as e:
+            win.show_error(
+                _("Could not read the draft: {error}").format(error=said(e)))
             return
         target = self
         if self._documents.file_path is not None or win.editor.get_text().strip():
@@ -176,6 +177,18 @@ class DraftRecovery:
             # second one, so it gets a window rather than the writer's file.
             target = win.new_window().documents.recovery
         target.adopt(text, draft)
+
+    def _read(self, path: Path) -> str:
+        """
+        What the autosave *path* says.  Raises OSError or NotTextError.
+
+        A damaged one is read as well as it can be, since it may be all that
+        is left, and the writer is told to look it over.
+        """
+        text, stored = read_text(path)
+        if stored.guessed:
+            self._win.show_toast(said(encoding_warning(path.name)), timeout=0)
+        return text
 
     def adopt(self, text: str, draft: Path) -> None:
         """Restore an unsaved draft here, and take over autosaving it."""

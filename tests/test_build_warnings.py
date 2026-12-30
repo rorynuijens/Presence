@@ -19,7 +19,7 @@ set of facts so the CLI's stderr and the window's banner agree.
 
 import pytest
 
-from presence.model import Deck, parse_deck
+from presence.model import parse_deck
 from presence.slides.diagnostics import (Problem, build_problems,
                                          build_warnings, overflow_warning,
                                          missing_image_warning)
@@ -121,7 +121,7 @@ def test_a_deck_that_fits_is_left_alone(tmp_path):
     slides = split_slides(body)
     ctx = Converter()._render_context(meta, tmp_path)
     html, _info = deck_to_html(
-        Deck.from_slides(slides, meta), ctx.css, None,
+        deck_of(slides, meta), ctx.css, None,
         width=ctx.width, height=ctx.height, base_url=str(tmp_path),
     )
     document = weasyprint.HTML(string=html, base_url=str(tmp_path)).render()
@@ -175,7 +175,7 @@ def test_a_picture_that_is_there_or_is_not_a_file_is_never_missing(tmp_path, src
     from presence.slides.html import deck_to_html
 
     (tmp_path / "barn.jpg").write_bytes(b"not really a jpeg")
-    _html, info = deck_to_html(Deck.from_slides([f"# One\n\n![]({src})"]), "",
+    _html, info = deck_to_html(deck_of([f"# One\n\n![]({src})"]), "",
                                None, base_url=str(tmp_path))
     assert info[0]["missing_images"] == []
 
@@ -185,7 +185,7 @@ def test_a_broken_picture_path_is_recorded_on_its_slide(tmp_path):
 
     deck = "# One\n\ntext\n\n---\n\n![a chart](nope.png)\n\n## Two\n\nwords"
     slides = split_slides(deck)
-    _html, info = deck_to_html(Deck.from_slides(slides), "", None,
+    _html, info = deck_to_html(deck_of(slides), "", None,
                                     base_url=str(tmp_path))
     assert info[0]["missing_images"] == []
     assert info[1]["missing_images"] == ["nope.png"]
@@ -201,7 +201,7 @@ def test_a_single_slide_render_still_reports_the_whole_deck(tmp_path):
 
     deck = "# One\n\ntext\n\n---\n\n![a chart](nope.png)\n\n## Two"
     slides = split_slides(deck)
-    _html, info = deck_to_html(Deck.from_slides(slides), "", None, only_index=0,
+    _html, info = deck_to_html(deck_of(slides), "", None, only_index=0,
                                     base_url=str(tmp_path))
     assert info[1]["missing_images"] == ["nope.png"]
 
@@ -229,6 +229,7 @@ def test_every_fact_gets_its_own_sentence():
 
 from tests.test_build_coordinator import FakeWindow, SettledConverter    # noqa: E402
 from presence.build_coordinator import BuildCoordinator  # noqa: E402
+from tests.decks import deck_of  # noqa: E402
 
 
 class _Sidebar:

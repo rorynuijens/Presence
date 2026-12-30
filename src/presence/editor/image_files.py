@@ -13,7 +13,7 @@ import shutil
 from pathlib import Path
 
 from ..app_utils import is_portal_path
-from ..i18n import _, ngettext
+from ..i18n import _, ngettext, said
 from ..model import parse_deck
 from ..slides.addresses import CANNOT_HOLD, address_for, file_for
 from ..slides.limits import PICTURE_PIXELS
@@ -91,7 +91,7 @@ def refusal(problem: str, names: list[str], document: Path | None = None) -> str
     if problem == NOT_A_PICTURE:
         # Translators: {types} is "PNG, JPEG, … or TIFF".
         return _("Not a picture Presence can show: {names}. It has to be a "
-                 "{types} file.").format(names=listed, types=PICTURE_NAMES)
+                 "{types} file.").format(names=listed, types=said(PICTURE_NAMES))
     if problem == TOO_LARGE:
         return _("Too many pixels: {names}. The most a picture can have is "
                  "{count} million.").format(names=listed,

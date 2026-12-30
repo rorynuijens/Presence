@@ -12,7 +12,9 @@ off, and nobody can tell why:
 * the settings at the top can't be read.
 
 So the build says each one in words. The sentences are written here, once,
-so the command line and the window say exactly the same thing.
+so the command line and the window say exactly the same thing. Each is a
+``Message`` (message.py): the command line prints it, and the window looks up
+the same sentence in the writer's language.
 """
 from __future__ import annotations
 
@@ -22,13 +24,14 @@ from pathlib import PurePath
 from typing import TYPE_CHECKING
 
 from . import limits
+from .message import Counted, Joined, Message
 from .utils import PICTURE_NAMES
 
 if TYPE_CHECKING:
     from .frontmatter import SettingsProblem
 
 
-def _join(names: list[str], limit: int = 4) -> str:
+def _join(names: Sequence[str], limit: int = 4) -> str:
     """
     ``a, b, c and 2 more`` — enough to go and look, not a wall of text.
 
@@ -36,10 +39,23 @@ def _join(names: list[str], limit: int = 4) -> str:
     every offending slide would push the ones before it out of sight.
     """
     if len(names) > limit:
-        return ", ".join(names[:limit]) + f" and {len(names) - limit} more"
+        more = len(names) - limit
+        return Counted("{names} and {count} more", "{names} and {count} more",
+                       more, names=Joined(", ", names[:limit]), count=more)
     if len(names) > 1:
-        return ", ".join(names[:-1]) + f" and {names[-1]}"
+        return Message("{names} and {last}",
+                       names=Joined(", ", names[:-1]), last=names[-1])
     return names[0] if names else ""
+
+
+def _on_slide(name: str, index: int) -> Message:
+    """*name*, and the slide to look for it on."""
+    return Message("{name} (slide {number})", name=name, number=index + 1)
+
+
+def _sentences(parts: Sequence[str]) -> str | None:
+    """*parts* one after the other, or None without any."""
+    return Joined(" ", parts) if len(parts) > 1 else parts[0] if parts else None
 
 
 def overflow_warning(slide_info: list[dict]) -> str | None:
@@ -56,38 +72,33 @@ def overflow_warning(slide_info: list[dict]) -> str | None:
             if info.get("fold_line") is not None or info.get("clipped")]
     if not over:
         return None
-    noun = "Slide" if len(over) == 1 else "Slides"
-    verb = "has" if len(over) == 1 else "have"
-    where = _join([str(i + 1) for i in over])
-    return f"{noun} {where} {verb} more text than fits — the rest is clipped."
+    return Counted("Slide {slides} has more text than fits — the rest is clipped.",
+                   "Slides {slides} have more text than fits — the rest is clipped.",
+                   len(over), slides=_join([str(i + 1) for i in over]))
 
 
 def missing_image_warning(slide_info: list[dict]) -> str | None:
     """One sentence naming the pictures that could not be found, if any."""
-    missing = [f"{src} (slide {i + 1})"
+    missing = [_on_slide(src, i)
                for i, info in enumerate(slide_info)
                for src in info.get("missing_images") or ()]
     if not missing:
         return None
-    if len(missing) == 1:
-        return f"Picture not found: {missing[0]}."
-    return f"{len(missing)} pictures not found: {_join(missing)}."
+    return Counted("Picture not found: {names}.",
+                   "{count} pictures not found: {names}.",
+                   len(missing), count=len(missing), names=_join(missing))
 
 
 def _where(slide_info: list[dict], key: str) -> list[str]:
     """Every address under *key*, each followed by the slide it is on."""
-    return [f"{_named(src)} (slide {i + 1})"
+    return [_on_slide(_named(src), i)
             for i, info in enumerate(slide_info)
             for src in info.get(key) or ()]
 
 
 def _named(src: str) -> str:
     """*src* as it can be said in a sentence."""
-    return "one written into the text" if src.startswith("data:") else src
-
-
-def _one(names: list[str]) -> str:
-    return "Picture" if len(names) == 1 else "Pictures"
+    return Message("one written into the text") if src.startswith("data:") else src
 
 
 def blocked_image_warning(slide_info: list[dict]) -> str | None:
@@ -100,7 +111,7 @@ def blocked_image_warning(slide_info: list[dict]) -> str | None:
     to do about it.
     """
     # Just the file's name: the slide number says where to look.
-    outside = [f"{PurePath(src).name} (slide {i + 1})"
+    outside = [_on_slide(PurePath(src).name, i)
                for i, info in enumerate(slide_info)
                for src in info.get("outside_images") or ()]
     remote  = _where(slide_info, "remote_images")
@@ -108,27 +119,27 @@ def blocked_image_warning(slide_info: list[dict]) -> str | None:
     network = _where(slide_info, "network_images")
     parts = []
     if outside:
-        parts.append(
-            f"Not loaded because it is outside the presentation's folder: "
-            f"{_join(outside)}. Move it into the folder to use it."
-        )
+        parts.append(Message(
+            "Not loaded because it is outside the presentation's folder: "
+            "{names}. Move it into the folder to use it.",
+            names=_join(outside)))
     if remote:
-        parts.append(
-            f"Web picture not loaded: {_join(remote)}. Add "
-            f"\"remote_images: true\" to the frontmatter to allow it."
-        )
+        parts.append(Message(
+            "Web picture not loaded: {names}. Add "
+            "\"remote_images: true\" to the frontmatter to allow it.",
+            names=_join(remote)))
     if asked:
-        parts.append(
-            f"Web picture not loaded, because it was not allowed: "
-            f"{_join(asked)}. The window asks when it opens the presentation; "
-            f"presence-cli has --remote-images."
-        )
+        parts.append(Message(
+            "Web picture not loaded, because it was not allowed: "
+            "{names}. The window asks when it opens the presentation; "
+            "presence-cli has --remote-images.",
+            names=_join(asked)))
     if network:
-        parts.append(
-            f"Web picture not loaded: {_join(network)}. An address on this "
-            f"computer or its own network is never used."
-        )
-    return " ".join(parts) or None
+        parts.append(Message(
+            "Web picture not loaded: {names}. An address on this "
+            "computer or its own network is never used.",
+            names=_join(network)))
+    return _sentences(parts)
 
 
 def large_image_warning(slide_info: list[dict]) -> str | None:
@@ -136,9 +147,14 @@ def large_image_warning(slide_info: list[dict]) -> str | None:
     large = _where(slide_info, "large_images")
     if not large:
         return None
-    return (f"{_one(large)} too large to use: {_join(large)}. The most is "
-            f"{limits.PICTURE_PIXELS // 1_000_000} million pixels, and "
-            f"{limits.megabytes(limits.WEB_PICTURE_BYTES)} from the web.")
+    return Counted(
+        "Picture too large to use: {names}. The most is {pixels} million "
+        "pixels, and {size} from the web.",
+        "Pictures too large to use: {names}. The most is {pixels} million "
+        "pixels, and {size} from the web.",
+        len(large), names=_join(large),
+        pixels=limits.PICTURE_PIXELS // 1_000_000,
+        size=limits.megabytes(limits.WEB_PICTURE_BYTES))
 
 
 def unloaded_image_warning(slide_info: list[dict]) -> str | None:
@@ -146,7 +162,9 @@ def unloaded_image_warning(slide_info: list[dict]) -> str | None:
     unloaded = _where(slide_info, "unloaded_images")
     if not unloaded:
         return None
-    return f"{_one(unloaded)} could not be loaded: {_join(unloaded)}."
+    return Counted("Picture could not be loaded: {names}.",
+                   "Pictures could not be loaded: {names}.",
+                   len(unloaded), names=_join(unloaded))
 
 
 def web_limit_warning(slide_info: list[dict]) -> str | None:
@@ -155,16 +173,17 @@ def web_limit_warning(slide_info: list[dict]) -> str | None:
     excess = _where(slide_info, "excess_images")
     parts = []
     if slow:
-        parts.append(
-            f"Web picture not loaded, because its site is too slow: "
-            f"{_join(slow)}. Try again later, or save the picture beside the "
-            f"presentation.")
+        parts.append(Message(
+            "Web picture not loaded, because its site is too slow: "
+            "{names}. Try again later, or save the picture beside the "
+            "presentation.", names=_join(slow)))
     if excess:
-        parts.append(
-            f"Web picture not loaded: {_join(excess)}. A presentation may "
-            f"load {limits.megabytes(limits.WEB_ALL_BYTES)} from the web, in "
-            f"{limits.WEB_ALL_SECONDS / 60:.0f} minutes at most.")
-    return " ".join(parts) or None
+        parts.append(Message(
+            "Web picture not loaded: {names}. A presentation may "
+            "load {size} from the web, in {minutes} minutes at most.",
+            names=_join(excess), size=limits.megabytes(limits.WEB_ALL_BYTES),
+            minutes=round(limits.WEB_ALL_SECONDS / 60)))
+    return _sentences(parts)
 
 
 def damaged_image_warning(slide_info: list[dict]) -> str | None:
@@ -172,9 +191,9 @@ def damaged_image_warning(slide_info: list[dict]) -> str | None:
     damaged = _where(slide_info, "damaged_images")
     if not damaged:
         return None
-    if len(damaged) == 1:
-        return f"Picture is damaged, or not a picture: {damaged[0]}."
-    return f"Pictures are damaged, or not pictures: {_join(damaged)}."
+    return Counted("Picture is damaged, or not a picture: {names}.",
+                   "Pictures are damaged, or not pictures: {names}.",
+                   len(damaged), names=_join(damaged))
 
 
 def background_warning(slide_info: list[dict]) -> str | None:
@@ -184,15 +203,15 @@ def background_warning(slide_info: list[dict]) -> str | None:
     The slide keeps the theme's background, which looks deliberate, so the
     typo has to be said out loud.
     """
-    bad = [f"{info['bad_background']} (slide {i + 1})"
+    bad = [_on_slide(info["bad_background"], i)
            for i, info in enumerate(slide_info) if info.get("bad_background")]
     if not bad:
         return None
-    if len(bad) == 1:
-        return (f"Background is not a colour, so the slide keeps its "
-                f"theme's: {bad[0]}.")
-    return (f"Backgrounds are not colours, so those slides keep their "
-            f"theme's: {_join(bad)}.")
+    return Counted("Background is not a colour, so the slide keeps its "
+                   "theme's: {names}.",
+                   "Backgrounds are not colours, so those slides keep their "
+                   "theme's: {names}.",
+                   len(bad), names=_join(bad))
 
 
 def agenda_warning(slide_info: list[dict]) -> str | None:
@@ -206,10 +225,11 @@ def agenda_warning(slide_info: list[dict]) -> str | None:
              if info.get("empty_agenda")]
     if not empty:
         return None
-    where = (f"slide {empty[0]}" if len(empty) == 1
-             else "slides " + _join([str(n) for n in empty]))
-    return (f"The agenda on {where} is empty: no slide after the cover "
-            f"starts with a single # heading.")
+    return Counted("The agenda on slide {slides} is empty: no slide after the "
+                   "cover starts with a single # heading.",
+                   "The agenda on slides {slides} is empty: no slide after the "
+                   "cover starts with a single # heading.",
+                   len(empty), slides=_join([str(n) for n in empty]))
 
 
 # ── The deck's settings ───────────────────────────────────────────────────────
@@ -222,36 +242,43 @@ def settings_warning(problem: SettingsProblem | None) -> str | None:
     """
     if problem is None:
         return None
-    said = (f"The settings at the top cannot be read, because of line "
-            f"{problem.line} ({_shorten(problem.text, 60)}).")
-    return f"{said} {problem.hint}".rstrip()
+    said = Message("The settings at the top cannot be read, because of line "
+                   "{number} ({text}).",
+                   number=problem.line, text=_shorten(problem.text, 60))
+    return _sentences([said, problem.hint] if problem.hint else [said])
 
 
 def theme_warning(name: str, used: str) -> str:
-    return f"Theme '{name}' is not installed — using {used}."
+    return Message("Theme '{name}' is not installed — using {used}.",
+                   name=name, used=used)
 
 
 def ratio_warning(ratio: str, used: str, known: Sequence[str]) -> str:
-    choices = f"{', '.join(known[:-1])} or {known[-1]}"
-    return f"Ratio '{ratio}' is not one of {choices} — using {used}."
+    return Message("Ratio '{ratio}' is not one of {names} or {last} — using "
+                   "{used}.", ratio=ratio, names=", ".join(known[:-1]),
+                   last=known[-1], used=used)
 
 
 def logo_warning(name: str, in_folder: bool) -> str:
     """*in_folder*: the deck names it, so it has to be in the deck's folder."""
-    where = " in the presentation's folder" if in_folder else ""
-    return (f"Logo not shown: {name}. It has to be a {PICTURE_NAMES} "
-            f"file{where}, of {limits.megabytes(limits.LOGO_BYTES)} at most.")
+    size = limits.megabytes(limits.LOGO_BYTES)
+    if in_folder:
+        return Message("Logo not shown: {name}. It has to be a {types} file in "
+                       "the presentation's folder, of {size} at most.",
+                       name=name, types=PICTURE_NAMES, size=size)
+    return Message("Logo not shown: {name}. It has to be a {types} file, of "
+                   "{size} at most.", name=name, types=PICTURE_NAMES, size=size)
 
 
 def stylesheet_warning(name: str) -> str:
-    return (f"Stylesheet not used: {name}. It has to be a CSS file in the "
-            f"presentation's folder.")
+    return Message("Stylesheet not used: {name}. It has to be a CSS file in "
+                   "the presentation's folder.", name=name)
 
 
 def encoding_warning(name: str) -> str:
     """Said when a file is opened, since its letters may have been misread."""
-    return (f"{name} is not stored as Unicode, so it was read as Western "
-            f"European text. Check its accented letters.")
+    return Message("{name} is not stored as Unicode, so it was read as Western "
+                   "European text. Check its accented letters.", name=name)
 
 
 #: Each looks through the slides for one kind of problem.
@@ -322,22 +349,28 @@ def describe_failure(exc: BaseException) -> str:
     bug report needs, and the full traceback is in the log.
     """
     if isinstance(exc, MemoryError):
-        return ("The build ran out of memory. Try smaller pictures, or "
-                "split the deck into more than one file.")
+        return Message("The build ran out of memory. Try smaller pictures, or "
+                       "split the deck into more than one file.")
     if isinstance(exc, OSError) and (exc.filename or exc.strerror):
         name = PurePath(str(exc.filename)).name if exc.filename else ""
         reason = exc.strerror or str(exc)
         if isinstance(exc, FileNotFoundError):
-            return f"{name} was not found." if name else f"A file was not found: {reason}."
+            return (Message("{name} was not found.", name=name) if name else
+                    Message("A file was not found: {reason}.", reason=reason))
         if isinstance(exc, PermissionError):
-            return (f"Presence is not allowed to write {name}."
-                    if name else f"Permission denied: {reason}.")
-        return f"Could not use {name}: {reason}." if name else f"{reason}."
+            return (Message("Presence is not allowed to write {name}.", name=name)
+                    if name else
+                    Message("Permission denied: {reason}.", reason=reason))
+        return (Message("Could not use {name}: {reason}.", name=name,
+                        reason=reason) if name else f"{reason}.")
+    if exc.args and isinstance(exc.args[0], Message):
+        return exc.args[0]
     text = _first_line(exc)
     if isinstance(exc, (ValueError, ImportError)) and text:
         return text if text.endswith((".", "?", "!")) else text + "."
     kind = type(exc).__name__
-    return f"The build failed with {kind}: {text}" if text else f"The build failed with {kind}."
+    return (Message("The build failed with {kind}: {text}", kind=kind, text=text)
+            if text else Message("The build failed with {kind}.", kind=kind))
 
 
 def _first_line(exc: BaseException) -> str:

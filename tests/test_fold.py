@@ -83,26 +83,27 @@ def test_the_shared_parser_is_not_mutated():
 
 def test_slide_start_lines_point_at_the_first_content_line():
     lines = DOC.splitlines()
-    starts = parse_deck(DOC).start_lines
+    starts = [s.start_line for s in parse_deck(DOC).slides]
     assert [lines[i] for i in starts] == ["# First", "## Second"]
 
 
 def test_one_start_line_per_slide():
     _meta, body = parse_frontmatter(DOC)
-    assert len(parse_deck(DOC).start_lines) == len(split_slides(body))
+    assert len(parse_deck(DOC).slides) == len(split_slides(body))
 
 
 def test_start_lines_account_for_frontmatter():
     without = "# First\n\nOpening line\n"
-    assert parse_deck(without).start_lines == [0]
-    assert parse_deck(DOC).start_lines[0] == 4
+    assert [s.start_line for s in parse_deck(without).slides] == [0]
+    assert parse_deck(DOC).slides[0].start_line == 4
 
 
 def test_stamped_lines_land_on_the_right_source_text():
     """The whole chain: slide start + block offset names the real line."""
     lines = DOC.splitlines()
     _meta, body = parse_frontmatter(DOC)
-    for slide, start in zip(split_slides(body), parse_deck(DOC).start_lines):
+    starts = [s.start_line for s in parse_deck(DOC).slides]
+    for slide, start in zip(split_slides(body), starts):
         for _tag, src_line in _stamped(slide, start):
             rendered_text = lines[src_line].lstrip("#-* ").strip()
             if rendered_text:
@@ -161,7 +162,7 @@ def test_every_fold_names_a_line_inside_its_own_slide(laid_out):
     from presence.slides.pagination import measure_folds
 
     document, n_slides = laid_out
-    starts = parse_deck(SPILLING_DECK).start_lines
+    starts = [s.start_line for s in parse_deck(SPILLING_DECK).slides]
     folds = measure_folds(document, n_slides,
                            first_pages(document, n_slides))
 

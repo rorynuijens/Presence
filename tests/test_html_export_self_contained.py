@@ -121,7 +121,7 @@ def test_an_exported_deck_holds_its_picture(tmp_path, monkeypatch):
     assert kept == []
     assert "barn.png" not in page.split("</style>", 1)[1]
     assert _data("image/png", _PNG) in page
-    conv.discard_cache_files()
+    conv._folder.close()
 
 
 def test_export_html_writes_the_self_contained_page(tmp_path, monkeypatch):
@@ -168,4 +168,4 @@ def test_export_html_writes_the_self_contained_page(tmp_path, monkeypatch):
     assert toasts == ["Exported “talk.html”"]
     assert busy == [True, False]
     assert _data("image/png", _PNG) in dest.read_text(encoding="utf-8")
-    conv.discard_cache_files()
+    conv._folder.close()

@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING
 
 from . import pres_folder
 from .app_utils import make_file_filter
-from .file_dialogs import ask_where_to_save, check_destination
-from .i18n import _
+from .file_dialogs import ask_where_to_save
+from .i18n import _, said
 from .model import parse_deck
 from .slides import bundle
 from .slides.files import TextFormat, write_file
@@ -86,12 +86,6 @@ class SaveAs:
         path = self._documents.display_path
         own = path.suffix.lower() if path else ""
         return (*_ENDINGS, own) if own else _ENDINGS
-
-    def save_to(self, path: Path, on_done: Done = None) -> None:
-        """Save the document at *path*, a bundle unless its name says otherwise."""
-        check_destination(self._win, path, self._endings(),
-                          on_chosen=lambda path: self._save(path, on_done),
-                          on_error=self._win.show_error)
 
     def _save(self, path: Path, on_done: Done) -> None:
         if path.suffix.lower() == ".pres":
@@ -190,7 +184,7 @@ class SaveAs:
             # A toast that stays: the next build would clear the banner.
             win.show_toast(
                 _("Saved, but not every file came along: {problems}").format(
-                    problems="; ".join(problems)), timeout=0)
+                    problems="; ".join(map(said, problems))), timeout=0)
         if was_draft and self._adopt_draft_pictures():
             # The pictures have new addresses, so it is written once more.
             docs.modified, docs.saving = True, None

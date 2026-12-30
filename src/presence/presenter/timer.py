@@ -64,6 +64,7 @@ class TalkTimer(Gtk.Box):
         "second": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
 
+    _clock_icon:     Gtk.Image = Gtk.Template.Child("clock_icon")
     _time_label:     Gtk.Label = Gtk.Template.Child("time_label")
     _pace_label:     Gtk.Label = Gtk.Template.Child("pace_label")
 
@@ -180,14 +181,13 @@ class TalkTimer(Gtk.Box):
         else:
             self._time_label.set_text(_hhmmss(elapsed))
 
-        self._time_label.remove_css_class("warning")
-        self._time_label.remove_css_class("error")
         # Without a target there is no time by which to be done.
-        if self.target_secs > 0:
-            if remaining <= 0:
-                self._time_label.add_css_class("error")
-            elif remaining <= self._warn_from():
-                self._time_label.add_css_class("warning")
+        if self.target_secs > 0 and remaining <= 0:
+            self._warn("error", _("The time is up"))
+        elif self.target_secs > 0 and remaining <= self._warn_from():
+            self._warn("warning", _("The time is nearly up"))
+        else:
+            self._warn("", "")
 
         self._update_pace()
         self.emit("shown")
@@ -196,6 +196,24 @@ class TalkTimer(Gtk.Box):
         if elapsed != self._last_second:
             self._last_second = elapsed
             self.emit("second", elapsed)
+
+    def _warn(self, colour: str, said: str) -> None:
+        """
+        Colour the clock, and say the same without the colour.
+
+        Past the end the time has a minus sign as well.
+        """
+        if said == (self._time_label.get_tooltip_text() or ""):
+            return
+        for name in ("warning", "error"):
+            self._time_label.remove_css_class(name)
+        if colour:
+            self._time_label.add_css_class(colour)
+        self._clock_icon.set_from_icon_name(
+            "dialog-warning-symbolic" if said else "alarm-symbolic")
+        self._time_label.set_tooltip_text(said)
+        self._time_label.update_property(
+            [Gtk.AccessibleProperty.DESCRIPTION], [said])
 
     def _warn_from(self) -> float:
         """

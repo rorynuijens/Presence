@@ -70,7 +70,7 @@ deck; do not split or search the text again (0017).
 | Choose its look | `render_context` (theme, ratio, logo and stylesheet, for the window and the CLI) |
 | Style it | `themes`, `theme_loader`, `theme_install`, `css`, `css_text`, `css_pinned`, `css_pictures`, `colours` |
 | Lay it out and read it back | `build`, `pagination`, `page_prints`, `lighter`, `live`, `convert` (CLI), `worker` |
-| Say what went wrong | `diagnostics` |
+| Say what went wrong | `diagnostics`, `message` |
 | Hand it over | `thumbnails_render`, `theme_sample`, `handout`, `self_contained`, `script_export`, `bundle` |
 | Keep it safe | `limits`, `sources` (what loads), `addresses`, `web`, `archive` (zips), `files`, `utils.open_picture` |
 | Work on the text | `slide_ops`, `spellscope`, `script`, `rehearsal`, `starters`, `guide` (0031) |
@@ -138,8 +138,8 @@ belongs to the class that changes it:
   `handlers.py`, which keeps no closed window alive (0032).
 - **Interface text is `_("…")`** with named placeholders filled by
   `.format()`, never an f-string, or is marked `# untranslated`. Never use `_`
-  as a variable in the window's code. `slides/` and `model/` stay English
-  (0019).
+  as a variable in the window's code. `slides/` and `model/` write English: what
+  a person reads is a `Message`, which the window puts through `said()` (0019).
 
 ## Releasing
 

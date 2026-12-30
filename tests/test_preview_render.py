@@ -9,7 +9,7 @@ that slide's fragment in the full document.
 import re
 
 from presence.slides.html import deck_to_html
-from presence.model import Deck
+from tests.decks import deck_of
 
 # Matches the opening tag of a top-level slide element only.
 _SLIDE_TAG = re.compile(r'<div class="slide[ "]')
@@ -23,7 +23,7 @@ DECK = [
 
 
 def _render(slides, **kwargs):
-    return deck_to_html(Deck.from_slides(slides), "/* css */", None, **kwargs)
+    return deck_to_html(deck_of(slides), "/* css */", None, **kwargs)
 
 
 def test_full_document_unchanged_without_only_index():

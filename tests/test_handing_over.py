@@ -220,7 +220,7 @@ def test_a_crashed_windows_builds_are_cleared(scratch):
     assert not page.exists()
     # And a cache that was emptied under a window is made again.
     assert conv._cache_file(".html").parent.is_dir()
-    conv.discard_cache_files()
+    conv._folder.close()
 
 
 # ── The exports ──────────────────────────────────────────────────────────────
@@ -291,7 +291,7 @@ def test_a_web_page_can_hold_each_slide_once(tmp_path, exports, with_steps, copi
     assert body.count("<h2") == copies
     assert ("not-yet" in body) == with_steps
     assert body.count("Third") == copies
-    conv.discard_cache_files()
+    conv._folder.close()
 
 
 def test_exporting_html_or_pdf_asks_about_steps(gtk, exports, monkeypatch):

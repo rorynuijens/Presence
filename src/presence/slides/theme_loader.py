@@ -26,6 +26,7 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
+from .message import Message
 from .themes import BUILTIN_THEMES, Theme
 
 
@@ -362,7 +363,8 @@ def _text(data: dict, key: str) -> str:
     if value is None:
         return ""
     if not isinstance(value, str):
-        raise ValueError(f"“{key}” in theme.json has to be a text in quotes")
+        raise ValueError(Message(
+            "“{key}” in theme.json has to be a text in quotes", key=key))
     return value
 
 
@@ -371,7 +373,8 @@ def _base_size(data: dict) -> int:
     try:
         return Theme.base_size if size is None else int(size)
     except (TypeError, ValueError, OverflowError) as exc:
-        raise ValueError("“base_size” in theme.json has to be a number") from exc
+        raise ValueError(Message(
+            "“base_size” in theme.json has to be a number")) from exc
 
 
 def load_theme_from_dir(theme_dir: Path) -> Theme:
@@ -385,17 +388,19 @@ def load_theme_from_dir(theme_dir: Path) -> Theme:
     """
     json_path = theme_dir / "theme.json"
     if not json_path.exists():
-        raise ValueError(f"No theme.json in {theme_dir}")
+        raise ValueError(Message("No theme.json in {folder}", folder=theme_dir))
 
     try:
         data = json.loads(json_path.read_text(encoding="utf-8"))
     except UnicodeDecodeError as exc:
-        raise ValueError("theme.json is not a text file") from exc
+        raise ValueError(Message("theme.json is not a text file")) from exc
     except (json.JSONDecodeError, RecursionError) as exc:
-        raise ValueError(f"Invalid JSON in theme.json: {exc}") from exc
+        raise ValueError(Message("Invalid JSON in theme.json: {error}",
+                                 error=exc)) from exc
     if not isinstance(data, dict):
-        raise ValueError("theme.json has to hold a set of named values, "
-                         "between { and }")
+        raise ValueError(Message(
+            "theme.json has to hold a set of named values, between {start} "
+            "and {end}", start="{", end="}"))
 
     texts = {key: _text(data, key) for key in _TEXT_FIELDS
              if data.get(key) is not None}

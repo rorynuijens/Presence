@@ -336,8 +336,11 @@ class PresenterWindow(Adw.Window):
 
         # Slide title above the script — the section heading says the same
         # thing, but it scrolls away and this does not.
-        self._slide_title_label.set_label(
-            slide_title(self._slide_info[index], index))
+        title = slide_title(self._slide_info[index], index)
+        self._slide_title_label.set_label(title)
+        self._current_picture.set_alternative_text(title)
+        self._next_picture.set_alternative_text(
+            None if coming is None else slide_title(self._slide_info[coming], coming))
 
         self._script.focus_slide(index)
         self._timer.move_to(index)

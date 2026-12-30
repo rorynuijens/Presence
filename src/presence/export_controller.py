@@ -25,7 +25,7 @@ import gi
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib
 
-from .i18n import _, ngettext
+from .i18n import _, ngettext, said
 from .app_utils import make_file_filter, open_on_desktop
 from .build_file import without_mark
 from .document_questions import ask_replace_images
@@ -131,7 +131,7 @@ class ExportController:
                 message = work()
             except Exception as exc:              # reported to the writer
                 log.exception("Exporting %s failed", dest.name)
-                error = (isinstance(exc, OSError) and exc.strerror) or str(exc)
+                error = (isinstance(exc, OSError) and exc.strerror) or said(exc)
             GLib.idle_add(_done, message, error)
             # *work* has returned, and with it went a deck's worth of layout.
             release_unused()

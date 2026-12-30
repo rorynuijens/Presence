@@ -13,6 +13,7 @@ from typing import IO
 
 from . import limits
 from .addresses import local_path
+from .message import Message
 
 log = logging.getLogger(__name__)
 
@@ -52,7 +53,7 @@ PICTURE_TYPES: dict[str, str] = {
     ".tif":  "image/tiff",
 }
 #: The same list, to say to somebody.
-PICTURE_NAMES = "PNG, JPEG, GIF, WebP, SVG, BMP or TIFF"
+PICTURE_NAMES = Message("PNG, JPEG, GIF, WebP, SVG, BMP or TIFF")
 
 
 def encode_logo(logo_path: Path) -> str | None:

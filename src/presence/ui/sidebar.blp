@@ -81,6 +81,10 @@ template $PresenceSidebar: Gtk.Box {
         Gtk.ListBox list {
           selection-mode: single;
 
+          accessibility {
+            label: _("Slides");
+          }
+
           styles [
             "navigation-sidebar",
           ]

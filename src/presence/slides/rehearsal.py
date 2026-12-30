@@ -49,6 +49,8 @@ class Rehearsal:
 
     slides:   list[SlideTime] = field(default_factory=list)
     recorded: str = ""
+    #: The deck's path, so that the times can go once the deck has.
+    deck:     str = ""
 
     # ── Matching ──────────────────────────────────────────────────────────────
 
@@ -91,12 +93,14 @@ class Rehearsal:
             seconds = now if now is not None else then
             if seconds is not None:
                 kept.append(SlideTime(key, title, round(float(seconds), 1)))
-        return Rehearsal(kept, datetime.now(UTC).isoformat(timespec="seconds"))
+        return Rehearsal(kept, datetime.now(UTC).isoformat(timespec="seconds"),
+                         self.deck)
 
     # ── On disk ───────────────────────────────────────────────────────────────
 
     def to_json(self) -> str:
         return json.dumps({"version": 1, "recorded": self.recorded,
+                           "deck": self.deck,
                            "slides": [asdict(s) for s in self.slides]}, indent=1)
 
     @classmethod
@@ -106,7 +110,8 @@ class Rehearsal:
             data = json.loads(text)
             slides = [SlideTime(str(s["key"]), str(s["title"]), float(s["seconds"]))
                       for s in data.get("slides", [])]
-            return cls(slides, str(data.get("recorded", "")))
+            return cls(slides, str(data.get("recorded", "")),
+                       str(data.get("deck", "")))
         except (ValueError, TypeError, KeyError, AttributeError):
             return cls()
 

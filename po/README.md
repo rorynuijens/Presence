@@ -1,8 +1,7 @@
 # Translating Presence
 
-Presence's window is translated with gettext. The library under
-`src/presence/slides/` and `model/` stays in English on purpose; see
-`docs/decisions/0019-translation.md`.
+Presence's window is translated with gettext, and so is what a build has to
+say in it. `presence-cli` is English; see `docs/decisions/0019-translation.md`.
 
 ## Adding or updating a language
 

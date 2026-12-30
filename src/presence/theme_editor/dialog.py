@@ -30,7 +30,7 @@ from ..app_utils import make_file_filter
 from ..document_questions import ask_save_changes, say_failed
 from ..file_dialogs import ask_where_to_save
 from ..handlers import Weakly, connect, connect_call
-from ..i18n import _
+from ..i18n import _, said
 from ..resources import ui_path
 from ..slides.archive import write_zip
 from ..slides.theme_install import save_theme, stage_theme, theme_fonts
@@ -457,7 +457,7 @@ class ThemeEditor(Adw.Dialog):
             self.force_close()
 
         except (ValueError, OSError) as exc:
-            self._show_error(_("Could not install the theme"), str(exc))
+            self._show_error(_("Could not install the theme"), said(exc))
 
     def _on_export_zip(self, *_args) -> None:
         slug = self._theme.slug.strip() or "theme"
@@ -481,7 +481,7 @@ class ThemeEditor(Adw.Dialog):
                         for f in sorted(theme_dir.rglob("*")) if f.is_file()])
                 GLib.idle_add(_done)
             except (OSError, ValueError) as exc:
-                GLib.idle_add(_err, str(exc))
+                GLib.idle_add(_err, said(exc))
 
         def _done():
             self._toast(_("Exported to {name}").format(name=zip_path.name), 4)

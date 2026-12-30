@@ -250,7 +250,7 @@ def test_a_build_replaces_every_fold_line():
 
     coord.set_build_folds([None, 12, None])
 
-    assert coord.fold_lines == [None, 12, None]
+    assert win.editor.folds == [None, 12, None]
     assert win.editor.folds == [None, 12, None]
 
 
@@ -260,7 +260,7 @@ def test_a_live_render_updates_only_its_own_slide():
 
     coord.set_live_fold(1, 18)
 
-    assert coord.fold_lines == [None, 18, 30]
+    assert win.editor.folds == [None, 18, 30]
 
 
 def test_an_unchanged_fold_does_not_redraw():
@@ -280,7 +280,7 @@ def test_a_slide_added_since_the_build_gets_a_slot():
 
     coord.set_live_fold(3, 44)
 
-    assert coord.fold_lines == [None, None, None, 44]
+    assert win.editor.folds == [None, None, None, 44]
 
 
 def test_a_fold_can_be_cleared_when_the_slide_stops_overflowing():
@@ -289,17 +289,7 @@ def test_a_fold_can_be_cleared_when_the_slide_stops_overflowing():
 
     coord.set_live_fold(0, None)
 
-    assert coord.fold_lines == [None]
-
-
-def test_fold_lines_are_handed_out_as_a_copy():
-    """A caller must not be able to edit the coordinator's list in place."""
-    coord, _win = coordinator()
-    coord.set_build_folds([1, 2])
-
-    coord.fold_lines.append(3)
-
-    assert coord.fold_lines == [1, 2]
+    assert win.editor.folds == [None]
 
 
 # ── What the chip says ────────────────────────────────────────────────────────

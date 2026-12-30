@@ -15,7 +15,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
-from .handlers import Delayed, connect
+from .handlers import Delayed, connect, connect_call
 from .session import save_window_state
 from .sidebar import sidebar_width
 from .slides.thumbnails_render import rasterizer_available
@@ -25,7 +25,8 @@ if TYPE_CHECKING:                       # imported for the annotations only
     from .sidebar import Sidebar
 
 # How wide the text should stay beside the strip, and what it cannot do
-# without; and the inspector's width (ui/main-window.blp).
+# without; and the inspector's width (ui/main-window.blp).  They grow with the
+# desktop's text size; the strip, which is pictures, does not.
 _EDITOR_ROOM     = 540
 _EDITOR_MIN      = 380
 _INSPECTOR_WIDTH = 300
@@ -54,6 +55,7 @@ class LayoutController:
         self._can_rasterize: bool = rasterizer_available()
         # Writing the window's state down waits until nothing moves.
         self._save_later = Delayed(500, self._save_window_state)
+        self._text_handler: int | None = None
 
     def attach(self, split: Adw.OverlaySplitView, narrow: Adw.Breakpoint,
                strip_btn: Gtk.ToggleButton, inspector: Adw.OverlaySplitView,
@@ -79,6 +81,9 @@ class LayoutController:
         # Pressing Escape or beside the inspector closes it when it lies over
         # the text.
         connect(self._inspector, "notify::show-sidebar", self._on_inspector_changed)
+        self._settings = Gtk.Settings.get_default()
+        self._text_handler = connect_call(
+            self._settings, "notify::gtk-xft-dpi", self._move_breakpoint)
         # Through the button, so that everything it does on a click happens.
         if state.get("theme_panel_visible", False):
             self._inspector_btn.set_active(True)
@@ -91,6 +96,9 @@ class LayoutController:
     def stop(self) -> None:
         """The window is closing: write nothing more down."""
         self._save_later.cancel()
+        if self._text_handler is not None:
+            self._settings.disconnect(self._text_handler)
+            self._text_handler = None
 
     # ── The strip ─────────────────────────────────────────────────────────────
 
@@ -117,9 +125,15 @@ class LayoutController:
         """
         beside = (_EDITOR_MIN + _INSPECTOR_WIDTH
                   if self._inspector_btn.get_active() else _EDITOR_ROOM)
-        width = sidebar_width(self._win.sidebar.thumbnail_width) + beside
+        width = (sidebar_width(self._win.sidebar.thumbnail_width)
+                 + round(beside * self._text_scale()))
         self._narrow_bp.set_condition(
             Adw.BreakpointCondition.parse(f"max-width: {width}px"))
+
+    @staticmethod
+    def _text_scale() -> float:
+        """How large the desktop asks for its text, 1.0 being as usual."""
+        return Adw.LengthUnit.to_px(Adw.LengthUnit.SP, 1.0, None)
 
     def live_render_width(self) -> int | None:
         """

@@ -28,7 +28,7 @@ from .document_questions import (ask_replace_theme, ask_uninstall_theme,
                                  say_failed)
 from .file_dialogs import ask_for_file, ask_for_folder
 from .handlers import connect, connect_call, loosely
-from .i18n import _
+from .i18n import _, said
 from .resources import ui_path
 from .slides.colours import contrast_ratio
 from .slides.files import write_file
@@ -255,7 +255,7 @@ class ThemesPage(Adw.PreferencesPage):
                                  on_installed=self._changed)
         except (ValueError, OSError) as exc:
             # Opened without its stylesheet, saving it would delete that.
-            say_failed(self._over(), _("Could not open the theme"), str(exc))
+            say_failed(self._over(), _("Could not open the theme"), said(exc))
             return
         editor.present(window)
 
@@ -285,7 +285,7 @@ class ThemesPage(Adw.PreferencesPage):
             except ThemeExistsError as exc:
                 GLib.idle_add(self._ask_replace, exc.name, source)
             except (ValueError, OSError) as exc:
-                GLib.idle_add(self._say_not_installed, str(exc))
+                GLib.idle_add(self._say_not_installed, said(exc))
             else:
                 GLib.idle_add(self._installed, theme)
 
@@ -314,7 +314,7 @@ class ThemesPage(Adw.PreferencesPage):
         try:
             uninstall_theme(slug)
         except (ValueError, OSError) as exc:
-            say_failed(self._over(), _("Could not uninstall the theme"), str(exc))
+            say_failed(self._over(), _("Could not uninstall the theme"), said(exc))
             return
         _thumb_cache.invalidate(slug)
         self._changed()

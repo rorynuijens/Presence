@@ -40,7 +40,7 @@ from .disk_watch import DiskWatch, Stamp
 from .document_questions import (ask_already_open, ask_overwrite,
                                  ask_save_changes)
 from .draft_recovery import DraftRecovery
-from .i18n import _
+from .i18n import _, said
 from .outside_edits import OutsideEdits
 from .save_as import SaveAs
 from .session import save_recent_file
@@ -265,7 +265,8 @@ class DocumentController:
         try:
             return read_text(path)
         except (OSError, NotTextError) as e:
-            self._win.show_error(_("Could not open file: {error}").format(error=e))
+            self._win.show_error(_("Could not open file: {error}").format(
+                error=said(e)))
             return None
 
     def _show(self, path: Path, read: tuple[str, TextFormat],
@@ -300,7 +301,7 @@ class DocumentController:
         save_recent_file(display)
         win.opening.refresh_recent()
         if self.stored.guessed:
-            win.show_toast(encoding_warning(display.name), timeout=0)
+            win.show_toast(said(encoding_warning(display.name)), timeout=0)
 
         # One idle cycle later, when the window is on screen.
         if self._initial_convert_source is not None:
@@ -458,7 +459,7 @@ class DocumentController:
             pres_folder.unpack(pres_path, folder)
         except pres_folder.UNPACK_ERRORS as e:
             win.show_error(_("Could not open '{name}': {error}").format(
-                name=pres_path.name, error=e))
+                name=pres_path.name, error=said(e)))
             pres_folder.remove(folder)
             return
         md_path = folder / bundle.SLIDES_NAME
@@ -523,11 +524,6 @@ class DocumentController:
 
         self.packer.pack(pres_path, self.file_path, packed, theme_text=(
             self._win.editor.get_text() if overwrite else None))
-
-    def cleanup_pres_temp(self) -> None:
-        """Remove the unpacked bundle and forget where it came from."""
-        self.discard_pres_temp()
-        self.pres_path = None
 
     def discard_pres_temp(self) -> None:
         """Remove the unpacked bundle, keeping the path it came from."""

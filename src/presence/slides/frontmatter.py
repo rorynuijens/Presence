@@ -25,6 +25,7 @@ import sys
 from dataclasses import dataclass
 from typing import Any
 
+from .message import Message
 from .syntax import cut, directives
 
 try:
@@ -178,9 +179,9 @@ def settings_problem(text: str) -> SettingsProblem | None:
     line = lines[index]
     hint = ""
     if re.search(r":\s.*:(\s|$)", line):
-        hint = "Put quotes around a value that has a colon in it."
+        hint = Message("Put quotes around a value that has a colon in it.")
     elif re.match(r" *\t", line):
-        hint = "Use spaces instead of a tab."
+        hint = Message("Use spaces instead of a tab.")
     before = text[:text.index(block, text.index("---") + 3)].count("\n")
     return SettingsProblem(before + index + 1, line.strip(), hint)
 

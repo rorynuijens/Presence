@@ -23,7 +23,7 @@ DECK = ("---\nlang: tr\n---\n\n# Merhaba\n\nOrdinary words.\n\n"
 @pytest.fixture
 def ed(gtk):
     e = Editor()
-    if not e.spellcheck_available:
+    if not e.spelling.available:
         pytest.skip("no spelling provider on this machine")
     e.set_text(DECK)
     e.rescan()
@@ -110,7 +110,7 @@ def test_an_editor_with_no_libspelling_still_works(gtk, monkeypatch):
     e = Editor()
     e.set_text(DECK)
     e.rescan()
-    assert not e.spellcheck_available
+    assert not e.spelling.available
 
 
 def test_gtksource_reads_the_marked_text_as_a_no_spell_check_class(ed):

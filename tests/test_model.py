@@ -14,10 +14,11 @@ from pathlib import Path
 
 import pytest
 
-from presence.model import Deck, parse_deck
+from presence.model import parse_deck
 from presence.slides.frontmatter import parse_frontmatter
 from presence.slides.splitter import (right_column_start, split_slides,
                                       split_two_columns)
+from tests.decks import deck_of
 
 GOLDEN = sorted((Path(__file__).parent / "golden" / "decks").glob("*.md"))
 
@@ -71,13 +72,13 @@ def test_a_title_repeated_in_the_settings_does_not_move_the_first_slide():
     # settings block first, so slide 1 was reported on line 1.
     text = "---\ntitle: Hello\n---\n\nHello\n"
     deck = parse_deck(text)
-    assert deck.start_lines == [4]
+    assert [s.start_line for s in deck.slides] == [4]
     assert deck.offsets == [text.index("\n\nHello") + 2]
 
 
 def test_a_repeated_slide_is_found_in_its_own_place():
     text = "# Same\n\n---\n\n# Same\n\n---\n\n# Same\n"
-    assert parse_deck(text).start_lines == [0, 4, 8]
+    assert [s.start_line for s in parse_deck(text).slides] == [0, 4, 8]
 
 
 def test_a_right_column_that_repeats_the_left_is_found_after_the_split():
@@ -125,8 +126,8 @@ def test_the_slide_at_a_position_owns_the_gap_after_it():
 
 
 def test_a_deck_made_of_split_slides_has_no_lines():
-    deck = Deck.from_slides(["# A", "# B"], {"theme": "x"})
-    assert deck.start_lines == [None, None]
+    deck = deck_of(["# A", "# B"], {"theme": "x"})
+    assert [s.start_line for s in deck.slides] == [None, None]
     assert deck.meta == {"theme": "x"}
 
 

@@ -415,10 +415,6 @@ class Editor(Gtk.Box):
         self.tags.retag()
         self.spelling.rescan()
 
-    @property
-    def spellcheck_available(self) -> bool:
-        return self.spelling.available
-
     def set_fold_lines(self, lines: list[int | None] | None) -> None:
         """Mark where each slide runs out of room; None for one that fits."""
         self._folds.set_lines(lines)
@@ -501,10 +497,6 @@ class Editor(Gtk.Box):
     def choose_image_to_insert(self) -> None:
         """Ask for a picture and insert it at the cursor."""
         self.pictures.choose()
-
-    def paste_picture(self, png: bytes) -> str | None:
-        """Save a pasted picture and insert its tag; returns its path."""
-        return self.pictures.paste(png)
 
     def copy_into_assets(self, src: Path) -> str | None:
         """

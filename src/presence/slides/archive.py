@@ -29,6 +29,7 @@ from pathlib import Path, PurePosixPath
 
 from .files import open_ordinary, write_with
 from .limits import Unpacked, megabytes
+from .message import Message
 
 
 class ArchiveRefused(ValueError):
@@ -68,11 +69,12 @@ def open_zip(path: Path) -> Iterator[zipfile.ZipFile]:
         with open_ordinary(path) as file, zipfile.ZipFile(file) as zf:
             yield zf
     except zipfile.BadZipFile as e:
-        raise ArchiveRefused("It is damaged, or not a zip file.") from e
+        raise ArchiveRefused(
+            Message("It is damaged, or not a zip file.")) from e
     except (RuntimeError, NotImplementedError, EOFError,
             zlib.error, lzma.LZMAError) as e:
-        raise ArchiveRefused(
-            "It is damaged, or packed in a way Presence cannot read.") from e
+        raise ArchiveRefused(Message(
+            "It is damaged, or packed in a way Presence cannot read.")) from e
 
 
 def check_archive(zf: zipfile.ZipFile, most: Unpacked) -> list[zipfile.ZipInfo]:
@@ -85,23 +87,24 @@ def check_archive(zf: zipfile.ZipFile, most: Unpacked) -> list[zipfile.ZipInfo]:
     """
     infos = zf.infolist()
     if len(infos) > most.entries:
-        raise ArchiveRefused(
-            f"It holds {len(infos):,} files. The most Presence will "
-            f"unpack is {most.entries:,}.")
+        raise ArchiveRefused(Message(
+            "It holds {count} files. The most Presence will unpack is {most}.",
+            count=f"{len(infos):,}", most=f"{most.entries:,}"))
     total = sum(i.file_size for i in infos)
     if total > most.bytes:
-        raise ArchiveRefused(
-            f"It would unpack to {megabytes(total)}. The most Presence "
-            f"will unpack is {megabytes(most.bytes)}.")
+        raise ArchiveRefused(Message(
+            "It would unpack to {size}. The most Presence will unpack is "
+            "{most}.", size=megabytes(total), most=megabytes(most.bytes)))
     if any(info.flag_bits & 0x1 for info in infos):
-        raise ArchiveRefused("It is locked with a password. Unlock it with "
-                             "the program that made it, and try again.")
+        raise ArchiveRefused(Message(
+            "It is locked with a password. Unlock it with the program that "
+            "made it, and try again."))
     for info in infos:
         name = PurePosixPath(info.filename.replace("\\", "/"))
         if name.is_absolute() or ".." in name.parts:
-            raise ArchiveRefused(
-                f"The entry “{info.filename}” would be written outside "
-                "the folder it is unpacked into.")
+            raise ArchiveRefused(Message(
+                "The entry “{name}” would be written outside the folder it is "
+                "unpacked into.", name=info.filename))
     return infos
 
 

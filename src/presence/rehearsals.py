@@ -10,10 +10,14 @@ No GTK; the window owns one and asks it.
 """
 from __future__ import annotations
 
+import logging
+import os
 from pathlib import Path
 
 from .session import rehearsal_path_for
 from .slides.rehearsal import Rehearsal, deck_slides
+
+log = logging.getLogger(__name__)
 
 
 class DeckRehearsals:
@@ -25,11 +29,11 @@ class DeckRehearsals:
     def current(self, path: Path | None) -> Rehearsal | None:
         if path in self._cache:
             return self._cache[path]
-        found = Rehearsal.read(rehearsal_path_for(path)) if path else None
+        found = self._read(path) if path else None
         if found is None and path is not None and self._cache.get(None):
             # A draft rehearsed before its first save: it is this document.
             found = self._cache.pop(None)
-            found.write(rehearsal_path_for(path))
+            self._write(path, found)
         self._cache[path] = found
         return found
 
@@ -63,4 +67,27 @@ class DeckRehearsals:
     def _store(self, path: Path | None, rehearsal: Rehearsal) -> None:
         self._cache[path] = rehearsal
         if path is not None:
-            rehearsal.write(rehearsal_path_for(path))
+            self._write(path, rehearsal)
+
+    @staticmethod
+    def _write(path: Path, rehearsal: Rehearsal) -> None:
+        """Keep *rehearsal*, and whose it is."""
+        rehearsal.deck = str(path.resolve())
+        rehearsal.write(rehearsal_path_for(path))
+
+    def _read(self, path: Path) -> Rehearsal | None:
+        """
+        The times kept for *path*, noting that its deck is still in use.
+
+        What is not used for long is cleared away (session.prune_rehearsals).
+        """
+        kept = rehearsal_path_for(path)
+        found = Rehearsal.read(kept)
+        try:
+            if found is not None and found.slides and not found.deck:
+                self._write(path, found)        # from before 1.32
+            elif found is not None:
+                os.utime(kept)
+        except OSError as e:
+            log.warning("Could not note that %s was used: %s", kept.name, e)
+        return found

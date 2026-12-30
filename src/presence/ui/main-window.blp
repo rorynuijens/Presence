@@ -195,6 +195,9 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
           name: "editor";
 
           child: Adw.OverlaySplitView left_split {
+            // The strip is as wide as its pictures, whatever the text size.
+            sidebar-width-unit: px;
+
             sidebar: $PresenceSidebar sidebar {};
 
             // Pinned: getting narrower or wider lays the inspector over the
@@ -242,7 +245,7 @@ template $PresenceMainWindow: Adw.ApplicationWindow {
   // Too narrow for the inspector beside the text as well: it lies over it.
   // One breakpoint applies at a time, so this one repeats the other.
   Adw.Breakpoint tight_breakpoint {
-    condition ("max-width: 680px")
+    condition ("max-width: 680sp")
 
     setters {
       left_split.collapsed: true;

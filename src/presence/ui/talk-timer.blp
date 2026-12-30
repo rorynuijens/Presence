@@ -9,9 +9,10 @@ template $PresenceTalkTimer: Gtk.Box {
   Gtk.Box {
     spacing: 4;
     halign: center;
-
-    Gtk.Image {
+    // A warning triangle once the time is nearly up (presenter/timer.py).
+    Gtk.Image clock_icon {
       icon-name: "alarm-symbolic";
+      accessible-role: presentation;
     }
 
     // Large and centred, to be read from across the room.

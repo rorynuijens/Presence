@@ -23,6 +23,7 @@ template $PresenceThemePanel: Gtk.Box {
         Gtk.Picture preview_picture {
           content-fit: contain;
           width-request: 276;
+          accessible-role: presentation;
           height-request: 155;
 
           styles [
@@ -128,6 +129,10 @@ template $PresenceThemePanel: Gtk.Box {
               valign: center;
               draw-value: false;
               digits: 1;
+
+              accessibility {
+                label: _("Logo size");
+              }
 
               adjustment: Gtk.Adjustment {
                 lower: 0.5;

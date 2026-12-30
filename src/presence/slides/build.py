@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 from . import limits
 from .html import deck_to_html
 from .lighter import lighten
+from .message import Message
 from .pagination import Paged, page_the_deck
 from .render_context import RenderContext
 from .sources import SourcePolicy, noting_fetcher
@@ -40,12 +41,12 @@ class TooSlowToDraw(ValueError):
     def __init__(self, slide: int | None) -> None:
         self.slide = slide
         super().__init__(
-            "The presentation takes too long to draw, so the build was "
-            "stopped. Try splitting it into more than one file."
+            Message("The presentation takes too long to draw, so the build was "
+                    "stopped. Try splitting it into more than one file.")
             if slide is None else
-            f"Slide {slide + 1} takes too long to draw, so the build was "
-            f"stopped. Look for a very detailed SVG picture, or a very long "
-            f"piece of text without spaces.")
+            Message("Slide {number} takes too long to draw, so the build was "
+                    "stopped. Look for a very detailed SVG picture, or a very "
+                    "long piece of text without spaces.", number=slide + 1))
 
 
 @dataclass(frozen=True)
@@ -101,8 +102,8 @@ def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
     Raises :class:`TooSlowToDraw` for a deck that would take for ever.
     """
     if not deck.slides:
-        raise ValueError(
-            "No slides found. Separate slides with `---` in your Markdown.")
+        raise ValueError(Message(
+            "No slides found. Separate slides with `---` in your Markdown."))
     write = partial(deck_to_html, deck, look.css, look.logo_b64,
                     width=look.width, height=look.height, base_url=base_url)
     html, slide_info = write(reveal=reveal, sources=sources)

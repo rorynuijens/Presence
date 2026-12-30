@@ -20,6 +20,7 @@ from .css import build_css, own_css
 from .diagnostics import (logo_warning, ratio_warning, stylesheet_warning,
                           theme_warning)
 from .files import NotTextError, read_text
+from .message import Message
 from .theme_loader import (file_state, load_all_themes, theme_fingerprint,
                            with_deck_theme)
 from .themes import ASPECT_RATIOS, Theme
@@ -142,8 +143,9 @@ class RenderContexts:
         if wanted in themes:
             return themes[wanted]
         if not themes:
-            raise ValueError(
-                f"Theme '{wanted}' not found and no themes are installed.")
+            raise ValueError(Message(
+                "Theme '{name}' not found and no themes are installed.",
+                name=wanted))
         used = next((name for name in (app.theme, DEFAULT_THEME) if name in themes),
                     min(themes))
         warnings.append(theme_warning(wanted, themes[used].name))

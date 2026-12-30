@@ -16,7 +16,8 @@ import pytest
 
 from presence.slides import reveal
 from presence.slides.html import deck_to_html
-from presence.model import Deck, parse_deck
+from presence.model import parse_deck
+from tests.decks import deck_of
 
 
 # ── Reading the steps off the document ───────────────────────────────────────
@@ -118,7 +119,7 @@ def test_nothing_to_expand_is_one_step():
 
 def _render(slides, **kw):
     return deck_to_html(
-        Deck.from_slides(slides, start_lines=[0] * len(slides)),
+        deck_of(slides, start_lines=[0] * len(slides)),
         css="", logo_b64=None, **kw)
 
 

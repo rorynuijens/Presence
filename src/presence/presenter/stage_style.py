@@ -9,15 +9,15 @@ from __future__ import annotations
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, Gtk
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gtk
 
 _CSS = """
 #presenter-window { background: #111111; color: #e8e8e8; }
 #presenter-window .presenter-left
   { background: #1a1a1a; border-right: 1px solid #333; }
 #presenter-window .notes-title { color: #ffffff; font-weight: bold; }
-#presenter-window .notes-hint { color: #666666; }
-#presenter-window .thumb-label { color: #888888; font-size: 11px; }
+#presenter-window .thumb-label { color: #888888; font-size: 0.75em; }
 #presenter-window .counter-label { color: #aaaaaa; }
 /* The header bar and the progress strip under it are one surface, so they
    carry the same fill and only the strip draws the edge. */
@@ -51,6 +51,21 @@ _CSS = """
   { color: #ffffff; font-weight: bold; }
 """
 
+#: What changes when the desktop asks for high contrast.
+_CONTRAST_CSS = """
+#presenter-window, #presenter-window headerbar button { color: #ffffff; }
+#presenter-window .thumb-label, #presenter-window .counter-label,
+#presenter-window .pace-label { color: #e0e0e0; }
+#presenter-window .pace-label.ahead  { color: #a0f0a0; }
+#presenter-window .pace-label.behind { color: #ffc880; }
+#presenter-window .timer-paused { opacity: 0.75; }
+"""
+
+
+def high_contrast() -> bool:
+    """Whether the desktop asks for more contrast."""
+    return Adw.StyleManager.get_default().get_high_contrast()
+
 
 class StageStyle:
     """
@@ -63,7 +78,8 @@ class StageStyle:
 
     def __init__(self) -> None:
         self._provider: Gtk.CssProvider | None = Gtk.CssProvider()
-        self._provider.load_from_string(_CSS)
+        self._provider.load_from_string(
+            _CSS + _CONTRAST_CSS if high_contrast() else _CSS)
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), self._provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
