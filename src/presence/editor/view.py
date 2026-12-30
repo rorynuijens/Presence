@@ -186,17 +186,24 @@ class Editor(Gtk.Box):
     def _follow_system_style(self) -> None:
         # The style manager is a singleton that outlives every window, so a
         # handler left on it would keep this editor and its buffer alive after
-        # the window closed; it comes off when the widget leaves its window.
+        # the window closed; do_unroot() takes it off.
         self._style_manager = Adw.StyleManager.get_default()
         self._dark_handler: int | None = connect_call(
             self._style_manager, "notify::dark", self._apply_style)
-        connect(self, "notify::root", self._on_root_changed)
 
-    def _on_root_changed(self, *_args) -> None:
-        """Let go of the style manager once this editor has no window."""
-        if self.get_root() is None and self._dark_handler is not None:
+    def do_unroot(self) -> None:
+        """
+        Let go of the style manager once this editor has no window.
+
+        GTK calls this while a closed window is being freed, which can be in
+        the middle of any other code.  A handler for ``notify::root`` would be
+        called then too, but PyGObject can crash on what that signal passes
+        along (decision 0032).
+        """
+        if self._dark_handler is not None:
             self._style_manager.disconnect(self._dark_handler)
             self._dark_handler = None
+        Gtk.Box.do_unroot(self)
 
     # ── How it looks ──────────────────────────────────────────────────────────
 
