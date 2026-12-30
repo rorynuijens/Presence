@@ -69,7 +69,7 @@ deck; do not split or search the text again (0017).
 | Write the page | `renderer`, `html`, `kinds/` (one per arrangement), `stamps`, `image_effects` |
 | Choose its look | `render_context` (theme, ratio, logo and stylesheet, for the window and the CLI) |
 | Style it | `themes`, `theme_loader`, `theme_install`, `css`, `css_text`, `css_pinned`, `css_pictures`, `colours` |
-| Lay it out and read it back | `build`, `pagination`, `live` (while typing), `convert` (CLI), `worker` (process) |
+| Lay it out and read it back | `build`, `pagination`, `page_prints`, `lighter`, `live`, `convert` (CLI), `worker` |
 | Say what went wrong | `diagnostics` |
 | Hand it over | `thumbnails_render`, `theme_sample`, `handout`, `self_contained`, `script_export`, `bundle` |
 | Keep it safe | `limits`, `sources` (what loads), `addresses`, `web`, `archive` (zips), `files`, `utils.open_picture` |

@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
 
 from . import scratch
 from .slides.files import write_file
+from .slides.worker import Stopped
 
 log = logging.getLogger(__name__)
 
@@ -67,11 +69,44 @@ def without_mark(pdf: bytes) -> bytes:
     return pdf.removesuffix(_MARK)
 
 
-def make_cache_folder() -> Path:
-    """A new folder in the cache, for what one window builds on the way."""
-    parent = scratch.cache_folder()
-    parent.mkdir(parents=True, exist_ok=True)
-    return scratch.make(parent)
+class BuildFolder:
+    """
+    A folder in the cache, for what one window builds on the way.
+
+    It is made when something is first written, and reused by every build.
+    A build runs on a thread and may still be busy when its window closes, so
+    after :meth:`close` there is no folder any more, whoever asks.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._folder: Path | None = None
+        self.closed = False
+
+    def file(self, suffix: str) -> Path:
+        """The file for *suffix*.  Raises Stopped once this is closed."""
+        with self._lock:
+            if self.closed:
+                raise Stopped
+            # The cache is anybody's to empty, also while a window is open.
+            if self._folder is None or not self._folder.is_dir():
+                self._folder = scratch.make(scratch.cache_folder())
+            return self._folder / f"build{suffix}"
+
+    def close(self) -> None:
+        """Remove the folder for good.  Can be called again, to be sure."""
+        with self._lock:
+            self.closed = True
+            folder = self._folder
+        if folder is not None:
+            scratch.remove(folder)
+
+    def empty(self) -> None:
+        """Remove the folder.  The next build makes another."""
+        with self._lock:
+            folder, self._folder = self._folder, None
+        if folder is not None:
+            scratch.remove(folder)
 
 
 def clear_abandoned() -> None:

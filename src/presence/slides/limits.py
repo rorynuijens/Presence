@@ -30,6 +30,9 @@ THEME = Unpacked(256 * _MB, 2_000)
 #: this is 300 MB, whatever the file's own size: 20 KB can hold 169 million.
 #: The largest cameras in common use have 61 million.
 PICTURE_PIXELS = 75_000_000
+#: A deck, or a theme's stylesheet.  Text alone is never near it, but a picture
+#: can be written inside its address.
+TEXT_BYTES = 50 * _MB
 #: A logo goes into every slide.
 LOGO_BYTES = 5 * _MB
 

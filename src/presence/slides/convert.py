@@ -50,7 +50,7 @@ def convert(
     # and this package loads convert() as it starts.
     from ..model import parse_deck
 
-    raw_text, stored = read_text(input_path)
+    raw_text, stored = read_text(input_path, piped=True)
     if stored.guessed:
         log.warning("%s", encoding_warning(input_path.name))
 

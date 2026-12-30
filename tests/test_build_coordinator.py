@@ -24,6 +24,7 @@ from pathlib import Path
 from presence.build_file import write_build
 from presence.prefs import PresentationPrefs  # noqa: E402
 from presence.build_coordinator import BuildCoordinator
+from presence.model import parse_deck
 
 
 class FakeEditor:
@@ -98,6 +99,7 @@ class SettledConverter:
     """A converter whose settings and files stay as they were built with."""
 
     settings = ()
+    deck = parse_deck("")
 
     def built_from_what_is_there(self, _base_dir) -> bool:
         return True

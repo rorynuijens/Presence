@@ -18,7 +18,7 @@ Three things are kept between renders (decision 0001):
 *  **Finished frames.**  A slide whose page has not changed, and whose files
    have not changed either, is not drawn again.
 
-None of this touches the build: the PDF keeps full-size pictures.  No GTK.
+None of this touches the build, whose pictures are for ``lighter.py``.  No GTK.
 
 The window keeps its :class:`LiveRenderer` in a worker, through
 :class:`LiveProcess`, because one slide is enough to be busy for ever.
@@ -88,14 +88,16 @@ class _Lru(OrderedDict):
             self.popitem(last=False)
 
 
-def screen_copy(data: bytes, box: tuple[int, int]) -> tuple[bytes, str] | None:
+def screen_copy(data: bytes, box: tuple[int, int],
+                lossless: bool = False) -> tuple[bytes, str] | None:
     """
     *data* made just large enough to cover *box*, with its MIME type, or None
     when the picture should be used as it is.
 
     Covering rather than fitting, so a picture cropped to fill a panel still
     has a pixel for every pixel shown.  A camera's rotation is applied here,
-    as WeasyPrint would have applied it to the original.
+    as WeasyPrint would have applied it to the original.  *lossless* makes it
+    a PNG whether or not it has anything transparent.
     """
     try:
         image = open_picture(io.BytesIO(data))
@@ -112,18 +114,18 @@ def screen_copy(data: bytes, box: tuple[int, int]) -> tuple[bytes, str] | None:
         image = image.resize(
             (max(1, round(width * scale)), max(1, round(height * scale))),
             reducing_gap=3.0)
-        transparent = image.mode in ("RGBA", "LA", "PA")
-        if not transparent and image.mode not in ("RGB", "L", "CMYK"):
+        as_png = lossless or image.mode in ("RGBA", "LA", "PA")
+        if not as_png and image.mode not in ("RGB", "L", "CMYK"):
             image = image.convert("RGB")
         out = io.BytesIO()
-        options = {} if transparent else {"quality": 90}
+        options = {} if as_png else {"quality": 90}
         if icc:
             options["icc_profile"] = icc
-        image.save(out, "PNG" if transparent else "JPEG", **options)
+        image.save(out, "PNG" if as_png else "JPEG", **options)
     except Exception:
         # Not a picture Pillow reads (SVG, a font): WeasyPrint's business.
         return None
-    return out.getvalue(), "image/png" if transparent else "image/jpeg"
+    return out.getvalue(), "image/png" if as_png else "image/jpeg"
 
 
 def _unchanged(files: dict) -> bool:

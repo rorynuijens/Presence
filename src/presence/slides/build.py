@@ -15,7 +15,7 @@ find out which one it is.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Container, Mapping
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
@@ -23,10 +23,11 @@ from typing import TYPE_CHECKING, Any
 
 from . import limits
 from .html import deck_to_html
+from .lighter import lighten
 from .pagination import Paged, page_the_deck
 from .render_context import RenderContext
 from .sources import SourcePolicy, noting_fetcher
-from .thumbnails_render import render_thumbnails
+from .thumbnails_render import is_placeholder, render_thumbnails
 from .worker import Told, TookTooLong, Worker, report
 
 if TYPE_CHECKING:                # a build reads a deck; it never makes one
@@ -61,6 +62,8 @@ class Built:
     files:      dict[Path, tuple] = field(default_factory=dict)
     #: A PNG of each slide, if they were asked for.
     thumbnails: list[bytes | None] = field(default_factory=list)
+    #: The same by the print of its page (page_prints.py), for the next build.
+    drawn:      dict[str, bytes] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -77,7 +80,9 @@ class _LaidOut:
 
 def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
                base_url: str, reveal: bool = True, *, worker: Worker,
-               thumbnails: bool = False, told: Told | None = None) -> Built:
+               thumbnails: bool = False, told: Told | None = None,
+               drawn: Mapping[str, bytes] | None = None,
+               keep_in: Path | None = None) -> Built:
     """
     Lay *deck* out as *look* says, loading what *sources* allows.
 
@@ -88,6 +93,10 @@ def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
 
     *worker* does the drawing, and stopping it stops the build.  *told* hears
     how far it is: ``"slide"`` and an index, or ``"web"`` and a site.
+
+    *drawn* are the thumbnails of the build before, so that only slides that
+    look different are drawn again, and *keep_in* is a folder for the smaller
+    copies of its photos (lighter.py).
 
     Raises :class:`TooSlowToDraw` for a deck that would take for ever.
     """
@@ -115,6 +124,7 @@ def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
     try:
         laid_out: _LaidOut = worker.call(
             lay_out_deck, html, base_url, sources, len(deck), thumbnails,
+            frozenset(drawn or ()), keep_in,
             stall=limits.STALL_SECONDS, in_all=limits.BUILD_SECONDS, told=heard)
     except TookTooLong:
         raise TooSlowToDraw(
@@ -134,8 +144,12 @@ def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
         info["page_index"] = steps[-1]
         info["step_pages"] = steps
         info["clipped"]    = index in paged.fragmented
-    return Built(paged.pdf, html, slide_info, paged.pages, files,
-                 laid_out.thumbnails)
+    prints = paged.slide_prints
+    pictures = [picture or (drawn or {}).get(of)
+                for of, picture in zip(prints, laid_out.thumbnails)]
+    return Built(paged.pdf, html, slide_info, paged.pages, files, pictures,
+                 {of: picture for of, picture in zip(prints, pictures)
+                  if of and picture})
 
 
 def _slow_slide(write: Callable, n_slides: int, reached: int, base_url: str,
@@ -180,9 +194,13 @@ def count_pages() -> None:
 
 
 def lay_out_deck(html: str, base_url: str, sources: SourcePolicy,
-                 n_slides: int, thumbnails: bool) -> _LaidOut:
+                 n_slides: int, thumbnails: bool,
+                 drawn: Container[str] = (),
+                 keep_in: Path | None = None) -> _LaidOut:
     """
     The page *html* of *n_slides* as a PDF, and what there is to know of it.
+
+    A slide whose page has a print in *drawn* gets no thumbnail.
 
     Called in a worker, so everything it is given and returns can be sent.
     """
@@ -190,17 +208,23 @@ def lay_out_deck(html: str, base_url: str, sources: SourcePolicy,
     files: dict[Path, tuple] = {}
     pictures: dict = {}
     document = _lay_out(html, base_url, sources, files, pictures)
+    lighten(document, keep_in)
     # Everything the document has to be asked, in the one order that gives
     # right answers (see pagination.page_the_deck).  The extra pages a too-full
     # slide spills onto are not slides, so they are left out of the PDF.
     paged = page_the_deck(document, n_slides)
     del document                        # by far the most of what this holds
+    unchanged = {slide for slide, of in enumerate(paged.slide_prints)
+                 if of in drawn}
+    pictures_of = (render_thumbnails(paged.pdf, n_slides, pages=paged.pages,
+                                     skip=unchanged) if thumbnails else [])
+    for slide, png in enumerate(pictures_of):
+        if paged.slide_prints[slide] and png and is_placeholder(png):
+            paged.prints[paged.pages[slide]] = ""       # try again next time
     return _LaidOut(
         paged, files,
         [url for url, picture in pictures.items() if picture is None],
-        sources.noted,
-        render_thumbnails(paged.pdf, n_slides, pages=paged.pages)
-        if thumbnails else [])
+        sources.noted, pictures_of)
 
 
 def _lay_out(html: str, base_url: str, sources: SourcePolicy,

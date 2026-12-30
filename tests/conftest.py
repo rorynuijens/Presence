@@ -136,7 +136,7 @@ def isolated_scratch(tmp_path, monkeypatch):
         return
     temp = tmp_path / "scratch-temp"
     temp.mkdir()
-    monkeypatch.setattr(scratch, "temp_folder", lambda: temp)
+    monkeypatch.setattr(scratch, "temp_folder", lambda: temp)      # before 1.31
     monkeypatch.setattr(GLib, "get_user_cache_dir",
                         lambda: str(tmp_path / "scratch-cache"))
 

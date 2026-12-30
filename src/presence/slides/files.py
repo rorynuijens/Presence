@@ -24,6 +24,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO
 
+from . import limits
+
 #: The folder does not take a second file, though the file itself may still be
 #: writable: a locked folder, or a file mounted on its own.
 _NO_ROOM_BESIDE = {errno.EACCES, errno.EPERM, errno.EROFS, errno.EBUSY, errno.EXDEV}
@@ -41,10 +43,10 @@ _MARKS = (
 
 
 class NotTextError(ValueError):
-    """The file holds something other than text."""
+    """The file holds something other than text, or far too much of it."""
 
-    def __init__(self) -> None:
-        super().__init__("this is not a text file")
+    def __init__(self, reason: str = "this is not a text file") -> None:
+        super().__init__(reason)
 
 
 @dataclass(frozen=True)
@@ -73,14 +75,53 @@ class TextFormat:
         return self.mark + text.replace("\n", self.newline).encode(self.encoding)
 
 
-def read_text(path: Path) -> tuple[str, TextFormat]:
+class NotOrdinaryError(OSError):
+    """There is something at the path that is not a file on a disk."""
+
+    def __init__(self, path: Path) -> None:
+        super().__init__(errno.EINVAL, "Not an ordinary file", str(path))
+
+
+def open_ordinary(path: Path) -> IO[bytes]:
+    """
+    *path*, open for reading, if it is an ordinary file.
+
+    A pipe can be called ``talk.md`` too.  Opening one waits until somebody
+    writes to it, and a device can go on for ever.  Raises OSError.
+    """
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        mode = os.fstat(fd).st_mode
+        if stat.S_ISDIR(mode):
+            raise IsADirectoryError(errno.EISDIR, os.strerror(errno.EISDIR),
+                                    str(path))
+        if not stat.S_ISREG(mode):
+            raise NotOrdinaryError(path)
+        return os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def read_text(path: Path, piped: bool = False) -> tuple[str, TextFormat]:
     """
     The text of *path* with plain ``\\n`` line endings, and how it is stored.
 
-    Raises OSError, or :class:`NotTextError`.  A file with more than one kind
+    Raises OSError, or :class:`NotTextError`, also for one of more than
+    ``limits.TEXT_BYTES`` or one that is no ordinary file.  A file with more than one kind
     of line ending is given the one it uses most.
+
+    With *piped* the text may also come out of another program, which is waited
+    for.  That is for the command line; a window would stop answering.
     """
-    raw = path.read_bytes()
+    try:
+        with path.open("rb") if piped else open_ordinary(path) as file:
+            raw = limits.read_at_most(file, limits.TEXT_BYTES)
+    except NotOrdinaryError:
+        raise NotTextError from None
+    except limits.TooLarge:
+        raise NotTextError(
+            f"it is larger than {limits.megabytes(limits.TEXT_BYTES)}") from None
     encoding, mark = "", b""
     for known, name in _MARKS:
         if raw.startswith(known):

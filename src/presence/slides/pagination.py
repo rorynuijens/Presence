@@ -16,9 +16,11 @@ that, and the CLI must not import GTK, so it lives here rather than in
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from functools import partial
 
+from .page_prints import page_prints
 from .worker import report
 
 log = logging.getLogger(__name__)
@@ -103,7 +105,8 @@ def fragmented_slides(document, pages: list[int]) -> list[int]:
     return over
 
 
-def slide_pages_pdf(document, pages: list[int]) -> tuple[bytes, list[int]]:
+def slide_pages_pdf(document, pages: list[int],
+                    finisher: Callable | None = None) -> tuple[bytes, list[int]]:
     """
     Write the PDF with one page per slide, leaving out spill-over pages.
 
@@ -114,7 +117,8 @@ def slide_pages_pdf(document, pages: list[int]) -> tuple[bytes, list[int]]:
     Returns the PDF and the page each slide ended up on.  Normally that is
     simply 0, 1, 2… but if the pages cannot be picked out, the whole
     document is written instead, and the list says so.  Everything that
-    shows slides uses that list rather than guessing.
+    shows slides uses that list rather than guessing.  *finisher* is
+    WeasyPrint's: it gets the document and the PDF before that is written.
     """
     try:
         all_pages = list(document.pages)
@@ -122,12 +126,14 @@ def slide_pages_pdf(document, pages: list[int]) -> tuple[bytes, list[int]]:
         if len(wanted) == len(pages):
             if len(wanted) < len(all_pages):
                 document = document.copy(wanted)
-            return document.write_pdf(**_PDF_OPTIONS), list(range(len(pages)))
+            return (document.write_pdf(finisher=finisher, **_PDF_OPTIONS),
+                    list(range(len(pages))))
     except Exception:
         log.warning("Could not drop continuation pages; exporting every page",
                     exc_info=True)
 
-    return document.write_pdf(**_PDF_OPTIONS), list(pages)
+    return (document.write_pdf(finisher=finisher, **_PDF_OPTIONS),
+            list(pages))
 
 
 # How every deck PDF is written.  pdf_tags adds the reading order and each
@@ -146,11 +152,18 @@ class Paged:
     steps:      list[list[int]]      # per slide, the page of each of its steps
     folds:      list[int | None]     # per slide, the line that runs over
     fragmented: list[int]            # slides that needed a second page
+    prints:     list[str] = field(default_factory=list)     # per page (page_prints)
 
     @property
     def pages(self) -> list[int]:
         """The page showing each slide complete — its last step."""
         return [s[-1] for s in self.steps]
+
+    @property
+    def slide_prints(self) -> list[str]:
+        """The print of each of those pages, "" for one that has none."""
+        return [self.prints[page] if page < len(self.prints) else ""
+                for page in self.pages]
 
 
 def page_the_deck(document, n_slides: int) -> Paged:
@@ -182,7 +195,11 @@ def page_the_deck(document, n_slides: int) -> Paged:
                          if i < len(owner)})
 
     _report_drawing(document, flat, owner)
-    pdf_bytes, pages = slide_pages_pdf(document, flat)
+    prints: list[str] = []
+
+    def take_prints(document, pdf) -> None:
+        prints[:] = page_prints(document, pdf)
+    pdf_bytes, pages = slide_pages_pdf(document, flat, take_prints)
 
     renumbered: list[list[int]] = [[] for _ in range(n_slides)]
     for position, page in enumerate(pages):
@@ -193,7 +210,7 @@ def page_the_deck(document, n_slides: int) -> Paged:
             slide.append(index)
 
     return Paged(pdf=pdf_bytes, steps=renumbered,
-                 folds=folds, fragmented=fragmented)
+                 folds=folds, fragmented=fragmented, prints=prints)
 
 
 def _report_drawing(document, pages: list[int], owner: list[int]) -> None:
