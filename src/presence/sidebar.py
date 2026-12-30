@@ -4,6 +4,8 @@ sidebar.py — The slide strip: a picture of every slide, in order.
 
 from __future__ import annotations
 
+from collections import Counter
+
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, GObject, Gtk
@@ -64,6 +66,9 @@ class Sidebar(Gtk.Box):
         "slide-move":          (GObject.SignalFlags.RUN_FIRST, None, (int, int)),
         "slide-duplicate":     (GObject.SignalFlags.RUN_FIRST, None, (int,)),
         "slide-delete":        (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+        # Skip the slide, or the section it is in, or no longer.
+        "slide-skip":          (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+        "section-skip":        (GObject.SignalFlags.RUN_FIRST, None, (int,)),
         # Emitted while the size slider moves, with the new thumbnail width
         "thumbnail-size-changed": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
@@ -133,6 +138,7 @@ class Sidebar(Gtk.Box):
             near  = set(self._rows[
                 first.get_index() if first else 0:
                 last.get_index() + 1 if last else len(self._rows)])
+        near = {row for row in near if row.get_visible()}   # not in a fold
         for row in self._near - near:
             row.set_near(False)
         for row in near:
@@ -258,7 +264,8 @@ class Sidebar(Gtk.Box):
         self._apply(facts,
                     [c.thumbnail for c in carried],
                     [c.stale     for c in carried],
-                    [c.overflow  for c in carried])
+                    [c.overflow  for c in carried],
+                    [c.folded    for c in carried])
 
     def update_from_conversion(self, slide_info: list[dict], thumbnails: list,
                                deck: Deck, wpm: int = 110) -> int:
@@ -286,9 +293,11 @@ class Sidebar(Gtk.Box):
         self._follow_ratio(next((png for png in thumbnails if png), None))
 
         # Everything here came out of one build, so nothing on screen is
-        # older than the text beside it.
+        # older than the text beside it.  Only what is folded is the writer's.
+        carried = carry_over(self._row_states(), [f.key for f in facts])
         return self._apply(facts, thumbnails,
-                           [False] * len(facts), overflows)
+                           [False] * len(facts), overflows,
+                           [c.folded for c in carried])
 
     def set_live_slide(self, index: int, png: bytes, fold_line) -> None:
         """
@@ -316,7 +325,8 @@ class Sidebar(Gtk.Box):
         """The rows on screen, as :func:`carry_over` needs to see them."""
         return [
             RowState(key=row.key, thumbnail=row.get_thumbnail(),
-                     stale=row.is_stale(), overflow=row.is_overflow())
+                     stale=row.is_stale(), overflow=row.is_overflow(),
+                     folded=row.folded)
             for row in self._rows
         ]
 
@@ -338,9 +348,10 @@ class Sidebar(Gtk.Box):
             self._rows.append(row)
 
     def _apply(self, facts: list, thumbnails: list,
-               stale: list, overflows: list) -> int:
+               stale: list, overflows: list, folded: list) -> int:
         """Put *facts* on screen and return how many slides overflow."""
         self._make_rows(len(facts))
+        sizes = Counter(f.section for f in facts)
         rehearsed = self._rehearsed_times(facts)
 
         for i, f in enumerate(facts):
@@ -354,15 +365,56 @@ class Sidebar(Gtk.Box):
             is_stale = bool(stale[i]) if i < len(stale) else False
             row.set_stale(is_stale)
             row.set_converting(self._converting and is_stale)
+            row.set_section(f.section, sizes[f.section])
+            row.set_folded(folded[i])
+            row.set_skipped(f.skipped, f.asks_skip, f.section_skipped)
             row.update_menu(len(facts))
+        self._show_unfolded()
 
         # A build of an older text can take the selected row away for a moment.
         if self._list.get_selected_row() is None and 0 <= self._followed < len(facts):
-            self.select_row_quietly(self._rows[self._followed])
+            self.select_row_quietly(self._row_showing(self._followed))
 
         self._update_stack()
         self._decode_near_view_soon()
         return sum(1 for o in overflows[:len(facts)] if o)
+
+    # ── Folding a section ─────────────────────────────────────────────────────
+
+    def fold(self, index: int, folded: bool) -> None:
+        """Fold the section slide *index* is in, or show all of it."""
+        start = self._rows[index].section
+        if start is None or self._rows[start].folded == folded:
+            return
+        self._rows[start].set_folded(folded)
+        focused = self._list.get_focus_child()
+        self._show_unfolded()
+        # What was selected or had the keyboard may have gone into the fold.
+        selected = self._list.get_selected_row()
+        if selected is not None and not selected.get_visible():
+            self.select_row_quietly(self._rows[start])
+        if focused is not None and not focused.get_visible():
+            self._rows[start].grab_focus()
+        self._decode_near_view_soon()
+
+    def _show_unfolded(self) -> None:
+        """Show every row that is not inside a folded section."""
+        for index, row in enumerate(self._rows):
+            row.set_visible(self._row_showing(index) is row)
+
+    def _row_showing(self, index: int) -> SlideRow:
+        """The row of slide *index*, or of the folded section it is in."""
+        row = self._rows[index]
+        if row.section is None or row.section >= len(self._rows):
+            return row
+        start = self._rows[row.section]
+        return start if start.folded else row
+
+    def _last_of(self, index: int) -> int:
+        """The last slide row *index* stands for: more than one if it is folded."""
+        if not self._rows[index].folded:
+            return index
+        return max(i for i, row in enumerate(self._rows) if row.section == index)
 
     # ── Selection ─────────────────────────────────────────────────────────────
 
@@ -375,7 +427,7 @@ class Sidebar(Gtk.Box):
         self._followed = index
         if not (0 <= index < len(self._rows)):
             return
-        row = self._rows[index]
+        row = self._row_showing(index)
         # Block the row-activated signal so scrolling programmatically does
         # not trigger _on_row_activated and cause an editor scroll loop.
         self._list.handler_block_by_func(self._on_row_activated)
@@ -414,6 +466,8 @@ class Sidebar(Gtk.Box):
         follow a slide that moved for the next key to act on the same one.
         """
         if 0 <= index < len(self._rows):
+            if self._row_showing(index).index != index:
+                self.fold(index, False)
             self.scroll_to_index(index)
             self._rows[index].grab_focus()
 
@@ -425,8 +479,12 @@ class Sidebar(Gtk.Box):
         return len(self._rows) - 1   # default: after last slide
 
     def _on_add_slide_clicked(self, *_args) -> None:
-        """Emit slide-insert-after with the currently selected index."""
-        self.emit("slide-insert-after", self.selected_index())
+        """Ask for a new slide after the selected one, or its folded section."""
+        after = self.selected_index()
+        if after >= 0:
+            after = self._last_of(after)
+            self.fold(after, False)     # or the new slide would not be seen
+        self.emit("slide-insert-after", after)
 
     def _on_row_activated(self, _list, row) -> None:
         if isinstance(row, SlideRow):
@@ -445,7 +503,12 @@ class Sidebar(Gtk.Box):
         to_index = (self._rows.index(target) if target in self._rows
                     else target.index)
         if below:
-            to_index += 1
+            to_index = self._last_of(to_index) + 1
+        # What is dropped into a fold, or dragged out of the top of one, has
+        # to be seen to arrive.
+        self.fold(from_index, False)
+        self.fold(self._rows.index(target) if target in self._rows
+                  else to_index, False)
         # That is a place between the rows as they are now.  Taking the row
         # out first moves everything after it up by one.
         if to_index > from_index:

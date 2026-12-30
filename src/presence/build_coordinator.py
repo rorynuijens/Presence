@@ -115,6 +115,8 @@ class BuildCoordinator:
         self.html_uri:   str  = ""
         # The PDF it wrote: beside the deck, or in the cache (build_file.py).
         self.built_pdf:  Path | None = None
+        # The one the presenter shows, which has the skipped slides as well.
+        self.stage_pdf:  Path | None = None
         # Stands for the document that is open.
         self._document = object()
         # The build that is running, and the newest that has not ended yet.
@@ -209,7 +211,7 @@ class BuildCoordinator:
         self._document = object()
         self._told_left_alone = False
         self._asked = None
-        self.built_text = self.built_pdf = None
+        self.built_text = self.built_pdf = self.stage_pdf = None
         self.html_uri = ""
         self.slide_info, self.thumbnails, self.problems = [], [], []
         self._after_build = []
@@ -398,6 +400,7 @@ class BuildCoordinator:
         self.update_chip()
         win.present_button.set_sensitive(True)
         self.built_pdf = Path(pdf_path)
+        self.stage_pdf = converter.stage_pdf or self.built_pdf
 
         # No toast: a routine build that succeeded is what the chip is for.
         log.debug("Built %d slides in %.2fs", n_slides, duration)

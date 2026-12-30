@@ -18,7 +18,7 @@ from ..slides.script import (
     BOLD, BULLET, CODE, HEADING, ITALIC, MONO, PARA, QUOTE, parse_script,
 )
 from .stage_style import high_contrast
-from .stops import slide_title
+from .stops import running_order, slide_title, talk_numbers
 
 
 @Gtk.Template(resource_path=ui_path("teleprompter"))
@@ -110,19 +110,24 @@ class Teleprompter(Gtk.TextView):
         that the words either side of the current section stay on screen,
         and rebuilding the buffer on every keypress would throw away the
         scroll position that makes it readable.
+
+        The skipped slides come after the talk, so that nobody reads on into
+        one, and are there for when one is shown after all.
         """
         buf = self.get_buffer()
         buf.set_text("")
-        self._ranges = []
-        self._marks  = []
+        numbers = talk_numbers(slide_info)
+        ranges: dict[int, tuple[int, int]] = {}
+        marks: dict[int, Gtk.TextMark] = {}
 
-        for i, info in enumerate(slide_info):
+        for i in running_order(slide_info):
+            info = slide_info[i]
             start = buf.get_end_iter().get_offset()
             title = slide_title(info, i)
-            self._insert_block(buf, f"{i + 1} · {title}", "heading")
-            self._marks.append(
-                buf.create_mark(None, buf.get_iter_at_offset(start), True)
-            )
+            heading = (f"{numbers[i]} · {title}" if i in numbers
+                       else _("Skipped · {title}").format(title=title))
+            self._insert_block(buf, heading, "heading")
+            marks[i] = buf.create_mark(None, buf.get_iter_at_offset(start), True)
 
             blocks = parse_script(info.get("notes", ""))
             if not blocks:
@@ -135,9 +140,10 @@ class Teleprompter(Gtk.TextView):
                                    self._BLOCK_TAGS.get(block.kind, "para"),
                                    block.spans)
 
-            self._ranges.append(
-                (start, buf.get_end_iter().get_offset())
-            )
+            ranges[i] = start, buf.get_end_iter().get_offset()
+
+        self._ranges = [ranges[i] for i in range(len(slide_info))]
+        self._marks  = [marks[i] for i in range(len(slide_info))]
 
     def _insert_block(self, buf, text: str, tag: str, spans=()) -> None:
         """Append one block, tagged as itself and under its emphasis spans."""

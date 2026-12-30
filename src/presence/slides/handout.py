@@ -184,16 +184,18 @@ def build_handout_html(
     *slide_info* is the list the converter produces — each entry needs at
     least ``title`` and ``notes``.  *slide_pngs* holds one rendered PNG per
     slide in the same order; a missing image simply leaves that entry as
-    script alone, which is better than dropping the slide.
+    script alone, which is better than dropping the slide.  A skipped slide is
+    left out.
 
     Images are inlined as data URIs so the result is one file that survives
     being emailed.
     """
     meta = meta or {}
     entries: list[str] = []
+    talk = [(info, slide_pngs[i] if i < len(slide_pngs) else None)
+            for i, info in enumerate(slide_info) if not info.get("skipped")]
 
-    for i, info in enumerate(slide_info):
-        png = slide_pngs[i] if i < len(slide_pngs) else None
+    for i, (info, png) in enumerate(talk):
         notes = (info.get("notes") or "").strip()
         title = (info.get("title") or "").strip()
 

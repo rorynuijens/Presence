@@ -49,6 +49,7 @@ _CSS = """
   { background: alpha(#ffffff, 0.12); }
 #presenter-window .overview-grid flowboxchild.current .thumb-label
   { color: #ffffff; font-weight: bold; }
+#presenter-window .overview-grid flowboxchild.skipped picture { opacity: 0.45; }
 """
 
 #: What changes when the desktop asks for high contrast.

@@ -15,7 +15,7 @@ find out which one it is.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Container, Mapping
+from collections.abc import Callable, Collection, Container, Mapping
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
@@ -25,7 +25,7 @@ from . import limits
 from .html import deck_to_html
 from .lighter import lighten
 from .message import Message
-from .pagination import Paged, page_the_deck
+from .pagination import Paged, page_the_deck, talk_pdf
 from .render_context import RenderContext
 from .sources import SourcePolicy, noting_fetcher
 from .thumbnails_render import is_placeholder, render_thumbnails
@@ -57,6 +57,8 @@ class Built:
     html:       str
     #: One dict per slide: what it says, its pages, and what is wrong with it.
     slide_info: list[dict]
+    #: The same with the skipped slides after the others, for the talk itself.
+    stage_pdf:  bytes
     #: The page showing each slide complete — its last step.
     pages:      list[int]
     #: Every file the build read or looked for, and its state just before.
@@ -77,6 +79,8 @@ class _LaidOut:
     failed:     list[str]
     noted:      dict[str, str]
     thumbnails: list[bytes | None]
+    #: The PDF without the skipped slides, if there are any.
+    talk:       bytes | None = None
 
 
 def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
@@ -99,18 +103,24 @@ def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
     look different are drawn again, and *keep_in* is a folder for the smaller
     copies of its photos (lighter.py).
 
+    A skipped slide is laid out too, because the strip and the presenter show
+    it, but it is in neither ``Built.pdf`` nor ``Built.html``.
+
     Raises :class:`TooSlowToDraw` for a deck that would take for ever.
     """
     if not deck.slides:
         raise ValueError(Message(
             "No slides found. Separate slides with `---` in your Markdown."))
+    if not deck.talk:
+        raise ValueError(Message(
+            "Every slide is skipped, so there is nothing to show."))
     write = partial(deck_to_html, deck, look.css, look.logo_b64,
                     width=look.width, height=look.height, base_url=base_url)
     html, slide_info = write(reveal=reveal, sources=sources)
 
     # The slide each page is of, as long as none of them spills over.
-    owners = [index for index, info in enumerate(slide_info)
-              for _step in range(info.get("steps", 1))]
+    owners = [slide.index for slide in deck.running_order
+              for _step in range(slide_info[slide.index].get("steps", 1))]
     reached, drawing = 0, False
 
     def heard(kind: str, which: Any) -> None:
@@ -125,7 +135,7 @@ def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
     try:
         laid_out: _LaidOut = worker.call(
             lay_out_deck, html, base_url, sources, len(deck), thumbnails,
-            frozenset(drawn or ()), keep_in,
+            frozenset(drawn or ()), keep_in, deck.skipped,
             stall=limits.STALL_SECONDS, in_all=limits.BUILD_SECONDS, told=heard)
     except TookTooLong:
         raise TooSlowToDraw(
@@ -148,7 +158,10 @@ def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
     prints = paged.slide_prints
     pictures = [picture or (drawn or {}).get(of)
                 for of, picture in zip(prints, laid_out.thumbnails)]
-    return Built(paged.pdf, html, slide_info, paged.pages, files, pictures,
+    if deck.skipped:
+        html, _info = write(reveal=reveal, sources=sources, with_skipped=False)
+    return Built(laid_out.talk or paged.pdf, html, slide_info, paged.pdf,
+                 paged.pages, files, pictures,
                  {of: picture for of, picture in zip(prints, pictures)
                   if of and picture})
 
@@ -197,7 +210,8 @@ def count_pages() -> None:
 def lay_out_deck(html: str, base_url: str, sources: SourcePolicy,
                  n_slides: int, thumbnails: bool,
                  drawn: Container[str] = (),
-                 keep_in: Path | None = None) -> _LaidOut:
+                 keep_in: Path | None = None,
+                 skipped: Collection[int] = ()) -> _LaidOut:
     """
     The page *html* of *n_slides* as a PDF, and what there is to know of it.
 
@@ -214,6 +228,7 @@ def lay_out_deck(html: str, base_url: str, sources: SourcePolicy,
     # right answers (see pagination.page_the_deck).  The extra pages a too-full
     # slide spills onto are not slides, so they are left out of the PDF.
     paged = page_the_deck(document, n_slides)
+    talk = talk_pdf(document, n_slides, skipped) if skipped else None
     del document                        # by far the most of what this holds
     unchanged = {slide for slide, of in enumerate(paged.slide_prints)
                  if of in drawn}
@@ -225,7 +240,7 @@ def lay_out_deck(html: str, base_url: str, sources: SourcePolicy,
     return _LaidOut(
         paged, files,
         [url for url, picture in pictures.items() if picture is None],
-        sources.noted, pictures_of)
+        sources.noted, pictures_of, talk)
 
 
 def _lay_out(html: str, base_url: str, sources: SourcePolicy,

@@ -24,6 +24,10 @@ class SlideFacts:
     has_notes: bool
     steps:     int = 1      # stops the slide takes, counting its reveals
     rkey:      str = ""     # what a rehearsal files this slide's time under
+    section:   int | None = None    # the slide its section starts at
+    skipped:   bool = False         # not in the talk
+    asks_skip: bool = False         # by a mark of its own
+    section_skipped: bool = False   # with its whole section
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,7 @@ class RowState:
     thumbnail: object = None
     stale:     bool = False
     overflow:  bool = False
+    folded:    bool = False         # the section that starts here is folded
 
 
 def carry_over(previous: list[RowState], new_keys: list) -> list[RowState]:
@@ -74,6 +79,7 @@ def carry_over(previous: list[RowState], new_keys: list) -> list[RowState]:
                 # out of date by definition, however fresh its picture was.
                 stale=src.stale if tag == "equal" else True,
                 overflow=src.overflow,
+                folded=src.folded,
             )
             filled.add(j1 + off)
             spent.add(i1 + off)
@@ -91,7 +97,8 @@ def carry_over(previous: list[RowState], new_keys: list) -> list[RowState]:
             continue
         src = loose[key].pop(0)
         carried[j] = RowState(key=key, thumbnail=src.thumbnail,
-                              stale=src.stale, overflow=src.overflow)
+                              stale=src.stale, overflow=src.overflow,
+                              folded=src.folded)
 
     return carried
 
@@ -108,7 +115,11 @@ def slide_facts(deck: Deck, wpm: int = 110) -> list[SlideFacts]:
     The words timed are the deck's own reading of each slide, so they are
     the words the presenter view and the handout time too.
     """
+    whole = {s.index for s in deck.slides
+             if s.starts_section and s.asks_skip_section}
     return [SlideFacts(key=s.key, title=s.title, timing=s.timing(wpm),
                        has_notes=s.has_notes, steps=s.step_count,
-                       rkey=s.rehearsal_key)
-            for s in deck.slides]
+                       rkey=s.rehearsal_key, section=start,
+                       skipped=s.index in deck.skipped, asks_skip=s.asks_skip,
+                       section_skipped=start in whole)
+            for s, start in zip(deck.slides, deck.section_starts)]

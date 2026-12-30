@@ -156,6 +156,7 @@ sources = {
     'script.py',
     'script_export.py',
     'self_contained.py',
+    'skip.py',
     'slide_ops.py',
     'sources.py',
     'spellscope.py',

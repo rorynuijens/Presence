@@ -308,11 +308,13 @@ def deck_schedule(slide_info: list[dict], wpm: int = 110,
     With a target duration set, the estimates are scaled to it rather than
     used raw: the script says how the time divides between slides, and the
     duration the speaker committed to says how much time there is.  A
-    scriptless deck has nothing to divide, so it is spread evenly.
+    scriptless deck has nothing to divide, so it is spread evenly.  A skipped
+    slide takes no time.
     """
+    in_talk = [not s.get("skipped") for s in slide_info]
     per = [
-        slide_seconds(s.get("notes", ""), s.get("body", ""), wpm)
-        for s in slide_info
+        slide_seconds(s.get("notes", ""), s.get("body", ""), wpm) if counts else 0
+        for s, counts in zip(slide_info, in_talk)
     ]
     total = sum(per)
 
@@ -320,8 +322,8 @@ def deck_schedule(slide_info: list[dict], wpm: int = 110,
         if total > 0:
             per = [round(p / total * target_secs) for p in per]
         elif per:
-            share = target_secs / len(per)
-            per = [round(share)] * len(per)
+            share = target_secs / max(1, sum(in_talk))
+            per = [round(share) if counts else 0 for counts in in_talk]
 
     out, running = [], 0
     for p in per:

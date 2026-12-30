@@ -51,6 +51,8 @@ class SlideController:
         connect(sidebar, "slide-move",         self._on_move)
         connect(sidebar, "slide-duplicate",    self._on_duplicate)
         connect(sidebar, "slide-delete",       self._on_delete)
+        connect(sidebar, "slide-skip",         self._on_skip)
+        connect(sidebar, "section-skip",       self._on_skip_section)
         connect(editor, "move-slide",          self._on_editor_move)
         connect(editor, "new-slide",           self._on_editor_new)
 
@@ -112,6 +114,15 @@ class SlideController:
     def _on_duplicate(self, sidebar, index: int) -> None:
         self._apply_in_strip(
             sidebar, slide_ops.duplicate_slide(self._win.editor.get_text(), index))
+
+    def _on_skip(self, sidebar, index: int) -> None:
+        self._apply_in_strip(
+            sidebar, slide_ops.toggle_skip(self._win.editor.get_text(), index))
+
+    def _on_skip_section(self, sidebar, index: int) -> None:
+        self._apply_in_strip(
+            sidebar,
+            slide_ops.toggle_skip_section(self._win.editor.get_text(), index))
 
     def _on_delete(self, sidebar, index: int) -> None:
         if self._apply_in_strip(

@@ -23,6 +23,7 @@ class _Converter(SettledConverter):
         self.building_text = self.building_for = None
         self.queued = None
         self.slide_info, self.thumbnails, self.problems = [], [], []
+        self.stage_pdf = None
         self.ratio = "16:9"
 
     def convert(self, text, base_dir, output_path, asked_for=None, replace=False):

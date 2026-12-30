@@ -14,7 +14,7 @@ from ..app_utils import png_bytes_to_texture
 from ..i18n import _
 from ..resources import ui_path
 from ..slides.thumbnails_render import png_ratio
-from .stops import slide_title
+from .stops import slide_title, talk_numbers
 
 
 @Gtk.Template(resource_path=ui_path("overview-slide"))
@@ -27,15 +27,22 @@ class OverviewSlide(Gtk.FlowBoxChild):
     _picture: Gtk.Picture     = Gtk.Template.Child("picture")
     _caption: Gtk.Label       = Gtk.Template.Child("caption")
 
-    def __init__(self, number: int, title: str, png: bytes | None,
+    def __init__(self, number: int | None, title: str, png: bytes | None,
                  ratio: float) -> None:
+        """*number* is None for a slide the talk skips."""
         super().__init__()
         self._frame.set_ratio(ratio)
         self._picture.set_paintable(png_bytes_to_texture(png) if png else None)
-        self._caption.set_label(f"{number}  {title}")
-        self.update_property(
-            [Gtk.AccessibleProperty.LABEL],
-            [_("Slide {number}: {title}").format(number=number, title=title)])
+        if number is None:
+            # Translators: under a slide the talk skips, in the presenter's
+            # grid of slides.
+            self._caption.set_label(_("Skipped · {title}").format(title=title))
+            said = _("Skipped slide: {title}").format(title=title)
+            self.add_css_class("skipped")
+        else:
+            self._caption.set_label(f"{number}  {title}")
+            said = _("Slide {number}: {title}").format(number=number, title=title)
+        self.update_property([Gtk.AccessibleProperty.LABEL], [said])
 
 
 @Gtk.Template(resource_path=ui_path("slide-overview"))
@@ -49,7 +56,12 @@ class SlideOverview(Gtk.FlowBox):
         self.slides: list[OverviewSlide] = []
 
     def fill(self, slide_info: list[dict], thumbnails: list) -> None:
-        """Put every slide in the grid, unless they are there already."""
+        """
+        Put every slide in the grid, unless they are there already.
+
+        The skipped ones too, each in its place in the deck: this is how the
+        speaker gets to one when a question comes up.
+        """
         if self.slides or not slide_info:
             return
         # A column count from the size of the deck, not the width of the
@@ -59,9 +71,10 @@ class SlideOverview(Gtk.FlowBox):
         self.set_min_children_per_line(columns)
         self.set_max_children_per_line(columns)
         ratio = slide_ratio(thumbnails)
+        numbers = talk_numbers(slide_info)
         for index, info in enumerate(slide_info):
             slide = OverviewSlide(
-                index + 1, slide_title(info, index),
+                numbers.get(index), slide_title(info, index),
                 thumbnails[index] if index < len(thumbnails) else None, ratio)
             self.append(slide)
             self.slides.append(slide)

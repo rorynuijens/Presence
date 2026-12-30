@@ -17,8 +17,10 @@ holds it to this page. `src/presence/guide/guide.md` shows it all in use.
 | `^^^` | Starts the speaker notes; nothing below it is on the slide |
 | `+++` | Holds the rest of the slide back until the next step |
 | `<!-- agenda -->` | Is replaced by the deck's sections, as a numbered list |
+| `<!-- skip -->` | Leaves this slide out of the talk |
+| `<!-- skip: section -->` | Leaves out the whole section that starts at this slide |
 
-The same rules hold for all five:
+The same rules hold for all of them:
 
 - **The mark is the whole line.** Spaces after it do not matter, and up to
   three spaces before it do not either. `----`, `***` and `- - -` are not
@@ -39,6 +41,12 @@ Particular to each:
   left out of them.
 - `<!-- agenda -->`: a section is a slide whose first heading has a single
   `#`. The cover, and slides that hold an agenda, are not sections.
+- `<!-- skip -->`: a skipped slide is not in the talk, the exports, the agenda,
+  the slide numbers or the time. It stays in the slide strip and in the
+  presenter's grid (`G`), so it can still be shown when somebody asks. A deck
+  with every slide skipped is not built.
+- `<!-- skip: section -->`: a section ends where the next one starts. On a slide
+  that starts none, nothing is skipped and Presence says so.
 
 ## The cover
 

@@ -65,6 +65,9 @@ A new slide, a heading and some words
 A slide with one # heading starts a new section of your talk. All other
 slides start with ##.
 
+On the left, the slides of a section are set in under its first one. The small
+arrow there folds them away.
+
 ---
 
 ## Three dashes make a new slide
@@ -634,6 +637,27 @@ The Export button is at the top right, next to the panel button.
 If you save your presentation with a name that ends in .md, it is a plain text
 file that opens in any text editor. Its pictures are then in a folder called
 "assets" next to it.
+
+---
+
+<!-- skip -->
+
+## A slide to keep behind your hand
+
+You are looking at a slide that is not in the talk.
+
+```markdown
+<!-- skip -->
+```
+
+^^^
+
+A skipped slide is not shown when you present, and it is not in what you
+export. It is there for the question that may come: press G while you present,
+and pick it.
+
+Right-click a small slide to skip it, or to skip its whole section. To bring
+this one back, take out the line at the top of its text.
 
 ---
 

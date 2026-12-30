@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
 
 from ..slides import reveal as _reveal
-from ..slides import syntax
+from ..slides import skip, syntax
 from ..slides.agenda import agenda_lines
 from ..slides.frontmatter import (SettingsProblem, extract_slide_directives,
                                   frontmatter_span, parse_frontmatter,
@@ -33,8 +33,8 @@ from ..slides.frontmatter import (SettingsProblem, extract_slide_directives,
 from ..slides.image_attrs import extract_images_with_attrs
 from ..slides.rehearsal import slide_key
 from ..slides.script import Timing, slide_timing
-from ..slides.splitter import (_strip_inline_markdown, extract_speaker_notes,
-                               infer_slide_title, is_title_slide)
+from ..slides.splitter import (extract_speaker_notes, infer_slide_title,
+                               is_title_slide, plain_words)
 
 
 # What a slide says depends on nothing but its own text, and the editor reads
@@ -59,7 +59,7 @@ def _section_of(body: str) -> str | None:
     does a slide whose first heading is ``##`` or deeper.
     """
     for level, words in syntax.read(body).headings:
-        return (_strip_inline_markdown(words) or None) if level == 1 else None
+        return (plain_words(words, body) or None) if level == 1 else None
     return None
 
 
@@ -152,8 +152,9 @@ class Slide:
 
     @cached_property
     def _planned(self) -> tuple[str, tuple[int, ...]]:
-        text, steps = _reveal.plan(strip_slide_directives(self._extracted[0]),
-                                   self.directives, self.meta)
+        text, steps = _reveal.plan(
+            skip.blanked(strip_slide_directives(self._extracted[0])),
+            self.directives, self.meta)
         return text, tuple(steps)
 
     @property
@@ -176,7 +177,11 @@ class Slide:
     @property
     def title(self) -> str:
         """The slide's heading, or "Slide N" when it has none."""
-        return _title_of(self.body, self.index)
+        return self.title_at(self.index)
+
+    def title_at(self, position: int) -> str:
+        """The same, for a slide that is counted as the *position*-th."""
+        return _title_of(self.body, position)
 
     @cached_property
     def is_title(self) -> bool:
@@ -192,6 +197,24 @@ class Slide:
     def has_agenda(self) -> bool:
         """Whether the slide asks for an agenda with ``<!-- agenda -->``."""
         return bool(agenda_lines(self.body))
+
+    @property
+    def starts_section(self) -> bool:
+        """
+        Whether a section starts here.  The cover does not start one, nor does
+        a slide that holds an agenda ("# Agenda" is not a section).
+        """
+        return bool(self.section) and not self.is_title and not self.has_agenda
+
+    @property
+    def asks_skip(self) -> bool:
+        """Whether ``<!-- skip -->`` is on this slide."""
+        return skip.skips_slide(self.body)
+
+    @property
+    def asks_skip_section(self) -> bool:
+        """Whether ``<!-- skip: section -->`` is on this slide."""
+        return skip.skips_section(self.body)
 
     @property
     def step_marker_lines(self) -> tuple[int, ...]:
@@ -218,13 +241,17 @@ class Slide:
 
     @property
     def key(self) -> str:
-        """Same words, same slide: what the strip matches pictures by."""
-        return f"{self.body}\x00{self.notes}"
+        """
+        Same words, same slide: what the strip matches pictures by.
+
+        Skipping a slide does not make it another one.
+        """
+        return f"{skip.without(self.body).strip()}\x00{self.notes}"
 
     @cached_property
     def rehearsal_key(self) -> str:
         """What a rehearsed time is filed under (see rehearsal.slide_key)."""
-        return slide_key(self.body, self.notes)
+        return slide_key(skip.without(self.body), self.notes)
 
     def timing(self, wpm: int = 110) -> Timing:
         """How long this slide takes to say, at *wpm* words a minute."""
@@ -279,7 +306,7 @@ class Deck:
     @cached_property
     def first_is_title(self) -> bool:
         """Whether the deck opens with a cover, which is not numbered."""
-        return bool(self.slides) and is_title_slide(self.slides[0].source, 0)
+        return bool(self.slides) and self.slides[0].is_title
 
     def pictures_between(self, start: int, end: int) -> list[syntax.Picture]:
         """The picture tags that lie wholly within *start*..*end*."""
@@ -291,15 +318,16 @@ class Deck:
     @cached_property
     def side_ordinals(self) -> tuple[int, ...]:
         """
-        For each slide, how many slides before it hold one picture beside
-        words.  Which side a lone picture takes alternates down the deck, so
+        For each slide, how many slides of the talk before it hold one picture
+        beside words.  Which side a lone picture takes alternates down the deck, so
         a slide has to know this to be laid out the same way alone as in
         the whole deck.
         """
         out, count = [], 0
         for s in self.slides:
             out.append(count)
-            if len(s.images) == 1 and s.cleaned.strip():
+            if (len(s.images) == 1 and s.cleaned.strip()
+                    and s.index not in self.skipped):
                 count += 1
         return tuple(out)
 
@@ -308,24 +336,59 @@ class Deck:
         """Every document line holding a ``+++`` that a slide acts on."""
         return frozenset(ln for s in self.slides for ln in s.step_marker_lines)
 
+    # ── Sections, and what is skipped ────────────────────────────────────────
+
+    @cached_property
+    def section_starts(self) -> tuple[int | None, ...]:
+        """For each slide, the slide its section starts at, or None."""
+        out: list[int | None] = []
+        start = None
+        for s in self.slides:
+            if s.starts_section:
+                start = s.index
+            out.append(start)
+        return tuple(out)
+
+    @cached_property
+    def skipped(self) -> frozenset[int]:
+        """The slides that are not in the talk (slides/skip.py)."""
+        whole = {s.index for s in self.slides
+                 if s.asks_skip_section and s.starts_section}
+        return frozenset(
+            s.index for s, start in zip(self.slides, self.section_starts)
+            if s.asks_skip or start in whole)
+
+    @cached_property
+    def talk(self) -> tuple[Slide, ...]:
+        """The slides the room is taken through, in order."""
+        return tuple(s for s in self.slides if s.index not in self.skipped)
+
+    @cached_property
+    def running_order(self) -> tuple[Slide, ...]:
+        """The talk, and after it the skipped slides: the order of the pages."""
+        return self.talk + tuple(self.slides[i] for i in sorted(self.skipped))
+
+    @cached_property
+    def talk_positions(self) -> tuple[int, ...]:
+        """For each slide, how many slides of the talk come before it."""
+        gone = sorted(self.skipped)
+        return tuple(i - bisect.bisect_left(gone, i)
+                     for i in range(len(self.slides)))
+
     @cached_property
     def sections(self) -> tuple[str, ...]:
-        """
-        The titles an agenda lists, in order: every slide whose first heading
-        is a single ``#``, except the cover and the slides that hold an
-        agenda themselves (an "# Agenda" heading is not a section).
-        """
-        return tuple(s.section for s in self.slides
-                     if s.section and not s.is_title and not s.has_agenda)
+        """The titles an agenda lists: where a section of the talk starts."""
+        return tuple(s.section for s in self.talk
+                     if s.starts_section and s.section)
 
     @property
     def has_steps(self) -> bool:
-        """Whether any slide reveals in steps."""
-        return any(s.steps for s in self.slides)
+        """Whether any slide of the talk reveals in steps."""
+        return any(s.steps for s in self.talk)
 
     def timing(self, wpm: int = 110) -> Timing:
         """How long the whole talk takes, summed slide by slide."""
-        per = [s.timing(wpm) for s in self.slides]
+        per = [s.timing(wpm) for s in self.talk]
         return Timing(sum(t.seconds for t in per), sum(t.words for t in per),
                       any(t.from_script for t in per))
 

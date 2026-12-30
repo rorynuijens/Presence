@@ -16,7 +16,7 @@ that, and the CLI must not import GTK, so it lives here rather than in
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from functools import partial
 
@@ -187,8 +187,10 @@ def page_the_deck(document, n_slides: int) -> Paged:
     4. The PDF, from the step pages alone.
     """
     steps    = step_page_indices(document, n_slides)
-    flat     = [page for slide in steps for page in slide]
-    owner    = [index for index, slide in enumerate(steps) for _ in slide]
+    # In the order of the pages: skipped slides come after all the others.
+    order    = sorted(range(n_slides), key=lambda index: steps[index][0])
+    flat     = [page for index in order for page in steps[index]]
+    owner    = [index for index in order for _ in steps[index]]
 
     folds      = measure_folds(document, n_slides, [s[0] for s in steps])
     fragmented = sorted({owner[i] for i in fragmented_slides(document, flat)
@@ -211,6 +213,20 @@ def page_the_deck(document, n_slides: int) -> Paged:
 
     return Paged(pdf=pdf_bytes, steps=renumbered,
                  folds=folds, fragmented=fragmented, prints=prints)
+
+
+def talk_pdf(document, n_slides: int, skipped: Collection[int]) -> bytes:
+    """
+    The PDF without the *skipped* slides, which is the one to hand over.
+
+    Their pages are the last ones, so every other slide is on the same page
+    here as in the PDF :func:`page_the_deck` writes.
+    """
+    wanted = sorted(
+        page for index, pages in enumerate(step_page_indices(document, n_slides))
+        if index not in skipped for page in pages)
+    return document.copy([document.pages[page] for page in wanted]).write_pdf(
+        **_PDF_OPTIONS)
 
 
 def _report_drawing(document, pages: list[int], owner: list[int]) -> None:

@@ -225,11 +225,37 @@ def agenda_warning(slide_info: list[dict]) -> str | None:
              if info.get("empty_agenda")]
     if not empty:
         return None
+    if any(info.get("skipped_sections") for info in slide_info):
+        return Counted("The agenda on slide {slides} is empty: every section "
+                       "is skipped.",
+                       "The agenda on slides {slides} is empty: every section "
+                       "is skipped.",
+                       len(empty), slides=_join([str(n) for n in empty]))
     return Counted("The agenda on slide {slides} is empty: no slide after the "
                    "cover starts with a single # heading.",
                    "The agenda on slides {slides} is empty: no slide after the "
                    "cover starts with a single # heading.",
                    len(empty), slides=_join([str(n) for n in empty]))
+
+
+def skip_warning(slide_info: list[dict]) -> str | None:
+    """
+    One sentence naming the slides that ask to skip a section they do not start.
+
+    Nothing is skipped then, so the room would see what the writer meant to
+    leave out.
+    """
+    lost = [str(i + 1) for i, info in enumerate(slide_info)
+            if info.get("no_section_to_skip")]
+    if not lost:
+        return None
+    return Counted("Slide {slides} asks to skip its section, but no section "
+                   "starts there. One starts at a slide after the cover whose "
+                   "first heading has a single #.",
+                   "Slides {slides} ask to skip their section, but no section "
+                   "starts there. One starts at a slide after the cover whose "
+                   "first heading has a single #.",
+                   len(lost), slides=_join(lost))
 
 
 # ── The deck's settings ───────────────────────────────────────────────────────
@@ -305,7 +331,7 @@ def link_warning(slide_info: list[dict]) -> str | None:
 _ABOUT_SLIDES = (overflow_warning, missing_image_warning, blocked_image_warning,
                  large_image_warning, unloaded_image_warning,
                  web_limit_warning, damaged_image_warning, background_warning,
-                 agenda_warning, chart_warning, link_warning)
+                 agenda_warning, skip_warning, chart_warning, link_warning)
 
 
 def build_warnings(slide_info: list[dict],

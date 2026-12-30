@@ -64,7 +64,7 @@ deck; do not split or search the text again (0017).
 
 | Step | Modules |
 |---|---|
-| Read the text | `frontmatter`, `syntax` (the only reader of marks), `splitter`, `reveal`, `agenda` |
+| Read the text | `frontmatter`, `syntax` (the only reader of marks), `splitter`, `reveal`, `agenda`, `skip` |
 | Decide a layout | `layout`, `image_attrs` |
 | Write the page | `renderer`, `html`, `links`, `kinds/`, `chart`, `chart_html`, `stamps`, `image_effects` |
 | Choose its look | `render_context` (theme, ratio, logo and stylesheet, for the window and the CLI) |
@@ -98,7 +98,7 @@ belongs to the class that changes it:
 - **A line number survives rendering.** Taking out a mark, a directive or an
   image block never removes its line: folds, steps and bands are line numbers.
 - **A PDF page is not a slide.** Index by `slide_info["page_index"]` or
-  `["step_pages"]`, never by slide number (0006).
+  `["step_pages"]`, never by slide number (0006). Skipped: `builds.stage_pdf` (0036).
 - **One deck per pause.** `SettleClock` publishes words and picture from the
   same text, or neither; no other class times typing (0023).
 - **A build reads the editor's text, never the file**, and leaves only the PDF

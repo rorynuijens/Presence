@@ -243,6 +243,7 @@ class _Converter(SettledConverter):
         self.slide_info = []
         self.thumbnails = []
         self.problems   = list(problems)
+        self.stage_pdf  = None
         self.ratio      = "16:9"
 
 
