@@ -24,6 +24,7 @@ import html as _html
 
 from . import limits
 from .build import count_pages
+from .message import Message
 from .renderer import render_slide_content
 from .sources import SourcePolicy
 from .worker import TookTooLong, Worker
@@ -239,7 +240,8 @@ def build_handout(slide_info: list[dict], pngs: list, meta: dict) -> bytes:
             return worker.call(_lay_out, page, stall=limits.STALL_SECONDS,
                                in_all=limits.BUILD_SECONDS)
         except TookTooLong:
-            raise ValueError("the speaker notes take too long to lay out") from None
+            raise ValueError(Message(
+                "the speaker notes take too long to lay out")) from None
 
 
 def _lay_out(page: str) -> bytes:

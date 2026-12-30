@@ -18,7 +18,8 @@ from .app_utils import make_file_filter
 from .file_dialogs import ask_for_file
 from .handlers import connect
 from .i18n import _
-from .session import load_recent_files, prune_recovery_files
+from .session import (load_recent_files, prune_logos, prune_recovery_files,
+                      prune_rehearsals)
 from .slides import guide
 from .slides.starters import DEFAULT as DEFAULT_STARTER, STARTERS, starter
 from .welcome import folder_label
@@ -211,13 +212,15 @@ class OpenController:
             self._recovery_source = None
 
     def _sweep_recovery_once(self) -> None:
-        """Drop abandoned recovery files, once per launch."""
+        """Drop what Presence kept and nobody needs, once per launch."""
         if OpenController._recovery_swept:
             return
         OpenController._recovery_swept = True
-        removed = prune_recovery_files()
-        if removed:
-            log.info("Removed %d abandoned recovery file(s)", len(removed))
+        for what, prune in (("abandoned recovery file", prune_recovery_files),
+                            ("old logo", prune_logos),
+                            ("rehearsal of a deck that is gone", prune_rehearsals)):
+            if removed := prune():
+                log.info("Removed %d × %s", len(removed), what)
 
     def _check_untitled_recovery(self) -> bool:
         """Offer back a draft that was never given a name — once, at launch."""

@@ -14,8 +14,9 @@ What is checked:
    what xgettext extracts from them now, and every language in
    ``po/LINGUAS`` is complete, compiles, and keeps every placeholder.
 *  Dutch actually reaches the window.
-*  ``slides/`` and ``model/`` stay English, so the CLI and the window say the
-   same thing about the same deck.
+*  ``slides/`` and ``model/`` write English and look nothing up.  What they
+   have to tell a person is a ``Message``, which the window translates
+   (tests/test_in_your_language.py).
 
 The tests that need GNU gettext's tools skip without them.  CI installs
 them.  After changing interface text, run build-aux/update-translations.sh.
@@ -56,7 +57,7 @@ def _fields(text: str) -> set[str]:
 
 def _is_marker(node: ast.AST) -> bool:
     return (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-            and node.func.id in ("_", "ngettext", "N_"))
+            and node.func.id in ("_", "ngettext"))
 
 
 # ── The marks ────────────────────────────────────────────────────────────────
@@ -154,10 +155,13 @@ def test_the_scanner_catches_an_unmarked_blueprint_string(tmp_path):
 def test_potfiles_lists_the_files_with_marks():
     listed = set((PO / "POTFILES").read_text().split())
     marked = {str(p.relative_to(ROOT)) for p in scan.frontend_files()
-              if re.search(r"^from \.{1,2}i18n import .*\b(_|N_|ngettext)\b",
+              if re.search(r"^from \.{1,2}i18n import .*\b(_|ngettext)\b",
                            p.read_text(encoding="utf-8"), re.M)}
     marked |= {str(p.relative_to(ROOT)) for p in scan.blueprint_files()
                if '_("' in p.read_text(encoding="utf-8")}
+    marked |= {str(p.relative_to(ROOT)) for p in scan.library_files()
+               if re.search(r'\b(Message|Counted)\(\s*"',
+                            p.read_text(encoding="utf-8"))}
     assert listed == marked
 
 
@@ -181,7 +185,8 @@ def test_the_template_is_up_to_date(tmp_path):
     out = tmp_path / "fresh.pot"
     subprocess.run(
         ["xgettext", "--from-code=UTF-8",
-         "--keyword=_", "--keyword=N_", "--keyword=ngettext:1,2",
+         "--keyword=_", "--keyword=ngettext:1,2",
+         "--keyword=Message:1", "--keyword=Counted:1,2",
          "--no-wrap", f"--files-from={PO / 'POTFILES'}", f"--output={out}"],
         cwd=ROOT, check=True, capture_output=True)
     fresh = _msgids(out.read_text())
@@ -216,9 +221,13 @@ def test_each_language_keeps_every_placeholder(compiled, lang):
     import gettext
     with open(compiled / lang / "LC_MESSAGES" / "presence.mo", "rb") as f:
         catalogue = gettext.GNUTranslations(f)._catalog
+    # The form for more than one may have a gap that the other has not.
+    many = {ast.literal_eval(one): ast.literal_eval(more) for one, more in re.findall(
+        r'^msgid (".*")\nmsgid_plural (".*")$', (PO / "presence.pot").read_text(), re.M)}
     wrong = []
     for key, text in catalogue.items():
-        msgid = key[0] if isinstance(key, tuple) else key
+        msgid, form = key if isinstance(key, tuple) else (key, 0)
+        msgid = many[msgid] if form else msgid
         if msgid and _fields(msgid) != _fields(text):
             wrong.append((msgid, text))
     assert wrong == []

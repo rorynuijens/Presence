@@ -40,7 +40,16 @@
 - **Every document is autosaved**, under its path, or under a token while it
   has no name. A recovered draft never replaces an open document. It can be
   restored, discarded or left for the next start. Files older than 30 days
-  are removed.
+  are removed. One that is not text says so and stays where it is (1.32).
+- **Damaged settings are set aside** (1.32), as `session-damaged.json`, when
+  the next change is saved. Settings that cannot be read at all are left
+  alone, and nothing is saved over them.
+- **Only what is surely out of use is cleared** (1.32), once per launch. A
+  logo goes 30 days after it was last the app's. Rehearsal times go 30 days
+  after they were last used, if the deck is gone and its folder is not. If
+  the folder is gone too, it may be a disk that is not connected, so they
+  stay for 400 days. Times are filed under a hash, so they now name their
+  deck; older ones learn it when the deck is next opened.
 - **Changes by other programs are noticed.** An unedited document takes the
   new version as one undoable step; an edited one gets a banner. Saving asks
   before it writes over such a change.

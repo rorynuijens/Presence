@@ -1,8 +1,7 @@
 # Translating Presence
 
-Presence's window is translated with gettext. The library under
-`src/presence/slides/` and `model/` stays in English on purpose; see
-`docs/decisions/0019-translation.md`.
+Presence's window is translated with gettext, and so is what a build has to
+say in it. `presence-cli` is English; see `docs/decisions/0019-translation.md`.
 
 ## Adding or updating a language
 
@@ -44,7 +43,8 @@ in `POTFILES` and merges it into every language.
 `nl.po` was drafted for 1.10. A native speaker reviews it before each
 release that changes it. Terms: *dia* (slide), *presentatie* (deck),
 *sprekersnotities* (speaker notes), *spreektekst* (script), *presentator*
-(presenter), *thema* (theme), *opbouwen* (build).
+(presenter), *thema* (theme), *opbouwen* (build), *van internet* (from the web,
+never "van het web"; a page is still a *webpagina*).
 
 ## Form of address
 

@@ -25,6 +25,7 @@ from presence import file_dialogs, pres_folder  # noqa: E402
 from presence.save_as import name_from  # noqa: E402
 from presence.slides import limits  # noqa: E402
 from tests.test_strangers_decks import _copies_of_copies  # noqa: E402
+from tests.decks import save_as  # noqa: E402
 
 
 def _until(true, seconds=10.0):
@@ -55,12 +56,12 @@ def test_a_bundle_with_a_dot_in_its_name_is_a_bundle(tmp_path):
     from presence.document_controller import DocumentController
     from tests.test_document_controller import FakeWindow
     doc = DocumentController(FakeWindow("# A\n"))
-    doc.chooser.save_to(tmp_path / "Report v1.2")
+    save_as(doc, tmp_path / "Report v1.2")
     doc.packer.finish()
     assert zipfile.is_zipfile(tmp_path / "Report v1.2.pres")
     assert not (tmp_path / "Report v1.2").exists()
     doc.shut_down()
-    doc.cleanup_pres_temp()
+    doc.discard_pres_temp()
 
 
 def test_a_completed_name_is_refused_where_only_the_chosen_one_is_written(

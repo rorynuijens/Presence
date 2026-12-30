@@ -22,6 +22,16 @@ inspector lie over the text. A change of width never opens or closes it.
 **A window is named after its document** and nothing else, because the desktop
 already shows which app it belongs to. Titles and labels are in sentence case.
 
+**No colour says something alone** (1.32). The clock shows a warning sign when
+the time is nearly up, and says so in words; a slide without notes says "no
+notes" in its line; a mark on a thumbnail has its own background, because the
+slide under it can have any colour. A slide in the strip is read out as one
+sentence.
+
+**Large text moves the layout, not the pictures** (1.32). The width at which
+the strip becomes a drawer grows with the desktop's text size, but the strip
+does not. Small text is sized in `em` or points, never in pixels.
+
 **The editor follows the system's light or dark style.** Its two colour
 schemes set no selection or cursor colour, so the user's accent shows.
 

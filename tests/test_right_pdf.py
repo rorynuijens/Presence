@@ -200,7 +200,7 @@ def test_the_real_builds_of_two_decks_and_an_export(tmp_path, monkeypatch):
     assert first[:2] == ("a", "# A") and second == ("b", "# B", tmp_path / "b.pdf")
     assert mine.read_bytes() == b"%PDF mine"
     assert first[2].parent.parent == tmp_path / "cache" / "presence" and is_build(first[2])
-    conv.discard_cache_files()
+    conv._folder.close()
     assert not first[2].exists() and second[2].exists()
 
 

@@ -496,10 +496,6 @@ class BuildCoordinator:
 
     # ── Fold lines ────────────────────────────────────────────────────────────
 
-    @property
-    def fold_lines(self) -> list:
-        return list(self._fold_lines)
-
     def set_build_folds(self, folds: list) -> None:
         """Replace every fold line from a completed build."""
         self._fold_lines = list(folds)

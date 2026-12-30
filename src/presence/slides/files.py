@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import IO
 
 from . import limits
+from .message import Message
 
 #: The folder does not take a second file, though the file itself may still be
 #: writable: a locked folder, or a file mounted on its own.
@@ -45,7 +46,7 @@ _MARKS = (
 class NotTextError(ValueError):
     """The file holds something other than text, or far too much of it."""
 
-    def __init__(self, reason: str = "this is not a text file") -> None:
+    def __init__(self, reason: str = Message("this is not a text file")) -> None:
         super().__init__(reason)
 
 
@@ -120,8 +121,9 @@ def read_text(path: Path, piped: bool = False) -> tuple[str, TextFormat]:
     except NotOrdinaryError:
         raise NotTextError from None
     except limits.TooLarge:
-        raise NotTextError(
-            f"it is larger than {limits.megabytes(limits.TEXT_BYTES)}") from None
+        raise NotTextError(Message(
+            "it is larger than {size}",
+            size=limits.megabytes(limits.TEXT_BYTES))) from None
     encoding, mark = "", b""
     for known, name in _MARKS:
         if raw.startswith(known):

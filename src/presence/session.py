@@ -14,11 +14,12 @@ import logging
 import os
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
 from .slides.files import write_file
+from .slides.rehearsal import Rehearsal
 
 log = logging.getLogger(__name__)
 
@@ -147,10 +148,11 @@ def load_editor_prefs() -> dict:
 
 def save_recent_file(path: Path) -> None:
     p = str(Path(path).resolve())
-    with _session_lock:
-        data    = _load_raw_unlocked()
+
+    def changed(data: dict) -> dict:
         recents = [p, *(r for r in _recents(data) if r != p)]
-        _write_unlocked(data | {"recent_files": recents[:_MAX_RECENT]})
+        return {"recent_files": recents[:_MAX_RECENT]}
+    _change(changed)
 
 
 def load_recent_files() -> list[str]:
@@ -184,12 +186,12 @@ _MAX_WEB_DECKS = 200   # decks whose answer is kept; the oldest go first
 def save_allowed_sites(path: Path, sites: Iterable[str]) -> None:
     """Remember that the deck at *path* may load pictures from *sites*."""
     p = str(Path(path).resolve())
-    with _session_lock:
-        data  = _load_raw_unlocked()
+
+    def changed(data: dict) -> dict:
         decks = {k: v for k, v in _web_decks(data).items() if k != p}
         decks[p] = sorted(sites)
-        kept = dict(list(decks.items())[-_MAX_WEB_DECKS:])
-        _write_unlocked(data | {"web_sites": kept})
+        return {"web_sites": dict(list(decks.items())[-_MAX_WEB_DECKS:])}
+    _change(changed)
 
 
 def load_allowed_sites(path: Path) -> frozenset[str]:
@@ -221,11 +223,15 @@ def persist_logo(src: Path) -> Path:
     import hashlib
     data = src.read_bytes()
     digest = hashlib.sha256(data).hexdigest()[:16]
-    dest = _data_dir() / "logo" / digest / src.name
+    dest = _logo_dir() / digest / src.name
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
         write_file(dest, data)
     return dest
+
+
+def _logo_dir() -> Path:
+    return _data_dir() / "logo"
 
 
 def recovery_dir() -> Path:
@@ -254,7 +260,11 @@ def rehearsal_path_for(document: Path) -> Path:
     """
     import hashlib
     digest = hashlib.sha256(str(document.resolve()).encode()).hexdigest()[:16]
-    return _data_dir() / "rehearsals" / f"{document.stem[:40]}_{digest}.json"
+    return _rehearsal_dir() / f"{document.stem[:40]}_{digest}.json"
+
+
+def _rehearsal_dir() -> Path:
+    return _data_dir() / "rehearsals"
 
 
 def recovery_path_for(original: Path) -> Path:
@@ -396,6 +406,64 @@ def prune_recovery_files(max_age_days: int = RECOVERY_MAX_AGE_DAYS) -> list[Path
     return removed
 
 
+# How long the times of a rehearsal are kept when nobody can say whether the
+# deck still exists.  Some talks are given once a year.
+REHEARSAL_MAX_AGE_DAYS = 400
+
+
+def prune_logos(max_age_days: int = RECOVERY_MAX_AGE_DAYS) -> list[Path]:
+    """
+    Delete Presence's copies of logos that have not been the logo in
+    *max_age_days*.  Returns what it removed.
+
+    The one in use has its date renewed here, so a logo's age is how long ago
+    another took its place, not how long ago it was chosen.
+    """
+    in_use = load_editor_prefs()["logo"]
+    cutoff = time.time() - max_age_days * 86400
+    removed: list[Path] = []
+    for logo in _logo_dir().glob("*/*"):
+        try:
+            if str(logo) == in_use:
+                os.utime(logo)
+            elif logo.stat().st_mtime < cutoff:
+                logo.unlink()
+                removed.append(logo)
+                logo.parent.rmdir()
+        except OSError:
+            continue
+    return removed
+
+
+def prune_rehearsals(max_age_days: int = RECOVERY_MAX_AGE_DAYS,
+                     unsure_days: int = REHEARSAL_MAX_AGE_DAYS) -> list[Path]:
+    """
+    Delete the rehearsal times of decks that are gone.  Returns what it removed.
+
+    A deck is gone when its folder is there and it is not.  Without its
+    folder it may be on a disk that is not plugged in, and times from before
+    1.32 do not say whose they are; those stay for *unsure_days*.  Either is
+    counted from the last time the deck was open.
+    """
+    now = time.time()
+    removed: list[Path] = []
+    for entry in _rehearsal_dir().glob("*.json"):
+        try:
+            age = (now - entry.stat().st_mtime) / 86400
+            if age <= max_age_days:
+                continue
+            found = Rehearsal.read(entry)
+            deck = Path(found.deck) if found and found.deck else None
+            if deck is not None and deck.exists():
+                continue
+            if age > unsure_days or (deck is not None and deck.parent.is_dir()):
+                entry.unlink()
+                removed.append(entry)
+        except (OSError, ValueError):
+            continue
+    return removed
+
+
 # ── Presentation preferences ──────────────────────────────────────────────────
 
 def save_presentation_prefs(prefs: dict) -> None:
@@ -450,6 +518,11 @@ def _load_raw() -> dict:
         return _load_raw_unlocked()
 
 
+def _damaged_file() -> Path:
+    """Where a session file that cannot be read is put aside."""
+    return _config_dir() / "session-damaged.json"
+
+
 def _load_raw_unlocked() -> dict:
     """
     Read session JSON without acquiring the lock (caller must hold it).
@@ -457,30 +530,50 @@ def _load_raw_unlocked() -> dict:
     A file that is missing, damaged or not a set of settings reads as none.
     """
     try:
-        data = json.loads(_session_file().read_text(encoding="utf-8"))
+        return _read_unlocked()
     except FileNotFoundError:
         return {}
     except (OSError, ValueError, RecursionError) as e:
         log.warning("The settings could not be read, so the defaults are used: %s", e)
         return {}
-    return data if isinstance(data, dict) else {}
+
+
+def _read_unlocked() -> dict:
+    """The session file's contents.  Raises OSError, ValueError, RecursionError."""
+    data = json.loads(_session_file().read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("it does not hold a set of settings")
+    return data
 
 
 def _update(changes: dict) -> None:
     """Atomically merge *changes* into the session file (thread-safe)."""
+    _change(lambda _data: changes)
+
+
+def _change(changes: Callable[[dict], dict]) -> None:
+    """
+    Merge what *changes* makes of the settings into them (thread-safe).
+
+    Settings that are damaged are put aside first, because what is written
+    here would take their place, and most of such a file can often still be
+    read by a person.  Settings that cannot be read for any other reason, or
+    not put aside, are left alone, and nothing is saved.
+    """
     with _session_lock:
         try:
-            data = _load_raw_unlocked()
-            _write_unlocked(data | changes)
+            try:
+                data = _read_unlocked()
+            except FileNotFoundError:
+                data = {}
+            except (ValueError, RecursionError) as e:
+                os.replace(_session_file(), _damaged_file())
+                log.warning("The settings were damaged, and are now in %s: %s",
+                            _damaged_file(), e)
+                data = {}
+            _config_dir().mkdir(parents=True, exist_ok=True)
+            # Sliders save as they move, so this does not wait for the disk.
+            write_file(_session_file(), json.dumps(data | changes(data), indent=2),
+                       sync=False)
         except OSError as e:
-            log.warning("Session update failed: %s", e)
-
-
-def _write_unlocked(data: dict) -> None:
-    """Write *data* to the session file atomically (caller must hold lock)."""
-    try:
-        _config_dir().mkdir(parents=True, exist_ok=True)
-        # Sliders save as they move, so this does not wait for the disk.
-        write_file(_session_file(), json.dumps(data, indent=2), sync=False)
-    except OSError as e:
-        log.warning("The settings could not be saved: %s", e)
+            log.warning("The settings could not be saved: %s", e)

@@ -348,8 +348,7 @@ class Sidebar(Gtk.Box):
             row.key = f.key
             row.set_number(i + 1)
             row.set_title(f.title)
-            row.set_stats(f.timing, f.steps, rehearsed[i])
-            row.set_has_notes(f.has_notes)
+            row.set_stats(f.timing, f.steps, rehearsed[i], f.has_notes)
             row.set_thumbnail(thumbnails[i] if i < len(thumbnails) else None)
             row.set_overflow(bool(overflows[i]) if i < len(overflows) else False)
             is_stale = bool(stale[i]) if i < len(stale) else False

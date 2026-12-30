@@ -166,6 +166,8 @@ template $PresencePresenterWindow: Adw.Window {
         hexpand: true;
         valign: center;
         tooltip-text: _("Slide progress");
+        // The counter says the same in numbers.
+        accessible-role: presentation;
       }
 
       // For a talk that has to end at a time rather than after a duration.
@@ -383,7 +385,11 @@ template $PresencePresenterWindow: Adw.Window {
               hscrollbar-policy: never;
               vscrollbar-policy: automatic;
 
-              $PresenceTeleprompter script {}
+              $PresenceTeleprompter script {
+                accessibility {
+                  label: _("Speaker notes");
+                }
+              }
             }
           };
         };

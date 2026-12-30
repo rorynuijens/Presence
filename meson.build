@@ -142,6 +142,7 @@ sources = {
     'lighter.py',
     'limits.py',
     'live.py',
+    'message.py',
     'page_prints.py',
     'pagination.py',
     'rehearsal.py',

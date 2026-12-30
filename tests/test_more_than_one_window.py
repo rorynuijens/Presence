@@ -16,6 +16,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from presence.model import parse_deck  # noqa: E402
+from tests.decks import save_as  # noqa: E402
 
 DECK = ("---\ntheme: light\nratio: '16:9'\n---\n\n# One\n\n---\n\n# Two\n\n"
         "---\n\n# Three\n\n---\n\n# Four\n\nThe cursor is here.\n\n---\n\n# Five\n")
@@ -61,7 +62,7 @@ def test_a_file_saved_through_a_link_is_known_to_be_open(window, tmp_path, name,
     (tmp_path / "real").mkdir()
     (tmp_path / "link").symlink_to(tmp_path / "real")
     first, second = window("# A\n"), window("")
-    first.documents.chooser.save_to(tmp_path / "link" / name)
+    save_as(first.documents, tmp_path / "link" / name)
     first.documents.packer.finish()
     assert (tmp_path / "real" / name).exists()
 

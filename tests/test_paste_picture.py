@@ -9,7 +9,7 @@ yet, so the picture waits in Presence's data folder until the first save
 copies it in.
 
 Nothing here touches the real clipboard: the paste is driven through
-``paste_picture()``, and the "is this a picture?" decision through a stand-in
+``Pictures.paste()``, and the "is this a picture?" decision through a stand-in
 clipboard that offers chosen formats.
 """
 
@@ -42,7 +42,7 @@ def test_a_saved_deck_gets_the_picture_in_assets(gtk, tmp_path, data_dir):
     editor.set_base_path(deck / "talk.md")
     editor._buffer.place_cursor(editor._buffer.get_end_iter())
 
-    rel = editor.paste_picture(PNG)
+    rel = editor.pictures.paste(PNG)
 
     assert rel.startswith("assets/pasted-") and rel.endswith(".png")
     assert (deck / rel).read_bytes() == PNG
@@ -59,8 +59,8 @@ def test_two_pastes_in_the_same_second_do_not_collide(gtk, tmp_path, data_dir):
     deck.mkdir()
     editor = Editor()
     editor.set_base_path(deck / "talk.md")
-    first = editor.paste_picture(PNG)
-    second = editor.paste_picture(PNG[:-1] + b"\x83")   # a different picture
+    first = editor.pictures.paste(PNG)
+    second = editor.pictures.paste(PNG[:-1] + b"\x83")   # a different picture
     assert first != second
     assert len(list((deck / "assets").iterdir())) == 2
 
@@ -68,7 +68,7 @@ def test_two_pastes_in_the_same_second_do_not_collide(gtk, tmp_path, data_dir):
 def test_a_draft_holds_the_picture_until_its_first_save(gtk, tmp_path, data_dir):
     from presence.editor import Editor
     editor = Editor()
-    rel = editor.paste_picture(PNG)
+    rel = editor.pictures.paste(PNG)
     held = data_dir / "pasted"
     assert rel.startswith(str(held))
     assert editor.get_text() == f"![]({rel})"

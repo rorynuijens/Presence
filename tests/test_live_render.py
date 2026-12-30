@@ -20,10 +20,11 @@ import pytest
 
 from pathlib import Path
 
-from presence.model import Deck, parse_deck
+from presence.model import parse_deck
 from presence.converter import Converter, SlideFrame
 from presence.slides.thumbnails_render import render_page_png
 from tests.page_map import first_pages
+from tests.decks import deck_of
 
 pytest.importorskip("weasyprint")
 
@@ -102,7 +103,7 @@ def test_a_live_frame_is_the_same_picture_as_the_pdf_page(converter, tmp_path):
         meta, body = parse_frontmatter(TWO_SLIDES)
         ctx = converter._render_context(meta, tmp_path)
         html, _info = deck_to_html(
-            Deck.from_slides(split_slides(body), meta), ctx.css, ctx.logo_b64,
+            deck_of(split_slides(body), meta), ctx.css, ctx.logo_b64,
             width=ctx.width, height=ctx.height,
             base_url=str(tmp_path),
         )
@@ -336,7 +337,7 @@ def _layout(converter, markdown: str, base_dir: Path):
     meta, body = parse_frontmatter(markdown)
     ctx = converter._render_context(meta, base_dir)
     html, _info = deck_to_html(
-        Deck.from_slides(split_slides(body), meta), ctx.css, ctx.logo_b64,
+        deck_of(split_slides(body), meta), ctx.css, ctx.logo_b64,
         width=ctx.width, height=ctx.height,
         base_url=str(base_dir),
     )

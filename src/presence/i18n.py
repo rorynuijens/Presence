@@ -8,10 +8,10 @@ first time one is called, from the language the environment names
 them).  Because it is looked up lazily, a module may translate a string as it
 is imported, and nothing has to run first.
 
-Only the window is translated.  ``slides/`` and ``model/`` stay in English,
-because the CLI shares their sentences and the CLI and the window must say
-the same thing about the same deck.  This module needs no GTK, so the CLI
-could use it later without importing the window.
+Only the window is translated.  ``slides/`` and ``model/`` write English,
+which is what the CLI prints.  What they have to tell a person is a
+``Message`` (slides/message.py), and ``said()`` is the same sentence in the
+writer's language, so the CLI and the window still say the same thing.
 
 The compiled catalogues are found in ``share/locale`` beside where Presence
 is installed — ``/app/share/locale`` in the Flatpak, ``<prefix>/share/locale``
@@ -25,6 +25,8 @@ import locale
 import os
 from functools import lru_cache
 from pathlib import Path
+
+from .slides.message import Joined, Message
 
 DOMAIN = "presence"
 
@@ -72,6 +74,16 @@ def ngettext(singular: str, plural: str, n: int) -> str:
     return translation().ngettext(singular, plural, n)
 
 
-def N_(message: str) -> str:
-    """Mark *message* for translation without translating it yet."""
+def said(message: str | BaseException) -> str:
+    """
+    What the library has to say, in the writer's language.
+
+    *message* is a sentence of its own, or an error it raised with one.  Any
+    other text, such as the operating system's reason, stays as it is.
+    """
+    if isinstance(message, BaseException):
+        message = (message.args[0] if message.args
+                   and isinstance(message.args[0], Message) else str(message))
+    if isinstance(message, (Message, Joined)):
+        return message.put(_, ngettext)
     return message

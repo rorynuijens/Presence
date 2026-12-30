@@ -18,6 +18,8 @@ try:
 except (ValueError, ImportError):
     GtkSource = None
 
+from ..i18n import _
+
 
 def build_view() -> tuple[Gtk.TextView, Gtk.TextBuffer]:
     """A new view for Markdown, and the buffer in it."""
@@ -46,4 +48,6 @@ def build_view() -> tuple[Gtk.TextView, Gtk.TextBuffer]:
     view.set_right_margin(16)
     view.set_top_margin(12)
     view.set_bottom_margin(12)
+    view.update_property([Gtk.AccessibleProperty.LABEL],
+                         [_("Text of the presentation")])
     return view, buffer

@@ -94,7 +94,6 @@ def test_one_page_per_slide_really_is(tmp_path, monkeypatch):
 
     # The build keeps a page for every step: 1 + 3.
     run_build(conv, STEPPED, tmp_path, tmp_path / "presented.pdf")
-    conv.discard_cache_files()
     assert _pages(tmp_path / "presented.pdf") == 4
 
     # The export shows each slide once.

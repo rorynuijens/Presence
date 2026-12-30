@@ -58,12 +58,15 @@ class _LineOverlay(Gtk.DrawingArea):
             Gtk.TextWindowType.TEXT, 0, self._view.get_iter_location(it).y)
         return float(y) if -margin <= y <= height + margin else None
 
-    @staticmethod
-    def _label(cr) -> Pango.Layout | None:
-        """A layout for the small names in the margin."""
+    def _label(self) -> Pango.Layout | None:
+        """
+        A layout for the small names in the margin.
+
+        The widget makes it, so that it grows with the desktop's text size.
+        """
         if PangoCairo is None:
             return None
-        layout = PangoCairo.create_layout(cr)
+        layout = self.create_pango_layout(None)
         layout.set_font_description(Pango.FontDescription.from_string("Sans 8"))
         return layout
 
@@ -83,15 +86,15 @@ class _LineOverlay(Gtk.DrawingArea):
                     y: float, width: int, colour: tuple,
                     alphas: tuple[float, float], dashed: bool = False) -> None:
         """A rule that stops short of *name*, written at the right."""
-        name_w = 0.0
+        name_w = name_h = 0.0
         if layout is not None:
             layout.set_text(name, -1)
-            name_w = layout.get_pixel_size()[0]
+            name_w, name_h = layout.get_pixel_size()
         self._rule(cr, y, width - name_w - 20.0, (*colour, alphas[0]), dashed)
         if layout is not None:
             cr.save()
             cr.set_source_rgba(*colour, alphas[1])
-            cr.move_to(width - name_w - 12.0, y - 7.0)
+            cr.move_to(width - name_w - 12.0, y - name_h / 2)
             PangoCairo.show_layout(cr, layout)
             cr.restore()
 
@@ -110,7 +113,7 @@ class SlideBands(_LineOverlay):
     _GREY = (0.55, 0.55, 0.55)
 
     def _draw(self, cr, width: int, height: int) -> None:
-        layout = self._label(cr)
+        layout = self._label()
         focus = self._blocks.focus_range
         for number, line, title in self._blocks.sep_bands:
             y = self._line_y(line, height, 40)
@@ -179,7 +182,7 @@ class FoldRules(_LineOverlay):
     def _draw(self, cr, width: int, height: int) -> None:
         if not self._marks:
             return
-        layout = self._label(cr)
+        layout = self._label()
         focus = self._blocks.focus_range
         for mark in self._marks:
             line = self._view.get_buffer().get_iter_at_mark(mark).get_line()

@@ -73,6 +73,10 @@ template $PresenceImagePanel: Gtk.Box {
               draw-value: false;
               digits: 0;
 
+              accessibility {
+                label: _("Opacity");
+              }
+
               adjustment: Gtk.Adjustment {
                 lower: 0;
                 upper: 100;
@@ -106,6 +110,10 @@ template $PresenceImagePanel: Gtk.Box {
 
             Gtk.ColorDialogButton tint_btn {
               valign: center;
+
+              accessibility {
+                label: _("Tint");
+              }
 
               dialog: Gtk.ColorDialog {
                 with-alpha: false;

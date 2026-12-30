@@ -14,8 +14,8 @@ import pytest
 pytest.importorskip("weasyprint")
 pytest.importorskip("cairo")
 
-from presence.model import Deck  # noqa: E402
 from presence.slides.thumbnails_render import PdfPages, render_page_png  # noqa: E402
+from tests.decks import deck_of  # noqa: E402
 
 
 
@@ -41,7 +41,7 @@ def deck_pdf():
 
     meta, body = parse_frontmatter(DECK)
     ctx = Converter(theme="light")._render_context(meta, Path("/tmp"))
-    html, _info = deck_to_html(Deck.from_slides(split_slides(body), meta),
+    html, _info = deck_to_html(deck_of(split_slides(body), meta),
                                     ctx.css, None,
                                     width=ctx.width, height=ctx.height)
     return weasyprint.HTML(string=html).write_pdf()

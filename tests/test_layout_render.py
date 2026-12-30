@@ -11,11 +11,11 @@ import re
 import pytest
 
 from presence.slides.html import deck_to_html
-from presence.model import Deck
+from tests.decks import deck_of
 
 
 def _render(md: str) -> str:
-    return deck_to_html(Deck.from_slides([md]), "/* css */", None)[0]
+    return deck_to_html(deck_of([md]), "/* css */", None)[0]
 
 
 def _srcs(html: str) -> list[str]:

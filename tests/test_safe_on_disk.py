@@ -25,6 +25,7 @@ from presence.slides import bundle, files
 from presence.slides.files import write_file
 from tests.test_bundle_state import _make_bundle
 from tests.test_document_controller import FakeWindow, tmp_session  # noqa: F401
+from tests.decks import save_as
 
 pytestmark = pytest.mark.usefixtures("pack_at_once")
 
@@ -46,7 +47,7 @@ def open_bundle(tmp_path):
     doc.open_pres_file(pres, offer_theme=False)
     yield doc, win, pres
     doc.shut_down()
-    doc.cleanup_pres_temp()
+    doc.discard_pres_temp()
 
 
 def deck_of(pres):
@@ -233,7 +234,7 @@ def loose(tmp_path):
     doc.load_into_editor(home / "talk.md")
     yield doc, win, away
     doc.shut_down()
-    doc.cleanup_pres_temp()
+    doc.discard_pres_temp()
 
 
 def test_a_loose_deck_brings_the_pictures_it_uses(loose):
@@ -261,7 +262,7 @@ def test_replacing_a_file_is_asked_about_by_the_chooser_only(loose, monkeypatch,
     monkeypatch.setattr(doc, "_ask_overwrite", lambda _d: pytest.fail("asked again"))
     done = []
 
-    doc.chooser.save_to(away / name, lambda: done.append(True))
+    save_as(doc, away / name, lambda: done.append(True))
 
     assert done == [True]
     assert doc.display_path == away / name
@@ -275,7 +276,7 @@ def test_a_name_completed_here_is_asked_about(loose, monkeypatch):
     monkeypatch.setattr("presence.file_dialogs.ask_replace_file",
                         lambda _w, name, go: asked.append((name, go)))
 
-    doc.chooser.save_to(away / "taken")
+    save_as(doc, away / "taken")
 
     assert (away / "taken.pres").read_text() == "something else"
     assert asked[0][0] == "taken.pres"
@@ -289,7 +290,7 @@ def test_a_failed_save_as_stays_where_it_was(loose, monkeypatch, full_disk, name
     where = doc.file_path
     base = win.editor.base_path
 
-    doc.chooser.save_to(away / name)
+    save_as(doc, away / name)
 
     assert win.errors
     assert doc.file_path == where and win.editor.base_path == base

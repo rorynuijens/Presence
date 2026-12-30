@@ -76,7 +76,7 @@ def test_a_build_releases_once_its_document_is_let_go(
     assert len(documents) == (signal == "conversion-complete")
     assert left_alive == [], "released while the build still held its document"
     assert threads != [threading.main_thread()]
-    conv.discard_cache_files()
+    conv._folder.close()
 
 
 @pytest.mark.parametrize("deck, fails", [

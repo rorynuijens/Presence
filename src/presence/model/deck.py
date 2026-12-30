@@ -250,26 +250,6 @@ class Deck:
     settings_lines: tuple[int, int] | None = None
     settings_problem: SettingsProblem | None = None
 
-    # ── Built from slides that were split elsewhere ──────────────────────────
-
-    @classmethod
-    def from_slides(cls, slides: list[str], meta: dict | None = None,
-                    start_lines: list[int] | None = None) -> Deck:
-        """
-        A deck made of slide texts that have already been split apart.
-
-        For pages that are not a document, such as a theme preview, and for
-        tests.  Without *start_lines* the slides have no line numbers, so
-        nothing rendered from them can point back at a line.
-        """
-        meta = dict(meta or {})
-        made = []
-        for i, src in enumerate(slides):
-            line = start_lines[i] if start_lines and i < len(start_lines) else None
-            made.append(Slide(index=i, source=src, start=0, end=len(src),
-                              start_line=line, meta=meta))
-        return cls(text="\n\n---\n\n".join(slides), meta=meta, slides=tuple(made))
-
     # ── Questions about the whole deck ───────────────────────────────────────
 
     def __len__(self) -> int:
@@ -279,11 +259,6 @@ class Deck:
     def offsets(self) -> list[int]:
         """The character each slide starts at."""
         return [s.start for s in self.slides]
-
-    @property
-    def start_lines(self) -> list[int | None]:
-        """The line each slide starts on."""
-        return [s.start_line for s in self.slides]
 
     @property
     def spans(self) -> list[tuple[int, int]]:

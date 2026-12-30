@@ -101,13 +101,6 @@ class BuildFolder:
         if folder is not None:
             scratch.remove(folder)
 
-    def empty(self) -> None:
-        """Remove the folder.  The next build makes another."""
-        with self._lock:
-            folder, self._folder = self._folder, None
-        if folder is not None:
-            scratch.remove(folder)
-
 
 def clear_abandoned() -> None:
     """

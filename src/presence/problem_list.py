@@ -18,7 +18,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
 from .handlers import connect
-from .i18n import _, ngettext
+from .i18n import _, ngettext, said
 from .resources import ui_path
 from .slides.diagnostics import Problem
 
@@ -45,7 +45,7 @@ class ProblemsDialog(Adw.Dialog):
 
     def _row(self, problem: Problem) -> Adw.ActionRow:
         # Not markup: a file's name may have an & in it.
-        row = Adw.ActionRow(use_markup=False, title=problem.text)
+        row = Adw.ActionRow(use_markup=False, title=said(problem.text))
         if problem.slide is not None:
             row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
             row.set_activatable(True)
@@ -84,10 +84,10 @@ class MessageBanner:
             self.hide()
             return
         count = len(problems)
-        said = problems[0].text if count == 1 else ngettext(
+        summary = said(problems[0].text) if count == 1 else ngettext(
             "{count} problem in this presentation",
             "{count} problems in this presentation", count).format(count=count)
-        self._show(said, _("Show…"), problems)
+        self._show(summary, _("Show…"), problems)
 
     def hide(self) -> None:
         self._banner.set_revealed(False)

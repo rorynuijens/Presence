@@ -6,13 +6,13 @@ Used by test_translatable.py.  A string counts as interface text when it is
 handed to something that shows it to a person: a title, label, tooltip,
 subtitle, description, heading, body, placeholder, an alert's response, a menu
 item, a toast or an error.  It counts as marked when it is the argument of
-``_()``, ``N_()`` or ``ngettext()``, or is built from one with ``.format()``.
+``_()`` or ``ngettext()``, or is built from one with ``.format()``.
 A line that ends ``# untranslated`` holds text that is the same in every
 language, such as a CSS value for a person to type.
 
-Only the GTK frontend is scanned.  ``slides/`` and ``model/`` stay English on
-purpose: the CLI shares their sentences, and the CLI and the window must say
-the same thing about the same deck.
+Only the GTK frontend is scanned.  ``slides/`` and ``model/`` write English,
+which the CLI prints; what they have to tell a person is a ``Message``, which
+the window translates (slides/message.py).
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ TEXT_POSITIONS = {
 #: Calls whose argument is interface text by construction.
 TEXT_CONSTRUCTORS = {"Toast", "Label", "WindowTitle", "StatusPage"}
 
-MARKERS = {"_", "N_", "ngettext", "C_", "pgettext"}
+MARKERS = {"_", "ngettext", "C_", "pgettext"}
 
 #: Files that show nothing to a person.
 SKIP = {"__init__.py", "__main__.py", "app_id.py", "app_logging.py",
@@ -275,6 +275,13 @@ def frontend_files() -> list[Path]:
         p for p in FRONTEND.rglob("*.py")
         if p.name not in SKIP
         and p.relative_to(FRONTEND).parts[0] not in ("slides", "model"))
+
+
+def library_files() -> list[Path]:
+    """The two libraries, but for the module that makes messages."""
+    return sorted(p for folder in ("slides", "model")
+                  for p in (FRONTEND / folder).rglob("*.py")
+                  if p.name != "message.py")
 
 
 def all_unmarked() -> list[Unmarked]:

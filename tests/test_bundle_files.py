@@ -96,7 +96,7 @@ def test_saving_a_bundle_keeps_root_files_and_nested_assets(tmp_path, themes_dir
         assert doc.write_document()
         after = names_in(pres)
     finally:
-        doc.cleanup_pres_temp()
+        doc.discard_pres_temp()
     assert win.errors == []
     assert before <= after
 
@@ -121,7 +121,7 @@ def test_save_as_bundle_takes_what_a_loose_deck_points_at(tmp_path, themes_dir):
         doc.setup_pres_save(pres)
         got = names_in(pres)
     finally:
-        doc.cleanup_pres_temp()
+        doc.discard_pres_temp()
     assert {"slides.md", "logo.png", "pics/a.png", "assets/b.png"} <= got
     assert "unrelated.txt" not in got
 
@@ -156,7 +156,7 @@ def test_bundle_to_bundle_keeps_everything(tmp_path, themes_dir):
         doc.setup_pres_save(copy)
         got = names_in(copy)
     finally:
-        doc.cleanup_pres_temp()
+        doc.discard_pres_temp()
     assert {"slides.md", "logo.png", "notes/reading-list.txt"} <= got
 
 
@@ -180,7 +180,7 @@ def test_saving_a_bundle_carries_its_named_theme(tmp_path, themes_dir):
     try:
         doc.write_document()
     finally:
-        doc.cleanup_pres_temp()
+        doc.discard_pres_temp()
     got = names_in(pres)
     assert {"theme/theme.json", "theme/theme.css"} <= got
 
@@ -196,7 +196,7 @@ def test_a_builtin_theme_is_not_copied_and_a_stale_copy_is_dropped(
     try:
         doc.write_document()
     finally:
-        doc.cleanup_pres_temp()
+        doc.discard_pres_temp()
     assert not any(n.startswith("theme/") for n in names_in(pres))
 
 
@@ -210,7 +210,7 @@ def test_a_carried_theme_not_installed_here_is_kept_on_save(tmp_path, themes_dir
     try:
         doc.write_document()
     finally:
-        doc.cleanup_pres_temp()
+        doc.discard_pres_temp()
     assert "theme/theme.json" in names_in(pres)
 
 
@@ -226,7 +226,7 @@ def test_opening_a_bundle_offers_to_install_its_theme(tmp_path, themes_dir):
         assert "Harbour" in win.toasts[-1]
         win.toast_buttons[0][1]()                 # the writer clicks Install
     finally:
-        doc.cleanup_pres_temp()
+        doc.discard_pres_temp()
     assert "harbour" in theme_loader.load_all_themes()
     assert win.theme_refreshes == 1
 
@@ -239,7 +239,7 @@ def test_no_offer_when_the_theme_is_already_installed(tmp_path, themes_dir):
     })
     doc, win = opened()
     doc.open_pres_file(pres)
-    doc.cleanup_pres_temp()
+    doc.discard_pres_temp()
     assert win.toast_buttons == []
 
 
