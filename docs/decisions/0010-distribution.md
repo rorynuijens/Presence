@@ -19,6 +19,7 @@ update from it without trouble.
   so create it right after pushing the tag.
 - A release bumps the version in `pyproject.toml` and the metainfo;
   `tests/test_version.py` checks they agree. meson reads `pyproject.toml`.
-- Flathub is deferred. The blocker was the app ID `io.gitlab.gtk4_apps1.Presence`,
-  which claimed a GitLab namespace. Since 1.4.0 it is
-  `io.github.rorynuijens.Presence`, the form Flathub requires (0000).
+- **Flathub is not an option** (2026-12-30). It does not accept AI-generated
+  apps, and Presence is one. This repository is the way to get Presence, so do
+  not propose Flathub again. The app ID has the form Flathub asks for since
+  1.4.0 (0000), but that was never the only thing in the way.
