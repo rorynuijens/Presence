@@ -16,7 +16,7 @@ from tests.test_right_pdf import run_build as _run  # noqa: E402
 
 
 @pytest.fixture
-def converter(monkeypatch, tmp_path):
+def converter(alone, monkeypatch, tmp_path):
     from presence import converter as conv_mod
 
     scheduled = []
