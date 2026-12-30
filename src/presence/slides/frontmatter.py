@@ -240,9 +240,14 @@ def strip_slide_directives(slide_md: str) -> str:
     unremoved ``<!-- theme: dark -->`` reached the slide as that literal
     text.  Only the comment is taken, never the line, because every line
     number after it is a fold measurement and a reveal step boundary.
+
+    ``<!-- chart: … -->`` stays: it belongs to the table below it, so the
+    renderer takes it (chart.py).
     """
     spans = []
-    for _key, _value, start, end in directives(slide_md):
+    for key, _value, start, end in directives(slide_md):
+        if key == "chart":
+            continue
         while slide_md[end:end + 1] in (" ", "\t"):
             end += 1
         spans.append((start, end))

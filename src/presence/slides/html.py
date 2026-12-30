@@ -9,8 +9,9 @@ import re
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from . import agenda, reveal as reveal_steps
+from . import agenda, chart, links, reveal as reveal_steps
 from . import stamps
+from .css_chart import colours_in
 from .kinds import SlideContent, render_slide
 from .layout import LayoutPlan, choose_layout
 from .sources import (INLINE, INSIDE, LOCAL, NOT_ALLOWED, OUTSIDE, REMOTE,
@@ -85,6 +86,7 @@ def deck_to_html(
             width=width, height=height,
             base_url=base_url,
             line_offset=slide.start_line,
+            colours=colours_in(css, slide.directives.get("theme", "")),
         )
         fragment = render_slide(content)
         if slide.has_agenda:
@@ -120,6 +122,12 @@ def _facts(deck: "Deck", slide: "Slide", images: list[dict],
         # the build has to say out loud: see sources.py and diagnostics.py.
         **screened,
     }
+    charts = chart.problems(body, str(deck.meta.get("lang") or ""))
+    if charts:
+        info["chart_problems"] = list(charts)
+    lost = links.left_out(body)
+    if lost:
+        info["lost_links"] = list(lost)
     if slide.has_agenda and not deck.sections:
         info["empty_agenda"] = True
     return info

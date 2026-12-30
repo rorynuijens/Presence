@@ -76,6 +76,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.33.0" date="2026-12-30">
+      <description>
+        <p>A table can now be drawn as a chart.</p>
+        <ul>
+          <li>Write a line above a table to draw it as bars, lines or shares of a whole, in the colours of the theme.</li>
+          <li>A screen reader reads the chart as a table, in the PDF and in the web page.</li>
+          <li>A table that cannot be drawn stays a table, and Presence says why.</li>
+          <li>The guide shows how to make a chart.</li>
+          <li>A picture you pasted into an unsaved presentation is kept for as long as its autosave is.</li>
+          <li>A link to a file no longer shows in the PDF where your folders are. It keeps its words, and Presence tells you.</li>
+          <li>A block of code keeps the indent of its first line.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.32.0" date="2026-12-30">
       <description>
         <p>Presence explains problems in your own language, and works better with a screen reader, large text and high contrast.</p>

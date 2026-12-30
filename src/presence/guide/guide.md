@@ -211,7 +211,7 @@ out from it, so you know how long you will be talking.
 
 # More than words
 
-Quotes, boxes, tables and code
+Quotes, boxes, tables, charts and code
 
 ---
 
@@ -265,6 +265,25 @@ to see how they are written.
 The table button below the text makes an empty one for you, so you only have
 to fill it in. The colons in the second line put a column in the middle, or to
 the right.
+
+---
+
+## Turn a table into a chart
+
+<!-- chart: bars -->
+| Day      | Swimmers |
+|----------|---------:|
+| Friday   |       12 |
+| Saturday |       31 |
+| Sunday   |       48 |
+
+^^^
+
+This is a table too. The line above it, with "chart: bars" in it, draws it as
+bars. Change a number and watch the bar follow.
+
+Write lines instead of bars for something that goes up and down over time, or
+shares for the parts of a whole. Leave the line out, and it is a table again.
 
 ---
 

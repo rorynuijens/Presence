@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 10:58+0300\n"
+"POT-Creation-Date: 2026-12-30 13:12+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -950,6 +950,50 @@ msgstr ""
 msgid "Could not copy {name}: {error}"
 msgstr ""
 
+#: src/presence/slides/chart.py:115
+msgid "there is no table right below it"
+msgstr ""
+
+#: src/presence/slides/chart.py:140
+#, python-brace-format
+msgid "“{name}” is not a kind of chart. Use bars, lines or shares"
+msgstr ""
+
+#: src/presence/slides/chart.py:146
+msgid "the table needs a column of names, a column of numbers and at least one row"
+msgstr ""
+
+#: src/presence/slides/chart.py:150
+#, python-brace-format
+msgid "it has {count} rows, and the most is {most}"
+msgstr ""
+
+#: src/presence/slides/chart.py:153
+msgid "shares need exactly one column of numbers"
+msgstr ""
+
+#: src/presence/slides/chart.py:156
+#, python-brace-format
+msgid "it has {count} columns of numbers, and the most is {most}"
+msgstr ""
+
+#: src/presence/slides/chart.py:187
+msgid "there are no numbers in it"
+msgstr ""
+
+#: src/presence/slides/chart.py:190
+msgid "a share cannot be less than zero"
+msgstr ""
+
+#: src/presence/slides/chart.py:192
+msgid "the shares add up to zero"
+msgstr ""
+
+#: src/presence/slides/chart.py:259
+#, python-brace-format
+msgid "“{text}” in the column “{column}” is not a number"
+msgstr ""
+
 #: src/presence/slides/diagnostics.py:46
 #, python-brace-format
 msgid "{names} and {last}"
@@ -1078,41 +1122,51 @@ msgstr ""
 msgid "{name} is not stored as Unicode, so it was read as Western European text. Check its accented letters."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:352
+#: src/presence/slides/diagnostics.py:288
+#, python-brace-format
+msgid "The chart on slide {number} could not be drawn: {reason}."
+msgstr ""
+
+#: src/presence/slides/diagnostics.py:298
+#, python-brace-format
+msgid "The link to “{address}” on slide {number} was left out, because it is not an internet address. If it is one, start it with https://."
+msgstr ""
+
+#: src/presence/slides/diagnostics.py:372
 msgid "The build ran out of memory. Try smaller pictures, or split the deck into more than one file."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:358
+#: src/presence/slides/diagnostics.py:378
 #, python-brace-format
 msgid "{name} was not found."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:359
+#: src/presence/slides/diagnostics.py:379
 #, python-brace-format
 msgid "A file was not found: {reason}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:361
+#: src/presence/slides/diagnostics.py:381
 #, python-brace-format
 msgid "Presence is not allowed to write {name}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:363
+#: src/presence/slides/diagnostics.py:383
 #, python-brace-format
 msgid "Permission denied: {reason}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:364
+#: src/presence/slides/diagnostics.py:384
 #, python-brace-format
 msgid "Could not use {name}: {reason}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:372
+#: src/presence/slides/diagnostics.py:392
 #, python-brace-format
 msgid "The build failed with {kind}: {text}"
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:373
+#: src/presence/slides/diagnostics.py:393
 #, python-brace-format
 msgid "The build failed with {kind}."
 msgstr ""

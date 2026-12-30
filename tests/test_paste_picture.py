@@ -96,6 +96,28 @@ def test_the_sweep_clears_old_pasted_pictures(data_dir):
     assert not old.exists() and new.exists()
 
 
+def test_a_picture_a_draft_still_shows_is_kept(data_dir):
+    """#96: the draft was offered again, without its picture."""
+    import os
+    import time
+    from presence.session import (pasted_dir, prune_recovery_files,
+                                  recovery_dir)
+    pasted_dir().mkdir(parents=True)
+    recovery_dir().mkdir(parents=True, exist_ok=True)
+    shown, gone = pasted_dir() / "pasted 1.png", pasted_dir() / "pasted-2.png"
+    abandoned = recovery_dir() / "untitled-old.md"
+    abandoned.write_text(f"![]({gone})\n")
+    (recovery_dir() / "untitled-new.md").write_text(
+        f"![]({str(shown).replace(' ', '%20')})\n")
+    month_ago = time.time() - 40 * 86400
+    for file in (shown, gone):
+        file.write_bytes(PNG)
+    for file in (shown, gone, abandoned):
+        os.utime(file, (month_ago, month_ago))
+    assert set(prune_recovery_files()) == {gone, abandoned}
+    assert shown.exists()
+
+
 class FakeClipboard:
     def __init__(self, formats):
         self._formats = formats

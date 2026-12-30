@@ -12,6 +12,8 @@ import re
 from pathlib import Path
 
 from . import colours
+from .chart_html import FONT
+from .css_chart import chart_rules
 from .css_pictures import picture_rules
 from .css_text import text_rules
 from .files import read_text
@@ -44,6 +46,7 @@ def build_css(theme, width: int, height: int, logo_b64: str | None,
         text_rules(t, width, height,
                    _logo_css(height, width, logo_scale) if logo_b64 else ""),
         picture_rules(height),
+        chart_rules(height, FONT),
         _slide_extras(width, height),
     ))
 

@@ -17,6 +17,7 @@ import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 from .slides.files import write_file
 from .slides.rehearsal import Rehearsal
@@ -386,24 +387,41 @@ def prune_recovery_files(max_age_days: int = RECOVERY_MAX_AGE_DAYS) -> list[Path
     document was renamed or deleted, or written under the older SHA-1 scheme
     that #66 replaced, stayed on disk for good — as did every unsaved draft,
     which had no owner to delete it.  Pictures pasted into drafts are swept
-    with them.  Returns what it removed, for the log.
+    with them, but for those a draft that stays still shows (#96).  Returns
+    what it removed, for the log.
     """
     cutoff  = time.time() - max_age_days * 86400
     removed: list[Path] = []
-    entries: list[Path] = []
+    # The drafts go first, so that only those that stay speak for a picture.
     for folder in (recovery_dir(), pasted_dir()):
         try:
-            entries.extend(folder.iterdir())
-        except OSError:
+            entries = list(folder.iterdir())
+            drafts = _drafts_left() if folder == pasted_dir() else ""
+        except OSError:                 # a draft that cannot be read: keep all
             continue
-    for entry in entries:
-        try:
-            if entry.is_file() and entry.stat().st_mtime < cutoff:
-                entry.unlink()
-                removed.append(entry)
-        except OSError:
-            continue
+        for entry in entries:
+            if entry.name not in drafts:
+                _remove_if_older(entry, cutoff, removed)
     return removed
+
+
+def _drafts_left() -> str:
+    """The words of every recovery file there is, one after the other."""
+    try:
+        kept = list(recovery_dir().glob("*.md"))
+    except OSError:
+        kept = []
+    return unquote("\n".join(
+        draft.read_text(encoding="utf-8", errors="replace") for draft in kept))
+
+
+def _remove_if_older(entry: Path, cutoff: float, removed: list[Path]) -> None:
+    try:
+        if entry.is_file() and entry.stat().st_mtime < cutoff:
+            entry.unlink()
+            removed.append(entry)
+    except OSError:
+        pass
 
 
 # How long the times of a rehearsal are kept when nobody can say whether the

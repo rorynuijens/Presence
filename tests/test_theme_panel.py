@@ -81,6 +81,9 @@ def panel(gtk, monkeypatch):
         def invalidate(self, slug):
             pass
 
+    # Imported first: it takes load_all_themes by name, and would keep the
+    # stand-in below for every test after this one.
+    import presence.theme_manager_ui  # noqa: F401
     monkeypatch.setattr("presence.slides.theme_loader.load_all_themes",
                         lambda *a, **k: dict(THEMES))
     monkeypatch.setattr("presence.theme_manager_ui._thumb_cache", FakeThumbCache())

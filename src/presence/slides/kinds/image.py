@@ -26,7 +26,8 @@ def render(slide: SlideContent) -> str:
     # `full` means the slide *is* the picture.  The words are not rendered
     # rather than being hidden behind it, so nothing is left to select, to
     # read out of the PDF, or to overflow.
-    words = "" if slide.plan.text_dropped else slide.words()
+    words = "" if slide.plan.text_dropped else slide.words(
+        1 - size / 100 if pos in ("left", "right") else 1)
     return (
         f'<div class="slide has-image"'
         f' data-img-pos="{html.escape(pos)}"'

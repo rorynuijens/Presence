@@ -16,6 +16,8 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+from .chart import without_marks
+
 # Block kinds a script can contain.  Deliberately few: a script is read
 # aloud, so the distinctions that matter are "is this a section title",
 # "is this one of a list of points" and "is this a literal quotation".
@@ -289,7 +291,7 @@ def slide_timing(notes_md: str, body_md: str = "", wpm: int = 110) -> Timing:
     words = script_words(notes_md)
     from_script = words > 0
     if not from_script:
-        words = len(re.findall(r'\S+', body_md or ""))
+        words = len(re.findall(r'\S+', without_marks(body_md or "")[0]))
     return Timing(speaking_seconds(words, wpm), words, from_script)
 
 

@@ -34,6 +34,7 @@ src/presence/slide_row.py
 src/presence/slides/archive.py
 src/presence/slides/build.py
 src/presence/slides/bundle.py
+src/presence/slides/chart.py
 src/presence/slides/diagnostics.py
 src/presence/slides/files.py
 src/presence/slides/frontmatter.py
