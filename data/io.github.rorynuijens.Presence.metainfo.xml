@@ -76,6 +76,20 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.34.0" date="2026-12-30">
+      <description>
+        <p>Sections show in the slide strip, and you can leave slides out of a talk.</p>
+        <ul>
+          <li>The slides of a section are indented under its first one, and a section can be folded.</li>
+          <li>Right-click a slide to skip it, or its whole section. It is then not in the talk, the exports, the agenda, the slide numbers or the time.</li>
+          <li>A skipped slide stays in the strip and in the presenter's grid. Press G while presenting to show it when a question comes up; Next then goes on from where the talk was.</li>
+          <li>The guide shows how to skip slides.</li>
+          <li>A slide's name keeps the underscores in its heading.</li>
+          <li>A first slide with a list, code or a table is no longer taken for a cover.</li>
+          <li>Speaker notes on the cover no longer change the slide numbers.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.33.0" date="2026-12-30">
       <description>
         <p>A table can now be drawn as a chart.</p>
