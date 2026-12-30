@@ -19,113 +19,159 @@ template $PresenceSlideRow: Gtk.ListBoxRow {
     }
 
     Gtk.Shortcut {
+      trigger: "Left|KP_Left";
+      action: "action(slide.fold)";
+    }
+
+    Gtk.Shortcut {
+      trigger: "Right|KP_Right";
+      action: "action(slide.unfold)";
+    }
+
+    Gtk.Shortcut {
       trigger: "Menu|<Shift>F10";
       action: "action(slide.menu)";
     }
   }
 
-  child: Gtk.Box outer {
-    orientation: vertical;
-    margin-top: 8;
-    margin-bottom: 8;
-    margin-start: 8;
-    margin-end: 8;
-
-    Gtk.Overlay overlay {
-      child: Gtk.Picture picture {
-        content-fit: contain;
-        accessible-role: presentation;
-
-        styles [
-          "card",
-        ]
-      };
-
-      [overlay]
-      Adw.Spinner spinner {
-        width-request: 32;
-        height-request: 32;
-        halign: center;
-        valign: center;
-        visible: false;
-      }
-
-      // Both marks have a surface of their own (slide_row.py), because the
-      // slide under them can have any colour.
-
-      [overlay]
-      Gtk.Label overflow_badge {
-        label: _("FULL");
-        halign: start;
-        valign: start;
-        margin-start: 4;
-        margin-top: 4;
-        tooltip-text: _("This slide may have too much text — content could be clipped in the PDF");
-        visible: false;
-
-        styles [
-          "caption",
-          "error",
-          "slide-mark",
-        ]
-      }
-
-      // The icon the header chip uses for "Rebuild needed", because it means
-      // the same thing one slide down.  Dimming the picture is not enough: a
-      // faded white slide on a white strip is still a white slide.
-
-      [overlay]
-      Gtk.Image stale_icon {
-        icon-name: "view-refresh-symbolic";
-        pixel-size: 12;
-        halign: end;
-        valign: start;
-        margin-end: 4;
-        margin-top: 4;
-        tooltip-text: _("Edited since the last build");
-        visible: false;
-
-        styles [
-          "slide-mark",
-        ]
-      }
+  child: Gtk.Box {
+    // What sets a slide apart from the one its section starts with.
+    Gtk.Box indent {
+      width-request: 16;
+      visible: false;
     }
 
-    Gtk.Box {
-      spacing: 4;
-      margin-top: 4;
+    Gtk.Box outer {
+      orientation: vertical;
+      hexpand: true;
+      margin-top: 8;
+      margin-bottom: 8;
+      margin-start: 8;
+      margin-end: 8;
 
-      Gtk.Label num_label {
-        valign: center;
+      Gtk.Overlay overlay {
+        child: Gtk.Picture picture {
+          content-fit: contain;
+          accessible-role: presentation;
+
+          styles [
+            "card",
+          ]
+        };
+
+        [overlay]
+        Adw.Spinner spinner {
+          width-request: 32;
+          height-request: 32;
+          halign: center;
+          valign: center;
+          visible: false;
+        }
+
+        // Both marks have a surface of their own (slide_row.py), because the
+        // slide under them can have any colour.
+
+        [overlay]
+        Gtk.Label overflow_badge {
+          label: _("FULL");
+          halign: start;
+          valign: start;
+          margin-start: 4;
+          margin-top: 4;
+          tooltip-text: _("This slide may have too much text — content could be clipped in the PDF");
+          visible: false;
+
+          styles [
+            "caption",
+            "error",
+            "slide-mark",
+          ]
+        }
+
+        [overlay]
+        Gtk.Label skipped_badge {
+          label: _("Skipped");
+          halign: start;
+          valign: end;
+          margin-start: 4;
+          margin-bottom: 4;
+          tooltip-text: _("Not in the talk or in what you export. While presenting, press G to find it.");
+          visible: false;
+
+          styles [
+            "caption",
+            "slide-mark",
+          ]
+        }
+
+        // The icon the header chip uses for "Rebuild needed", because it means
+        // the same thing one slide down.  Dimming the picture is not enough: a
+        // faded white slide on a white strip is still a white slide.
+
+        [overlay]
+        Gtk.Image stale_icon {
+          icon-name: "view-refresh-symbolic";
+          pixel-size: 12;
+          halign: end;
+          valign: start;
+          margin-end: 4;
+          margin-top: 4;
+          tooltip-text: _("Edited since the last build");
+          visible: false;
+
+          styles [
+            "slide-mark",
+          ]
+        }
+      }
+
+      Gtk.Box {
+        spacing: 4;
+        margin-top: 4;
+
+        Gtk.Button fold_btn {
+          valign: center;
+          visible: false;
+
+          styles [
+            "flat",
+            "circular",
+            "fold-section",
+          ]
+        }
+
+        Gtk.Label num_label {
+          valign: center;
+
+          styles [
+            "caption",
+            "dim-label",
+          ]
+        }
+
+        Gtk.Label title_label {
+          ellipsize: end;
+          xalign: 0;
+          hexpand: true;
+
+          styles [
+            "caption",
+          ]
+        }
+      }
+
+      // It wraps, so that large text does not make the strip wider.
+      Gtk.Label stats_label {
+        xalign: 0;
+        wrap: true;
+        margin-bottom: 2;
+        visible: false;
 
         styles [
           "caption",
           "dim-label",
         ]
       }
-
-      Gtk.Label title_label {
-        ellipsize: end;
-        xalign: 0;
-        hexpand: true;
-
-        styles [
-          "caption",
-        ]
-      }
-    }
-
-    // It wraps, so that large text does not make the strip wider.
-    Gtk.Label stats_label {
-      xalign: 0;
-      wrap: true;
-      margin-bottom: 2;
-      visible: false;
-
-      styles [
-        "caption",
-        "dim-label",
-      ]
     }
   };
 }
@@ -141,6 +187,11 @@ menu row_menu {
   section {
     item (_("Move up"), "slide.move-up")
     item (_("Move down"), "slide.move-down")
+  }
+
+  section {
+    item (_("Skip"), "slide.skip")
+    item (_("Skip section"), "slide.skip-section")
   }
 
   section {

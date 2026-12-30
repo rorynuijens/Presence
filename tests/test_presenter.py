@@ -767,7 +767,7 @@ def test_picking_a_slide_takes_the_room_there_and_closes_the_grid(presenter):
     win._overview.emit("child-activated", win._overview.slides[3])
     assert not win.overview_open
     assert win._current == 3
-    assert win._slideshow.shown[-1] == win._first_stop[3]
+    assert win._slideshow.shown[-1] == win._route.first_stop(3)
 
 
 def test_escape_and_g_close_the_overview_without_moving(presenter):

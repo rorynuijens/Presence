@@ -475,12 +475,13 @@ class ExportController:
 
     def _slide_pages(self) -> list[int] | None:
         """
-        The PDF page each slide starts on, as the last build measured it.
+        The PDF page of each slide of the talk, as the last build measured it.
 
         None when the build predates the mapping, in which case the
         rasterizers fall back to one page per slide.
         """
-        pages = [info.get("page_index") for info in self._win.builds.slide_info]
+        pages = [info.get("page_index") for info in self._win.builds.slide_info
+                 if not info.get("skipped")]
         return pages if pages and all(p is not None for p in pages) else None
 
     def _read_built_pdf(self) -> bytes | None:

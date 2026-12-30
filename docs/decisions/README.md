@@ -51,3 +51,4 @@ is, so a later change can argue with the reason instead of rediscovering it.
 | 0033 | [Slides are drawn in a process that can be ended](0033-drawing-in-a-process.md) | 2026-12-28 |
 | 0034 | [The city themes](0034-city-themes.md) | 2026-12-29 |
 | 0035 | [A chart is a table](0035-charts.md) | 2026-12-30 |
+| 0036 | [Sections, and slides that are skipped](0036-skipping.md) | 2026-12-30 |

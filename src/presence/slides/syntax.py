@@ -1,8 +1,8 @@
 """
 syntax.py — Reading Presence's own marks out of Markdown.
 
-``---``, ``|||``, ``^^^``, ``+++`` and ``<!-- agenda -->`` are lines of their
-own; pictures with their ``{…}`` block and ``<!-- key: value -->`` comments
+``---``, ``|||``, ``^^^``, ``+++``, ``<!-- agenda -->`` and ``<!-- skip -->``
+are lines of their own; pictures with their ``{…}`` block and ``<!-- key: value -->`` comments
 sit among the words.  Each is a rule in a markdown-it parser, so what is code
 and what is not is Markdown's own answer: a mark inside a code block, or a
 picture between backticks, is what the writer wrote and nothing more.
@@ -30,7 +30,8 @@ from markdown_it.rules_block import StateBlock
 from markdown_it.rules_inline import StateInline
 from markdown_it.token import Token
 
-__all__ = ["SLIDE", "COLUMN", "NOTES", "STEP", "AGENDA", "Reading", "Picture",
+__all__ = ["SLIDE", "COLUMN", "NOTES", "STEP", "AGENDA", "SKIP",
+           "SKIP_SECTION", "Reading", "Picture",
            "read", "pictures", "directives", "cut", "dividers", "code_spans"]
 
 # What a line of its own can be.
@@ -39,9 +40,13 @@ COLUMN = "column"
 NOTES  = "notes"
 STEP   = "step"
 AGENDA = "agenda"
+SKIP   = "skip"
+SKIP_SECTION = "skip: section"
 
 _MARKS = {"---": SLIDE, "|||": COLUMN, "^^^": NOTES, "+++": STEP}
-_AGENDA_RE = re.compile(r"<!--[ \t]*agenda[ \t]*-->")
+_COMMENT_MARK_RE = re.compile(
+    r"<!--[ \t]*(?:(?P<agenda>agenda)|skip(?P<section>[ \t]*:[ \t]*section)?)"
+    r"[ \t]*-->")
 
 # Where a deck might divide.  Only a hint of where to look: whether such a
 # line does divide is the parser's answer.
@@ -114,9 +119,10 @@ def _mark_rule(state: StateBlock, start: int, _end: int, silent: bool) -> bool:
     line = state.src[pos:state.eMarks[start]].rstrip()
     kind = _MARKS.get(line)
     if kind is None:
-        if not _AGENDA_RE.fullmatch(line):
+        m = _COMMENT_MARK_RE.fullmatch(line)
+        if m is None:
             return False
-        kind = AGENDA
+        kind = AGENDA if m["agenda"] else SKIP_SECTION if m["section"] else SKIP
     # "> ---" and "- ---" are a quote and a list item that hold a rule.
     if state.src[state.src.rfind("\n", 0, pos) + 1:pos].strip():
         return False

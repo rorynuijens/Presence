@@ -73,6 +73,8 @@ class TalkTimer(Gtk.Box):
         self._slide_info: list[dict] = []
         #: The slide on screen.
         self.slide = 0
+        # And the one the talk has got to: another one during a skipped slide.
+        self._place = 0
         #: How long the talk should take, in seconds; 0 counts up only.
         self.target_secs = 0
         # The clock, read rather than counted (talk_clock.py), and where it
@@ -239,7 +241,13 @@ class TalkTimer(Gtk.Box):
         if slide != self.slide:
             self._bank_slide_time()
         self.slide = slide
+        if not self._skipped(slide):
+            self._place = slide
         self._update_pace()
+
+    def _skipped(self, slide: int) -> bool:
+        return (0 <= slide < len(self._slide_info)
+                and bool(self._slide_info[slide].get("skipped")))
 
     def _bank_slide_time(self) -> None:
         """Add the time since the current slide came up to its total."""
@@ -287,6 +295,9 @@ class TalkTimer(Gtk.Box):
         Compared against a window rather than a point: a slide is due to
         run from one second to another, and anywhere inside that is on
         pace.  Being told you are four seconds adrift is noise.
+
+        A skipped slide has no place in the script, so while one is shown
+        this goes by the slide the talk was at.
         """
         self._pace_label.remove_css_class("ahead")
         self._pace_label.remove_css_class("behind")
@@ -295,7 +306,7 @@ class TalkTimer(Gtk.Box):
             self._pace_label.set_text("")     # nothing to be measured against
             return
 
-        i         = self.slide
+        i         = self._place if self._skipped(self.slide) else self.slide
         due_end   = self._schedule[i]
         due_start = self._schedule[i - 1] if i > 0 else 0
 
@@ -318,8 +329,9 @@ class TalkTimer(Gtk.Box):
         time with a hole in it is not a time the speaker ever took.  Inside
         the window this slide took last time counts as level.
         """
-        i = self.slide
-        reached = self._rehearsed[:i + 1]
+        i = self._place if self._skipped(self.slide) else self.slide
+        reached = [t for slide, t in enumerate(self._rehearsed[:i + 1])
+                   if not self._skipped(slide)]
         upto = [t for t in reached if t is not None]
         if not upto or len(upto) != len(reached):
             return ""

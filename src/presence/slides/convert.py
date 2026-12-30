@@ -69,6 +69,8 @@ def convert(
 
     # ── 3. Slides ─────────────────────────────────────────────────────────
     log.info("Found %d slide(s)", len(deck))
+    if deck.skipped:
+        log.info("Skipping %d of them", len(deck.skipped))
     if deck.first_is_title:
         log.info("Slide 1 detected as title slide")
 
@@ -99,6 +101,6 @@ def convert(
     # ── 5. Thumbnail index ─────────────────────────────────────────────────
     if thumbnails:
         index_path = build_thumbnail_index(
-            slide_info, output_path, look.theme, meta
+            [info for info in slide_info if not info.get("skipped")], output_path, look.theme, meta
         )
         log.info("Thumbnail index: %s", index_path)

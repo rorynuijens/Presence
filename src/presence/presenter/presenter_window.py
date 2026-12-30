@@ -27,7 +27,7 @@ from .overview import SlideOverview, slide_ratio
 from .progress import ProgressDots
 from .slideshow_window import NoAudience, PresenterHost, SlideshowWindow
 from .stage_style import StageStyle
-from .stops import slide_title, stops_from
+from .stops import Route, slide_title
 from .teleprompter import Teleprompter
 from .timer import TalkTimer, time_of_day
 
@@ -115,14 +115,11 @@ class PresenterWindow(Adw.Window):
         self._slide_info  = slide_info
         self._thumbnails  = thumbnails
         self._current     = 0
-        self._n_slides    = len(slide_info)
-        # Where the advance key stops, and which of them belongs to which
-        # slide.  One stop per slide until a slide reveals in steps.
-        self._stops, self._step_pages = stops_from(slide_info)
+        # Where the advance key stops, and what comes after what.  One stop
+        # per slide until a slide reveals in steps.
+        self._route       = Route(slide_info)
+        self._n_slides    = len(self._route.numbers)      # without the skipped
         self._pos         = 0
-        self._first_stop  = [self._stops.index((index, 0))
-                             if (index, 0) in self._stops else index
-                             for index in range(len(slide_info))]
         # The built PDF, parsed once for the whole talk and shared with the
         # audience screen, so no picture parses the deck again.
         self._pdf: PdfPages | None = (PdfPages.from_path(pdf_path)
@@ -131,8 +128,9 @@ class PresenterWindow(Adw.Window):
         # picture is drawn from the PDF: what this window shows and what the
         # next press either way will want.  The other slides have theirs.
         self._drawn = DrawnPages(
-            [page if self._steps_of(index) > 1 else None
-             for (index, _step), page in zip(self._stops, self._step_pages)],
+            [page if self._route.steps_of(index) > 1 else None
+             for (index, _step), page in zip(self._route.stops,
+                                             self._route.pages)],
             THUMB_W, around=(0, 1, 2, -1))
         self._drawn.pdf = self._pdf
         self._blank_color: str = ""   # "" = not blanked, "black" or "white"
@@ -164,9 +162,9 @@ class PresenterWindow(Adw.Window):
 
         self._slideshow = (NoAudience() if rehearse else SlideshowWindow(
             pdf_path=pdf_path,
-            step_pages=self._step_pages,
+            step_pages=self._route.pages,
             pdf=self._pdf,
-            n_steps=len(self._stops),
+            n_steps=len(self._route.stops),
             presenter_window=self,
             parent_window=parent_window,
             crossfade=self._prefs.crossfade,
@@ -285,7 +283,7 @@ class PresenterWindow(Adw.Window):
 
     def _deferred_start(self) -> bool:
         """Populate the first slide and start the timer after allocation."""
-        self._go_to(0)
+        self._go_to_stop(0)
         self._timer.start()
         return GLib.SOURCE_REMOVE
 
@@ -308,15 +306,17 @@ class PresenterWindow(Adw.Window):
         """Go to the beginning of slide *index*, whatever it reveals."""
         if not self._slide_info:
             return
-        index = max(0, min(index, self._n_slides - 1))
-        self._go_to_stop(self._first_stop[index])
+        index = max(0, min(index, len(self._slide_info) - 1))
+        self._go_to_stop(self._route.first_stop(index))
 
     def _go_to_stop(self, pos: int) -> None:
-        if not self._stops:
+        stops = self._route.stops
+        if not stops:
             return
-        pos = max(0, min(pos, len(self._stops) - 1))
+        pos = max(0, min(pos, len(stops) - 1))
         self._pos = pos
-        index, step = self._stops[pos]
+        self._route.arrive(pos)
+        index, step = stops[pos]
         self._current = index
 
         # The audience screen shows the slide, so it is not blank any more.
@@ -327,10 +327,11 @@ class PresenterWindow(Adw.Window):
         # Not "the next slide" when this one is still arriving: what the
         # speaker needs to see is what comes next, whatever it is part of.
         self._current_picture.set_paintable(self._picture_for(pos))
-        self._next_picture.set_paintable(self._picture_for(pos + 1))
+        after = self._route.after(pos)
+        self._next_picture.set_paintable(
+            self._picture_for(after) if after != pos else None)
         self._drawn.move_to(pos)
-        coming = (self._stops[pos + 1][0] if pos + 1 < len(self._stops)
-                  else None)
+        coming = stops[after][0] if after != pos else None
         self._next_label.set_label(_("Next step") if coming == index
                                    else _("Next slide"))
 
@@ -349,24 +350,22 @@ class PresenterWindow(Adw.Window):
 
         # The deck is counted in slides; the steps of one are said beside it,
         # because "4 / 20" jumping nowhere on three presses reads as broken.
-        steps = self._steps_of(index)
-        counter = f"{index + 1} / {self._n_slides}"
+        # A skipped slide is not one of them.
+        steps = self._route.steps_of(index)
+        number = self._route.numbers.get(index)
+        counter = (_("Skipped") if number is None
+                   else f"{number} / {self._n_slides}")
         if steps > 1:
             counter += " · " + _("{position} of {count}").format(
                 position=step + 1, count=steps)
         self._counter_label.set_text(counter)
-        self._progress.show_slide(index, self._n_slides)
-
-    def _steps_of(self, index: int) -> int:
-        """How many stops slide *index* takes."""
-        return sum(1 for slide, _step in self._stops if slide == index)
+        self._progress.show_slide(
+            self._route.numbers[self._route.slide] - 1, self._n_slides)
 
     def _picture_for(self, pos: int) -> Gdk.Texture | None:
-        """The picture of stop *pos*, or None when there is nothing after the end."""
-        if not 0 <= pos < len(self._stops):
-            return None
-        index, _step = self._stops[pos]
-        if self._steps_of(index) > 1:
+        """The picture of stop *pos*, or None if it could not be drawn."""
+        index, _step = self._route.stops[pos]
+        if self._route.steps_of(index) > 1:
             return self._drawn.picture(pos)
         # The build's own thumbnail; None on failure clears the picture.
         png = self._thumbnails[index] if index < len(self._thumbnails) else None
@@ -374,24 +373,18 @@ class PresenterWindow(Adw.Window):
 
     def _next(self) -> None:
         """The next thing to show: the rest of this slide, or the next one."""
-        self._go_to_stop(self._pos + 1)
+        self._go_to_stop(self._route.after(self._pos))
 
     def _prev(self) -> None:
-        self._go_to_stop(self._pos - 1)
+        self._go_to_stop(self._route.before(self._pos))
 
     def _next_slide(self) -> None:
         """Skip whatever this slide is still holding back."""
-        self._go_to(self._current + 1)
+        self._go_to_stop(self._route.slide_after(self._pos))
 
     def _prev_slide(self) -> None:
-        """
-        Back to the top of this slide, or to the one before it.
-
-        Where Left walks back through the reveals, Up leaves them: a speaker
-        going back a slide wants the slide, not its last step.
-        """
-        self._go_to(self._current - 1 if self._pos == self._first_stop[self._current]
-                    else self._current)
+        """Back to the top of this slide, or to the one before it."""
+        self._go_to_stop(self._route.slide_before(self._pos))
 
     def _move(self, name: str) -> None:
         """

@@ -33,6 +33,7 @@ def deck_to_html(
     only_index: int | None = None,
     reveal: bool = False,
     sources: SourcePolicy | None = None,
+    with_skipped: bool = True,
 ) -> tuple[str, list[dict]]:
     """
     Turn a deck into one HTML page.
@@ -54,13 +55,16 @@ def deck_to_html(
     * *sources* — which pictures the deck may load (see sources.py).  If
       it is not given, the deck may read its own folder, and nothing on
       the web.
+    * *with_skipped* — write the skipped slides too, after all the others, so
+      that a theme that counts slides counts the talk's.  An export does not.
     """
     meta = deck.meta
     if sources is None:
         sources = SourcePolicy(base_url,
                                deck_asks=wants_remote_images(meta))
     footer = str(meta.get("footer") or "").strip()
-    fragments: list[str] = []
+    fragments: dict[int, list[str]] = {}
+    cover = deck.first_is_title and 0 not in deck.skipped
     slide_info: list[dict] = []
 
     for i, slide in enumerate(deck.slides):
@@ -78,8 +82,8 @@ def deck_to_html(
             markdown=info["body"],
             images=images,
             plan=_plan(deck, slide, info["body"], images, base_url),
-            page_num=i if deck.first_is_title else i + 1,
-            total=len(deck) - (1 if deck.first_is_title else 0),
+            page_num=deck.talk_positions[i] + (0 if cover else 1),
+            total=len(deck.talk) - (1 if cover else 0),
             logo_b64=logo_b64,
             meta=meta,
             theme=slide.directives.get("theme", ""),
@@ -92,9 +96,12 @@ def deck_to_html(
         if slide.has_agenda:
             fragment = agenda.fill(fragment, deck.sections)
         fragment = _stamped(fragment, slide, content.plan, footer, info)
-        fragments += _in_steps(fragment, slide, info) if reveal else [fragment]
+        fragments[i] = _in_steps(fragment, slide, info) if reveal else [fragment]
 
-    return _document(meta, css, fragments), slide_info
+    written = deck.running_order if with_skipped else deck.talk
+    return (_document(meta, css, [fragment for slide in written
+                                  for fragment in fragments.get(slide.index, ())]),
+            slide_info)
 
 
 # ── One slide ─────────────────────────────────────────────────────────────────
@@ -114,8 +121,10 @@ def _facts(deck: "Deck", slide: "Slide", images: list[dict],
     # agenda's marker becomes a placeholder on the same line, filled with the
     # deck's sections once the slide is rendered (agenda.py).
     body = agenda.mark(slide.cleaned) if slide.has_agenda else slide.cleaned
-    info = {
-        "title": slide.title,
+    skipped = slide.index in deck.skipped
+    info: dict = {
+        "title": slide.title if skipped else slide.title_at(
+            deck.talk_positions[slide.index]),
         "notes": slide.notes,
         "body":  body,
         # Pictures that are not there or that the deck may not load, which
@@ -130,6 +139,11 @@ def _facts(deck: "Deck", slide: "Slide", images: list[dict],
         info["lost_links"] = list(lost)
     if slide.has_agenda and not deck.sections:
         info["empty_agenda"] = True
+        info["skipped_sections"] = any(s.starts_section for s in deck.slides)
+    if skipped:
+        info["skipped"] = True
+    if slide.asks_skip_section and not slide.starts_section:
+        info["no_section_to_skip"] = True
     return info
 
 
@@ -169,7 +183,8 @@ def _stamped(fragment: str, slide: "Slide", plan: LayoutPlan, footer: str,
         return fragment
     return stamps.furnish(
         fragment, footer,
-        number=slide.directives.get("number", "").lower() != "off")
+        number=(slide.directives.get("number", "").lower() != "off"
+                and not info.get("skipped")))
 
 
 def _in_steps(fragment: str, slide: "Slide", info: dict) -> list[str]:

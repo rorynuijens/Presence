@@ -14,9 +14,9 @@ shapes:
   marks come off, a list item keeps its bullet or its number, and a link
   or picture becomes its words.
 
-Every slide is listed, including those with no notes, so someone reading
-along always knows which slide the room is looking at.  The labels are the
-handout's: "Slide 3 · Results".  HTML comments are left out of both: they
+Every slide of the talk is listed, including those with no notes, so someone
+reading along always knows which slide the room is looking at.  The labels are
+the handout's: "Slide 3 · Results".  HTML comments are left out of both: they
 hold slide settings, which nobody says out loud.
 
 Pure strings, no GTK.
@@ -57,8 +57,8 @@ def script_of(deck: Deck, form: str = MARKDOWN,
     title = str(deck.meta.get("title") or "").strip() or fallback_title
     markdown = form != PLAIN
     parts = [f"# {title}" if markdown else title]
-    for slide in deck.slides:
-        label = slide_label(slide.index, slide.title)
+    for position, slide in enumerate(deck.talk):
+        label = slide_label(position, slide.title_at(position))
         parts.append(f"## {label}" if markdown else label)
         notes = _COMMENT_RE.sub("", slide.notes).strip()
         if notes:

@@ -22,7 +22,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..model import parse_deck
+from ..model import Slide, parse_deck
+from . import skip, syntax
 
 #: What goes between two slides when there is no neighbour to copy it from.
 DEFAULT_GAP = "\n\n---\n\n"
@@ -202,3 +203,41 @@ def insert_slide(text: str, after: int, slide: str) -> SlideEdit:
     end = spans[after][1]
     return SlideEdit(start=end, end=end, text=DEFAULT_GAP + slide,
                      cursor=end + len(DEFAULT_GAP), slide=after + 1)
+
+
+def toggle_skip(text: str, index: int) -> SlideEdit | None:
+    """Put ``<!-- skip -->`` on slide *index*, or take it off."""
+    slides = parse_deck(text).slides
+    if not 0 <= index < len(slides):
+        return None
+    slide = slides[index]
+    return _toggle_mark(slide, syntax.SKIP, slide.asks_skip)
+
+
+def toggle_skip_section(text: str, index: int) -> SlideEdit | None:
+    """
+    Skip the section that slide *index* is in, or no longer.
+
+    The mark goes on the section's first slide.  ``None`` before the first
+    section.
+    """
+    deck = parse_deck(text)
+    if not 0 <= index < len(deck):
+        return None
+    start = deck.section_starts[index]
+    if start is None:
+        return None
+    slide = deck.slides[start]
+    return _toggle_mark(slide, syntax.SKIP_SECTION, slide.asks_skip_section)
+
+
+def _toggle_mark(slide: Slide, kind: str, there: bool) -> SlideEdit:
+    if not there:
+        return SlideEdit(start=slide.start, end=slide.start,
+                         text=f"<!-- {kind} -->\n", cursor=slide.start,
+                         slide=slide.index)
+    # Only what is on the slide: in the script the mark is not one.
+    start = slide.end - len(slide.source)
+    return SlideEdit(start=start, end=start + len(slide.body),
+                     text=skip.without(slide.body, kind).strip("\n"),
+                     cursor=start, slide=slide.index)

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:12+0300\n"
+"POT-Creation-Date: 2026-12-30 15:21+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,47 +31,47 @@ msgstr ""
 msgid "Convert Markdown files to PDF slideshows."
 msgstr ""
 
-#: src/presence/build_coordinator.py:283 src/presence/build_coordinator.py:319
+#: src/presence/build_coordinator.py:285 src/presence/build_coordinator.py:321
 msgid "Building…"
 msgstr ""
 
-#: src/presence/build_coordinator.py:285 src/presence/build_coordinator.py:326
+#: src/presence/build_coordinator.py:287 src/presence/build_coordinator.py:328
 msgid "Stop building"
 msgstr ""
 
-#: src/presence/build_coordinator.py:288
+#: src/presence/build_coordinator.py:290
 msgid "Rebuild now"
 msgstr ""
 
-#: src/presence/build_coordinator.py:291 src/presence/ui/main-window.blp:163
+#: src/presence/build_coordinator.py:293 src/presence/ui/main-window.blp:163
 msgid "Up to date"
 msgstr ""
 
-#: src/presence/build_coordinator.py:295
+#: src/presence/build_coordinator.py:297
 msgid "Rebuild needed"
 msgstr ""
 
-#: src/presence/build_coordinator.py:302 src/presence/build_coordinator.py:329
+#: src/presence/build_coordinator.py:304 src/presence/build_coordinator.py:331
 #, python-brace-format
 msgid "{state} — stop"
 msgstr ""
 
-#: src/presence/build_coordinator.py:303
+#: src/presence/build_coordinator.py:305
 #, python-brace-format
 msgid "{state} — rebuild"
 msgstr ""
 
-#: src/presence/build_coordinator.py:315
+#: src/presence/build_coordinator.py:317
 #, python-brace-format
 msgid "Waiting for {site}…"
 msgstr ""
 
-#: src/presence/build_coordinator.py:317
+#: src/presence/build_coordinator.py:319
 #, python-brace-format
 msgid "Drawing slide {number}…"
 msgstr ""
 
-#: src/presence/build_coordinator.py:460
+#: src/presence/build_coordinator.py:463
 #, python-brace-format
 msgid "“{name}” was left as it is, because it may be a PDF you want to keep"
 msgstr ""
@@ -352,7 +352,7 @@ msgid "No results"
 msgstr ""
 
 #: src/presence/editor/find_bar.py:183
-#: src/presence/presenter/presenter_window.py:355
+#: src/presence/presenter/presenter_window.py:359
 #, python-brace-format
 msgid "{position} of {count}"
 msgstr ""
@@ -564,7 +564,7 @@ msgstr ""
 msgid "Text files"
 msgstr ""
 
-#: src/presence/export_controller.py:499
+#: src/presence/export_controller.py:500
 #, python-brace-format
 msgid "Could not read the built PDF: {error}"
 msgstr ""
@@ -719,109 +719,127 @@ msgstr ""
 msgid "Presenting a slideshow"
 msgstr ""
 
-#: src/presence/presenter/overview.py:38 src/presence/slide_row.py:204
+#. Translators: under a slide the talk skips, in the presenter's
+#. grid of slides.
+#: src/presence/presenter/overview.py:39
+#: src/presence/presenter/teleprompter.py:128
+#, python-brace-format
+msgid "Skipped · {title}"
+msgstr ""
+
+#: src/presence/presenter/overview.py:40
+#, python-brace-format
+msgid "Skipped slide: {title}"
+msgstr ""
+
+#: src/presence/presenter/overview.py:44 src/presence/slide_row.py:303
 #, python-brace-format
 msgid "Slide {number}: {title}"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:150
-#: src/presence/ui/presenter-window.blp:98
+#: src/presence/presenter/presenter_window.py:148
+#: src/presence/ui/presenter-window.blp:100
 msgid "Rehearsal"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:334
+#: src/presence/presenter/presenter_window.py:335
 msgid "Next step"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:335
-#: src/presence/ui/presenter-window.blp:53
-#: src/presence/ui/presenter-window.blp:292
+#: src/presence/presenter/presenter_window.py:336
+#: src/presence/ui/presenter-window.blp:55
+#: src/presence/ui/presenter-window.blp:294
 msgid "Next slide"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:441
+#: src/presence/presenter/presenter_window.py:356
+#: src/presence/ui/slide-row.blp:93
+msgid "Skipped"
+msgstr ""
+
+#: src/presence/presenter/presenter_window.py:434
 msgid "The screen is black"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:442
+#: src/presence/presenter/presenter_window.py:435
 msgid "The screen is white"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:468
+#: src/presence/presenter/presenter_window.py:461
 msgid "Resume timer"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:470
+#: src/presence/presenter/presenter_window.py:463
 msgid "Pause timer"
 msgstr ""
 
-#: src/presence/presenter/presenter_window.py:472
+#: src/presence/presenter/presenter_window.py:465
 #, python-brace-format
 msgid "{label} (P)"
 msgstr ""
 
-#: src/presence/presenter/stops.py:40
+#: src/presence/presenter/stops.py:56
 #, python-brace-format
 msgid "Slide {number}"
 msgstr ""
 
-#: src/presence/presenter/teleprompter.py:132
+#: src/presence/presenter/teleprompter.py:137
 msgid "— nothing scripted —"
 msgstr ""
 
-#: src/presence/presenter/timer.py:186
+#: src/presence/presenter/timer.py:188
 msgid "The time is up"
 msgstr ""
 
-#: src/presence/presenter/timer.py:188
+#: src/presence/presenter/timer.py:190
 msgid "The time is nearly up"
 msgstr ""
 
-#: src/presence/presenter/timer.py:229
+#: src/presence/presenter/timer.py:231
 #, python-brace-format
 msgid "{time} on this slide"
 msgstr ""
 
-#: src/presence/presenter/timer.py:271
+#: src/presence/presenter/timer.py:279
 #, python-brace-format
 msgid "{time} of script"
 msgstr ""
 
-#: src/presence/presenter/timer.py:272
+#: src/presence/presenter/timer.py:280
 #, python-brace-format
 msgid "{time} estimated"
 msgstr ""
 
-#: src/presence/presenter/timer.py:277 src/presence/slide_row.py:313
+#: src/presence/presenter/timer.py:285 src/presence/slide_row.py:420
 #, python-brace-format
 msgid "{time} rehearsed"
 msgstr ""
 
-#: src/presence/presenter/timer.py:303
+#: src/presence/presenter/timer.py:314
 #, python-brace-format
 msgid "{time} ahead"
 msgstr ""
 
-#: src/presence/presenter/timer.py:306
+#: src/presence/presenter/timer.py:317
 #, python-brace-format
 msgid "{time} behind"
 msgstr ""
 
-#: src/presence/presenter/timer.py:309
+#: src/presence/presenter/timer.py:320
 msgid "on pace"
 msgstr ""
 
-#: src/presence/presenter/timer.py:329
+#: src/presence/presenter/timer.py:341
 #, python-brace-format
 msgid "{time} ahead of rehearsal"
 msgstr ""
 
-#: src/presence/presenter/timer.py:332
+#: src/presence/presenter/timer.py:344
 #, python-brace-format
 msgid "{time} behind rehearsal"
 msgstr ""
 
-#: src/presence/presenter/timer.py:334
+#: src/presence/presenter/timer.py:346
 msgid "as rehearsed"
 msgstr ""
 
@@ -854,11 +872,11 @@ msgstr ""
 msgid "Your system is set to reduce motion, so slides cut instead."
 msgstr ""
 
-#: src/presence/slide_controller.py:119
+#: src/presence/slide_controller.py:130
 msgid "Slide deleted"
 msgstr ""
 
-#: src/presence/slide_controller.py:119 src/presence/talk_controller.py:124
+#: src/presence/slide_controller.py:130 src/presence/talk_controller.py:124
 #: src/presence/ui/main-window.blp:286 src/presence/ui/shortcuts.blp:52
 msgid "Undo"
 msgstr ""
@@ -875,28 +893,46 @@ msgstr ""
 msgid "{minutes}m {seconds:02d}s"
 msgstr ""
 
-#: src/presence/slide_row.py:303
+#: src/presence/slide_row.py:257
+#, python-brace-format
+msgid "Show {count} more slide"
+msgid_plural "Show {count} more slides"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/presence/slide_row.py:259
+msgid "Fold section"
+msgstr ""
+
+#: src/presence/slide_row.py:313
+#, python-brace-format
+msgid "{count} more slide folded away"
+msgid_plural "{count} more slides folded away"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/presence/slide_row.py:410
 #, python-brace-format
 msgid "{count} script word · ~{time}"
 msgid_plural "{count} script words · ~{time}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/slide_row.py:308
+#: src/presence/slide_row.py:415
 #, python-brace-format
 msgid "{count} word · ~{time}"
 msgid_plural "{count} words · ~{time}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/slide_row.py:316
+#: src/presence/slide_row.py:423
 #, python-brace-format
 msgid "{count} step"
 msgid_plural "{count} steps"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/slide_row.py:319
+#: src/presence/slide_row.py:426
 msgid "no notes"
 msgstr ""
 
@@ -936,8 +972,12 @@ msgstr ""
 msgid "Slide {number} takes too long to draw, so the build was stopped. Look for a very detailed SVG picture, or a very long piece of text without spaces."
 msgstr ""
 
-#: src/presence/slides/build.py:106
+#: src/presence/slides/build.py:113
 msgid "No slides found. Separate slides with `---` in your Markdown."
+msgstr ""
+
+#: src/presence/slides/build.py:116
+msgid "Every slide is skipped, so there is nothing to show."
 msgstr ""
 
 #: src/presence/slides/bundle.py:133
@@ -1080,93 +1120,107 @@ msgid_plural "Backgrounds are not colours, so those slides keep their theme's: {
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/slides/diagnostics.py:228
+#: src/presence/slides/diagnostics.py:229
+#, python-brace-format
+msgid "The agenda on slide {slides} is empty: every section is skipped."
+msgid_plural "The agenda on slides {slides} is empty: every section is skipped."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/presence/slides/diagnostics.py:234
 #, python-brace-format
 msgid "The agenda on slide {slides} is empty: no slide after the cover starts with a single # heading."
 msgid_plural "The agenda on slides {slides} is empty: no slide after the cover starts with a single # heading."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/presence/slides/diagnostics.py:245
+#: src/presence/slides/diagnostics.py:252
+#, python-brace-format
+msgid "Slide {slides} asks to skip its section, but no section starts there. One starts at a slide after the cover whose first heading has a single #."
+msgid_plural "Slides {slides} ask to skip their section, but no section starts there. One starts at a slide after the cover whose first heading has a single #."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/presence/slides/diagnostics.py:271
 #, python-brace-format
 msgid "The settings at the top cannot be read, because of line {number} ({text})."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:252
+#: src/presence/slides/diagnostics.py:278
 #, python-brace-format
 msgid "Theme '{name}' is not installed — using {used}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:257
+#: src/presence/slides/diagnostics.py:283
 #, python-brace-format
 msgid "Ratio '{ratio}' is not one of {names} or {last} — using {used}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:266
+#: src/presence/slides/diagnostics.py:292
 #, python-brace-format
 msgid "Logo not shown: {name}. It has to be a {types} file in the presentation's folder, of {size} at most."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:269
+#: src/presence/slides/diagnostics.py:295
 #, python-brace-format
 msgid "Logo not shown: {name}. It has to be a {types} file, of {size} at most."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:274
+#: src/presence/slides/diagnostics.py:300
 #, python-brace-format
 msgid "Stylesheet not used: {name}. It has to be a CSS file in the presentation's folder."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:280
+#: src/presence/slides/diagnostics.py:306
 #, python-brace-format
 msgid "{name} is not stored as Unicode, so it was read as Western European text. Check its accented letters."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:288
+#: src/presence/slides/diagnostics.py:314
 #, python-brace-format
 msgid "The chart on slide {number} could not be drawn: {reason}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:298
+#: src/presence/slides/diagnostics.py:324
 #, python-brace-format
 msgid "The link to “{address}” on slide {number} was left out, because it is not an internet address. If it is one, start it with https://."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:372
+#: src/presence/slides/diagnostics.py:398
 msgid "The build ran out of memory. Try smaller pictures, or split the deck into more than one file."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:378
+#: src/presence/slides/diagnostics.py:404
 #, python-brace-format
 msgid "{name} was not found."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:379
+#: src/presence/slides/diagnostics.py:405
 #, python-brace-format
 msgid "A file was not found: {reason}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:381
+#: src/presence/slides/diagnostics.py:407
 #, python-brace-format
 msgid "Presence is not allowed to write {name}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:383
+#: src/presence/slides/diagnostics.py:409
 #, python-brace-format
 msgid "Permission denied: {reason}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:384
+#: src/presence/slides/diagnostics.py:410
 #, python-brace-format
 msgid "Could not use {name}: {reason}."
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:392
+#: src/presence/slides/diagnostics.py:418
 #, python-brace-format
 msgid "The build failed with {kind}: {text}"
 msgstr ""
 
-#: src/presence/slides/diagnostics.py:393
+#: src/presence/slides/diagnostics.py:419
 #, python-brace-format
 msgid "The build failed with {kind}."
 msgstr ""
@@ -1188,7 +1242,7 @@ msgstr ""
 msgid "Use spaces instead of a tab."
 msgstr ""
 
-#: src/presence/slides/handout.py:244
+#: src/presence/slides/handout.py:246
 msgid "the speaker notes take too long to lay out"
 msgstr ""
 
@@ -1295,7 +1349,7 @@ msgstr ""
 msgid "Notes below ^^^ are presenter-only"
 msgstr ""
 
-#: src/presence/syntax_reference.py:21 src/presence/ui/presenter-window.blp:390
+#: src/presence/syntax_reference.py:21 src/presence/ui/presenter-window.blp:392
 msgid "Speaker notes"
 msgstr ""
 
@@ -1997,11 +2051,11 @@ msgstr ""
 msgid "Settings…"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:299 src/presence/ui/shortcuts.blp:208
+#: src/presence/ui/main-window.blp:299 src/presence/ui/shortcuts.blp:213
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: src/presence/ui/main-window.blp:300 src/presence/ui/shortcuts.blp:203
+#: src/presence/ui/main-window.blp:300 src/presence/ui/shortcuts.blp:208
 msgid "Guide"
 msgstr ""
 
@@ -2021,79 +2075,79 @@ msgstr ""
 msgid "Previous slide"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:50
+#: src/presence/ui/presenter-window.blp:52
 msgid "Next slide (→)"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:71
+#: src/presence/ui/presenter-window.blp:73
 msgid "No second monitor detected — slideshow window is on the same screen"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:78
+#: src/presence/ui/presenter-window.blp:80
 msgid "All slides (G)"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:81
+#: src/presence/ui/presenter-window.blp:83
 #: src/presence/ui/slide-overview.blp:17
 msgid "All slides"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:99
+#: src/presence/ui/presenter-window.blp:101
 msgid "Timing every slide. The times are kept when you close this window."
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:116
-#: src/presence/ui/presenter-window.blp:120
+#: src/presence/ui/presenter-window.blp:118
+#: src/presence/ui/presenter-window.blp:122
 msgid "More"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:138
+#: src/presence/ui/presenter-window.blp:140
 msgid "Blank audience screen (B)"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:141
+#: src/presence/ui/presenter-window.blp:143
 msgid "Blank audience screen"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:152
+#: src/presence/ui/presenter-window.blp:154
 msgid "The slideshow is closed"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:153
+#: src/presence/ui/presenter-window.blp:155
 msgid "Show slideshow again"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:168
+#: src/presence/ui/presenter-window.blp:170
 msgid "Slide progress"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:175
+#: src/presence/ui/presenter-window.blp:177
 msgid "Time of day"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:222
+#: src/presence/ui/presenter-window.blp:224
 msgid "Current slide"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:235
+#: src/presence/ui/presenter-window.blp:237
 msgid "Time on this slide"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:353
-#: src/presence/ui/presenter-window.blp:357
+#: src/presence/ui/presenter-window.blp:355
+#: src/presence/ui/presenter-window.blp:359
 msgid "Decrease notes font size"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:367
-#: src/presence/ui/presenter-window.blp:371
+#: src/presence/ui/presenter-window.blp:369
+#: src/presence/ui/presenter-window.blp:373
 msgid "Increase notes font size"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:415
+#: src/presence/ui/presenter-window.blp:417
 msgid "Move slideshow to other screen"
 msgstr ""
 
-#: src/presence/ui/presenter-window.blp:416
+#: src/presence/ui/presenter-window.blp:418
 msgid "Reset timer"
 msgstr ""
 
@@ -2267,66 +2321,70 @@ msgid "Focus mode (dim every slide but this one)"
 msgstr ""
 
 #: src/presence/ui/shortcuts.blp:120
-msgid "Toggle slide panel"
+msgid "Fold or show a section in the slide panel"
 msgstr ""
 
 #: src/presence/ui/shortcuts.blp:125
-msgid "Toggle theme panel"
+msgid "Toggle slide panel"
 msgstr ""
 
 #: src/presence/ui/shortcuts.blp:130
+msgid "Toggle theme panel"
+msgstr ""
+
+#: src/presence/ui/shortcuts.blp:135
 msgid "Presenter mode"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:134
+#: src/presence/ui/shortcuts.blp:139
 msgid "Present (convert if needed, then present)"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:139
+#: src/presence/ui/shortcuts.blp:144
 msgid "Rehearse: the presenter alone, timing every slide"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:144 src/presence/ui/shortcuts.blp:149
+#: src/presence/ui/shortcuts.blp:149 src/presence/ui/shortcuts.blp:154
 msgid "Next slide, or the next reveal of this one"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:154
+#: src/presence/ui/shortcuts.blp:159
 msgid "Back one step"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:159
+#: src/presence/ui/shortcuts.blp:164
 msgid "Next slide, past anything it still reveals"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:164
+#: src/presence/ui/shortcuts.blp:169
 msgid "Start of this slide, then the one before"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:169
+#: src/presence/ui/shortcuts.blp:174
 msgid "Next slide, or the next reveal (presentation clickers)"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:174
+#: src/presence/ui/shortcuts.blp:179
 msgid "All slides; pick one to go to it"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:179
+#: src/presence/ui/shortcuts.blp:184
 msgid "Pause or resume the timer"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:184
+#: src/presence/ui/shortcuts.blp:189
 msgid "Black out the audience screen"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:189
+#: src/presence/ui/shortcuts.blp:194
 msgid "White out the audience screen"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:194
+#: src/presence/ui/shortcuts.blp:199
 msgid "Close the slide grid, or end the presentation"
 msgstr ""
 
-#: src/presence/ui/shortcuts.blp:199
+#: src/presence/ui/shortcuts.blp:204
 msgid "Help"
 msgstr ""
 
@@ -2350,31 +2408,43 @@ msgstr ""
 msgid "Slides"
 msgstr ""
 
-#: src/presence/ui/slide-row.blp:58
+#: src/presence/ui/slide-row.blp:76
 msgid "FULL"
 msgstr ""
 
-#: src/presence/ui/slide-row.blp:63
+#: src/presence/ui/slide-row.blp:81
 msgid "This slide may have too much text — content could be clipped in the PDF"
 msgstr ""
 
-#: src/presence/ui/slide-row.blp:85
+#: src/presence/ui/slide-row.blp:98
+msgid "Not in the talk or in what you export. While presenting, press G to find it."
+msgstr ""
+
+#: src/presence/ui/slide-row.blp:119
 msgid "Edited since the last build"
 msgstr ""
 
-#: src/presence/ui/slide-row.blp:142
+#: src/presence/ui/slide-row.blp:188
 msgid "Move up"
 msgstr ""
 
-#: src/presence/ui/slide-row.blp:143
+#: src/presence/ui/slide-row.blp:189
 msgid "Move down"
 msgstr ""
 
-#: src/presence/ui/slide-row.blp:147
+#: src/presence/ui/slide-row.blp:193
+msgid "Skip"
+msgstr ""
+
+#: src/presence/ui/slide-row.blp:194
+msgid "Skip section"
+msgstr ""
+
+#: src/presence/ui/slide-row.blp:198
 msgid "Duplicate"
 msgstr ""
 
-#: src/presence/ui/slide-row.blp:148
+#: src/presence/ui/slide-row.blp:199
 msgid "Delete"
 msgstr ""
 

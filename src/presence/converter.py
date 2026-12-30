@@ -129,6 +129,9 @@ class Converter(GObject.Object):
         # it could load from, and the state of each file.
         self._made_from:    tuple | None     = None
         self._thumbnails:   list             = []
+        #: The PDF with the skipped slides too, for the presenter.  None when
+        #: the last build skipped nothing, and its own PDF has them all.
+        self.stage_pdf:     Path | None      = None
         # The same by what each slide's page looks like, for the next build.
         self._drawn:        dict[str, bytes] = {}
         # The deck the last build was made of.
@@ -428,6 +431,9 @@ class Converter(GObject.Object):
             written = write_build(built.pdf, request.output,
                                   lambda: self._cache_file(".pdf"),
                                   request.replace)
+            stage = (write_build(built.stage_pdf, None,
+                                 lambda: self._cache_file(".stage.pdf"))
+                     if deck.skipped else None)
 
             slide_info = built.slide_info
             problems   = build_problems(slide_info, look.warnings,
@@ -442,7 +448,7 @@ class Converter(GObject.Object):
                 self._on_success,
                 n_slides, duration, str(written), html_uri,
                 slide_info, problems, made_from, deck, built.thumbnails,
-                built.drawn,
+                built.drawn, stage,
             )
 
         except Stopped:
@@ -497,7 +503,7 @@ class Converter(GObject.Object):
             page, _info = deck_to_html(
                 parse_deck(text), look.css, look.logo_b64,
                 width=look.width, height=look.height,
-                base_url=_base_url(base_dir),
+                base_url=_base_url(base_dir), with_skipped=False,
                 sources=self._sources(meta, base_dir, self.allowed_sites))
         return self_contained(
             page, self._sources(meta, base_dir, self.allowed_sites),
@@ -542,11 +548,13 @@ class Converter(GObject.Object):
     def _on_success(self, n_slides: int, duration: float,
                     pdf_path: str, html_uri: str,
                     slide_info: list, problems: list, made_from: tuple,
-                    deck: Deck, thumbnails: list, drawn: dict) -> bool:
+                    deck: Deck, thumbnails: list, drawn: dict,
+                    stage: Path | None) -> bool:
         # Store results on the main thread — no cross-thread data race.
         self._slide_info = slide_info
         self._thumbnails = thumbnails
         self._drawn      = drawn
+        self.stage_pdf   = stage
         self._deck       = deck
         self._problems   = problems
         self._made_from  = made_from

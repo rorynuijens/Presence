@@ -51,6 +51,7 @@ through `_go_to_stop()`, which forgets the blank.
 - Reads its time off a clock. Counting timer ticks lost time.
 - Gets every key, whichever of the two windows has the focus, because a
   clicker sends to the focused one.
+- Never walks into a skipped slide, but can show one from the overview (0036).
 - Counts in stops, one per reveal step, for the advance key. Everything that
   describes the talk counts slides. Down and Up move by slide.
 

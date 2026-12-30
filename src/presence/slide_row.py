@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GObject, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from .app_utils import png_bytes_to_texture
 from .handlers import connect, connect_call, loosely
@@ -46,6 +46,7 @@ def _ensure_css_provider(display) -> None:
         ".drop-below { box-shadow: inset 0 -3px @accent_color; }"
         ".slide-mark { background: @popover_bg_color; border-radius: 6px;"
         " padding: 2px 5px; }"
+        ".fold-section { min-width: 22px; min-height: 22px; padding: 0; }"
     )
     Gtk.StyleContext.add_provider_for_display(
         display,
@@ -67,12 +68,20 @@ class SlideRow(Gtk.ListBoxRow):
     # long before this.
     _STALE_OPACITY = 0.6
 
+    # And one of a slide the talk skips.
+    _SKIPPED_OPACITY = 0.35
+    # How much narrower a slide in a section is: the template's indent.
+    _INDENT = 16
+
+    _indent:         Gtk.Box         = Gtk.Template.Child("indent")
     _outer:          Gtk.Box         = Gtk.Template.Child("outer")
     _overlay:        Gtk.Overlay     = Gtk.Template.Child("overlay")
     _picture:        Gtk.Picture     = Gtk.Template.Child("picture")
     _spinner:        Adw.Spinner     = Gtk.Template.Child("spinner")
     _overflow_badge: Gtk.Label       = Gtk.Template.Child("overflow_badge")
     _stale_icon:     Gtk.Image       = Gtk.Template.Child("stale_icon")
+    _skipped_badge:  Gtk.Label       = Gtk.Template.Child("skipped_badge")
+    _fold_btn:       Gtk.Button      = Gtk.Template.Child("fold_btn")
     _num_label:      Gtk.Label       = Gtk.Template.Child("num_label")
     _title_label:    Gtk.Label       = Gtk.Template.Child("title_label")
     _stats_label:    Gtk.Label       = Gtk.Template.Child("stats_label")
@@ -92,6 +101,13 @@ class SlideRow(Gtk.ListBoxRow):
         # Content identity, set by the strip.  What makes a row this slide
         # rather than the slide that happens to sit at its index.
         self.key: str = ""
+        #: The slide this one's section starts at, or None, and whether that
+        #: is this one and the rest of the section is put away.
+        self.section: int | None = None
+        self.folded = False
+        self._skipped = False
+        self._size = (0, 0)                 # as set_display_size() was told
+        self._others = 0                    # slides a fold here puts away
         self.set_number(number)
 
         drag_source = Gtk.DragSource()
@@ -129,11 +145,23 @@ class SlideRow(Gtk.ListBoxRow):
             ("move-down", "slide-move", 1),
             ("duplicate", "slide-duplicate"),
             ("delete",    "slide-delete"),
+            ("skip",         "slide-skip"),
+            ("skip-section", "section-skip"),
         ):
-            action = Gio.SimpleAction.new(name, None)
+            # The two about skipping are on or off, and the text says which.
+            action = (Gio.SimpleAction.new_stateful(
+                          name, None, GLib.Variant.new_boolean(False))
+                      if name.startswith("skip")
+                      else Gio.SimpleAction.new(name, None))
             connect_call(action, "activate", self._ask, signal, *by)
             actions.add_action(action)
             self._menu_actions[name] = action
+        for name, folded in (("fold", True), ("unfold", False)):
+            action = Gio.SimpleAction.new(name, None)
+            connect_call(action, "activate", self._fold, folded)
+            actions.add_action(action)
+            self._menu_actions[name] = action
+        connect(self._fold_btn, "clicked", self._on_fold_clicked)
         menu = Gio.SimpleAction.new("menu", None)
         connect(menu, "activate", self._on_menu_key)
         actions.add_action(menu)
@@ -150,7 +178,14 @@ class SlideRow(Gtk.ListBoxRow):
         self._outer.add_controller(press)
 
     def _ask(self, signal: str, *by: int) -> None:
-        """Have the strip ask for this row's slide to be changed."""
+        """
+        Have the strip ask for this row's slide to be changed.
+
+        A folded section is unfolded before its first slide moves or goes, so
+        that the writer sees the others stay.
+        """
+        if self.folded and signal not in ("slide-skip", "section-skip"):
+            self._fold(False)
         self._sidebar.emit(signal, self.index, *by)
 
     def update_menu(self, count: int) -> None:
@@ -158,6 +193,12 @@ class SlideRow(Gtk.ListBoxRow):
         self._menu_actions["move-up"].set_enabled(self.index > 0)
         self._menu_actions["move-down"].set_enabled(self.index < count - 1)
         self._menu_actions["delete"].set_enabled(count > 1)
+
+    def _fold(self, folded: bool) -> None:
+        self._sidebar.fold(self.index, folded)
+
+    def _on_fold_clicked(self, _button) -> None:
+        self._fold(not self.folded)
 
     def _on_context_click(self, _gesture, _n, x, y) -> None:
         self._open_menu(x, y)
@@ -183,8 +224,66 @@ class SlideRow(Gtk.ListBoxRow):
 
     def set_display_size(self, width: int, height: int) -> None:
         """Draw this row's picture *width* x *height*, scaling what it holds."""
+        self._size = width, height
+        if width and self._indent.get_visible():
+            narrower = width - self._INDENT
+            width, height = narrower, round(height * narrower / width)
         self._overlay.set_size_request(width, height)
         self._picture.set_size_request(width, height)
+
+    def set_section(self, start: int | None, size: int) -> None:
+        """
+        Slide *start* begins the section of *size* slides this one is in.
+
+        The slides after it are indented, and it gets the button to fold them.
+        """
+        self.section = start
+        self._others = size - 1 if start == self.index else 0
+        indented = start is not None and start != self.index
+        if indented != self._indent.get_visible():
+            self._indent.set_visible(indented)
+            self.set_display_size(*self._size)
+        self._fold_btn.set_visible(self._others > 0)
+        in_section = start is not None
+        for name in ("fold", "unfold"):
+            self._menu_actions[name].set_enabled(in_section and size > 1)
+        self._menu_actions["skip-section"].set_enabled(in_section)
+
+    def set_folded(self, folded: bool) -> None:
+        """Say whether the rest of the section that starts here is put away."""
+        self.folded = folded and self._others > 0
+        self._fold_btn.set_icon_name(
+            "pan-end-symbolic" if self.folded else "pan-down-symbolic")
+        label = (ngettext("Show {count} more slide", "Show {count} more slides",
+                          self._others).format(count=self._others)
+                 if self.folded else _("Fold section"))
+        self._fold_btn.set_tooltip_text(label)
+        self._fold_btn.update_property([Gtk.AccessibleProperty.LABEL], [label])
+        self._fold_btn.update_state([Gtk.AccessibleState.EXPANDED],
+                                    [int(not self.folded)])
+        self._describe()
+
+    def set_skipped(self, skipped: bool, own: bool, with_section: bool) -> None:
+        """
+        Show that the talk leaves this slide out.
+
+        *own* says that the slide asks for it itself, and *with_section* that
+        its whole section is skipped.  Then it cannot be put back on its own.
+        """
+        self._menu_actions["skip"].set_state(GLib.Variant.new_boolean(skipped))
+        self._menu_actions["skip"].set_enabled(own or not with_section)
+        self._menu_actions["skip-section"].set_state(
+            GLib.Variant.new_boolean(with_section))
+        if skipped == self._skipped:
+            return
+        self._skipped = skipped
+        self._skipped_badge.set_visible(skipped)
+        if skipped:
+            self._title_label.add_css_class("dim-label")
+        else:
+            self._title_label.remove_css_class("dim-label")
+        self._describe()
+        self._refresh_dimming()
 
     def set_title(self, title: str) -> None:
         self._title_label.set_label(title)
@@ -206,8 +305,14 @@ class SlideRow(Gtk.ListBoxRow):
         parts += [mark.get_tooltip_text()
                   for mark in (self._overflow_badge, self._stale_icon)
                   if mark.get_visible()]
+        if self._skipped:
+            parts.append(self._skipped_badge.get_label())
         if self._stats_label.get_label():
             parts.append(self._stats_label.get_label())
+        if self.folded:
+            parts.append(ngettext("{count} more slide folded away",
+                                  "{count} more slides folded away",
+                                  self._others).format(count=self._others))
         return ". ".join(parts)
 
     def get_thumbnail(self):
@@ -272,9 +377,11 @@ class SlideRow(Gtk.ListBoxRow):
         self._refresh_dimming()
 
     def _refresh_dimming(self) -> None:
-        """A picture is dimmed only when there is one and it is out of date."""
+        """A picture is dimmed when it is out of date, or not in the talk."""
         faded = self._stale and self._png_bytes is not None
-        self._picture.set_opacity(self._STALE_OPACITY if faded else 1.0)
+        self._picture.set_opacity(
+            self._SKIPPED_OPACITY if self._skipped else
+            self._STALE_OPACITY if faded else 1.0)
 
     def set_stats(self, timing: Timing, steps: int = 1,
                   rehearsed: float | None = None,

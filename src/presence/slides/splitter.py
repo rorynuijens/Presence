@@ -8,8 +8,14 @@ this is where the text is cut at it.
 """
 
 import re
+from collections.abc import Iterator
+
+from markdown_it import MarkdownIt
+from markdown_it.token import Token
 
 from . import syntax
+from .frontmatter import strip_slide_directives
+from .skip import blanked
 
 
 def _pieces(text: str, kind: str) -> list[str]:
@@ -23,19 +29,13 @@ def _pieces(text: str, kind: str) -> list[str]:
     return ["\n".join(lines[a:b]) for a, b in zip(starts, ends)]
 
 
-# Compiled once at module level so is_title_slide() does not recompile on
-# every call.
-_TITLE_DISQUALIFIERS = re.compile(
-    r'^#{4,}'              # h4 or deeper
-    r'|^[-*+]\s'           # unordered list
-    r'|^\d+\.\s'           # ordered list
-    r'|^[ \t]{0,3}```'    # fenced code block (backtick, up to 3 spaces indent)
-    r'|^[ \t]{0,3}~~~'    # fenced code block (tilde, up to 3 spaces indent)
-    r'|^\|'                # table row
-    r'|^>'                 # blockquote
-    r'|!\[',               # image
-    re.MULTILINE,
-)
+#: Reads what the renderer reads, so that a slide is judged and named by what
+#: is on it.
+_md = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
+
+#: What a cover cannot hold.
+_NOT_ON_A_COVER = {"bullet_list_open", "ordered_list_open", "fence",
+                   "code_block", "table_open", "blockquote_open"}
 
 
 def split_slides(markdown_text: str) -> list[str]:
@@ -88,22 +88,12 @@ def is_title_slide(slide_md: str, slide_index: int) -> bool:
       - May contain a subtitle (h2, h3, or a plain paragraph) but nothing
         else: no lists, fenced code, tables, blockquotes, or images.
     """
-    if slide_index != 0:
+    if slide_index != 0 or syntax.pictures(slide_md):
         return False
-
-    lines = slide_md.strip().splitlines()
-
-    atx_h1 = sum(1 for line in lines if re.match(r'^#\s', line))
-
-    setext_h1 = sum(
-        1 for i, line in enumerate(lines)
-        if i > 0 and re.match(r'^=+\s*$', line) and lines[i - 1].strip()
-    )
-
-    if atx_h1 + setext_h1 != 1:
-        return False
-
-    return not _TITLE_DISQUALIFIERS.search(slide_md)
+    tokens = _md.parse(blanked(strip_slide_directives(slide_md)))
+    headings = [token.tag for token in tokens if token.type == "heading_open"]
+    return (headings.count("h1") == 1 and set(headings) <= {"h1", "h2", "h3"}
+            and not any(token.type in _NOT_ON_A_COVER for token in tokens))
 
 
 def extract_speaker_notes(slide_md: str) -> tuple[str, str]:
@@ -125,31 +115,37 @@ def infer_slide_title(slide_md: str, fallback: str) -> str:
     ``# comment`` in a code block is not a heading.
     """
     for level, words in syntax.read(slide_md).headings:
-        if level <= 3 and words:
-            return _strip_inline_markdown(words)
+        if level <= 3 and (said := plain_words(words, slide_md)):
+            return said
     lines = slide_md.strip().splitlines()
     for i, line in enumerate(lines):
         if i > 0 and re.match(r'^[=-]+\s*$', line) and lines[i - 1].strip():
-            return _strip_inline_markdown(lines[i - 1].strip())
+            return plain_words(lines[i - 1].strip(), slide_md)
     return fallback
 
 
-def _strip_inline_markdown(text: str) -> str:
-    """Remove common inline Markdown markers and HTML comments from *text*."""
-    text = re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)
-    # Bold+italic combined (***…*** / ___…___) — must precede bold/italic
-    text = re.sub(r'\*{3}([^*]+)\*{3}', r'\1', text)
-    text = re.sub(r'_{3}([^_]+)_{3}', r'\1', text)
-    # Bold/italic
-    text = re.sub(r'\*{1,2}([^*]+)\*{1,2}', r'\1', text)
-    text = re.sub(r'_{1,2}([^_]+)_{1,2}', r'\1', text)
-    # Inline code
-    text = re.sub(r'`([^`]+)`', r'\1', text)
-    # Strikethrough
-    text = re.sub(r'~~([^~]+)~~', r'\1', text)
-    # Links: [text](url) and [text][ref]
-    text = re.sub(r'\[([^\]]+)\]\([^)]*\)', r'\1', text)
-    text = re.sub(r'\[([^\]]+)\]\[[^\]]*\]', r'\1', text)
-    # Custom id attributes {#id}
-    text = re.sub(r'\{#[^}]+\}', '', text)
-    return text.strip()
+def plain_words(text: str, slide_md: str = "") -> str:
+    """
+    The words of the heading *text* as the slide shows them, without marks.
+
+    The renderer's own parser reads it, so what is a mark there is one here:
+    the underscores of ``my_file_name`` are part of the name.  A picture and
+    a comment are not words.  *slide_md* is where a ``[link][ref]`` finds its
+    address.
+    """
+    text = syntax.cut(text, [(p.start, p.end) for p in syntax.pictures(text)])
+    text = re.sub(r'<!--.*?-->|\{#[^}]+\}', '', text, flags=re.DOTALL)
+    env: dict = {}
+    if "][" in text or "[" in text and "]:" in slide_md:
+        _md.parse(slide_md, env)
+    return "".join(_words(_md.parseInline(text, env))).strip()
+
+
+def _words(tokens: list[Token]) -> Iterator[str]:
+    for token in tokens:
+        if token.type in ("text", "code_inline"):
+            yield token.content
+        elif token.type in ("softbreak", "hardbreak"):
+            yield " "
+        elif token.children:
+            yield from _words(token.children)

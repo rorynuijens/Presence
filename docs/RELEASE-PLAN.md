@@ -81,6 +81,8 @@ maths (0018).
 
 ## 1.34 — Sections and skipping
 
+*Released on 30 December 2026 (0036).*
+
 A section starts at a slide whose first heading has a single `#`. That is the
 agenda's rule already (`Slide.section`, `model/deck.py`), so there is nothing
 new to write. The cover and agenda slides are not sections.
