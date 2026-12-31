@@ -285,8 +285,11 @@ the right.
 This is a table too. The line above it, with "chart: bars" in it, draws it as
 bars. Change a number and watch the bar follow.
 
-Write lines instead of bars for something that goes up and down over time, or
-shares for the parts of a whole. Leave the line out, and it is a table again.
+Make a day or a number bold, and it stands out from the rest.
+
+Write lines instead of bars for something that goes up and down over time,
+shares for the parts of a whole, or stacked for bars made of several columns.
+Leave the line out, and it is a table again.
 
 ---
 

@@ -40,5 +40,22 @@ stays a table and the problem list says why.
 **`1.234` can be read two ways.** Another number in the table settles it if it
 can; otherwise the deck's `lang` does.
 
+**Bold stands out** (1.36). Emphasis is what bold means in any Markdown program,
+so there is no new mark for it. The other pieces are drawn at about a third of
+their strength, below the 3:1 above: their names and numbers stay in full ink,
+and what stands out is bold as well, so nothing depends on seeing the shade.
+
+**Stacked bars add up** (1.36). The total is the one number that is not in the
+table, so it is written only when every number has the same unit, and not when
+each bar is 100%. A part too thin for its number is drawn without one.
+
+**A chart goes beside two lines of words or more** (1.36), where it was under
+them and lost its height. The words are on the left, wherever they were
+written, and `|||` overrules it. It stays below when the words, the names or
+the number of points do not fit half a slide.
+
+**Not built:** series that appear one step at a time, and numbers from a CSV
+file. Neither was missed.
+
 No library was added. Matplotlib alone would have been larger than what ruled
 out maths (0018).

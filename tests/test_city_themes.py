@@ -36,7 +36,7 @@ def _my_paris(tmp_path):
     return source
 
 
-def test_the_cities_and_no_other_theme_come_with_presence(themes_dir, caplog):
+def test_the_cities_and_no_other_theme_come_with_presence(alone, themes_dir, caplog):
     with caplog.at_level(logging.WARNING):
         themes = load_all_themes()
     assert {p.name for p in CITY_THEMES_DIR.iterdir()} == CITIES

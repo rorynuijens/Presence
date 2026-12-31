@@ -86,9 +86,10 @@ def is_title_slide(slide_md: str, slide_index: int) -> bool:
       - Must be the first slide (index 0).
       - Must contain exactly one h1 (ATX ``# …`` or setext ``===`` style).
       - May contain a subtitle (h2, h3, or a plain paragraph) but nothing
-        else: no lists, fenced code, tables, blockquotes, or images.
+        else: no lists, fenced code, tables, blockquotes, columns, or images.
     """
-    if slide_index != 0 or syntax.pictures(slide_md):
+    if (slide_index != 0 or syntax.pictures(slide_md)
+            or split_two_columns(slide_md)):
         return False
     tokens = _md.parse(blanked(strip_slide_directives(slide_md)))
     headings = [token.tag for token in tokens if token.type == "heading_open"]

@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 from . import colours
-from .chart_html import FONT
+from .chart_parts import FONT
 from .css_chart import chart_rules
 from .css_pictures import picture_rules
 from .css_text import text_rules

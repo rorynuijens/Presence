@@ -6,9 +6,10 @@ import subprocess
 import pytest
 
 from presence.model import parse_deck
-from presence.slides import chart, colours, css_chart
-from presence.slides.chart import BARS, LINES, SHARES
-from presence.slides.chart_html import Room, _ticks, draw
+from presence.slides import chart, colours, chart_colours
+from presence.slides.chart import BARS, LINES, SHARES, STACKED
+from presence.slides.chart_html import _parts, draw
+from presence.slides.chart_parts import Room, ticks_for
 from presence.slides.css import build_css
 from presence.slides.diagnostics import build_warnings
 from presence.slides.html import deck_to_html
@@ -139,7 +140,7 @@ def cells_of(page: str) -> list[str]:
     return re.findall(r'<td role="cell"', page)
 
 
-@pytest.mark.parametrize("kind", [BARS, LINES, SHARES])
+@pytest.mark.parametrize("kind", [BARS, STACKED, LINES, SHARES])
 def test_every_cell_is_still_in_the_table(kind):
     found = read(table("2024 | € 310", "2025 | € 480"), kind)
     page = re.sub("<title>.*?</title>", "", draw(found, ROOM, 3))
@@ -182,7 +183,7 @@ def test_words_from_a_table_are_escaped():
 @pytest.mark.parametrize("low, high", [(0, 1), (0, 720), (-4, 18), (9.8, 10.9),
                                        (5, 5), (0, 1e12), (0, 0.003)])
 def test_the_axis_has_round_numbers_around_the_data(low, high):
-    ticks = _ticks(low, high)
+    ticks = ticks_for(low, high)
     assert ticks[0] <= low and ticks[-1] >= high and 2 <= len(ticks) <= 8
 
 
@@ -205,19 +206,19 @@ THEMES = BUILTIN_THEMES | {
 def test_every_theme_has_colours_that_can_be_told_apart(slug):
     t = THEMES[slug]
     for bg, fg in ((t.bg, t.fg), (t.title_bg, t.title_fg)):
-        found = css_chart.chart_colours(t.accent, t.resolved_accent2, fg, bg)
-        assert len(found) == css_chart.COLOURS
+        found = chart_colours.chart_colours(t.accent, t.resolved_accent2, fg, bg)
+        assert len(found) == chart_colours.COLOURS
         for colour in found:
-            assert colours.contrast_ratio(colour, bg) >= css_chart.VISIBLE
-            assert colours.contrast_ratio(css_chart.ink_on(colour), colour) >= 4.5
-        apart = [css_chart.difference(a, b) for i, a in enumerate(found[:4])
+            assert colours.contrast_ratio(colour, bg) >= chart_colours.VISIBLE
+            assert colours.contrast_ratio(chart_colours.ink_on(colour), colour) >= 4.5
+        apart = [chart_colours.difference(a, b) for i, a in enumerate(found[:4])
                  for b in found[i + 1:4]]
         assert min(apart) >= 0.05
 
 
 def test_a_drawing_has_the_colours_of_its_slide():
     css = build_css(BUILTIN_THEMES["light"], 1280, 720, None)
-    plain, dark = css_chart.colours_in(css), css_chart.colours_in(css, "dark")
+    plain, dark = chart_colours.colours_in(css), chart_colours.colours_in(css, "dark")
     assert plain[0] == BUILTIN_THEMES["light"].accent
     assert dark[1] != plain[1]
     text = f"<!-- chart: lines -->\n{table('a | 1', 'b | 2')}"
@@ -227,10 +228,10 @@ def test_a_drawing_has_the_colours_of_its_slide():
 
 def test_a_theme_can_change_them():
     css = build_css(BUILTIN_THEMES["light"], 1280, 720, None)
-    ours = css_chart.colours_in(css + ":root { --p-chart-1: #123456; }")
+    ours = chart_colours.colours_in(css + ":root { --p-chart-1: #123456; }")
     assert ours[0] == "#123456"
-    assert css_chart.colours_in(css + ':root { --p-chart-1: "><b>; }') == \
-        css_chart.colours_in(css)
+    assert chart_colours.colours_in(css + ':root { --p-chart-1: "><b>; }') == \
+        chart_colours.colours_in(css)
 
 
 # ── For a screen reader ──────────────────────────────────────────────────────
@@ -252,3 +253,127 @@ def test_the_pdf_has_the_table(tmp_path):
     # Also the numbers that are only on the axis for whoever sees it.
     for word in ("Table", "TH", '"1990"', '"2013"', '"7"', '"237"', '"Visitors"'):
         assert word in said, word
+
+
+# ── What stands out ──────────────────────────────────────────────────────────
+
+THREE = ("a | 1 | 2", "b | 3 | 4")
+
+
+@pytest.mark.parametrize("rows, head, strong, points", [
+    (("a | 1 | 2", "**b** | 3 | 4"), "x | y | z", {(0, 1), (1, 1)}, {1}),
+    (("a | 1 | **2**", "b | 3 | 4"), "x | y | z", {(1, 0)}, {0}),
+    (THREE, "x | y | **z**", {(1, 0), (1, 1)}, set()),
+    (THREE, "x | y | z", set(), set()),
+    (THREE, "x | **y** | **z**", set(), set()),            # all of it: nothing
+    (("a | 1 | 2", "**b** | | "), "x | y | z", set(), set()),
+])
+def test_what_is_bold_stands_out(rows, head, strong, points):
+    found = read(table(*rows, head=head))
+    assert found.strong == strong and found.strong_points == points
+
+
+@pytest.mark.parametrize("kind", [BARS, STACKED, LINES, SHARES])
+def test_only_a_chart_with_something_bold_is_marked(kind):
+    head = "x | y" if kind == SHARES else "x | y | z"
+    more = "" if kind == SHARES else " | 5"
+    plain = draw(read(table(f"a | 1{more}", f"b | 2{more}", head=head), kind), ROOM)
+    bold = draw(read(table(f"a | 1{more}", f"**b** | 2{more}", head=head), kind), ROOM)
+    assert "data-marked" not in plain and "data-strong" not in plain
+    assert "data-marked" in bold and "data-strong" in bold
+    assert "<strong>b</strong>" in bold          # never by colour alone
+
+
+def test_a_name_that_stands_out_is_among_those_there_is_room_for():
+    rows = [f"{1990 + i} | {i * 10}" for i in range(24)]
+    rows[7] = "**1997** | 70"
+    page = draw(read(table(*rows)), Room(500, 720))
+    assert re.search(r'class="chart-point"[^>]*><strong>1997<', page)
+    assert "chart-point chart-quiet" in page
+    # The axis tells the others, but this number is written.
+    assert '<span class="chart-value"><strong>70</strong>' in page
+
+
+# ── Stacked bars ─────────────────────────────────────────────────────────────
+
+def totals_of(page: str) -> list[str]:
+    return re.findall(r'class="chart-total"[^>]*>([^<]*)<', page)
+
+
+@pytest.mark.parametrize("rows, said", [
+    (["a | €1.200,50 | €3"], ["€1.203,50"]),
+    (["a | 1200 | 300", "b | 5 | 6"], ["1500", "11"]),
+    (["a | 1 200 | 300"], ["1 500"]),
+    (["a | 800 | 300"], ["1,100"]),
+    (["a | €8 | 30%"], []),                                # cannot be added up
+    (["a | 40% | 60%", "b | 30% | 70%"], []),              # says so already
+    (["a | 4 | "], ["4"]),
+])
+def test_a_stacked_bar_has_a_total(rows, said):
+    page = draw(read(table(*rows, head="x | y | z"), STACKED), ROOM)
+    assert totals_of(page) == said
+
+
+def test_the_parts_of_a_bar_follow_each_other():
+    chart_ = read(table("a | 3 | 0 | 5", head="x | p | q | r"), STACKED)
+    assert _parts(chart_, 0) == [(0, 3, False), (3, 3, False), (3, 8, True)]
+
+
+def test_stacked_bars_lie_down_with_long_names():
+    long = "Nobody in the whole team has ever used it"
+    page = draw(read(table(*(f"{long} {i} | 4 | 5" for i in range(4)),
+                           head="x | y | z"), STACKED), ROOM)
+    assert 'data-shape="across"' in page and totals_of(page) == ["9"] * 4
+
+
+def test_a_part_below_zero_is_refused():
+    assert "less than zero" in why_not(
+        "<!-- chart: stacked -->\n" + table("a | -1 | 2", head="x | y | z"))
+
+
+def test_one_column_has_nothing_to_stack():
+    assert 'data-chart="bars"' in draw(read(table("a | 1"), STACKED), ROOM)
+
+
+def test_awkward_stacks_are_still_drawn():
+    for rows in (["a | 0 | 0"], ["a | | 0"], [f"a | {'9' * 25} | 1"]):
+        page = draw(read(table(*rows, head="x | y | z"), STACKED), ROOM)
+        assert "nan" not in page and "inf" not in page
+
+
+# ── Beside the words ─────────────────────────────────────────────────────────
+
+ASKED = "<!-- chart: bars -->\n" + table("2024 | 3", "2025 | 4")
+BULLETS = "- one\n- two\n- three"
+
+
+def slide(text: str) -> str:
+    return deck_to_html(parse_deck(f"# Cover\n\n---\n\n{text}"), "", None)[0]
+
+
+def test_words_make_room_for_a_chart():
+    page = slide(f"## T\n\n{ASKED}\n\n{BULLETS}")
+    heading, words, drawn = (page.index(x) for x in ("<h2", "<ul", 'class="chart"'))
+    assert heading < page.index('class="two-col"') < words < drawn
+    height = re.search(r"--p-chart-height:(\d+)px", page)
+    assert height and int(height.group(1)) > 400
+    # Still known by the lines they were written on.
+    assert 'data-chart="bars" data-shape="up" data-src-line="7"' in page
+    assert '<ul data-src-line="12">' in page
+
+
+@pytest.mark.parametrize("text", [
+    f"## T\n\n{ASKED}",
+    f"## T\n\nOne short line.\n\n{ASKED}",
+    f"## T\n\n{BULLETS}\n\n{ASKED}\n\n{ASKED}",
+    f"## T\n\n{BULLETS}\n\n```\ncode\n```\n\n{ASKED}",
+    "## T\n\n" + "- a line of words that goes on for a while\n" * 14 + f"\n{ASKED}",
+    f"## T\n\n{BULLETS}\n\n<!-- chart: bars -->\n"
+    + table(*(f"{i} | {i}" for i in range(20))),
+    f"## T\n\n{BULLETS}\n\n<!-- chart: shares -->\n"
+    + table("A name that is much too long for half a slide | 3", "b | 4"),
+    f"## T\n\n{BULLETS}\n\n{ASKED}\n\n![a](a.png)",
+])
+def test_a_chart_stays_below_when_that_is_better(text):
+    page = slide(text)
+    assert 'class="chart"' in page and "two-col" not in page

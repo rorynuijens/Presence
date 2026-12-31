@@ -17,11 +17,13 @@ as packages, in CITY_THEMES_DIR, and give way to a user's theme of that name.
 """
 
 import dataclasses
+import hashlib
 import json
 import logging
 import os
 import re
 import threading
+import unicodedata
 from pathlib import Path
 
 log = logging.getLogger(__name__)
@@ -507,5 +509,18 @@ def _build_font_face_css(fonts_dir: Path) -> str:
 
 def slugify(text: str) -> str:
     """Convert a display name to a lowercase filesystem-safe slug."""
-    return re.sub(r"[^a-z0-9_-]", "-",
-                  text.lower().strip()).strip("-") or "theme"
+    return slug_or_mark(re.sub(r"[^a-z0-9_-]", "-",
+                               text.lower().strip()).strip("-"), text)
+
+
+def slug_or_mark(slug: str, name: str) -> str:
+    """
+    *slug*, made from *name*, or one of its own when no letter is left in it.
+
+    北京 and 東京 have nothing in them that a slug can hold, so each gets a
+    few characters worked out from the name: the same ones every time.
+    """
+    if re.search(r"[a-z]", slug) or not any(c.isalpha() for c in name):
+        return slug or "theme"
+    same = unicodedata.normalize("NFC", name.strip().lower())
+    return "theme-" + hashlib.sha256(same.encode()).hexdigest()[:8]

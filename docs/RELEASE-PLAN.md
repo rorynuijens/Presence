@@ -146,13 +146,13 @@ is drawn on the slides and nothing is kept.
 
 ## 1.36 — Charts, part two
 
-Written after 1.33 has been used. The list below is a guess and may change
-completely.
+*Settled on 31 December 2026, after using 1.33 (0035).* Units and a picture
+beside a chart worked already.
 
-- **I75. What was missed most.** Likely: stacked bars, a unit such as `€` or
-  `%`, one highlighted point, or steps that reveal one series at a time.
-- **I76. A chart beside words or a picture**, placed as automatically as a
-  picture is (0003).
+- **I75. What was missed most.** Bold in the table stands out in the chart, and
+  `stacked` draws bars made of parts. Not chosen: series in steps, and numbers
+  from a CSV file.
+- **I76. A chart beside words**, on its own when there are two lines or more.
 
 **Fixes**
 - **#105 A quote inside a callout breaks it.** *Fidelity, reproduced.* The
@@ -341,6 +341,6 @@ No features. What the nine before it left unfinished, and these:
 - **A chart editor.** The table is the editor, and a table editor was decided
   against (0012).
 - **Reading chart data from a spreadsheet.** Pasting a table is enough to
-  start with; look again at 1.36.
+  start with. Looked at again for 1.36, and not missed.
 - **Drawing on slides during a talk.** The pointer and zoom come first.
 - **Maths.** Still no (0018).

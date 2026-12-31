@@ -165,6 +165,13 @@ do not reach it; these classes do: `.chart-bar`, `.chart-dot`, `.chart-value`,
 heading), `.chart-tick`, `.chart-rule`, `.chart-base`. Its own rules begin with
 `table.chart[data-chart]`, so yours have to as well.
 
+In a chart where something is bold, the table has `data-marked` and each piece
+that stands out has `data-strong`; the rest is drawn fainter. A stacked chart
+also has `.chart-total`, and `data-last` on the last part of a bar.
+
+A chart beside words is in the second `.col` of a `.two-col`, after the slide's
+headings.
+
 ### What the engine measured
 
 Every slide div carries these, stamped at the one dispatch site so a new
@@ -199,7 +206,7 @@ The five layouts, as emitted:
 | Layout | Slide element | Inside |
 |---|---|---|
 | text | `.slide` | the blocks |
-| two-column | `.slide` | `.two-col > .col` ×2 |
+| two-column (also in the `.slide-text` of the ones below) | `.slide` | `.two-col > .col` ×2 |
 | bleed | `.slide.has-image[data-img-pos="background"]` | `.slide-image > img`, empty `.slide-text` |
 | single | `.slide.has-image[data-img-pos="left"\|"right"]` | `.slide-image > img`, `.slide-text` |
 | pair | `.slide.has-two-images[data-split="h"]` | `.slide-image-a`, `.slide-image-b`, `.slide-text` |

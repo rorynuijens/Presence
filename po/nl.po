@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 13:02+0300\n"
+"POT-Creation-Date: 2026-12-31 14:51+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -739,7 +739,7 @@ msgstr "Overgeslagen dia: {title}"
 msgid "Slide {number}: {title}"
 msgstr "Dia {number}: {title}"
 
-#: src/presence/presenter/pointing.py:322
+#: src/presence/presenter/pointing.py:320
 msgid "Drag over a part to zoom in on it"
 msgstr "Sleep over een deel om erop in te zoomen"
 
@@ -996,46 +996,50 @@ msgstr "{name} bestaat daar al en is een ander bestand"
 msgid "Could not copy {name}: {error}"
 msgstr "Kon {name} niet kopiëren: {error}"
 
-#: src/presence/slides/chart.py:115
+#: src/presence/slides/chart.py:138
 msgid "there is no table right below it"
 msgstr "er staat geen tabel direct onder"
 
-#: src/presence/slides/chart.py:140
+#: src/presence/slides/chart.py:163
 #, python-brace-format
-msgid "“{name}” is not a kind of chart. Use bars, lines or shares"
-msgstr "“{name}” is geen soort grafiek. Gebruik bars, lines of shares"
+msgid "“{name}” is not a kind of chart. Use bars, stacked, lines or shares"
+msgstr "“{name}” is geen soort grafiek. Gebruik bars, stacked, lines of shares"
 
-#: src/presence/slides/chart.py:146
+#: src/presence/slides/chart.py:169
 msgid "the table needs a column of names, a column of numbers and at least one row"
 msgstr "de tabel heeft een kolom met namen, een kolom met getallen en minstens één rij nodig"
 
-#: src/presence/slides/chart.py:150
+#: src/presence/slides/chart.py:173
 #, python-brace-format
 msgid "it has {count} rows, and the most is {most}"
 msgstr "er zijn {count} rijen, en het maximum is {most}"
 
-#: src/presence/slides/chart.py:153
+#: src/presence/slides/chart.py:176
 msgid "shares need exactly one column of numbers"
 msgstr "voor “shares” is precies één kolom met getallen nodig"
 
-#: src/presence/slides/chart.py:156
+#: src/presence/slides/chart.py:179
 #, python-brace-format
 msgid "it has {count} columns of numbers, and the most is {most}"
 msgstr "er zijn {count} kolommen met getallen, en het maximum is {most}"
 
-#: src/presence/slides/chart.py:187
+#: src/presence/slides/chart.py:236
 msgid "there are no numbers in it"
 msgstr "er staan geen getallen in"
 
-#: src/presence/slides/chart.py:190
+#: src/presence/slides/chart.py:238
+msgid "a part of a bar cannot be less than zero"
+msgstr "een deel van een staaf kan niet kleiner zijn dan nul"
+
+#: src/presence/slides/chart.py:241
 msgid "a share cannot be less than zero"
 msgstr "een deel kan niet kleiner zijn dan nul"
 
-#: src/presence/slides/chart.py:192
+#: src/presence/slides/chart.py:243
 msgid "the shares add up to zero"
 msgstr "de delen zijn samen nul"
 
-#: src/presence/slides/chart.py:259
+#: src/presence/slides/chart.py:311
 #, python-brace-format
 msgid "“{text}” in the column “{column}” is not a number"
 msgstr "“{text}” in de kolom “{column}” is geen getal"
@@ -1311,30 +1315,30 @@ msgstr "Leeg zipbestand"
 msgid "A theme zip must hold a single folder with the theme inside it."
 msgstr "Een zip met een thema moet één map bevatten, met het thema erin."
 
-#: src/presence/slides/theme_loader.py:367
+#: src/presence/slides/theme_loader.py:369
 #, python-brace-format
 msgid "“{key}” in theme.json has to be a text in quotes"
 msgstr "“{key}” in theme.json moet een tekst tussen aanhalingstekens zijn"
 
-#: src/presence/slides/theme_loader.py:377
+#: src/presence/slides/theme_loader.py:379
 msgid "“base_size” in theme.json has to be a number"
 msgstr "“base_size” in theme.json moet een getal zijn"
 
-#: src/presence/slides/theme_loader.py:391
+#: src/presence/slides/theme_loader.py:393
 #, python-brace-format
 msgid "No theme.json in {folder}"
 msgstr "Geen theme.json in {folder}"
 
-#: src/presence/slides/theme_loader.py:396
+#: src/presence/slides/theme_loader.py:398
 msgid "theme.json is not a text file"
 msgstr "theme.json is geen tekstbestand"
 
-#: src/presence/slides/theme_loader.py:398
+#: src/presence/slides/theme_loader.py:400
 #, python-brace-format
 msgid "Invalid JSON in theme.json: {error}"
 msgstr "Ongeldige JSON in theme.json: {error}"
 
-#: src/presence/slides/theme_loader.py:402
+#: src/presence/slides/theme_loader.py:404
 #, python-brace-format
 msgid "theme.json has to hold a set of named values, between {start} and {end}"
 msgstr "theme.json moet een reeks waarden met namen bevatten, tussen {start} en {end}"
@@ -1653,20 +1657,20 @@ msgstr "Technisch en precies"
 msgid "New Theme"
 msgstr "Nieuw thema"
 
-#: src/presence/theme_editor/form.py:145
+#: src/presence/theme_editor/form.py:146
 #, python-brace-format
 msgid "{name} (copy)"
 msgstr "{name} (kopie)"
 
-#: src/presence/theme_editor/form.py:156
+#: src/presence/theme_editor/form.py:157
 msgid "The identifier cannot be empty"
 msgstr "De identificatie mag niet leeg zijn"
 
-#: src/presence/theme_editor/form.py:158
+#: src/presence/theme_editor/form.py:159
 msgid "Only lowercase letters, digits, hyphens, and underscores"
 msgstr "Alleen kleine letters, cijfers, koppeltekens en underscores"
 
-#: src/presence/theme_editor/form.py:160
+#: src/presence/theme_editor/form.py:161
 #, python-brace-format
 msgid "'{slug}' is already used by an installed theme"
 msgstr "‘{slug}’ wordt al gebruikt door een geïnstalleerd thema"

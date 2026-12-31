@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from . import agenda, chart, links, reveal as reveal_steps
 from . import stamps
-from .css_chart import colours_in
+from .chart_colours import colours_in
 from .kinds import SlideContent, render_slide
 from .layout import LayoutPlan, choose_layout
 from .sources import (INLINE, INSIDE, LOCAL, NOT_ALLOWED, OUTSIDE, REMOTE,
