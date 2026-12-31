@@ -55,6 +55,26 @@ through `_go_to_stop()`, which forgets the blank.
 - Counts in stops, one per reveal step, for the advance key. Everything that
   describes the talk counts slides. Down and Up move by slide.
 
+**The room can be shown where to look** (1.35). The speaker points at, and
+drags over, the picture of the slide in the presenter; a dot, or that part of
+the slide, shows in the room. Nothing is drawn on the slide or kept.
+- The part has the slide's shape and is drawn again from the PDF, so it is
+  sharp. The presenter keeps showing the whole slide, with a frame around what
+  the room sees and the rest darker.
+- Any move shows the whole of the slide it goes to. Escape lifts a blank
+  screen first, then the zoom, and only then ends the talk.
+- The dot is drawn as shapes and not with cairo, which would send the whole
+  screen to the graphics card at every step. It has a white and a dark edge,
+  to stand out on any slide.
+- Nothing shows in the presenter that the room does not see: no dot on a blank
+  screen, or outside the part.
+
+**Pages are drawn for the screen the window is on** (1.35), measured again
+whenever that changes. A window opens before the desktop has put it on one.
+
+**What can fail comes last when a talk ends** (1.35). A rehearsal's times are
+saved after everything is closed, and a full disk is told in the main window.
+
 **A crossfade is a setting**, and the system's reduced-motion setting always
 wins.
 

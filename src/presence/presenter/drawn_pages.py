@@ -74,6 +74,11 @@ class DrawnPages:
         self._stop = stop
         self._draw_ahead()
 
+    def redraw(self, width: int) -> None:
+        """Draw at *width* from now on; what was drawn at another one goes."""
+        self.width = width
+        self.kept = {}
+
     def _draw_ahead(self) -> None:
         wanted = [self._stop + offset for offset in self._around]
         self.kept = {stop: page for stop, page in self.kept.items()
@@ -92,13 +97,19 @@ class DrawnPages:
         drawn = pdf.render(page, width, texture_of)
         if self._after_drawing is not None:
             self._after_drawing()
-        GLib.idle_add(self.store, stop, drawn)
+        GLib.idle_add(self.store, stop, drawn, width)
 
-    def store(self, stop: int, drawn: Gdk.Texture | None) -> bool:
-        """Keep the page the thread drew, unless the talk has moved on."""
+    def store(self, stop: int, drawn: Gdk.Texture | None,
+              width: int | None = None) -> bool:
+        """
+        Keep the page the thread drew, unless the talk has moved on.
+
+        One drawn at a *width* no longer wanted is drawn again.
+        """
         self.drawing = False
         if not self._closed:
-            self.kept.setdefault(stop, drawn)
+            if width in (None, self.width):
+                self.kept.setdefault(stop, drawn)
             self._draw_ahead()
         return GLib.SOURCE_REMOVE
 

@@ -11,7 +11,7 @@ Presence is a slide editor for the GNOME desktop, heavily inspired by iA Present
 - **Live preview.** Slides are separated by `---`; the preview follows what you type.
 - **Themes.** Several built in, plus a theme editor for designing your own. A `.pres` bundle carries its theme with it, so a deck opens the same on another machine.
 - **Automatic picture layout.** Pictures are placed from the slide's own content. When you want control, add an attribute block, for example `![a red barn](barn.jpg){background contain opacity70 sepia}`. You can also paste pictures straight in.
-- **Presenter view.** Speaker notes, a timer, a slide grid (G) and pause (P). With one monitor, the audience view opens in a window beside the presenter.
+- **Presenter view.** Speaker notes, a timer, a slide grid (G) and pause (P). Hold L to point at something on the audience's screen, or drag over a part of the slide to zoom in on it. With one monitor, the audience view opens in a window beside the presenter.
 - **Rehearse.** Shift+F5 times every slide and shows the real timings next to the estimate.
 - **Export.** PDF (tagged, with alt text), images and handouts.
 - **Command line.** `presence-cli` converts a deck without GTK, and can watch a file and rebuild it.

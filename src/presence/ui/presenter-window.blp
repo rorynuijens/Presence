@@ -132,6 +132,22 @@ template $PresencePresenterWindow: Adw.Window {
         ]
       }
 
+      // The pointer without a key to hold.
+
+      [end]
+      Gtk.ToggleButton pointer_btn {
+        icon-name: "find-location-symbolic";
+        tooltip-text: _("Pointer on the audience screen (hold L)");
+
+        accessibility {
+          label: _("Pointer on the audience screen");
+        }
+
+        styles [
+          "flat",
+        ]
+      }
+
       // Pressed in for as long as the room sees no slide.
 
       [end]
@@ -260,8 +276,38 @@ template $PresencePresenterWindow: Adw.Window {
                   ]
                 }
 
+                // The dot and the frame, and what follows the mouse.
+
+                [overlay]
+                $PresenceSlideMarks marks {
+                  accessible-role: presentation;
+                }
+
+                // Only there while the room sees a part of the slide.
+
+                [overlay]
+                Gtk.Button whole_btn {
+                  icon-name: "zoom-fit-best-symbolic";
+                  tooltip-text: _("Show the whole slide (Escape)");
+                  halign: end;
+                  valign: end;
+                  margin-end: 6;
+                  margin-bottom: 6;
+                  visible: false;
+
+                  accessibility {
+                    label: _("Show the whole slide");
+                  }
+
+                  styles [
+                    "osd",
+                    "circular",
+                  ]
+                }
+
                 [overlay]
                 Gtk.Label blank_label {
+                  can-target: false;
                   halign: center;
                   valign: center;
                   visible: false;

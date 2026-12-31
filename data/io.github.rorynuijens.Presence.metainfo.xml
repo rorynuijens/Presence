@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.35.0" date="2026-12-31">
+      <description>
+        <p>Show the audience where to look: a pointer, and zoom.</p>
+        <ul>
+          <li>Hold L, or press the pointer button, and move over the slide in the presenter window. A dot follows on the audience's screen.</li>
+          <li>Drag over a part of the slide and the audience sees that part, sharp. Escape shows the whole slide again.</li>
+          <li>The presenter window shows what the audience sees: the dot, and a frame around the part.</li>
+          <li>Slides are sharp on a 4K projector, also when the window moves to another screen.</li>
+          <li>Home, End and the number pad work in a talk, and so does the black screen button of many clickers.</li>
+          <li>A rehearsal closes properly when the disk is full, and Presence tells you that its times were not saved.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.34.1" date="2026-12-30">
       <description>
         <p>Fixes a rare crash after closing a window.</p>

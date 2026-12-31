@@ -22,6 +22,7 @@ src/presence/panel_controller.py
 src/presence/pres_folder.py
 src/presence/presenter/awake.py
 src/presence/presenter/overview.py
+src/presence/presenter/pointing.py
 src/presence/presenter/presenter_window.py
 src/presence/presenter/stops.py
 src/presence/presenter/teleprompter.py

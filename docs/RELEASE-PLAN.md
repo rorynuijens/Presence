@@ -1,7 +1,7 @@
 # Release plan, 1.33 to 1.42
 
 **Drawn up:** 30 December 2026, against `0d5eea6`. **Status:** the releases,
-their order and decisions 1 to 5 are agreed. Decisions 6 to 10 are proposals,
+their order and decisions 1 to 6 are agreed. Decisions 7 to 10 are proposals,
 to be settled when their release starts.
 
 Ten releases, and this time **new features**: the last two plans polished what
@@ -117,6 +117,8 @@ new to write. The cover and agenda slides are not sections.
   `model/deck.py:282`
 
 ## 1.35 — In the room
+
+*Released on 31 December 2026 (0028, 0030).*
 
 - **I72. A pointer.** Hold a key, or press a button, and move over the slide
   in the presenter window: a dot follows on the audience's screen.
@@ -309,7 +311,7 @@ No features. What the nine before it left unfinished, and these:
 | 3 | — | A phone as a remote? | *Agreed: no.* | — |
 | 4 | — | Flathub? | *Agreed: not possible.* It does not accept AI-generated apps. | 0010 |
 | 5 | 1.38 | Does an import keep the design? | *Agreed: no.* Text, notes and pictures only. | new note |
-| 6 | 1.35 | Which key holds the pointer? | Proposed: `L`, if no clicker sends it. Clickers with their own pointer keep working. | 0030 |
+| 6 | 1.35 | Which key holds the pointer? | *Agreed.* `L`; no clicker is known to send it. Clickers with their own pointer keep working. | 0030 |
 | 7 | 1.37 | Slides as pictures, or as text you can edit? | Proposed: pictures. Editable text would never look like the theme, and it is a second renderer to keep. | 0004 |
 | 8 | 1.39 | How long are versions kept? | Proposed: every save of the last day, then one a day for 30 days. | 0025 |
 | 9 | 1.40 | May a stranger's clip play in the window? | Open. The trial has to answer it. | 0026 |

@@ -6,6 +6,11 @@
 it here. F5 presents, Shift+F5 rehearses, F1 opens the guide, Ctrl+? shows the shortcuts and
 Ctrl+comma opens Settings. The shortcuts dialog lists every bound key.
 
+**In a talk, `L` holds the pointer** (1.35), because no clicker is known to
+send it. A clicker is a keyboard: Page Down, Page Up and `.`, for a black
+screen, are what they send, so those work, and so do Home, End and the number
+pad. All of them are in `presenter/keys.py`.
+
 **The main menu is the last button of the header bar** (1.27), as in every
 GNOME app. It does not repeat the Export button. What acts on the built PDF is
 one submenu.

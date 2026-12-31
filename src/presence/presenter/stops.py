@@ -87,6 +87,11 @@ class Route:
         """The slide the talk has got to."""
         return self.stops[self.place][0]
 
+    @property
+    def last_slide(self) -> int:
+        """Where the last slide of the talk begins."""
+        return self._first[self.stops[self._talk_stops - 1][0]]
+
     def first_stop(self, slide: int) -> int:
         """Where slide *slide* begins."""
         return self._first[slide]

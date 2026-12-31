@@ -596,12 +596,17 @@ Practise, present and share
 | `→` `←`   | The next step, or back     |
 | `G`       | All slides, to jump to one |
 | `B` `W`   | A black or a white screen  |
+| `L`       | Hold it to point           |
 | `Esc`     | Stop                       |
 
 ^^^
 
 With a second screen or a projector, the slides go there, and your script
 stays with you. Try it now: press F5, and press Escape to come back.
+
+To point at something, hold L and move the mouse over the slide in your own
+window: the audience sees a red dot. To show a detail, drag over it there, and
+it fills their screen. Escape shows the whole slide again.
 
 ---
 

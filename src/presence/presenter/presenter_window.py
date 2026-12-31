@@ -23,7 +23,9 @@ from ..resources import ui_path
 from ..slides.thumbnails_render import THUMB_W, PdfPages
 from .awake import StayAwake
 from .drawn_pages import DrawnPages
+from .keys import ACTS, GRID_KEYS, MOVES, POINTER_KEYS, SHORTCUT_KEYS
 from .overview import SlideOverview, slide_ratio
+from .pointing import Pointing, SlideMarks
 from .progress import ProgressDots
 from .slideshow_window import NoAudience, PresenterHost, SlideshowWindow
 from .stage_style import StageStyle
@@ -32,20 +34,6 @@ from .teleprompter import Teleprompter
 from .timer import TalkTimer, time_of_day
 
 log = logging.getLogger(__name__)
-
-#: Held down, these make a key a shortcut of something else.
-_SHORTCUT_KEYS = int(Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK
-                     | Gdk.ModifierType.SUPER_MASK | Gdk.ModifierType.META_MASK)
-#: The keys that go somewhere in the talk, or end it, and what each calls.
-#: Down and Up move by slide, past whatever it is still revealing: the way out
-#: when the room has read ahead of the build anyway.
-_MOVES = {
-    Gdk.KEY_Right: "_next", Gdk.KEY_Page_Down: "_next", Gdk.KEY_space: "_next",
-    Gdk.KEY_Left: "_prev", Gdk.KEY_Page_Up: "_prev", Gdk.KEY_BackSpace: "_prev",
-    Gdk.KEY_Down: "_next_slide", Gdk.KEY_Up: "_prev_slide",
-    # The presenter is maximized, not fullscreen, so Escape always closes it.
-    Gdk.KEY_Escape: "close",
-}
 
 
 @Gtk.Template(resource_path=ui_path("presenter-window"))
@@ -76,6 +64,7 @@ class PresenterWindow(Adw.Window):
     _rehearsal_label:   Gtk.Label  = Gtk.Template.Child("rehearsal_label")
     _timer:             TalkTimer  = Gtk.Template.Child("timer")
     _blank_btn:         Gtk.ToggleButton = Gtk.Template.Child("blank_btn")
+    _pointer_btn:       Gtk.ToggleButton = Gtk.Template.Child("pointer_btn")
     _menu_btn:          Gtk.MenuButton = Gtk.Template.Child("menu_btn")
     _closed_banner:     Adw.Banner = Gtk.Template.Child("closed_banner")
     _pause_btn:         Gtk.Button = Gtk.Template.Child("pause_btn")
@@ -86,6 +75,8 @@ class PresenterWindow(Adw.Window):
     _body_stack:        Gtk.Stack     = Gtk.Template.Child("body_stack")
     _body:              Gtk.Paned     = Gtk.Template.Child("body")
     _current_picture:   Gtk.Picture   = Gtk.Template.Child("current_picture")
+    _marks:             SlideMarks    = Gtk.Template.Child("marks")
+    _whole_btn:         Gtk.Button    = Gtk.Template.Child("whole_btn")
     _blank_label:       Gtk.Label     = Gtk.Template.Child("blank_label")
     _on_slide_label:    Gtk.Label     = Gtk.Template.Child("on_slide_label")
     _slide_time_label:  Gtk.Label     = Gtk.Template.Child("slide_time_label")
@@ -155,6 +146,7 @@ class PresenterWindow(Adw.Window):
         self._progress.show_slide(0, self._n_slides)
         for frame in (self._current_frame, self._next_frame):
             frame.set_ratio(slide_ratio(thumbnails))
+        self._marks.ratio = slide_ratio(thumbnails)
         self._show_pause_state()
         self._connect_widgets()
         GLib.idle_add(self._update_monitor_indicator)
@@ -169,6 +161,10 @@ class PresenterWindow(Adw.Window):
             parent_window=parent_window,
             crossfade=self._prefs.crossfade,
         ))
+        self._pointing = Pointing(self._marks, self._pointer_btn,
+                                  self._whole_btn, self._slideshow)
+        self._pointing.watch(self)
+        self._pointing.watch(self._slideshow)
         self._slideshow.present()
         self._slideshow.load()
 
@@ -321,6 +317,7 @@ class PresenterWindow(Adw.Window):
 
         # The audience screen shows the slide, so it is not blank any more.
         self._show_blank("")
+        self._pointing.slide_changed()
         self._slideshow.show_step(pos)
 
         # What is on the screen now, and what the next press will put there.
@@ -386,6 +383,12 @@ class PresenterWindow(Adw.Window):
         """Back to the top of this slide, or to the one before it."""
         self._go_to_stop(self._route.slide_before(self._pos))
 
+    def _first_slide(self) -> None:
+        self._go_to_stop(0)
+
+    def _last_slide(self) -> None:
+        self._go_to_stop(self._route.last_slide)
+
     def _move(self, name: str) -> None:
         """
         Do the move called *name*, by key or by button.
@@ -427,6 +430,7 @@ class PresenterWindow(Adw.Window):
         readable behind the message, because it is what comes back.
         """
         self._blank_color = color
+        self._pointing.set_blank(bool(color))
         self._blank_btn.set_active(bool(color))
         self._blank_label.set_visible(bool(color))
         if color:
@@ -538,44 +542,40 @@ class PresenterWindow(Adw.Window):
         on its own included, does nothing, and neither does a shortcut of the
         desktop or the app: Ctrl+W is not W.
         """
-        if int(state) & _SHORTCUT_KEYS:
+        if int(state) & SHORTCUT_KEYS:
             return False
         # The grid of slides takes the keys it needs to be moved around in
         # and picked from; G or Escape puts the talk back as it was.
         if self.overview_open:
-            if keyval in (Gdk.KEY_g, Gdk.KEY_G, Gdk.KEY_Escape):
+            if keyval in GRID_KEYS:
                 self._close_overview()
                 return True
             return False
-        if keyval in (Gdk.KEY_g, Gdk.KEY_G):
-            self._open_overview()
+        if keyval in POINTER_KEYS:
+            self._pointing.hold(True)
             return True
-        if keyval in (Gdk.KEY_p, Gdk.KEY_P):
-            self._toggle_pause()
+        if keyval in ACTS:
+            name, *said = ACTS[keyval]
+            getattr(self, name)(*said)
             return True
-        # Blank screen toggle: B = black, W = white
-        if keyval in (Gdk.KEY_b, Gdk.KEY_B):
-            self._toggle_blank("black")
-            return True
-        if keyval in (Gdk.KEY_w, Gdk.KEY_W):
-            self._toggle_blank("white")
-            return True
-        move = _MOVES.get(keyval)
+        move = MOVES.get(keyval)
         if move is None:
             return False
-        self._move(move)
+        # The first Escape brings the slide back, then all of it, and only
+        # then ends the talk.
+        if move != "close" or self._blank_color or not self._pointing.escape():
+            self._move(move)
         return True
 
     # ── Closing ───────────────────────────────────────────────────────────────
 
     def do_close_request(self) -> bool:
         self._closing = True
-        # A rehearsal hands back what it measured, once, on the way out.
-        if self._rehearsing and self._on_rehearsed is not None:
-            measured = self._timer.rehearsal_times()
-            report, self._on_rehearsed = self._on_rehearsed, None
-            if any(m is not None for m in measured):
-                report(measured)
+        # A rehearsal hands back what it measured, once.  Last of all, because
+        # keeping it can fail, and the talk has to end all the same.
+        report, self._on_rehearsed = self._on_rehearsed, None
+        measured = (self._timer.rehearsal_times()
+                    if self._rehearsing and report is not None else [])
         self._timer.stop()
         if self._share_source is not None:
             GLib.source_remove(self._share_source)
@@ -590,4 +590,6 @@ class PresenterWindow(Adw.Window):
         self._drawn.close()
         if self._pdf is not None:
             self._pdf.close()
+        if report is not None and any(m is not None for m in measured):
+            report(measured)
         return False
