@@ -36,7 +36,8 @@ Particular to each:
 
 - `---`: slides with nothing in them are left out, so two in a row count as
   one. On the first line of a file it opens the settings block instead.
-- `|||`: a slide has two columns when it holds exactly one.
+- `|||`: a slide has two columns when it holds exactly one, also beside a
+  picture.
 - `^^^`: when there are several, the first starts the notes and the others are
   left out of them.
 - `<!-- agenda -->`: a section is a slide whose first heading has a single
@@ -115,6 +116,7 @@ more than one.
 | Kind | What it draws | At most |
 |---|---|---|
 | `bars` | A bar for every number, standing up or, with long names, lying down | 24 rows, 4 columns of numbers |
+| `stacked` | One bar for every row, made of its numbers, with their total | 24 rows, 4 columns of numbers |
 | `lines` | A line for every column of numbers | 60 rows, 4 columns of numbers |
 | `shares` | A ring, with each row as a part of the whole | 6 rows, 1 column of numbers |
 
@@ -123,6 +125,13 @@ more than one.
 - **Numbers are read as you write them**: `€ 1.200,50`, `12%`, `-4`, `1 000`.
   When `1.234` could mean two things, the other numbers in the table decide,
   and then the deck's `lang`. An empty cell is a gap.
+- **What is bold stands out**, and the rest turns quiet: a number, a whole row
+  by its name (`| **2025** | 480 |`), or a whole column by its heading. When
+  everything is bold, nothing stands out.
+- **A total** is written only when all the numbers have the same unit.
+- **Two lines of words or more go on the left of a lone chart**, under the
+  slide's heading, when both fit. One line stays above it. With `|||` you say
+  yourself what goes where.
 - **The colours are the theme's.** The numbers are on the chart or on its axis,
   and a screen reader gets the table.
 - **A table that cannot be drawn stays a table**, and Presence says why.

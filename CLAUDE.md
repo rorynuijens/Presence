@@ -66,7 +66,7 @@ deck; do not split or search the text again (0017).
 |---|---|
 | Read the text | `frontmatter`, `syntax` (the only reader of marks), `splitter`, `reveal`, `agenda`, `skip` |
 | Decide a layout | `layout`, `image_attrs` |
-| Write the page | `renderer`, `html`, `links`, `kinds/`, `chart`, `chart_html`, `stamps`, `image_effects` |
+| Write the page | `renderer`, `html`, `links`, `kinds/`, `chart`, `chart_*`, `stamps`, `image_effects` |
 | Choose its look | `render_context` (theme, ratio, logo and stylesheet, for the window and the CLI) |
 | Style it | `themes`, `theme_loader`, `theme_install`, `css`, `css_*` (text, pinned, pictures, chart), `colours` |
 | Lay it out and read it back | `build`, `pagination`, `page_prints`, `lighter`, `live`, `convert` (CLI), `worker` |

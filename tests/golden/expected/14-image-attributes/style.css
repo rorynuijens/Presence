@@ -1087,6 +1087,26 @@ table.chart[data-chart] .chart-key .chart-name::before {
 
 table.chart[data-chart] .chart-quiet { color: rgba(128, 128, 128, 0.004); }
 
+/* What is bold in the table stands out: the rest turns quiet, and its own
+   words are bold here too, so that it never is a matter of colour alone. */
+
+table.chart[data-chart] strong { color: inherit; background: none; font: inherit; font-weight: 700; }
+
+table.chart[data-chart][data-marked] .chart-bar,
+table.chart[data-chart][data-marked] .chart-dot,
+table.chart[data-chart][data-marked] .chart-line,
+table.chart[data-chart][data-marked] .chart-piece,
+table.chart[data-chart][data-chart="shares"][data-marked] .chart-point::before { opacity: 0.35; }
+
+table.chart[data-chart][data-marked] [data-strong] .chart-bar,
+table.chart[data-chart][data-marked] [data-strong] .chart-dot,
+table.chart[data-chart][data-marked] .chart-line[data-strong],
+table.chart[data-chart][data-marked] .chart-piece[data-strong],
+table.chart[data-chart][data-chart="shares"][data-marked] [data-strong] .chart-point::before { opacity: 1; }
+
+table.chart[data-chart][data-marked] .chart-total:not([data-strong]),
+table.chart[data-chart][data-chart="shares"][data-marked] .chart-part:not([data-strong]) .chart-value { font-weight: 400; }
+
 /* The plot: what is drawn behind the cells. */
 
 table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-plot, table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-slot {
@@ -1164,6 +1184,33 @@ table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .c
 table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) [data-below] .chart-value {
     bottom: var(--p-chart-start);
     margin-bottom: -33px;
+}
+
+/* Bars of parts: each number inside its part, and the total at the end. */
+
+table.chart[data-chart][data-chart="stacked"] .chart-bar, table.chart[data-chart][data-chart="stacked"] [data-below] .chart-bar { border-radius: 0; }
+table.chart[data-chart][data-chart="stacked"]:not([data-shape="across"]) [data-last] .chart-bar { border-radius: 4px 4px 0 0; }
+table.chart[data-chart][data-chart="stacked"][data-shape="across"] [data-last] .chart-bar { border-radius: 0 4px 4px 0; }
+
+table.chart[data-chart][data-chart="stacked"] .chart-slot .chart-value:not(.chart-quiet) { color: var(--p-chart-on); }
+table.chart[data-chart][data-chart="stacked"][data-marked] .chart-slot:not([data-strong]) .chart-value:not(.chart-quiet) {
+    color: inherit;
+}
+
+table.chart[data-chart][data-chart="stacked"]:not([data-shape="across"]) .chart-slot .chart-value {
+    bottom: var(--p-chart-middle);
+    margin-bottom: -15px;
+}
+
+table.chart[data-chart] .chart-total { position: absolute; }
+table.chart[data-chart]:not([data-marked]) .chart-total, table.chart[data-chart] .chart-total[data-strong] { font-weight: 600; }
+
+table.chart[data-chart]:not([data-shape="across"]):not([data-chart="shares"]) .chart-total {
+    left: var(--p-chart-x);
+    width: var(--p-chart-width);
+    bottom: var(--p-chart-end);
+    margin-bottom: 2px;
+    text-align: center;
 }
 
 /* Points on a line, each series with a shape of its own. */
@@ -1323,6 +1370,19 @@ table.chart[data-chart][data-shape="across"] [data-below] .chart-value {
     text-align: right;
 }
 
+table.chart[data-chart][data-chart="stacked"][data-shape="across"] .chart-slot .chart-value {
+    left: var(--p-chart-start);
+    width: var(--p-chart-size);
+    margin-left: 0;
+    text-align: center;
+}
+
+table.chart[data-chart][data-shape="across"] .chart-total {
+    left: var(--p-chart-end);
+    top: var(--p-chart-y);
+    margin: -15px 0 0 9px;
+}
+
 /* Shares of a whole: a ring, and the names beside it. */
 
 table.chart[data-chart][data-chart="shares"] .chart-plot {
@@ -1391,6 +1451,8 @@ table.chart[data-chart][data-chart="shares"] .chart-on {
     text-align: center;
     color: var(--p-chart-on);
 }
+
+table.chart[data-chart][data-chart="shares"][data-marked] .chart-part:not([data-strong]) .chart-on { color: inherit; }
 
 /* ── Slide variants ────────────────────────────────────────────────────────
    `<!-- background: … -->` on one slide.  The colour is a measurement, so it

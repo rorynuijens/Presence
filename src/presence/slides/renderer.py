@@ -22,7 +22,8 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 from . import chart, links
-from .chart_html import Room, draw
+from .chart_html import draw, fits
+from .chart_parts import Room
 
 # ── Pygments (optional) ───────────────────────────────────────────────────────
 
@@ -85,7 +86,8 @@ _md = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"
 
 def render_slide_content(markdown_text: str,
                          line_offset: int | None = None,
-                         room: Room | None = None, lang: str = "") -> str:
+                         room: Room | None = None, lang: str = "",
+                         beside: bool = False) -> str:
     """
     Convert *markdown_text* to an HTML fragment (no <html>/<body> wrapper).
 
@@ -102,7 +104,8 @@ def render_slide_content(markdown_text: str,
 
     A table under ``<!-- chart: … -->`` is drawn as a chart.  *room* is what
     there is to draw it in, and *lang* the deck's language, which can decide
-    how a number is read.
+    how a number is read.  With *beside*, a chart may take the right half and
+    leave the words the left one; see :func:`_beside`.
 
     Returns an empty string for empty/whitespace-only input.
     Falls back to a <pre> block on any error so slides never go blank.
@@ -110,7 +113,7 @@ def render_slide_content(markdown_text: str,
     if not markdown_text or not markdown_text.strip():
         return ""
     try:
-        html = _render(markdown_text, line_offset, room or Room(), lang)
+        html = _render(markdown_text, line_offset, room or Room(), lang, beside)
         if _PYGMENTS:
             html = _highlight_code_blocks(html)
         html = _transform_callouts(html)
@@ -120,7 +123,7 @@ def render_slide_content(markdown_text: str,
 
 
 def _render(markdown_text: str, line_offset: int | None, room: Room,
-            lang: str) -> str:
+            lang: str, beside: bool) -> str:
     """
     Render, with charts drawn and each block stamped with its source line.
 
@@ -133,7 +136,7 @@ def _render(markdown_text: str, line_offset: int | None, room: Room,
     links.set_right(tokens)
     if asked:
         tokens = _with_charts(tokens, chart.tables_asked_for(text, asked),
-                              line_offset, room, lang)
+                              line_offset, room, lang, beside)
     for token in tokens:
         # Every block, not just top-level ones: a fourteen-item list is a
         # single top-level block, and "this list is too long" is far less
@@ -144,7 +147,8 @@ def _render(markdown_text: str, line_offset: int | None, room: Room,
 
 
 def _with_charts(tokens: list[Token], wanted: dict[int, str],
-                 line_offset: int | None, room: Room, lang: str) -> list[Token]:
+                 line_offset: int | None, room: Room, lang: str,
+                 beside: bool) -> list[Token]:
     """
     *tokens* with each table that starts on a line of *wanted* drawn as the
     chart it asks for.  One that cannot be drawn is left as it is.
@@ -161,48 +165,122 @@ def _with_charts(tokens: list[Token], wanted: dict[int, str],
     if not drawn:
         return tokens
 
-    room = replace(room, share=_share_left(tokens, drawn, room))
-    out, skip = [], 0
+    words, places, skip = [], [], 0
     for token in tokens:
         if skip:
             skip -= 1
         elif id(token) in drawn:
             found, line, length = drawn[id(token)]
-            block = Token("html_block", "", 0)
-            block.content = draw(
-                found, room, None if line_offset is None else line_offset + line)
-            out.append(block)
+            places.append((len(words), found,
+                           None if line_offset is None else line_offset + line))
             skip = length - 1
         else:
-            out.append(token)
-    return out
+            words.append(token)
+
+    if beside and len(places) == 1:
+        _at, found, line = places[0]
+        halves = _beside(words, found, line, room)
+        if halves:
+            return halves
+    room = replace(room, share=(room.words.room - _taken(words, room)) / len(places))
+    for at, found, line in reversed(places):
+        words.insert(at, _written(draw(found, room, line)))
+    return words
 
 
-def _share_left(tokens: list[Token], drawn: dict, room: Room) -> float:
+def _written(content: str) -> Token:
+    """*content*, HTML of our own, as a token among the writer's."""
+    block = Token("html_block", "", 0)
+    block.content = content
+    return block
+
+
+# ── A chart beside the words ─────────────────────────────────────────────────
+
+#: How much of the slide's width a column has.
+COLUMN = 0.48
+#: The most points of each kind that can still be told apart in a column.
+_MOST_BESIDE = {chart.BARS: 12, chart.STACKED: 12, chart.LINES: 30,
+                chart.SHARES: 6}
+#: Words that can go in a column as they are.  Code and tables need the width.
+_WORDS = {"paragraph_open", "paragraph_close", "inline", "heading_open",
+          "heading_close", "bullet_list_open", "bullet_list_close",
+          "ordered_list_open", "ordered_list_close", "list_item_open",
+          "list_item_close", "blockquote_open", "blockquote_close"}
+
+
+def two_columns(left: str, right: str) -> str:
+    """The markup of two columns, for the stylesheet to arrange."""
+    return (f'<div class="two-col"><div class="col">{left}</div>'
+            f'<div class="col">{right}</div></div>')
+
+
+def _beside(words: list[Token], found: chart.Chart, line: int | None,
+            room: Room) -> list[Token]:
     """
-    The share of the slide's height each chart can have, next to the words.
+    The words on the left and the chart on the right, under the headings the
+    slide starts with; or nothing, when they are better off as they are.
+
+    A chart under two lines of words or more loses the height that makes it
+    readable.  One line leaves it enough, and a column cannot hold many bars,
+    or words that would not fit it.
+    """
+    start = 0
+    while start < len(words) and words[start].type == "heading_open":
+        start += 3                      # its opening, its words, its closing
+    heading, rest = words[:start], words[start:]
+    half = replace(room, width=int(room.width * COLUMN))
+    left = room.words.room - _taken(heading, room)
+    if (not rest or any(token.type not in _WORDS for token in rest)
+            or _lines(rest, room) < 2 or _taken(rest, half) > left
+            or len(found.points) > _MOST_BESIDE[found.kind]
+            or not fits(found, half)):
+        return []
+    before, between, after = two_columns("\0", "\0").split("\0")
+    drawn = draw(found, replace(half, share=left), line)
+    return [*heading, _written(before), *rest, _written(between + drawn + after)]
+
+
+# ── How much room words take ─────────────────────────────────────────────────
+
+def _letters(room: Room, heading: bool = False) -> float:
+    """About how many letters fit on a line."""
+    return room.width / (room.slide * (0.045 if heading else 0.026))
+
+
+def _lines(tokens: list[Token], room: Room) -> int:
+    """About how many lines the words in *tokens* take."""
+    return sum(max(1, math.ceil(len(line) / _letters(room)))
+               for token in tokens if token.type == "inline"
+               for line in token.content.splitlines() or [""])
+
+
+def _taken(tokens: list[Token], room: Room) -> float:
+    """
+    The share of the slide's height that *tokens* take.
 
     An estimate, from the lines those words will take: how tall they really
     are is only known once the slide is laid out, and a chart has to have a
     size before that.
     """
-    left, inside, heading = 0.79, 0, False
+    words, taken, heading, items = room.words, 0.0, None, 0
     for token in tokens:
-        if id(token) in drawn:
-            inside = drawn[id(token)][2]
-        if inside:
-            inside -= 1
-        elif token.type == "heading_open":
-            heading = True
+        if token.type == "heading_open":
+            heading = words.headings[min(int(token.tag[1]), 3) - 1]
+        elif token.type in ("bullet_list_open", "ordered_list_open"):
+            taken += words.lists
+        elif token.type in ("list_item_open", "list_item_close"):
+            items += token.nesting
         elif token.type in ("tr_open", "hr"):
-            left -= 0.055
+            taken += 0.055
         elif token.type in ("inline", "fence", "code_block") and token.level < 9:
-            wide = room.width / (room.slide * (0.045 if heading else 0.026))
+            wide = _letters(room, heading is not None)
             lines = sum(max(1, math.ceil(len(line) / wide))
                         for line in token.content.splitlines() or [""])
-            left -= lines * (0.09 if heading else 0.07) + (0.05 if heading else 0.01)
-            heading = False
-    return left / len(drawn)
+            block = heading or (words.item if items else words.text)
+            taken += block.one + max(0, lines - 1) * block.more
+            heading = None
+    return taken
 
 
 _CALLOUT_KINDS = {
@@ -211,9 +289,9 @@ _CALLOUT_KINDS = {
 }
 
 _CALLOUT_RE = re.compile(
-    r"<blockquote([^>]*)>\s*<p[^>]*>\[!([a-zA-Z]+)\](.*?)</blockquote>",
-    re.DOTALL,
-)
+    r"<blockquote([^>]*)>\s*<p[^>]*>\[!([a-zA-Z]+)\]")
+_QUOTE_RE = re.compile(r"<(/?)blockquote\b")
+_QUOTE_END = "</blockquote>"
 
 # The one attribute that has to survive a block being rewritten: it is what
 # ties a laid-out box back to the line the writer edits, and what a reveal
@@ -240,24 +318,38 @@ def _transform_callouts(html: str) -> str:
     carried onto the div it becomes, so the fold and the reveal steps can
     still find the block.
     """
-    def _replace(m: re.Match[str]) -> str:
+    out, at = [], 0
+    while m := _CALLOUT_RE.search(html, at):
         kind = _CALLOUT_KINDS.get(m.group(2).lower())
-        if kind is None:
-            return m.group(0)
-        stamp = _carried(m.group(1))
-        after = m.group(3)
+        end = _end_of_quote(html, m.end())
+        if kind is None or end is None:
+            out.append(html[at:m.end()])
+            at = m.end()
+            continue
+        after = html[m.end():end]
         if after.startswith("</p>"):
             # Separate paragraphs: [!type]</p>\n<p>content</p>\n
             inner = after[4:].strip()
         else:
             # Same paragraph: [!type]\ncontent</p>\n (or " content</p>")
-            end = after.find("</p>")
-            text = after[:end].strip() if end != -1 else after.strip()
-            rest = after[end + 4:].strip() if end != -1 else ""
+            text, _p, rest = after.partition("</p>")
+            text, rest = text.strip(), rest.strip()
             inner = f"<p>{text}</p>{rest}" if text else rest
-        return f'<div class="callout-{kind}"{stamp}>{inner}</div>'
+        out += (html[at:m.start()],
+                f'<div class="callout-{kind}"{_carried(m.group(1))}>'
+                f'{_transform_callouts(inner)}</div>')
+        at = end + len(_QUOTE_END)
+    return "".join(out) + html[at:]
 
-    return _CALLOUT_RE.sub(_replace, html)
+
+def _end_of_quote(html: str, at: int) -> int | None:
+    """Where the quote open at *at* closes, past any quote inside it."""
+    depth = 1
+    for m in _QUOTE_RE.finditer(html, at):
+        depth += -1 if m.group(1) else 1
+        if not depth:
+            return m.start()
+    return None
 
 
 # A fenced code block with a language, as markdown-it writes it.  The

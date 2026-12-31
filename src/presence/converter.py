@@ -41,6 +41,7 @@ from .memory import release_unused
 from .model import Deck, parse_deck
 from .slides import guide
 from .slides.build import build_deck
+from .slides.chart_measure import words_of
 from .slides.html import deck_to_html
 from .slides.live import LiveProcess
 from .slides.theme_loader import file_state, theme_roots
@@ -321,21 +322,18 @@ class Converter(GObject.Object):
         # Every block is stamped with its document line, which is what turns
         # the laid-out box tree back into a line the writer can edit.  The
         # stylesheet is left out: the renderer hands it over already parsed.
-        base_url = _base_url(base_dir)
+        base_url, size = _base_url(base_dir), (ctx.width, ctx.height)
         html, _info = deck_to_html(
             deck, "", ctx.logo_b64,
             width=ctx.width, height=ctx.height,
             base_url=base_url,
-            only_index=index,
-            sources=sources,
-        )
+            only_index=index, sources=sources, look=ctx.css, words=words_of(
+                deck, ctx.css, size, base_url, sources, self._live.worker))
         png, fold = self._live.render(
-            html, ctx.css, base_url, sources,
-            (ctx.width, ctx.height), width_px)
+            html, ctx.css, base_url, sources, size, width_px)
 
         return SlideFrame(
-            png=png,
-            fold_line=fold,
+            png=png, fold_line=fold,
             index=index,
             n_slides=len(deck),
             width=ctx.width,
@@ -500,11 +498,13 @@ class Converter(GObject.Object):
             page = Path(html_path).read_text(encoding="utf-8")
         else:
             look = self._render_context(meta, base_dir)
+            deck, base_url = parse_deck(text), _base_url(base_dir)
+            sources = self._sources(meta, base_dir, self.allowed_sites)
             page, _info = deck_to_html(
-                parse_deck(text), look.css, look.logo_b64,
-                width=look.width, height=look.height,
-                base_url=_base_url(base_dir), with_skipped=False,
-                sources=self._sources(meta, base_dir, self.allowed_sites))
+                deck, look.css, look.logo_b64,
+                width=look.width, height=look.height, base_url=base_url,
+                with_skipped=False, sources=sources, words=words_of(
+                    deck, look.css, (look.width, look.height), base_url, sources))
         return self_contained(
             page, self._sources(meta, base_dir, self.allowed_sites),
             _base_url(base_dir))

@@ -13,7 +13,7 @@ from itertools import count
 
 from ..i18n import _
 from ..slides.css import read_own_css
-from ..slides.theme_loader import load_all_themes
+from ..slides.theme_loader import load_all_themes, slug_or_mark
 from ..slides.themes import Theme
 
 SLUG_RE             = re.compile(r'^[a-z0-9_-]+$')
@@ -128,7 +128,8 @@ def theme_json(t: Theme) -> dict:
 
 def auto_slug(name: str) -> str:
     """An identifier made from a theme's name."""
-    return re.sub(r"[^a-z0-9_]+", "-", name.lower()).strip("-") or "theme"
+    return slug_or_mark(
+        re.sub(r"[^a-z0-9_]+", "-", name.lower()).strip("-"), name)
 
 
 def free_slug(name: str) -> str:

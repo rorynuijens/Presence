@@ -16,7 +16,7 @@ or overrules them.
 from __future__ import annotations
 
 from . import colours
-from .css_chart import colour_properties
+from .chart_colours import colour_properties
 from .renderer import get_pygments_css
 from .themes import BUILTIN_THEMES, Theme
 

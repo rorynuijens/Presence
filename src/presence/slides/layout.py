@@ -26,11 +26,15 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .chart import without_marks
+from .splitter import split_two_columns
 
 __all__ = ["LayoutPlan", "AUTO_IMAGE_LAYOUT", "choose_layout",
            "gallery_columns", "auto_size", "cell_fit", "single_side",
            "shape_of", "text_weight", "PAIR_SIZE", "TEXT_LONG_WORDS"]
 
+
+# How wide a picture is beside two columns of words: a column of its own.
+_BESIDE_COLUMNS = "34"
 
 # How wide each picture of a flanking pair is, leaving the rest for the text
 # between them.
@@ -256,6 +260,7 @@ def choose_layout(cleaned_md: str, images: list,
     """
     # What a chart is asked for with is not one of the slide's words.
     cleaned_md = without_marks(cleaned_md)[0]
+    columned = bool(images) and split_two_columns(cleaned_md) is not None
     count = len(images)
     aspects = list(aspects or [])
 
@@ -280,6 +285,9 @@ def choose_layout(cleaned_md: str, images: list,
 
     if count == 1:
         position = treatments[0].get("position")
+        size = auto_size(len(cleaned_md.split()))
+        if columned and position not in ("top", "bottom"):
+            size = _BESIDE_COLUMNS
 
         # The slide *is* the picture: the words are not rendered, so there is
         # nothing for it to sit beside whatever the slide says.
@@ -294,7 +302,7 @@ def choose_layout(cleaned_md: str, images: list,
 
         if position in ("left", "right", "top", "bottom"):
             return LayoutPlan("single",
-                              size=auto_size(len(cleaned_md.split())),
+                              size=size,
                               position=position,
                               **facts)
 
@@ -306,11 +314,12 @@ def choose_layout(cleaned_md: str, images: list,
         # A caption over a full-bleed image is a strong effect to apply to
         # a slide whose author only wrote a title and dropped in a picture.
         return LayoutPlan("single",
-                          size=auto_size(len(cleaned_md.split())),
+                          size=size,
                           position=single_side(side_ordinal),
                           **facts)
 
-    if count == 2 and cleaned_md.strip():
+    # Between two pictures there is no room for two columns of words.
+    if count == 2 and cleaned_md.strip() and not columned:
         # Two tall pictures with text between them is a row of three
         # columns. Two wide ones stacked would leave the text nowhere to go,
         # so those keep the gallery.

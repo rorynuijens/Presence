@@ -6,11 +6,12 @@ import html
 from dataclasses import dataclass, field, replace
 from urllib.parse import quote, urlparse
 
-from ..chart_html import Room
+from ..chart_parts import Room, Words
 from ..css_chart import GAP
 from ..image_effects import apply_img_effects
 from ..layout import LayoutPlan
-from ..renderer import render_slide_content
+from ..renderer import COLUMN, render_slide_content, two_columns
+from ..splitter import right_column_start, split_two_columns
 from ..utils import logo_img_tag, progress_bar_html
 from ..web import is_web
 
@@ -42,19 +43,40 @@ class SlideContent:
     line_offset: int | None = None
     #: What charts are drawn in, from the deck's stylesheet.
     colours:  tuple[str, ...] = ()
+    #: How much room the theme's words leave them.
+    measures: Words = Words()
 
     def room(self, share: float = 1.0) -> Room:
         """What a chart in *share* of the slide's width has to be drawn in."""
         room = Room(int(self.width * 0.84 * share), self.height,
-                    colours=self.colours)
+                    colours=self.colours, words=self.measures)
         if self.images and share < 1:   # css_chart.py keeps this much clear
             room = replace(room, width=room.width - GAP * room.font)
         return room
 
     def words(self, share: float = 1.0) -> str:
-        """The slide's text as HTML."""
-        return render_slide_content(
-            self.markdown, self.line_offset, self.room(share), self.lang)
+        """
+        The slide's text as HTML, in two columns when it has a ``|||``.
+
+        *share* is how much of the slide's width there is for it.
+        """
+        cols = split_two_columns(self.markdown)
+        if not cols:
+            # Only words with the whole slide to themselves can make room
+            # for a chart beside them.
+            return render_slide_content(
+                self.markdown, self.line_offset, self.room(share), self.lang,
+                beside=not self.images and not self.plan.kind == "title")
+        # The right column starts after the ||| line, so its blocks are
+        # numbered from there rather than claiming the left column's lines.
+        right_offset = None
+        marker = right_column_start(self.markdown)
+        if self.line_offset is not None and cols[1] and marker is not None:
+            right_offset = self.line_offset + self.markdown.count("\n", 0, marker)
+        left, right = (
+            render_slide_content(words, offset, self.room(COLUMN * share), self.lang)
+            for words, offset in zip(cols, (self.line_offset, right_offset)))
+        return two_columns(left, right)
 
     @property
     def lang(self) -> str:

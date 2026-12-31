@@ -165,6 +165,13 @@ do not reach it; these classes do: `.chart-bar`, `.chart-dot`, `.chart-value`,
 heading), `.chart-tick`, `.chart-rule`, `.chart-base`. Its own rules begin with
 `table.chart[data-chart]`, so yours have to as well.
 
+In a chart where something is bold, the table has `data-marked` and each piece
+that stands out has `data-strong`; the rest is drawn fainter. A stacked chart
+also has `.chart-total`, and `data-last` on the last part of a bar.
+
+A chart beside words is in the second `.col` of a `.two-col`, after the slide's
+headings.
+
 ### What the engine measured
 
 Every slide div carries these, stamped at the one dispatch site so a new
@@ -199,7 +206,7 @@ The five layouts, as emitted:
 | Layout | Slide element | Inside |
 |---|---|---|
 | text | `.slide` | the blocks |
-| two-column | `.slide` | `.two-col > .col` ×2 |
+| two-column (also in the `.slide-text` of the ones below) | `.slide` | `.two-col > .col` ×2 |
 | bleed | `.slide.has-image[data-img-pos="background"]` | `.slide-image > img`, empty `.slide-text` |
 | single | `.slide.has-image[data-img-pos="left"\|"right"]` | `.slide-image > img`, `.slide-text` |
 | pair | `.slide.has-two-images[data-split="h"]` | `.slide-image-a`, `.slide-image-b`, `.slide-text` |
@@ -367,7 +374,7 @@ guarded by either never applies, so a stylesheet that wraps a fallback in
 
 ### Supported, but not laid out as a browser would
 
-Three things are accepted and come out differently from a browser. None
+Four things are accepted and come out differently from a browser. None
 produces a warning.
 
 **A negative `letter-spacing` that resolves to an awkward fraction of a
@@ -400,6 +407,10 @@ whole pixel at the slide's size. Until 2026-12-22 it wrote them in `em`,
 and every deck had the bug: under the built-in light theme the box around
 "Base camp" was 118.8px for a 59.4px line, and the cover title "A cover
 title" broke after "cover".
+
+**A negative `margin-left` on a heading does the same** to many of them: "Our
+plan" gets a box two lines tall and "Visitors" does not. To hang a bar or a
+block in the margin, write `position: relative; left: -34px` instead.
 
 **Under a line-height below 1, the text hangs out of its line.** WeasyPrint
 starts each text box at the top of its line, at the font's full height:
