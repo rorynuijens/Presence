@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:21+0300\n"
+"POT-Creation-Date: 2026-12-31 13:02+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -354,7 +354,7 @@ msgid "No results"
 msgstr "Geen resultaten"
 
 #: src/presence/editor/find_bar.py:183
-#: src/presence/presenter/presenter_window.py:359
+#: src/presence/presenter/presenter_window.py:356
 #, python-brace-format
 msgid "{position} of {count}"
 msgstr "{position} van {count}"
@@ -739,43 +739,47 @@ msgstr "Overgeslagen dia: {title}"
 msgid "Slide {number}: {title}"
 msgstr "Dia {number}: {title}"
 
-#: src/presence/presenter/presenter_window.py:148
+#: src/presence/presenter/pointing.py:322
+msgid "Drag over a part to zoom in on it"
+msgstr "Sleep over een deel om erop in te zoomen"
+
+#: src/presence/presenter/presenter_window.py:139
 #: src/presence/ui/presenter-window.blp:100
 msgid "Rehearsal"
 msgstr "Oefensessie"
 
-#: src/presence/presenter/presenter_window.py:335
+#: src/presence/presenter/presenter_window.py:332
 msgid "Next step"
 msgstr "Volgende stap"
 
-#: src/presence/presenter/presenter_window.py:336
+#: src/presence/presenter/presenter_window.py:333
 #: src/presence/ui/presenter-window.blp:55
-#: src/presence/ui/presenter-window.blp:294
+#: src/presence/ui/presenter-window.blp:340
 msgid "Next slide"
 msgstr "Volgende dia"
 
-#: src/presence/presenter/presenter_window.py:356
+#: src/presence/presenter/presenter_window.py:353
 #: src/presence/ui/slide-row.blp:93
 msgid "Skipped"
 msgstr "Overgeslagen"
 
-#: src/presence/presenter/presenter_window.py:434
+#: src/presence/presenter/presenter_window.py:438
 msgid "The screen is black"
 msgstr "Het scherm is zwart"
 
-#: src/presence/presenter/presenter_window.py:435
+#: src/presence/presenter/presenter_window.py:439
 msgid "The screen is white"
 msgstr "Het scherm is wit"
 
-#: src/presence/presenter/presenter_window.py:461
+#: src/presence/presenter/presenter_window.py:465
 msgid "Resume timer"
 msgstr "Timer hervatten"
 
-#: src/presence/presenter/presenter_window.py:463
+#: src/presence/presenter/presenter_window.py:467
 msgid "Pause timer"
 msgstr "Timer pauzeren"
 
-#: src/presence/presenter/presenter_window.py:465
+#: src/presence/presenter/presenter_window.py:469
 #, python-brace-format
 msgid "{label} (P)"
 msgstr "{label} (P)"
@@ -878,7 +882,7 @@ msgstr "Je systeem is ingesteld op minder beweging, dus dia’s wisselen zonder 
 msgid "Slide deleted"
 msgstr "Dia verwijderd"
 
-#: src/presence/slide_controller.py:130 src/presence/talk_controller.py:124
+#: src/presence/slide_controller.py:130 src/presence/talk_controller.py:129
 #: src/presence/ui/main-window.blp:286 src/presence/ui/shortcuts.blp:52
 msgid "Undo"
 msgstr "Ongedaan maken"
@@ -1351,7 +1355,7 @@ msgstr "Scheid dia’s met drie streepjes"
 msgid "Notes below ^^^ are presenter-only"
 msgstr "Notities onder ^^^ ziet alleen de presentator"
 
-#: src/presence/syntax_reference.py:21 src/presence/ui/presenter-window.blp:392
+#: src/presence/syntax_reference.py:21 src/presence/ui/presenter-window.blp:438
 msgid "Speaker notes"
 msgstr "Sprekersnotities"
 
@@ -1511,7 +1515,12 @@ msgstr "Geel kaderblok met een waarschuwing"
 msgid "Convert the presentation first to open presenter mode."
 msgstr "Zet de presentatie eerst om om de presentatormodus te openen."
 
-#: src/presence/talk_controller.py:121
+#: src/presence/talk_controller.py:116
+#, python-brace-format
+msgid "Could not save the rehearsal timings: {error}"
+msgstr "Kon de oefentijden niet opslaan: {error}"
+
+#: src/presence/talk_controller.py:126
 #, python-brace-format
 msgid "Rehearsal timings saved for {count} slide"
 msgid_plural "Rehearsal timings saved for {count} slides"
@@ -1519,12 +1528,12 @@ msgstr[0] "Oefentijden bewaard voor {count} dia"
 msgstr[1] "Oefentijden bewaard voor {count} dia’s"
 
 #. Translators: elapsed time, then the target, "Speaking: 04:10 / 20:00".
-#: src/presence/talk_controller.py:138
+#: src/presence/talk_controller.py:143
 #, python-brace-format
 msgid "Speaking: {elapsed} / {target}"
 msgstr "Spreektijd: {elapsed} / {target}"
 
-#: src/presence/talk_controller.py:141
+#: src/presence/talk_controller.py:146
 #, python-brace-format
 msgid "Speaking: {elapsed}"
 msgstr "Spreektijd: {elapsed}"
@@ -2053,11 +2062,11 @@ msgstr "Oefenen"
 msgid "Settings…"
 msgstr "Voorkeuren…"
 
-#: src/presence/ui/main-window.blp:299 src/presence/ui/shortcuts.blp:213
+#: src/presence/ui/main-window.blp:299 src/presence/ui/shortcuts.blp:228
 msgid "Keyboard shortcuts"
 msgstr "Sneltoetsen"
 
-#: src/presence/ui/main-window.blp:300 src/presence/ui/shortcuts.blp:208
+#: src/presence/ui/main-window.blp:300 src/presence/ui/shortcuts.blp:223
 msgid "Guide"
 msgstr "Handleiding"
 
@@ -2104,52 +2113,68 @@ msgid "More"
 msgstr "Meer"
 
 #: src/presence/ui/presenter-window.blp:140
+msgid "Pointer on the audience screen (hold L)"
+msgstr "Aanwijzer op het publieksscherm (houd L ingedrukt)"
+
+#: src/presence/ui/presenter-window.blp:143
+msgid "Pointer on the audience screen"
+msgstr "Aanwijzer op het publieksscherm"
+
+#: src/presence/ui/presenter-window.blp:156
 msgid "Blank audience screen (B)"
 msgstr "Publieksscherm zwart maken (B)"
 
-#: src/presence/ui/presenter-window.blp:143
+#: src/presence/ui/presenter-window.blp:159
 msgid "Blank audience screen"
 msgstr "Publieksscherm zwart maken"
 
-#: src/presence/ui/presenter-window.blp:154
+#: src/presence/ui/presenter-window.blp:170
 msgid "The slideshow is closed"
 msgstr "De diavoorstelling is gesloten"
 
-#: src/presence/ui/presenter-window.blp:155
+#: src/presence/ui/presenter-window.blp:171
 msgid "Show slideshow again"
 msgstr "Diavoorstelling weer tonen"
 
-#: src/presence/ui/presenter-window.blp:170
+#: src/presence/ui/presenter-window.blp:186
 msgid "Slide progress"
 msgstr "Voortgang"
 
-#: src/presence/ui/presenter-window.blp:177
+#: src/presence/ui/presenter-window.blp:193
 msgid "Time of day"
 msgstr "Tijd"
 
-#: src/presence/ui/presenter-window.blp:224
+#: src/presence/ui/presenter-window.blp:240
 msgid "Current slide"
 msgstr "Huidige dia"
 
-#: src/presence/ui/presenter-window.blp:237
+#: src/presence/ui/presenter-window.blp:253
 msgid "Time on this slide"
 msgstr "Tijd op deze dia"
 
-#: src/presence/ui/presenter-window.blp:355
-#: src/presence/ui/presenter-window.blp:359
+#: src/presence/ui/presenter-window.blp:291
+msgid "Show the whole slide (Escape)"
+msgstr "De hele dia tonen (Escape)"
+
+#: src/presence/ui/presenter-window.blp:299
+msgid "Show the whole slide"
+msgstr "De hele dia tonen"
+
+#: src/presence/ui/presenter-window.blp:401
+#: src/presence/ui/presenter-window.blp:405
 msgid "Decrease notes font size"
 msgstr "Notities kleiner"
 
-#: src/presence/ui/presenter-window.blp:369
-#: src/presence/ui/presenter-window.blp:373
+#: src/presence/ui/presenter-window.blp:415
+#: src/presence/ui/presenter-window.blp:419
 msgid "Increase notes font size"
 msgstr "Notities groter"
 
-#: src/presence/ui/presenter-window.blp:417
+#: src/presence/ui/presenter-window.blp:463
 msgid "Move slideshow to other screen"
 msgstr "Diavoorstelling naar ander scherm verplaatsen"
 
-#: src/presence/ui/presenter-window.blp:418
+#: src/presence/ui/presenter-window.blp:464
 msgid "Reset timer"
 msgstr "Timer terugzetten"
 
@@ -2367,26 +2392,38 @@ msgid "Next slide, or the next reveal (presentation clickers)"
 msgstr "Volgende dia, of de volgende onthulling (presentatieklikkers)"
 
 #: src/presence/ui/shortcuts.blp:179
+msgid "First slide"
+msgstr "Eerste dia"
+
+#: src/presence/ui/shortcuts.blp:184
+msgid "Last slide"
+msgstr "Laatste dia"
+
+#: src/presence/ui/shortcuts.blp:189
+msgid "Hold for a pointer on the audience screen; drag over the slide to zoom in"
+msgstr "Ingedrukt houden voor een aanwijzer op het publieksscherm; sleep over de dia om in te zoomen"
+
+#: src/presence/ui/shortcuts.blp:194
 msgid "All slides; pick one to go to it"
 msgstr "Alle dia’s; kies er een om erheen te gaan"
 
-#: src/presence/ui/shortcuts.blp:184
+#: src/presence/ui/shortcuts.blp:199
 msgid "Pause or resume the timer"
 msgstr "De timer pauzeren of hervatten"
 
-#: src/presence/ui/shortcuts.blp:189
+#: src/presence/ui/shortcuts.blp:204
 msgid "Black out the audience screen"
 msgstr "Het publieksscherm zwart maken"
 
-#: src/presence/ui/shortcuts.blp:194
+#: src/presence/ui/shortcuts.blp:209
 msgid "White out the audience screen"
 msgstr "Het publieksscherm wit maken"
 
-#: src/presence/ui/shortcuts.blp:199
-msgid "Close the slide grid, or end the presentation"
-msgstr "Het dia-overzicht sluiten, of de presentatie beëindigen"
+#: src/presence/ui/shortcuts.blp:214
+msgid "Close the slide grid, show the whole slide, or end the presentation"
+msgstr "Het dia-overzicht sluiten, de hele dia tonen, of de presentatie beëindigen"
 
-#: src/presence/ui/shortcuts.blp:204
+#: src/presence/ui/shortcuts.blp:219
 msgid "Help"
 msgstr "Hulp"
 

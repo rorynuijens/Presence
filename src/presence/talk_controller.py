@@ -109,7 +109,12 @@ class TalkController:
 
     def keep_rehearsal(self, path, text: str, measured: list) -> None:
         """File what a rehearsal measured, and offer to take it back."""
-        previous = self._rehearsals.record(path, text, measured)
+        try:
+            previous = self._rehearsals.record(path, text, measured)
+        except OSError as e:
+            self._win.show_error(
+                _("Could not save the rehearsal timings: {error}").format(error=e))
+            return
         self._win.sidebar.refresh_rehearsal()
         timed = sum(1 for m in measured if m is not None)
 

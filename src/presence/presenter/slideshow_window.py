@@ -11,15 +11,16 @@ from typing import TYPE_CHECKING, Protocol
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk
 
 from ..handlers import connect, connect_call
 from ..memory import release_unused
 from ..motion import reduces_motion
 from ..resources import ui_path
 from ..slides.thumbnails_render import PdfPages
-from .drawn_pages import DrawnPages
+from .drawn_pages import DrawnPages, texture_of
 from .monitors import AudiencePlacement
+from .pointing import Part, Place, SlideMarks
 
 if TYPE_CHECKING:                       # imported for the annotations only
     from .presenter_window import PresenterWindow
@@ -57,6 +58,8 @@ class NoAudience:
     def load(self) -> None: pass
     def show_step(self, _index: int) -> None: pass
     def set_blank(self, _colour) -> None: pass
+    def point(self, _place) -> None: pass
+    def show_part(self, _part) -> None: pass
     def move_to_other_monitor(self) -> None: pass
     def close_by_presenter(self) -> None: pass
 
@@ -80,6 +83,7 @@ class SlideshowWindow(Adw.Window):
     _chrome:   Adw.ToolbarView = Gtk.Template.Child("chrome")
     _surround: Gtk.Box         = Gtk.Template.Child("surround")
     _stack:    Gtk.Stack       = Gtk.Template.Child("stack")
+    _marks:    SlideMarks      = Gtk.Template.Child("marks")
     _fullscreen_btn: Gtk.Button = Gtk.Template.Child("fullscreen_btn")
 
     def __init__(self, pdf_path, n_steps: int,
@@ -109,6 +113,8 @@ class SlideshowWindow(Adw.Window):
         self._pages = DrawnPages(step_pages or range(max(0, n_steps)), 1920,
                                  after_drawing=release_unused)
         self._blanked: bool = False
+        # The part of the slide on screen, or None for all of it.
+        self._part: Part | None = None
         # Whether a new stop fades in over the last one (see _fades()).
         self._crossfade: bool = crossfade
         # The stop on screen, so showing it again is never a transition.
@@ -128,6 +134,7 @@ class SlideshowWindow(Adw.Window):
         )
         connect_call(self._fullscreen_btn, "clicked", self.toggle_fullscreen)
         connect(self, "notify::fullscreened", self._on_fullscreened)
+        connect_call(self, "realize", self._watch_screen)
         self.placement = AudiencePlacement(self, parent_window)
         # Before it is shown: at its usual size it nearly fills a small
         # screen, and the desktop then maximises it by itself.
@@ -148,11 +155,12 @@ class SlideshowWindow(Adw.Window):
         # This window's own two keys, when it is a window of its own: F11
         # fills the screen, and Escape gives the screen back rather than
         # ending the talk — the presenter is underneath, and Escape there
-        # still ends it.
+        # still ends it.  Zoomed in, it shows the whole slide first.
         if self._windowed and keyval == Gdk.KEY_F11:
             self.toggle_fullscreen()
             return True
-        if self._windowed and keyval == Gdk.KEY_Escape and self.is_fullscreen():
+        if (self._windowed and keyval == Gdk.KEY_Escape and self._part is None
+                and self.is_fullscreen()):
             self.unfullscreen()
             return True
         return self._presenter.handle_key(keyval, state)
@@ -242,10 +250,32 @@ class SlideshowWindow(Adw.Window):
         """Pixel width to rasterize pages at: the monitor's, within reason."""
         try:
             monitor = self.get_display().get_monitor_at_surface(self.get_surface())
-            width = monitor.get_geometry().width * monitor.get_scale_factor()
+            width = round(monitor.get_geometry().width * monitor.get_scale())
         except Exception:
             width = 1920
         return int(min(3840, max(1280, width)))
+
+    def _watch_screen(self) -> None:
+        """
+        Hear which screen the window is on, now that it has a surface.
+
+        It opens before the desktop has put it on one, and may move later.
+        """
+        surface = self.get_surface()
+        for signal in ("enter-monitor", "leave-monitor", "notify::scale"):
+            connect_call(surface, signal, self._fit_screen)
+
+    def _fit_screen(self) -> None:
+        """Draw the pages again if this screen wants them at another width."""
+        if self._closing or self._pages.pdf is None:
+            return
+        width = self._slideshow_width()
+        if width == self._pages.width:
+            return
+        self._pages.redraw(width)
+        if not self._blanked:
+            self._show_page(self._pending)
+        self._pages.move_to(self._pending)
 
     def show_step(self, index: int) -> None:
         """
@@ -256,6 +286,7 @@ class SlideshowWindow(Adw.Window):
         """
         index = max(0, min(index, self._n_steps - 1))
         self._pending = index
+        self._part = None
         self._blanked = False
         self._apply_surround("#000000")
         self._show_page(index)
@@ -264,9 +295,10 @@ class SlideshowWindow(Adw.Window):
     def _show_page(self, index: int) -> None:
         if self._closing or not 0 <= index < self._n_steps:
             return
-        page = self._pages.picture(index)
+        page = self._drawn_part(index) or self._pages.picture(index)
         if page is None:
             return
+        self._marks.ratio = page.get_intrinsic_aspect_ratio()
         # Only a move to another stop fades.  The same stop shown again (the
         # screen coming back from blank) is replaced where it stands.
         moving = self._shown is not None and index != self._shown
@@ -281,6 +313,26 @@ class SlideshowWindow(Adw.Window):
         else:
             self._stack.set_transition_type(Gtk.StackTransitionType.NONE)
             self._picture.set_paintable(page)
+
+    def _drawn_part(self, index: int) -> Gdk.Texture | None:
+        """The part being shown, drawn from the PDF so that it is sharp."""
+        page = self._pages.page_of(index)
+        if self._part is None or page is None or self._pdf is None:
+            return None
+        return self._pdf.render(page, self._pages.width, texture_of, self._part)
+
+    def show_part(self, part: Part | None) -> None:
+        """Fill the screen with *part* of the slide, or show all of it."""
+        self._part = part
+        if self._closing or self._blanked:
+            return                      # it shows when the slide comes back
+        self._show_page(self._pending)
+        # The last part drawn is as large as a page, and is not needed now.
+        GLib.idle_add(release_unused, priority=GLib.PRIORITY_LOW)
+
+    def point(self, place: Place | None) -> None:
+        """Show the dot at *place* on the screen, or take it away."""
+        self._marks.show(place)
 
     def _pictures(self) -> list:
         child, found = self._stack.get_first_child(), []

@@ -199,8 +199,9 @@ def _placeholder_png() -> bytes:
         return b""
 
 
-def _render_page_hires(doc, page_index: int, cairo, width_px: int, encode=None) -> bytes:
-    """Render one Poppler page to PNG at *width_px* wide."""
+def _render_page_hires(doc, page_index: int, cairo, width_px: int,
+                       encode=None, part=None) -> bytes:
+    """Render one Poppler page, or a part of it, to PNG at *width_px* wide."""
     page   = doc.get_page(page_index)
     pw, ph = page.get_size()           # PDF points (72 pt = 1 inch)
 
@@ -215,6 +216,10 @@ def _render_page_hires(doc, page_index: int, cairo, width_px: int, encode=None) 
     ctx.set_source_rgb(1, 1, 1)
     ctx.paint()
 
+    if part is not None:
+        x, y, size = part
+        ctx.scale(1 / size, 1 / size)
+        ctx.translate(-x * width_px, -y * height_px)
     ctx.scale(scale, scale)
     page.render(ctx)
 
@@ -277,18 +282,20 @@ class PdfPages:
     def n_pages(self) -> int:
         return self._doc.get_n_pages() if self._doc is not None else 0
 
-    def render(self, index: int, width_px: int, encode=None):
+    def render(self, index: int, width_px: int, encode=None, part=None):
         """
         Page *index* as a PNG *width_px* wide, or None.
 
-        *encode* makes something else of the drawn cairo surface.
+        *encode* makes something else of the drawn cairo surface.  *part* is
+        (x, y, size), in shares of the page, to fill the picture with a part
+        of it.
         """
         if not 0 <= index < self.n_pages:
             return None
         try:
             with self._lock:
                 return _render_page_hires(self._doc, index, self._cairo,
-                                          max(1, width_px), encode)
+                                          max(1, width_px), encode, part)
         except Exception as e:
             log.warning("Page render failed for page %d: %s", index + 1, e)
             return None

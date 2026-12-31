@@ -7,6 +7,8 @@ presenter — The two windows of a talk.
 ``monitors``         which screen the room's window goes on
 ``timer``            the clock, the pace and what each slide took
 ``teleprompter``     the running script
+``pointing``         the pointer and the zoom, for the room to follow
+``keys``             what each key does during a talk
 ``overview``         every slide at once, to pick one from
 ``progress``         the row of dots under the header
 ``stops``            slides and reveal steps, as presses of the advance key

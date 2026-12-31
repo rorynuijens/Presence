@@ -30,23 +30,33 @@ template $PresenceSlideshowWindow: Adw.Window {
       vexpand: true;
       // Two pictures, so that a new stop can fade in over the one before: the
       // next page goes into the hidden picture and the stack moves to it.
-      Gtk.Stack stack {
-        hexpand: true;
-        vexpand: true;
+      Gtk.Overlay {
+        // The speaker's pointer.
 
-        Gtk.Picture {
-          can-shrink: true;
-          content-fit: contain;
-          hexpand: true;
-          vexpand: true;
+        [overlay]
+        $PresenceSlideMarks marks {
+          can-target: false;
+          accessible-role: presentation;
         }
 
-        Gtk.Picture {
-          can-shrink: true;
-          content-fit: contain;
+        child: Gtk.Stack stack {
           hexpand: true;
           vexpand: true;
-        }
+
+          Gtk.Picture {
+            can-shrink: true;
+            content-fit: contain;
+            hexpand: true;
+            vexpand: true;
+          }
+
+          Gtk.Picture {
+            can-shrink: true;
+            content-fit: contain;
+            hexpand: true;
+            vexpand: true;
+          }
+        };
       }
     };
   };
