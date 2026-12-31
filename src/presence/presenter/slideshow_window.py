@@ -322,7 +322,7 @@ class SlideshowWindow(Adw.Window):
         return self._pdf.render(page, self._pages.width, texture_of, self._part)
 
     def show_part(self, part: Part | None) -> None:
-        """Fill the screen with *part* of the slide, or show all of it."""
+        """Show *part* of the slide as large as fits, or all of it."""
         self._part = part
         if self._closing or self._blanked:
             return                      # it shows when the slide comes back

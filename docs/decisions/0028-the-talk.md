@@ -58,8 +58,9 @@ through `_go_to_stop()`, which forgets the blank.
 **The room can be shown where to look** (1.35). The speaker points at, and
 drags over, the picture of the slide in the presenter; a dot, or that part of
 the slide, shows in the room. Nothing is drawn on the slide or kept.
-- The part has the slide's shape and is drawn again from the PDF, so it is
-  sharp. The presenter keeps showing the whole slide, with a frame around what
+- The part is exactly what was dragged over, in any shape, with black around it
+  (1.35.1). In 1.35.0 it kept the slide's shape, and took in more than was
+  asked for. It is drawn again from the PDF, so it is sharp. The presenter keeps showing the whole slide, with a frame around what
   the room sees and the rest darker.
 - Any move shows the whole of the slide it goes to. Escape lifts a blank
   screen first, then the zoom, and only then ends the talk.
