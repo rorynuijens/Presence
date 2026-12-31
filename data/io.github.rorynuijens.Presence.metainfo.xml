@@ -76,6 +76,19 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.36.0" date="2026-12-31">
+      <description>
+        <p>Charts that make their point.</p>
+        <ul>
+          <li>What is bold in a chart's table stands out, and the rest turns quiet: a number, a row or a column.</li>
+          <li>Stacked bars show what a total is made of.</li>
+          <li>A chart moves beside your words by itself when there are two lines or more, so it keeps its height.</li>
+          <li>A chart fits under the large headings of themes such as Paris and Ulft, and has its theme's colours while you type.</li>
+          <li>Two columns work on a slide with a picture, and a box keeps the quote inside it.</li>
+          <li>Themes with names in Chinese, Russian or another script can be installed next to each other.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.35.1" date="2026-12-31">
       <description>
         <p>Zoom in on exactly the part you want.</p>
