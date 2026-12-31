@@ -2122,11 +2122,11 @@ msgstr "Aanwijzer in de presentatie"
 
 #: src/presence/ui/presenter-window.blp:156
 msgid "Blank audience screen (B)"
-msgstr "Presentatie zwart maken (B)"
+msgstr "Scherm zwart maken (B)"
 
 #: src/presence/ui/presenter-window.blp:159
 msgid "Blank audience screen"
-msgstr "Presentatie zwart maken"
+msgstr "Scherm zwart maken"
 
 #: src/presence/ui/presenter-window.blp:170
 msgid "The slideshow is closed"
@@ -2413,11 +2413,11 @@ msgstr "De timer pauzeren of hervatten"
 
 #: src/presence/ui/shortcuts.blp:204
 msgid "Black out the audience screen"
-msgstr "De presentatie zwart maken"
+msgstr "Het scherm zwart maken"
 
 #: src/presence/ui/shortcuts.blp:209
 msgid "White out the audience screen"
-msgstr "De presentatie wit maken"
+msgstr "Het scherm wit maken"
 
 #: src/presence/ui/shortcuts.blp:214
 msgid "Close the slide grid, show the whole slide, or end the presentation"

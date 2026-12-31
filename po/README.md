@@ -45,7 +45,8 @@ release that changes it. Terms: *dia* (slide), *presentatie* (deck),
 *sprekersnotities* (speaker notes), *spreektekst* (script), *presentator*
 (presenter), *thema* (theme), *opbouwen* (build), *van internet* (from the web,
 never "van het web"; a page is still a *webpagina*). What the audience sees is
-the *presentatie* too, never the "publieksscherm".
+the *presentatie* too, and it is the *scherm* that turns black or white; never
+the "publieksscherm".
 
 ## Form of address
 
