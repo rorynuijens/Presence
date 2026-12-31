@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 14:51+0300\n"
+"POT-Creation-Date: 2026-12-31 15:32+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -967,20 +967,20 @@ msgstr ""
 msgid "The entry “{name}” would be written outside the folder it is unpacked into."
 msgstr ""
 
-#: src/presence/slides/build.py:44
+#: src/presence/slides/build.py:45
 msgid "The presentation takes too long to draw, so the build was stopped. Try splitting it into more than one file."
 msgstr ""
 
-#: src/presence/slides/build.py:47
+#: src/presence/slides/build.py:48
 #, python-brace-format
 msgid "Slide {number} takes too long to draw, so the build was stopped. Look for a very detailed SVG picture, or a very long piece of text without spaces."
 msgstr ""
 
-#: src/presence/slides/build.py:113
+#: src/presence/slides/build.py:114
 msgid "No slides found. Separate slides with `---` in your Markdown."
 msgstr ""
 
-#: src/presence/slides/build.py:116
+#: src/presence/slides/build.py:117
 msgid "Every slide is skipped, so there is nothing to show."
 msgstr ""
 

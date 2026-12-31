@@ -374,7 +374,7 @@ guarded by either never applies, so a stylesheet that wraps a fallback in
 
 ### Supported, but not laid out as a browser would
 
-Three things are accepted and come out differently from a browser. None
+Four things are accepted and come out differently from a browser. None
 produces a warning.
 
 **A negative `letter-spacing` that resolves to an awkward fraction of a
@@ -407,6 +407,10 @@ whole pixel at the slide's size. Until 2026-12-22 it wrote them in `em`,
 and every deck had the bug: under the built-in light theme the box around
 "Base camp" was 118.8px for a 59.4px line, and the cover title "A cover
 title" broke after "cover".
+
+**A negative `margin-left` on a heading does the same** to many of them: "Our
+plan" gets a box two lines tall and "Visitors" does not. To hang a bar or a
+block in the margin, write `position: relative; left: -34px` instead.
 
 **Under a line-height below 1, the text hangs out of its line.** WeasyPrint
 starts each text box at the top of its line, at the font's full height:

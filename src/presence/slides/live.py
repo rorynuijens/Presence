@@ -140,6 +140,9 @@ class LiveRenderer:
     Belongs to one converter and is called from its single frame worker.
     """
 
+    #: It draws where it is called, so it has no process to lend.
+    worker: Worker | None = None
+
     def __init__(self) -> None:
         self.forget()
 
@@ -281,6 +284,11 @@ class LiveProcess:
 
     def __init__(self) -> None:
         self._worker = Worker()
+
+    @property
+    def worker(self) -> Worker:
+        """The process, for what else a picture takes."""
+        return self._worker
 
     def render(self, html: str, css: str, base_url: str, sources,
                size: tuple[int, int], width_px: int

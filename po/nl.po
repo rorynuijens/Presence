@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: presence\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 14:51+0300\n"
+"POT-Creation-Date: 2026-12-31 15:32+0300\n"
 "PO-Revision-Date: 2026-12-22 11:55+0000\n"
 "Last-Translator: Reviewed by a native speaker, 2026-12-22\n"
 "Language-Team: Dutch\n"
@@ -969,20 +969,20 @@ msgstr "Het is beveiligd met een wachtwoord. Haal dat eraf met het programma waa
 msgid "The entry “{name}” would be written outside the folder it is unpacked into."
 msgstr "“{name}” zou buiten de map terechtkomen waarin het wordt uitgepakt."
 
-#: src/presence/slides/build.py:44
+#: src/presence/slides/build.py:45
 msgid "The presentation takes too long to draw, so the build was stopped. Try splitting it into more than one file."
 msgstr "Het tekenen van de presentatie duurt te lang, dus het opbouwen is gestopt. Probeer de presentatie over meer bestanden te verdelen."
 
-#: src/presence/slides/build.py:47
+#: src/presence/slides/build.py:48
 #, python-brace-format
 msgid "Slide {number} takes too long to draw, so the build was stopped. Look for a very detailed SVG picture, or a very long piece of text without spaces."
 msgstr "Het tekenen van dia {number} duurt te lang, dus het opbouwen is gestopt. Kijk of er een heel gedetailleerde SVG-afbeelding op staat, of een heel lang stuk tekst zonder spaties."
 
-#: src/presence/slides/build.py:113
+#: src/presence/slides/build.py:114
 msgid "No slides found. Separate slides with `---` in your Markdown."
 msgstr "Geen dia’s gevonden. Zet `---` tussen de dia’s in je Markdown."
 
-#: src/presence/slides/build.py:116
+#: src/presence/slides/build.py:117
 msgid "Every slide is skipped, so there is nothing to show."
 msgstr "Elke dia wordt overgeslagen, dus er is niets te tonen."
 

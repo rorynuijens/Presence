@@ -278,18 +278,37 @@ the right.
 |----------|---------:|
 | Friday   |       12 |
 | Saturday |       31 |
-| Sunday   |       48 |
+| **Sunday** |     48 |
 
 ^^^
 
 This is a table too. The line above it, with "chart: bars" in it, draws it as
 bars. Change a number and watch the bar follow.
 
-Make a day or a number bold, and it stands out from the rest.
+Sunday stands out because it is bold in the table. A single number can be bold
+too, or the heading of a column.
 
-Write lines instead of bars for something that goes up and down over time,
-shares for the parts of a whole, or stacked for bars made of several columns.
-Leave the line out, and it is a table again.
+Write lines instead of bars for something that goes up and down over time, or
+shares for the parts of a whole. Leave the line out, and it is a table again.
+
+---
+
+## Say something about a chart
+
+- Two lines of words or more, and the chart moves to their right
+- The bars are stacked: each is made of two numbers, with the total on top
+
+<!-- chart: stacked -->
+| Day      | Children | Adults |
+|----------|---------:|-------:|
+| Friday   |        4 |      8 |
+| Saturday |       13 |     18 |
+| Sunday   |       22 |     26 |
+
+^^^
+
+Write stacked instead of bars, and give the table more than one column of
+numbers. Leave out the words, and the chart takes the whole slide.
 
 ---
 

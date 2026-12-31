@@ -353,7 +353,10 @@ code { border-radius: var(--t-radius-s); }
 .slide:not(.title-slide):not([data-class~="section"]) h1 {
     border-left: 18px solid var(--sp-red);
     padding-left: 24px;
-    margin-left: -42px;
+    /* Moved, not given a negative margin: that makes WeasyPrint double the
+       height of a heading (THEME-CONTRACT.md, section 5). */
+    position: relative;
+    left: -42px;
 }
 
 ul { list-style: none; }

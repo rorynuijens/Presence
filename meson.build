@@ -128,6 +128,7 @@ sources = {
     'chart.py',
     'chart_colours.py',
     'chart_html.py',
+    'chart_measure.py',
     'chart_parts.py',
     'cli.py',
     'colours.py',

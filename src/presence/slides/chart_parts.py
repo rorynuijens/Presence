@@ -22,6 +22,34 @@ _TALLEST, _SHORTEST = 0.62, 0.34
 
 
 @dataclass(frozen=True)
+class Taken:
+    """What a block of words takes of the slide's height."""
+
+    #: With one line, and the space around it.
+    one:  float
+    #: For every line after that.
+    more: float
+
+
+@dataclass(frozen=True)
+class Words:
+    """
+    What the words of a theme take of the slide's height.
+
+    As it is here it fits the built-in themes; ``chart_measure.py`` measures.
+    """
+
+    #: What there is to fill, inside the margins.
+    room:     float = 0.79
+    #: Headings of the first, second and third level.
+    headings: tuple[Taken, ...] = (Taken(0.14, 0.09),) * 3
+    text:     Taken = Taken(0.08, 0.07)
+    item:     Taken = Taken(0.08, 0.07)
+    #: What a list takes besides its items.
+    lists:    float = 0.0
+
+
+@dataclass(frozen=True)
 class Room:
     """What there is to draw on: the width in pixels, and the slide's height."""
 
@@ -31,6 +59,8 @@ class Room:
     share:  float = _TALLEST
     #: The colours of the series, for what is drawn as an SVG.
     colours: tuple[str, ...] = ()
+    #: How tall the words are that share the slide with it.
+    words:  Words = Words()
 
     @property
     def font(self) -> int:

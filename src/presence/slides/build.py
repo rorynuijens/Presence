@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import limits
+from .chart_measure import words_of
 from .html import deck_to_html
 from .lighter import lighten
 from .message import Message
@@ -115,6 +116,8 @@ def build_deck(deck: Deck, look: RenderContext, sources: SourcePolicy,
         raise ValueError(Message(
             "Every slide is skipped, so there is nothing to show."))
     write = partial(deck_to_html, deck, look.css, look.logo_b64,
+                    words=words_of(deck, look.css, (look.width, look.height),
+                                   base_url, sources, worker),
                     width=look.width, height=look.height, base_url=base_url)
     html, slide_info = write(reveal=reveal, sources=sources)
 

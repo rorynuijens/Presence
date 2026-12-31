@@ -182,7 +182,7 @@ def _with_charts(tokens: list[Token], wanted: dict[int, str],
         halves = _beside(words, found, line, room)
         if halves:
             return halves
-    room = replace(room, share=(_ROOM - _taken(words, room)) / len(places))
+    room = replace(room, share=(room.words.room - _taken(words, room)) / len(places))
     for at, found, line in reversed(places):
         words.insert(at, _written(draw(found, room, line)))
     return words
@@ -230,7 +230,7 @@ def _beside(words: list[Token], found: chart.Chart, line: int | None,
         start += 3                      # its opening, its words, its closing
     heading, rest = words[:start], words[start:]
     half = replace(room, width=int(room.width * COLUMN))
-    left = _ROOM - _taken(heading, room)
+    left = room.words.room - _taken(heading, room)
     if (not rest or any(token.type not in _WORDS for token in rest)
             or _lines(rest, room) < 2 or _taken(rest, half) > left
             or len(found.points) > _MOST_BESIDE[found.kind]
@@ -242,10 +242,6 @@ def _beside(words: list[Token], found: chart.Chart, line: int | None,
 
 
 # ── How much room words take ─────────────────────────────────────────────────
-
-#: The share of a slide's height that is inside its margins, and to be filled.
-_ROOM = 0.79
-
 
 def _letters(room: Room, heading: bool = False) -> float:
     """About how many letters fit on a line."""
@@ -267,18 +263,23 @@ def _taken(tokens: list[Token], room: Room) -> float:
     are is only known once the slide is laid out, and a chart has to have a
     size before that.
     """
-    taken, heading = 0.0, False
+    words, taken, heading, items = room.words, 0.0, None, 0
     for token in tokens:
         if token.type == "heading_open":
-            heading = True
+            heading = words.headings[min(int(token.tag[1]), 3) - 1]
+        elif token.type in ("bullet_list_open", "ordered_list_open"):
+            taken += words.lists
+        elif token.type in ("list_item_open", "list_item_close"):
+            items += token.nesting
         elif token.type in ("tr_open", "hr"):
             taken += 0.055
         elif token.type in ("inline", "fence", "code_block") and token.level < 9:
-            wide = _letters(room, heading)
+            wide = _letters(room, heading is not None)
             lines = sum(max(1, math.ceil(len(line) / wide))
                         for line in token.content.splitlines() or [""])
-            taken += lines * (0.09 if heading else 0.07) + (0.05 if heading else 0.01)
-            heading = False
+            block = heading or (words.item if items else words.text)
+            taken += block.one + max(0, lines - 1) * block.more
+            heading = None
     return taken
 
 

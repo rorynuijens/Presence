@@ -6,7 +6,7 @@ import html
 from dataclasses import dataclass, field, replace
 from urllib.parse import quote, urlparse
 
-from ..chart_parts import Room
+from ..chart_parts import Room, Words
 from ..css_chart import GAP
 from ..image_effects import apply_img_effects
 from ..layout import LayoutPlan
@@ -43,11 +43,13 @@ class SlideContent:
     line_offset: int | None = None
     #: What charts are drawn in, from the deck's stylesheet.
     colours:  tuple[str, ...] = ()
+    #: How much room the theme's words leave them.
+    measures: Words = Words()
 
     def room(self, share: float = 1.0) -> Room:
         """What a chart in *share* of the slide's width has to be drawn in."""
         room = Room(int(self.width * 0.84 * share), self.height,
-                    colours=self.colours)
+                    colours=self.colours, words=self.measures)
         if self.images and share < 1:   # css_chart.py keeps this much clear
             room = replace(room, width=room.width - GAP * room.font)
         return room

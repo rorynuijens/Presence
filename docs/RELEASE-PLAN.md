@@ -146,13 +146,15 @@ is drawn on the slides and nothing is kept.
 
 ## 1.36 — Charts, part two
 
-*Settled on 31 December 2026, after using 1.33 (0035).* Units and a picture
+*Settled after using 1.33, and released on 31 December 2026 (0035).* Units and a picture
 beside a chart worked already.
 
 - **I75. What was missed most.** Bold in the table stands out in the chart, and
   `stacked` draws bars made of parts. Not chosen: series in steps, and numbers
   from a CSV file.
 - **I76. A chart beside words**, on its own when there are two lines or more.
+- *Added:* a chart gets the height the theme's own headings leave it. In seven
+  themes it could be clipped.
 
 **Fixes**
 - **#105 A quote inside a callout breaks it.** *Fidelity, reproduced.* The

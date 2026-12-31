@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from . import agenda, chart, links, reveal as reveal_steps
 from . import stamps
 from .chart_colours import colours_in
+from .chart_parts import Words
 from .kinds import SlideContent, render_slide
 from .layout import LayoutPlan, choose_layout
 from .sources import (INLINE, INSIDE, LOCAL, NOT_ALLOWED, OUTSIDE, REMOTE,
@@ -34,6 +35,8 @@ def deck_to_html(
     reveal: bool = False,
     sources: SourcePolicy | None = None,
     with_skipped: bool = True,
+    look: str | None = None,
+    words: Words | None = None,
 ) -> tuple[str, list[dict]]:
     """
     Turn a deck into one HTML page.
@@ -57,6 +60,10 @@ def deck_to_html(
       the web.
     * *with_skipped* — write the skipped slides too, after all the others, so
       that a theme that counts slides counts the talk's.  An export does not.
+    * *look* — the stylesheet, for a page that is written without its *css*.
+      A chart needs its colours all the same.
+    * *words* — how tall the theme's words are, for the charts among them
+      (see chart_measure.py).
     """
     meta = deck.meta
     if sources is None:
@@ -90,7 +97,9 @@ def deck_to_html(
             width=width, height=height,
             base_url=base_url,
             line_offset=slide.start_line,
-            colours=colours_in(css, slide.directives.get("theme", "")),
+            colours=colours_in(css if look is None else look,
+                               slide.directives.get("theme", "")),
+            measures=words or Words(),
         )
         fragment = render_slide(content)
         if slide.has_agenda:
