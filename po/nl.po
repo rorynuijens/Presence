@@ -2114,19 +2114,19 @@ msgstr "Meer"
 
 #: src/presence/ui/presenter-window.blp:140
 msgid "Pointer on the audience screen (hold L)"
-msgstr "Aanwijzer op het publieksscherm (houd L ingedrukt)"
+msgstr "Aanwijzer in de presentatie (houd L ingedrukt)"
 
 #: src/presence/ui/presenter-window.blp:143
 msgid "Pointer on the audience screen"
-msgstr "Aanwijzer op het publieksscherm"
+msgstr "Aanwijzer in de presentatie"
 
 #: src/presence/ui/presenter-window.blp:156
 msgid "Blank audience screen (B)"
-msgstr "Publieksscherm zwart maken (B)"
+msgstr "Presentatie zwart maken (B)"
 
 #: src/presence/ui/presenter-window.blp:159
 msgid "Blank audience screen"
-msgstr "Publieksscherm zwart maken"
+msgstr "Presentatie zwart maken"
 
 #: src/presence/ui/presenter-window.blp:170
 msgid "The slideshow is closed"
@@ -2401,7 +2401,7 @@ msgstr "Laatste dia"
 
 #: src/presence/ui/shortcuts.blp:189
 msgid "Hold for a pointer on the audience screen; drag over the slide to zoom in"
-msgstr "Ingedrukt houden voor een aanwijzer op het publieksscherm; sleep over de dia om in te zoomen"
+msgstr "Ingedrukt houden voor een aanwijzer in de presentatie; sleep over de dia om in te zoomen"
 
 #: src/presence/ui/shortcuts.blp:194
 msgid "All slides; pick one to go to it"
@@ -2413,11 +2413,11 @@ msgstr "De timer pauzeren of hervatten"
 
 #: src/presence/ui/shortcuts.blp:204
 msgid "Black out the audience screen"
-msgstr "Het publieksscherm zwart maken"
+msgstr "De presentatie zwart maken"
 
 #: src/presence/ui/shortcuts.blp:209
 msgid "White out the audience screen"
-msgstr "Het publieksscherm wit maken"
+msgstr "De presentatie wit maken"
 
 #: src/presence/ui/shortcuts.blp:214
 msgid "Close the slide grid, show the whole slide, or end the presentation"
