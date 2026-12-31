@@ -1,7 +1,7 @@
 """
 test_in_the_room.py — Showing the room where to look, and what went wrong there.
 
-*  A drag asks for a part of the slide, in the slide's own shape.
+*  A drag asks for exactly the part it went over, in any shape.
 *  The room sees the dot and the part; the presenter shows the same.
 *  Escape shows the whole slide before it ends the talk.
 *  Pages are drawn for the screen the window is on (#102).
@@ -53,13 +53,13 @@ def _drag(win, start, by):
 # ── The part ─────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("start, end, part", [
-    ((.2, .2), (.6, .3), (.2, .2, .4)),             # as wide as was dragged
-    ((.6, .6), (.2, .5), (.2, .2, .4)),             # up and to the left
-    ((.2, .8), (.6, .9), (.2, .6, .4)),             # moved back onto the slide
-    ((.5, .5), (.53, .5), (.5, .5, .1)),            # never smaller than this
-    ((0, 0), (1, 1), (0, 0, 1)),
+    ((.2, .2), (.6, .3), (.2, .2, .4, .1)),         # a line
+    ((.6, .9), (.5, .1), (.5, .1, .1, .8)),         # a column, from below
+    ((.5, .5), (.7, .5), (.5, .5, .2, .05)),        # never thinner than this
+    ((.98, .99), (1, 1), (.95, .95, .05, .05)),     # and still on the slide
+    ((0, 0), (1, 1), (0, 0, 1, 1)),
 ])
-def test_a_drag_asks_for_a_part_in_the_slides_shape(start, end, part):
+def test_a_drag_asks_for_what_it_went_over(start, end, part):
     assert part_between(start, end) == pytest.approx(part)
 
 
@@ -68,12 +68,12 @@ def test_a_click_asks_for_nothing():
 
 
 def test_a_place_on_the_slide_is_another_place_in_the_part():
-    assert Part(.5, .5, .5).place_in((.75, .5)) == (.5, 0)
-    assert Part(.5, .5, .5).place_in((.4, .6)) is None
+    assert Part(.5, .5, .5, .25).place_in((.75, .625)) == (.5, .5)
+    assert Part(.5, .5, .5, .25).place_in((.75, .8)) is None
     assert WHOLE.place_in((.4, .6)) == (.4, .6)
 
 
-def test_a_part_is_drawn_sharp_and_fills_the_picture(tmp_path):
+def test_a_part_is_drawn_sharp_and_in_its_own_shape(tmp_path):
     weasyprint = pytest.importorskip("weasyprint")
     path = tmp_path / "quarters.pdf"
     weasyprint.HTML(string=(
@@ -91,7 +91,10 @@ def test_a_part_is_drawn_sharp_and_fills_the_picture(tmp_path):
     pdf = PdfPages.from_path(path)
     blue, white = b"\xff\x00\x00", b"\xff\xff\xff"
     assert pdf.render(0, 600, corners) == ((600, 300), [white, blue])
-    assert pdf.render(0, 600, corners, (.5, .5, .5)) == ((600, 300), [blue, blue])
+    assert pdf.render(0, 600, corners, (.5, .5, .5, .5)) == ((600, 300), [blue, blue])
+    # A wide part takes the whole width, and a tall one the whole height.
+    assert pdf.render(0, 600, corners, (.5, .5, .5, .1)) == ((600, 60), [blue, blue])
+    assert pdf.render(0, 600, corners, (.5, .5, .1, .5)) == ((120, 300), [blue, blue])
 
 
 # ── The pointer ──────────────────────────────────────────────────────────────
@@ -133,9 +136,9 @@ def test_there_is_no_dot_on_a_blank_screen(talk):
 # ── The zoom ─────────────────────────────────────────────────────────────────
 
 def test_the_presenter_frames_what_the_room_sees(talk):
-    _drag(talk, (0, 0), (80, 20))
-    assert talk._slideshow.parts == [(0, 0, .5)]
-    assert talk._marks.frame == (0, 0, .5) and talk._whole_btn.get_visible()
+    _drag(talk, (0, 0), (80, 45))
+    assert talk._slideshow.parts == [(0, 0, .5, .5)]
+    assert talk._marks.frame == (0, 0, .5, .5) and talk._whole_btn.get_visible()
     talk._pointer_btn.set_active(True)
     talk._pointing._on_mouse(None, 40, 22.5)
     assert talk._slideshow.points == [(.5, .5)]
@@ -146,7 +149,7 @@ def test_the_presenter_frames_what_the_room_sees(talk):
 def test_escape_shows_the_whole_slide_and_then_ends_the_talk(talk, monkeypatch):
     closed = []
     monkeypatch.setattr(type(talk), "close", lambda _self: closed.append(True))
-    _drag(talk, (0, 0), (80, 20))
+    _drag(talk, (0, 0), (80, 45))
     talk.handle_key(Gdk.KEY_b)
     talk.handle_key(Gdk.KEY_Escape)             # the slide comes back, zoomed
     assert talk._pointing.part is not None and not talk._blank_color
@@ -160,7 +163,7 @@ def test_escape_shows_the_whole_slide_and_then_ends_the_talk(talk, monkeypatch):
 
 
 def test_another_slide_is_shown_whole(talk):
-    _drag(talk, (0, 0), (80, 20))
+    _drag(talk, (0, 0), (80, 45))
     talk.handle_key(Gdk.KEY_Right)
     assert talk._pointing.part is None and talk._marks.frame is None
 
@@ -169,7 +172,7 @@ def test_a_blank_screen_stays_blank_when_a_part_is_picked(slideshow, tmp_path): 
     win = slideshow(3, pdf_path=_pdf(tmp_path, 3))
     win.load()
     win.set_blank("#000000")
-    win.show_part(Part(0, 0, .5))
+    win.show_part(Part(0, 0, .5, .5))
     assert win._picture.get_paintable() is None
     whole = win._pages.picture(0)
     win.set_blank(None)

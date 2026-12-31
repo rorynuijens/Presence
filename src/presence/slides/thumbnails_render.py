@@ -209,7 +209,11 @@ def _render_page_hires(doc, page_index: int, cairo, width_px: int,
     scale  = width_px / pw
     height_px = int(ph * scale)
 
-    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width_px, height_px)
+    x, y, w, h = part or (0, 0, 1, 1)
+    larger = min(1 / w, 1 / h)
+    surface = cairo.ImageSurface(
+        cairo.FORMAT_ARGB32, max(1, round(width_px * w * larger)),
+        max(1, round(height_px * h * larger)))
     ctx     = cairo.Context(surface)
 
     # Fill white — PDF backgrounds are transparent
@@ -217,8 +221,7 @@ def _render_page_hires(doc, page_index: int, cairo, width_px: int,
     ctx.paint()
 
     if part is not None:
-        x, y, size = part
-        ctx.scale(1 / size, 1 / size)
+        ctx.scale(larger, larger)
         ctx.translate(-x * width_px, -y * height_px)
     ctx.scale(scale, scale)
     page.render(ctx)
@@ -287,8 +290,8 @@ class PdfPages:
         Page *index* as a PNG *width_px* wide, or None.
 
         *encode* makes something else of the drawn cairo surface.  *part* is
-        (x, y, size), in shares of the page, to fill the picture with a part
-        of it.
+        (x, y, width, height), in shares of the page, to draw only that, as
+        large as fits in the picture of the whole page.
         """
         if not 0 <= index < self.n_pages:
             return None

@@ -76,6 +76,14 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.35.1" date="2026-12-31">
+      <description>
+        <p>Zoom in on exactly the part you want.</p>
+        <ul>
+          <li>Drag over a part of the slide in any shape, such as one line of text or one column, and the audience sees just that, as large as fits.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.35.0" date="2026-12-31">
       <description>
         <p>Show the audience where to look: a pointer, and zoom.</p>

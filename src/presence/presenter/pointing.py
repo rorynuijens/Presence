@@ -21,49 +21,45 @@ from .keys import POINTER_KEYS
 #: A place on the slide: how far across and how far down, each from 0 to 1.
 Place = tuple[float, float]
 
-#: The smallest part the room can be shown, as a share of the slide.
-SMALLEST_PART = 0.1
+#: The smallest part the room can be shown, as a share of the slide's width
+#: and of its height.
+SMALLEST_PART = 0.05
 #: A drag shorter than this is a click with an unsteady hand.
 SHORTEST_DRAG = 0.02
 
 
 class Part(NamedTuple):
-    """
-    The part of the slide the room sees.
-
-    It has the slide's own shape, so one size does for both directions.
-    """
+    """The part of the slide the room sees, in shares of its width and height."""
 
     x: float
     y: float
-    size: float
+    width: float
+    height: float
 
     def place_in(self, place: Place) -> Place | None:
         """Where *place* on the slide is in this part, or None outside it."""
-        across = (place[0] - self.x) / self.size
-        down = (place[1] - self.y) / self.size
+        across = (place[0] - self.x) / self.width
+        down = (place[1] - self.y) / self.height
         return (across, down) if 0 <= across <= 1 and 0 <= down <= 1 else None
 
 
 #: The slide, all of it.
-WHOLE = Part(0.0, 0.0, 1.0)
+WHOLE = Part(0.0, 0.0, 1.0, 1.0)
 
 
 def part_between(start: Place, end: Place) -> Part | None:
     """
     The part a drag from *start* to *end* asks for, or None for a mere click.
 
-    It holds all that was dragged over.  It grows the way the drag goes, and
-    moves back where that would take it off the slide.
+    Exactly what was dragged over, in any shape.  Only a very thin or small
+    one grows, and moves back where that would take it off the slide.
     """
-    across, down = end[0] - start[0], end[1] - start[1]
-    longest = max(abs(across), abs(down))
-    if longest < SHORTEST_DRAG:
+    across, down = abs(end[0] - start[0]), abs(end[1] - start[1])
+    if max(across, down) < SHORTEST_DRAG:
         return None
-    size = min(1.0, max(SMALLEST_PART, longest))
-    x = start[0] if across >= 0 else start[0] - size
-    y = start[1] if down >= 0 else start[1] - size
-    return Part(min(max(0.0, x), 1 - size), min(max(0.0, y), 1 - size), size)
+    width, height = max(SMALLEST_PART, across), max(SMALLEST_PART, down)
+    return Part(min(start[0], end[0], 1 - width),
+                min(start[1], end[1], 1 - height), width, height)
 
 
 def _colour(red: float, green: float, blue: float, alpha: float = 1.0) -> Gdk.RGBA:
@@ -82,7 +78,7 @@ class SlideMarks(Gtk.Widget):
 
     __gtype_name__ = "PresenceSlideMarks"
 
-    #: The dot's radius, as a share of the slide's width and in pixels.
+    #: The dot's radius, as a share of the screen's width and in pixels.
     RADIUS = 0.008
     SMALLEST_RADIUS = 5.0
 
@@ -127,7 +123,7 @@ class SlideMarks(Gtk.Widget):
         left, top, wide, high = self._slide()
         # On whole pixels, or a seam shows between two pieces of the shade.
         x, y = round(left + part.x * wide), round(top + part.y * high)
-        w, h = round(part.size * wide), round(part.size * high)
+        w, h = round(part.width * wide), round(part.height * high)
         shade = _colour(0, 0, 0, 0.55)
         for box in ((left, top, wide, y - top),
                     (left, y + h, wide, top + high - y - h),
@@ -148,7 +144,9 @@ class SlideMarks(Gtk.Widget):
         """Red in white in a dark edge, to stand out on any slide."""
         left, top, wide, high = self._slide()
         x, y = left + dot[0] * wide, top + dot[1] * high
-        radius = max(self.SMALLEST_RADIUS, wide * self.RADIUS)
+        # By the screen and not by what is on it, which may be a narrow part.
+        screen = min(self.get_width(), self.get_height() * 16 / 9)
+        radius = max(self.SMALLEST_RADIUS, screen * self.RADIUS)
         for share, colour in ((1.45, _colour(0, 0, 0, 0.45)),
                               (1.3, _colour(1, 1, 1)),
                               (1.0, _colour(0.88, 0.11, 0.14))):
