@@ -114,6 +114,8 @@ def measure(css: str, size: tuple[int, int], base_url: str,
             element = getattr(box, "element", None)
             if element is None or not hasattr(element, "get"):
                 continue
+            if "::" in (box.element_tag or ""):
+                continue                # a strip or an ornament on the element
             classes = (element.get("class") or "").split()
             if "slide" in classes:
                 on_cover = "title-slide" in classes

@@ -40,7 +40,12 @@ def test_a_chart_fits_in_every_theme_that_ships(slug, ratio):
     css = build_css(SHIPPED[slug], *size, None)
     words = chart_measure.measure(css, size, "", SOURCES)
     assert words != Words()                         # it really was measured
+    assert 0.7 < words.room < 0.85                  # and the slide, not a strip on it
     document = laid_out(css, size, words)
+    beside = [box for box in walk_boxes(document.pages[4]._page_box)
+              if getattr(box, "element_tag", "") == "div"
+              and box.element.get("class") == "two-col"]
+    assert beside, "three bullets and a chart are side by side in every theme"
     pages = list(range(len(SLIDES) + 1))
     assert len(document.pages) == len(pages)
     assert not fragmented_slides(document, pages)
