@@ -1,10 +1,10 @@
-# Release plan, 1.33 to 1.42
+# Release plan, 1.33 to 1.41
 
 **Drawn up:** 30 December 2026, against `0d5eea6`. **Status:** the releases,
-their order and decisions 1 to 6 are agreed. Decisions 7 to 10 are proposals,
+their order and decisions 1 to 4 and 6 are agreed. Decisions 8 to 10 are proposals,
 to be settled when their release starts.
 
-Ten releases, and this time **new features**: the last two plans polished what
+Nine releases, and this time **new features**: the last two plans polished what
 was there. Each release holds:
 
 - **one theme**, in a few parts;
@@ -16,6 +16,10 @@ The bugs came from reading the source, then trying the suspects.
 **Read** means the code says so and nobody has watched it happen; the first
 step of such a fix is to reproduce it, and if that fails the fix is dropped.
 
+1.37 is the exception: six fixes and no theme. On 2 January 2027 it was
+decided to leave PowerPoint out altogether, export and import alike, and the
+fixes planned beside them stayed.
+
 Numbers carry on from the [last plan](RELEASE-PLAN-1.23-1.32.md): fixes at
 #96, features and improvements at I64. They are permanent.
 
@@ -25,12 +29,11 @@ Numbers carry on from the [last plan](RELEASE-PLAN-1.23-1.32.md): fixes at
 | 1.34 | Sections and skipping | Sections in the strip; skip a slide or a whole section | #99–#101 |
 | 1.35 | In the room | A pointer and zoom on the audience's screen | #102–#104 |
 | 1.36 | Charts, part two | What using them showed was missing | #105–#107 |
-| 1.37 | Take it with you | PowerPoint export, with the script as notes | #108–#110 |
-| 1.38 | Bring your slides | PowerPoint and OpenDocument import, as a draft | #111–#113 |
-| 1.39 | Earlier versions | Look back at how a deck was, and restore it | #114–#116 |
-| 1.40 | Video and sound | Clips on a slide, if a trial says it can be done well | #117–#119 |
-| 1.41 | A proper front door | A website where the downloads are | #120–#122 |
-| 1.42 | Settle | Only fixes | #123–#125 |
+| 1.37 | Loose ends | Only fixes | #108–#113 |
+| 1.38 | Earlier versions | Look back at how a deck was, and restore it | #114–#116 |
+| 1.39 | Video and sound | Clips on a slide, if a trial says it can be done well | #117–#119 |
+| 1.40 | A proper front door | A website where the downloads are | #120–#122 |
+| 1.41 | Settle | Only fixes | #123–#125 |
 
 The first four are firm. The others may change places, or go, once charts,
 sections and the pointer have been used in some real talks.
@@ -168,19 +171,9 @@ beside a chart worked already.
   second says the first is already there. The same goes for any name without
   Latin letters. `theme_loader.py:508`
 
-## 1.37 — Take it with you
+## 1.37 — Loose ends
 
-For the organiser who asks for a PowerPoint file.
-
-- **I77. Export to PowerPoint.** One picture per slide, exactly as Presence
-  draws it, with its description. It is to show, not to edit, and the dialog
-  says so.
-- **I78. The script goes along as real speaker notes**, so PowerPoint's own
-  presenter view works.
-- **I79. The same from `presence-cli`**: `talk.pptx` as the output name.
-
-A `.pptx` is a zip of XML, so the first step is to write one without a new
-library and open it in PowerPoint, LibreOffice and Google Slides.
+No features. I77–I82, PowerPoint export and import, were dropped.
 
 **Fixes**
 - **#108 Old pictures stay behind.** *Trust, read.* Export 12 slides as
@@ -193,21 +186,6 @@ library and open it in PowerPoint, LibreOffice and Google Slides.
   `<!-- check this number -->` is shown in the teleprompter, counted as
   words and printed in the handout. Only the script export leaves it out.
   `script.py`, `script_export.py:39`
-
-## 1.38 — Bring your slides
-
-- **I80. Open a `.pptx` or `.odp` as a new, unsaved deck.** Headings, lists,
-  tables, pictures and speaker notes come along. The design does not: the deck
-  gets a Presence theme.
-- **I81. Say what did not come along**, per slide, in the problem list: a
-  diagram, an animation, a chart that is a picture.
-- **I82. Hidden slides become skipped slides** (I69).
-
-Such a file is as untrusted as a deck (0026): unpacked through `archive.py`,
-its pictures through `open_picture()`, and its XML with a reader that refuses
-entities.
-
-**Fixes**
 - **#111 Code in the notes ends too early.** *Fidelity, reproduced.* A block
   opened with four backticks closes at three. `script.py:189`
 - **#112 `__init__` in the notes becomes `init`.** *Fidelity, reproduced* in
@@ -216,7 +194,7 @@ entities.
   described as "cover", "background" or "42" has no description for a screen
   reader, because those words were settings long ago. `image_attrs.py:163`
 
-## 1.39 — Earlier versions
+## 1.38 — Earlier versions
 
 - **I83. Look back.** Presence keeps the text at each save. A list, by day and
   time, shows the deck as it was, slides included.
@@ -238,7 +216,7 @@ entities.
   the deck's own stylesheet uses are not copied to the new folder, and nothing
   says so. `bundle.py:89`
 
-## 1.40 — Video and sound
+## 1.39 — Video and sound
 
 A slide is a page of a PDF, and a PDF page does not move. So a clip has to be
 laid over the slide while presenting, in exactly the right place.
@@ -263,7 +241,7 @@ laid over the slide while presenting, in exactly the right place.
   reproduced.* Rehearsed at 10 and 30 seconds, both are kept as 30.
   `slides/rehearsal.py`
 
-## 1.41 — A proper front door
+## 1.40 — A proper front door
 
 Presence lives on its own Flatpak repository, not in a store, so its page has
 to do what a store page does.
@@ -289,9 +267,9 @@ It loads nothing from other sites and counts nobody.
   Markdown only, so a changed picture, stylesheet or theme is not built until
   the text changes too. `cli.py:237`
 
-## 1.42 — Settle
+## 1.41 — Settle
 
-No features. What the nine before it left unfinished, and these:
+No features. What the eight before it left unfinished, and these:
 
 - **#123 A list button changes one line.** *Fidelity, reproduced.* Select
   three lines and choose Bullet list: only the first becomes one.
@@ -312,12 +290,12 @@ No features. What the nine before it left unfinished, and these:
 | 2 | 1.34 | Where does a skipped slide still show? | *Agreed.* In the strip and in the presenter's grid; nowhere else. | 0028, new note |
 | 3 | — | A phone as a remote? | *Agreed: no.* | — |
 | 4 | — | Flathub? | *Agreed: not possible.* It does not accept AI-generated apps. | 0010 |
-| 5 | 1.38 | Does an import keep the design? | *Agreed: no.* Text, notes and pictures only. | new note |
+| 5 | — | Does an import keep the design? | *Dropped* with the import. | — |
 | 6 | 1.35 | Which key holds the pointer? | *Agreed.* `L`; no clicker is known to send it. Clickers with their own pointer keep working. | 0030 |
-| 7 | 1.37 | Slides as pictures, or as text you can edit? | Proposed: pictures. Editable text would never look like the theme, and it is a second renderer to keep. | 0004 |
-| 8 | 1.39 | How long are versions kept? | Proposed: every save of the last day, then one a day for 30 days. | 0025 |
-| 9 | 1.40 | May a stranger's clip play in the window? | Open. The trial has to answer it. | 0026 |
-| 10 | 1.41 | Does the website change between releases? | Proposed: no. It goes out with a tag, like everything else there. | 0010 |
+| 7 | — | Slides as pictures, or as text you can edit? | *Dropped* with the export. | — |
+| 8 | 1.38 | How long are versions kept? | Proposed: every save of the last day, then one a day for 30 days. | 0025 |
+| 9 | 1.39 | May a stranger's clip play in the window? | Open. The trial has to answer it. | 0026 |
+| 10 | 1.40 | Does the website change between releases? | Proposed: no. It goes out with a tag, like everything else there. | 0010 |
 
 ## Rules for every release
 
@@ -340,6 +318,8 @@ No features. What the nine before it left unfinished, and these:
 ## Looked at and left out
 
 - **A phone as a remote**, and **Flathub**: decisions 3 and 4.
+- **PowerPoint**, export and import, and OpenDocument import with it. Decided
+  on 2 January 2027; the PDF is how a deck is handed over.
 - **A chart editor.** The table is the editor, and a table editor was decided
   against (0012).
 - **Reading chart data from a spreadsheet.** Pasting a table is enough to
